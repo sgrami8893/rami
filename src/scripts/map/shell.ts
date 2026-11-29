@@ -20,6 +20,8 @@ export interface Layer {
   resize(): void;
   /** 고른 동·건물·핀이 지금 보이는 칸 밖이면 옮겨 온다(모바일 시트 높이가 바뀐 뒤) */
   reveal?(): void;
+  /** 핀 지도: 본문만 바뀐 이동에서 핀·고른 핀을 새 화면 것으로 */
+  repin?(): void;
   /** '내 주변': 내 위치 점(좌표는 지도 메모리에만) */
   me?(pt: { lat: number; lng: number }, lots?: { lat: number; lng: number; name: string; href: string; tag: string; tone: string }[]): void;
   destroy(): void;
@@ -253,7 +255,8 @@ function setup() {
     if (d.remount) return;
     closeSheet(true); closeCard(); showPills();
     hoverRow = null;
-    if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); if (layer) layer.focus(d.focus); }
+    if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); if (layer) layer.focus(d.focus); } }
+    else layer?.repin?.();
     unfocus();
     sheet?.swapped();
     syncFilter();
