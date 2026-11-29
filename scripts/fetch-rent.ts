@@ -46,6 +46,9 @@ const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 // process.exit()는 윈도우에서 fetch 연결이 닫히는 중에 libuv 오류(UV_HANDLE_CLOSING)를 낼 수 있어 쓰지 않는다.
 // 중단은 Abort를 던지고 맨 아래 main().catch에서 메시지만 찍은 뒤 exitCode로 끝낸다.
 class Abort extends Error {}
+/** 공공데이터포털 게이트웨이의 일시 오류(01 APPLICATION, 04 HTTP, 05 TIMEOUT, 99 UNKNOWN): 다시 시도한다 */
+class TempError extends Abort {}
+const TEMP_CODES = /API 오류 (01|04|05|99)\b/;
 const fail = (msg: string): never => { throw new Abort(msg); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -62,14 +65,18 @@ async function getPage(t: HouseType, code: string, ym: string, page: number, row
       const text = await res.text();
       if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
       if (!res.ok) fail(`HTTP ${res.status} ${text.slice(0, 200)}`);
-      try { return parsePage(text); } catch (e) { fail(`${t} ${code} ${ym}: ${(e as Error).message}`); }
+      try { return parsePage(text); } catch (e) {
+        const m = (e as Error).message;
+        if (TEMP_CODES.test(m)) throw new TempError(m); // 2026-11-29 Actions에서 '04 HTTP 에러'로 멈춘 일 → 다시 시도
+        fail(`${t} ${code} ${ym}: ${m}`);
+      }
     } catch (e) {
-      if (e instanceof Abort) throw e;
+      if (e instanceof Abort && !(e instanceof TempError)) throw e;
       last = (e as Error).message;
-      if (attempt < 4) await sleep(2000 * 2 ** (attempt - 1));
+      if (attempt < 4) await sleep((e instanceof TempError ? 5000 : 2000) * 2 ** (attempt - 1));
     }
   }
-  return fail(`${t} ${code} ${ym} ${page}페이지 4번 실패: ${last}`);
+  throw new TempError(`${t} ${code} ${ym} ${page}페이지 4번 실패: ${last}`);
 }
 
 /** 한 지역·한 달 전체(1,000건 넘으면 페이지 순회) */
@@ -189,7 +196,8 @@ async function main() {
   const months = ymList(MONTHS);
   const fresh = new Set(months.slice(-FRESH));
   const deals: Deal[] = [];
-  let calls = 0, bad = 0, raw = 0;
+  let calls = 0, bad = 0, raw = 0, tries = 0;
+  const stale: string[] = []; // 새로 받기에 실패해 지난번 캐시를 쓴 달
   const extra = await discoverCodes();
   const codes = [...LAWD.map((l) => l.code), ...extra];
   console.log(`지역코드 ${codes.length}개(개편 지역 새 코드 ${extra.length}개 포함) × ${months.length}개월 × ${TYPES.length}종류`);
@@ -201,12 +209,23 @@ async function main() {
     else {
       // 자동 갱신 시간 제한: 받은 달은 캐시에 남아 있으니 다음 실행이 이어서 받는다
       if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) fail(`${MAX_MIN}분 안에 다 받지 못했어요(새 호출 ${calls}회). 받은 달은 저장돼 있어 다음 실행에서 이어 받아요`);
-      items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; await writeFile(file, JSON.stringify(items)); await sleep(DELAY); }
+      tries++;
+      try { items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; await writeFile(file, JSON.stringify(items)); }
+      catch (e) {
+        // 일시 오류인데 지난번에 받아 둔 달이면 그걸 쓰고 계속한다(전체가 멈추지 않게). 처음 받는 달이면 중단
+        if (!(e instanceof TempError) || !existsSync(file)) throw e;
+        stale.push(`${t}-${l.code}-${ym}`); items = JSON.parse(await readFile(file, 'utf8'));
+      }
+      await sleep(DELAY); }
     if (items[0] && missingFields(items[0]).length) fail(`필수 필드를 찾지 못했어요(${t}): ${missingFields(items[0]).join(', ')}. --sample 결과를 전달해 주세요.`);
     for (const it of items) { raw++; const d = normalizeDeal(it, t, l.code); if (d) deals.push(d); else bad++; }
     process.stdout.write(`\r  ${t} ${l.code} ${ym} · 누적 ${raw.toLocaleString('ko-KR')}건 · 새 호출 ${calls}`);
   }
   console.log('');
+  if (stale.length) {
+    console.log(`  일시 오류로 지난번 자료를 쓴 달 ${stale.length}곳(새로 받으려던 ${tries}곳 중): ${stale.slice(0, 8).join(', ')}${stale.length > 8 ? ' …' : ''}`);
+    if (stale.length > tries * 0.3 && !flag('--force')) fail(`새로 받으려던 달의 30% 넘게(${stale.length}/${tries}) 공공데이터포털 일시 오류가 났어요. 다음 실행에서 다시 받아요`);
+  }
   if (bad / Math.max(raw, 1) > 0.05 && !flag('--force')) fail(`정규화 실패 ${bad}건(${((bad / raw) * 100).toFixed(1)}%)`);
 
   // 동 통계: 칸·건수는 빌라·오피스텔, 아파트는 byType.apt로 따로 붙는다(aggregate)
