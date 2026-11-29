@@ -60,13 +60,14 @@ jobs:
         id: parking
         if: env.ONLY != '전월세'
         continue-on-error: true
-        run: npm run fetch-parking
+        run: npm run fetch-parking 2>&1 | tee parking.log; exit ${PIPESTATUS[0]}
 
       - name: 전월세 실거래 받기
         id: rent
         if: env.ONLY != '주차장'
         continue-on-error: true
-        run: npm run fetch-rent -- --fresh 3 --apt-auto --delay 150 --max-minutes 200
+        # 진행 표시(\r)는 줄바꿈으로 바꿔 로그에 남긴다(실패 원인을 이슈에 붙이기 위해)
+        run: npm run fetch-rent -- --fresh 3 --apt-auto --delay 150 --max-minutes 200 2>&1 | tr '\r' '\n' | tee rent.log | { grep -v '누적' || true; }; exit ${PIPESTATUS[0]}
 
       - name: 전월세 캐시 저장
         if: always() && hashFiles('.cache/rent/*.json') != ''
@@ -85,7 +86,8 @@ jobs:
         id: build
         run: |
           npm test
-          npm run build
+          npm run build > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          tail -3 build.log
 
       - name: 커밋하고 올리기(→ 자동 배포)
         id: push
@@ -119,10 +121,13 @@ jobs:
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const date = new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
             const check = fs.existsSync('check.md') ? fs.readFileSync('check.md', 'utf8') : '';
+            // 받기 단계 마지막 줄(인증키는 스크립트가 이미 가림)
+            const tail = (f) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((l) => l.trim() && !l.includes('누적')).slice(-12).join('\n') : '';
+            const logs = [['주차장', 'parking.log'], ['전월세', 'rent.log']].map(([n, f]) => [n, tail(f)]).filter(([, t]) => t).map(([n, t]) => `<details><summary>${n} 받기 마지막 줄</summary>\n\n\`\`\`\n${t}\n\`\`\`\n</details>`).join('\n');
             const body = [
               `**${date} 데이터 자동 갱신이 실패했어요.** 사이트는 지난번 데이터 그대로예요.`, '',
               `- 공영주차장: ${process.env.PARKING || '건너뜀'} · 전월세: ${process.env.RENT || '건너뜀'} · 이상치 검사: ${process.env.CHECK || '실행 안 됨'}`,
-              `- 실행 기록: ${run}`, '', check, '',
+              `- 실행 기록: ${run}`, '', check, '', logs, '',
               'Claude에게 "데이터 갱신 실패 이슈 봐 줘"라고 하면 원인을 확인할게요. 다음 월·목 새벽에 자동으로 다시 시도해요.',
             ].join('\n');
             const title = '데이터 자동 갱신 실패';
