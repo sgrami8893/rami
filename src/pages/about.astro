@@ -5,7 +5,7 @@ const parkingLive = TOOLS.find((t) => t.slug === 'parking')?.status === 'live';
 import { HAS_BUILDINGS as rentBuildings } from '../lib/rent-buildings.ts';
 import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod } from '../lib/rent.ts';
 ---
-<BaseLayout title={`${SITE_NAME} 소개`} description={`${SITE_NAME} 서비스 소개, 데이터 출처와 면책 안내.`}>
+<BaseLayout title={`${SITE_NAME} 소개`} description={`${SITE_NAME} 서비스 소개예요. 빌라·오피스텔·아파트 전월세, 공영주차장, 무인민원발급기 정보의 공공데이터 출처와 갱신 주기, 면책 안내, 오픈소스 라이선스를 모았어요.`}>
   <article class="space-y-5 text-body text-ink-2">
     <h1 class="text-title font-bold text-ink">{SITE_NAME} 소개</h1>
     <section>

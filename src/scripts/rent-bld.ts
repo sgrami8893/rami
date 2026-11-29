@@ -49,20 +49,23 @@ const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${short(d
 const med = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : Math.round((a[n / 2 - 1] + a[n / 2]) / 2)) : 0; };
 const kindDeals = (ds: Unit['deals'], k: 'j' | 'w') => ds.filter((d) => (k === 'j' ? d.mon === 0 : d.mon > 0));
 /** 대표 가격: 고른 종류(전세/월세)의 최근 12개월 계약 중위(없으면 3년). 없으면 null */
+/** 월세 대표 한 건: 보증금·월세 중위를 따로 내면 실제로 없는 조합(예: 3.3억/4)이 나온다(2026-11-29 점검) →
+ *  보증금을 월세로 바꾼 값(전환율 5.25%)으로 줄 세워 가운데 거래 한 건을 그대로 쓴다 */
+const midDeal = (ds: { dep: number; mon: number }[]) => [...ds].sort((a, c) => a.dep * 0.0525 / 12 + a.mon - (c.dep * 0.0525 / 12 + c.mon))[Math.floor((ds.length - 1) / 2)];
+const wol = (ds: { dep: number; mon: number }[], full = false) => { const d = midDeal(ds); return `${d.dep >= 10000 || full ? short(d.dep) : d.dep.toLocaleString('ko-KR')}/${d.mon}`; };
 export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n: number; yr: boolean } | null {
   const all = kindDeals(b.units.flatMap((u) => u.deals), k);
   if (!all.length) return null;
   const yr = all.filter((d) => d.m > span - 12);
   const ds = yr.length ? yr : all;
-  const dep = med(ds.map((d) => d.dep));
-  return { text: k === 'j' ? short(dep) : `${dep >= 10000 ? short(dep) : dep.toLocaleString('ko-KR')}/${med(ds.map((d) => d.mon))}`, n: ds.length, yr: yr.length > 0 };
+  return { text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: yr.length > 0 };
 }
 /** 면적별 중위 한 줄(거래 많은 면적 3개까지, 3년) */
 export function areaLine(b: Bld, k: 'j' | 'w'): string {
   const m = new Map<number, Unit['deals']>();
   for (const u of b.units) { const a = Math.round(u.area); m.set(a, [...(m.get(a) ?? []), ...kindDeals(u.deals, k)]); }
   return [...m.entries()].filter(([, ds]) => ds.length).sort((a, c) => c[1].length - a[1].length).slice(0, 3)
-    .map(([a, ds]) => `${a}㎡ ${k === 'j' ? short(med(ds.map((d) => d.dep))) : `${short(med(ds.map((d) => d.dep)))}/${med(ds.map((d) => d.mon))}`}`).join(' · ');
+    .map(([a, ds]) => `${a}㎡ ${k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds, true)}`).join(' · ');
 }
 /** 3년 흐름 미니 선(분기 중위, 세로 축 없음). 2개 분기 미만이면 빈 문자열 */
 export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44): string {
