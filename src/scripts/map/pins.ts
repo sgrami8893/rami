@@ -14,7 +14,7 @@ type Pt = { id: string; name: string; lat: number; lng: number; href: string; me
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas } = ctx;
-  const points = JSON.parse(canvas.dataset.points || '[]') as Pt[];
+  let points = JSON.parse(canvas.dataset.points || '[]') as Pt[];
   const { L, map } = await createMap(canvas);
   await import('leaflet.markercluster');
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
@@ -28,14 +28,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const free = c.getAllChildMarkers().filter((m) => (m.options as { tone?: string }).tone === 'free').length;
       return L.divIcon({ className: 'map-hit', html: `<span class="map-cluster map-cluster-${sz}" aria-hidden="true"><b>${n.toLocaleString('ko-KR')}</b>곳${free ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
-  const byId = new Map(points.map((p) => [p.id, p]));
+  let byId = new Map(points.map((p) => [p.id, p]));
   const markers = new Map<string, Leaflet.Marker>();
   let shown = new Set(points.map((p) => p.id));
   let active: string | null = canvas.dataset.focusId ?? null;
   let hoverEl: HTMLElement | null = null;
   const paint = (id: string) => { const m = markers.get(id); m?.getElement()?.classList.toggle('is-active', id === active); m?.setZIndexOffset(id === active ? 5000 : 0); }; // 고른 핀(이름 붙은 큰 알약)은 이웃 핀 위로
 
-  for (const p of points) {
+  const build = () => { for (const p of points) {
     const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone } as Leaflet.MarkerOptions);
     m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.id); });
     m.on('mouseover', () => { if (LG.matches) ctx.hovered(p.id); });
@@ -52,7 +52,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       });
     });
     markers.set(p.id, m);
-  }
+  } };
+  build();
   cluster.addLayers([...markers.values()]);
   map.addLayer(cluster);
   const clearHover = () => { hoverEl?.classList.remove('is-hover'); hoverEl = null; };
@@ -61,34 +62,38 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 지역 틀(2026-11-27 사용자 '지역 고르면 경계 보이면 낫지 않아?'): 고른 시·도/시·군·구/동 경계를 흰 선 + 자두빛 번짐으로,
   // 바깥은 아주 옅게 어둡게. 핀 아래 칸(overlayPane)에 그려 핀 가독성은 그대로, 누를 수 없는 선(interactive false).
   type Area = { sido: string; slug?: string; dong?: string | null };
-  const area = JSON.parse(canvas.dataset.area || 'null') as Area | null;
-  const drawArea = async () => {
-    if (!area) return;
+  let area = JSON.parse(canvas.dataset.area || 'null') as Area | null;
+  const areaLayer = L.layerGroup().addTo(map);
+  const drawArea = async (refit = true) => {
+    areaLayer.clearLayers();
+    const a = area;
+    if (!a) return;
+    const want = JSON.stringify(a);
     type FC = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
     const get = (u: string) => fetch(u).then((r) => (r.ok ? (r.json() as Promise<FC>) : null)).catch(() => null);
     let target: GeoJSON.Geometry | null = null, parent: GeoJSON.Geometry | null = null;
-    if (area.slug) {
+    if (a.slug) {
       const sgg = await get('/geo/area/sgg.json');
-      const sg = sgg?.features.find((f) => f.properties.f === `${area.sido}__${area.slug}`)?.geometry ?? null;
-      if (area.dong) {
-        const emd = await get(`/geo/area/emd/${area.sido}__${area.slug}.json`);
-        target = emd?.features.find((f) => f.properties.k === area.dong)?.geometry ?? null;
+      const sg = sgg?.features.find((f) => f.properties.f === `${a.sido}__${a.slug}`)?.geometry ?? null;
+      if (a.dong) {
+        const emd = await get(`/geo/area/emd/${a.sido}__${a.slug}.json`);
+        target = emd?.features.find((f) => f.properties.k === a.dong)?.geometry ?? null;
         parent = sg;
         if (!target) { target = sg; parent = null; } // 동 경계가 없으면 시·군·구로
       } else target = sg;
     } else {
       const sd = await get('/geo/area/sido.json');
-      target = sd?.features.find((f) => f.properties.sido === area.sido)?.geometry ?? null;
+      target = sd?.features.find((f) => f.properties.sido === a.sido)?.geometry ?? null;
     }
-    if (!target) return;
+    if (!target || want !== JSON.stringify(area)) return;
     // 바깥 옅게: 수도권을 넉넉히 덮는 사각형에 고른 지역을 구멍으로
     const rings = (g: GeoJSON.Geometry) => (g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : []);
     const world = [[118, 30], [136, 30], [136, 44], [118, 44], [118, 30]]; // 지도 범위보다 넉넉히(가장자리가 회색 판으로 보이지 않게)
-    L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#191F28', fillOpacity: 0.07 } }).addTo(map);
-    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 1.5, opacity: 0.45, fill: false, className: 'rm-edge' } }).addTo(map);
-    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 2.5, opacity: 1, fillColor: '#6B1F57', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(map);
+    L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
+    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 1.5, opacity: 0.45, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
+    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 2.5, opacity: 1, fillColor: '#6B1F57', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
     // 목록 화면은 고른 지역 전체(경계 + 핀)가 보이게 맞춘다. 상세 화면(active)은 그 핀 자리 그대로
-    if (!active) {
+    if (!active && refit) {
       const b = sel.getBounds();
       for (const p of points) b.extend([p.lat, p.lng]);
       map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16 });
@@ -119,7 +124,30 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   let meMarker: Leaflet.Marker | null = null;
   return {
-    focus() { /* 핀 화면은 페이지마다 새로 그린다 */ },
+    focus() { /* 핀 화면은 repin으로 */ },
+    // 주차장 화면끼리 이동(2026-11-27 사용자 '주차장 고를 때 꼭 화면이 깜빡여야 해?'): 지도를 새로 만들지 않고
+    // 핀·지역 틀·고른 핀만 바꾼다. 확대·위치는 그대로, 고른 핀이 화면 밖이거나 묶음 속이면 그 핀만 보이게.
+    repin() {
+      const nextPts = JSON.parse(canvas.dataset.points || '[]') as Pt[];
+      const nextArea = JSON.parse(canvas.dataset.area || 'null') as Area | null;
+      const prev = active; active = canvas.dataset.focusId ?? null;
+      const samePts = nextPts.length === points.length && nextPts.every((p) => byId.has(p.id));
+      if (!samePts) {
+        cluster.clearLayers(); markers.clear(); meMarker?.remove(); meMarker = null;
+        points = nextPts; byId = new Map(points.map((p) => [p.id, p])); shown = new Set(points.map((p) => p.id));
+        build(); cluster.addLayers([...markers.values()]);
+      } else { if (prev) paint(prev); }
+      const areaChanged = JSON.stringify(nextArea) !== JSON.stringify(area);
+      area = nextArea;
+      if (areaChanged) void drawArea(false);
+      if (active) {
+        const m = markers.get(active), f = byId.get(active);
+        if (m && f) {
+          if (!map.getBounds().contains([f.lat, f.lng])) map.setView([f.lat, f.lng], Math.max(map.getZoom(), 16), { animate: false });
+          if (cluster.getVisibleParent(m) === m) paint(active); else cluster.zoomToShowLayer(m, () => paint(active!));
+        }
+      } else if (!samePts || areaChanged) fit();
+    },
     hover(id) {
       clearHover();
       const m = id ? markers.get(id) : null;

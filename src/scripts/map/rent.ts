@@ -29,7 +29,8 @@ const FAR = new Set(['incheon__ongjin-gun']);
 const LINE = { opacity: 0.9, weight: 1 };
 const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.62 + t * 0.38); return `#${((m(n >> 16, 0x6B) << 16) | (m((n >> 8) & 255, 0x1F) << 8) | m(n & 255, 0x57)).toString(16).padStart(6, '0')}`; };
 const line = (fill: string): Leaflet.PathOptions => ({ ...LINE, color: deep(fill) });
-const DIM = { fillColor: '#DDE1E6', fillOpacity: 0.28, color: '#8B95A1', weight: 1, opacity: 0.55 };
+// 지금 보는 곳 밖(이웃): 회색 막 대신 옅은 흰 막(2026-11-27 사용자 '배경이 회색이라 어두움')
+const DIM = { fillColor: '#FFFFFF', fillOpacity: 0.32, color: '#A9B1BB', weight: 1, opacity: 0.5 };
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
 const fmt = (v: number, k: 'j' | 'w') => (k === 'j' ? short(v) : `월 ${v}만`);
 
@@ -92,17 +93,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     if (budget && level() === 'home') {
       const c = counts?.get(p.f) ?? 0;
-      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: c ? 0.5 : 0.45, ...line(fc) }; }
+      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: c ? 0.5 : 0.28, ...line(fc) }; }
     }
     const v = valueOf(p);
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.45 : 0.5, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : 0.5, ...line(colorOf(v)) };
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     const v = valueOf(p);
     const sel = focus.dong === p.k;
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (level() === 'dong') return { fillColor: colorOf(v), fillOpacity: sel ? 0.25 : 0.3, ...line(colorOf(v)) };
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.45 : sel ? 0.75 : 0.5, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : sel ? 0.75 : 0.5, ...line(colorOf(v)) };
   };
 
   // 강조선(마우스·고른 동): 맨 위 칸에 흰 3px + 그림자. 누를 수 없음
@@ -322,10 +323,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const drawBld = async () => {
     bldList = [];
     if (level() !== 'dong' || !bsrc) { layoutBld(); return; }
-    const { loadBld } = await import('../rent-bld.ts');
+    const { loadBld, bldType } = await import('../rent-bld.ts');
     const f = await loadBld(bsrc, fileOf()!);
     if (!f || level() !== 'dong') return;
-    bldList = f.list.filter((b) => b.dong === focus.dong && b.lat !== null && b.lng !== null);
+    bldList = f.list.filter((b) => b.dong === focus.dong && b.t === bldType() && b.lat !== null && b.lng !== null);
     layoutBld();
   };
   const ac = new AbortController();
@@ -350,7 +351,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     drawSel(); drawLabels(); drawLegend(); fit(animate);
     void drawBld();
   };
-  document.addEventListener('rent:mode', restyle, sig);
+  document.addEventListener('rent:mode', () => { restyle(); if (level() === 'dong') { activeBld = null; void drawBld(); } }, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도를 예산 안 동네 수로 칠했어요.'); });

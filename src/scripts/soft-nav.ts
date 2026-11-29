@@ -1,7 +1,7 @@
 // 지도 화면 안에서 페이지 이동(2026-11-26 사용자 '상세 보고 지도로 돌아오기 어렵다', '도구 누르면 바로 지도 전환').
 // 지도(#map-pane)가 있는 페이지끼리는 전체를 다시 불러오지 않고 바꾼다.
 // - 같은 전월세 지도끼리: 본문(#main)만 바꾸고 지도는 그대로(확대·위치·선택 유지). 'dnkk:swap'으로 지도 초점만 옮긴다.
-// - 그 밖(전월세↔주차장, 주차장 지역끼리): 본문과 지도 칸을 함께 바꾸고 지도를 새로 그린다. 도구 전환(data-keep-view)이면 지금 지도 위치를 그대로 쓴다.
+// - 주차장 핀 지도끼리: 지도는 그대로 두고 핀·지역 틀·고른 핀만 바꾼다(repin). 전월세↔주차장만 지도 칸을 바꾸고 새로 그린다. 도구 전환(data-keep-view)이면 지금 지도 위치를 그대로 쓴다.
 //   배경지도 조각은 브라우저가 이미 받아 둔 것을 다시 쓴다(저장·프록시 없음).
 // - 주소는 history.pushState로 실제 정적 페이지 주소가 되므로 새로고침·공유·검색엔진은 정적 페이지를 그대로 본다.
 // - 새 본문에 처음 보는 스크립트(<script type=module src>)가 있으면 한 번 불러오고, 이미 불러온 스크립트는 onPage()로 등록된 초기화를 다시 돌린다.
@@ -60,8 +60,21 @@ function swap(doc: Document, url: URL, push: boolean) {
   const main = document.getElementById('main');
   const next = doc.getElementById('main');
   if (!main || !next) return false;
-  const remount = kindOf(doc) !== 'rent' || kindOf(document) !== 'rent';
+  // 같은 종류 지도끼리(전월세↔전월세, 주차장 핀↔핀)는 지도를 그대로 두고 본문만 바꾼다(깜빡임 없음, 2026-11-27 사용자)
+  const a = kindOf(document), z = kindOf(doc);
+  const cv = document.querySelector<HTMLElement>('#map-pane .map-canvas'), ncv = doc.querySelector<HTMLElement>('#map-pane .map-canvas');
+  const remount = !a || a !== z || !cv || !ncv;
   main.replaceChildren(...[...next.childNodes].map((n) => document.importNode(n, true)));
+  if (!remount && z !== 'rent') {
+    // 핀 지도: 새 화면의 핀·지역·고른 핀·제목·출처만 옮긴다
+    for (const k of ['points', 'area', 'focusId'] as const) { if (ncv!.dataset[k] !== undefined) cv!.dataset[k] = ncv!.dataset[k]!; else delete cv!.dataset[k]; }
+    const pane = document.getElementById('map-pane')!, np = doc.getElementById('map-pane')!;
+    pane.setAttribute('aria-label', np.getAttribute('aria-label') ?? '');
+    const t = pane.querySelector('.map-bar h2'), nt = np.querySelector('.map-bar h2'); if (t && nt) t.textContent = nt.textContent;
+    const note = pane.querySelector('.map-note'), nn = np.querySelector('.map-note'); if (note && nn) note.replaceWith(document.importNode(nn, true));
+    const np0 = pane.querySelector('.mv-nopins'), nnp = np.querySelector('.mv-nopins');
+    if (np0 && !nnp) np0.remove(); else if (!np0 && nnp) pane.querySelector('.mv-card')?.before(document.importNode(nnp, true)); else if (np0 && nnp) np0.textContent = nnp.textContent;
+  }
   if (remount) {
     const pane = document.getElementById('map-pane'), np = doc.getElementById('map-pane');
     if (pane && np) { document.dispatchEvent(new CustomEvent('dnkk:unmount')); pane.replaceWith(document.importNode(np, true)); }

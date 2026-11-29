@@ -5,6 +5,9 @@
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
 import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
+import { rentMode } from './v2-rent-mode.ts';
+/** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
+export const bldType = () => (rentMode().t === 'o' ? 1 : 0);
 
 export const BLD_MIN = 3;
 type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
@@ -130,8 +133,11 @@ function mountTab() {
   const more = root.querySelector<HTMLButtonElement>('.bld-more')!;
   const msg = root.querySelector<HTMLElement>('.bld-msg')!;
   let f: BldFile | null = null;
+  let all: Bld[] = [];
   let list: Bld[] = [];
   let shown = STEP;
+  const count = root.querySelector<HTMLElement>('.bld-count');
+  const pick = () => { list = all.filter((b) => b.t === bldType()); if (count) count.textContent = `최근 3년 3건 이상 거래된 ${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · 요즘 거래 많은 순`; };
   let lastId: string | null = null;
   // 지도에서 겹친 알약(같은 자리 여러 건물)을 최대로 확대해도 안 풀리면 그 건물들만 목록으로
   let group: Set<string> | null = null;
@@ -160,7 +166,7 @@ function mountTab() {
       return row;
     }));
     msg.hidden = hits.length > 0;
-    msg.textContent = list.length ? '찾는 건물이 없어요.' : '최근 3년 3건 이상 거래된 건물이 없어요.';
+    msg.textContent = list.length ? '찾는 건물이 없어요.' : `최근 3년 3건 이상 거래된 ${bldType() ? '오피스텔이' : '빌라가'} 없어요. 위에서 ${bldType() ? '빌라' : '오피스텔'}로 바꿔 볼 수 있어요.`;
     more.hidden = hits.length <= shown;
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
@@ -179,11 +185,11 @@ function mountTab() {
   q.addEventListener('input', () => { shown = STEP; draw(); });
   more.addEventListener('click', () => { shown += STEP; draw(); });
   void loadBld(src, file).then((x) => {
-    f = x; list = (x?.list ?? []).filter((b) => b.dong === dong);
+    f = x; all = (x?.list ?? []).filter((b) => b.dong === dong); pick();
     root.querySelector<HTMLElement>('.bld-loading')?.remove();
     draw();
     const want = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '');
-    const hit = want && list.find((b) => b.id === want);
+    const hit = want && all.find((b) => b.id === want);
     if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit); }
   });
   // 지도 핀을 누르면(같은 동) 탭을 열고 그 건물 이력을 보여 준다
@@ -206,5 +212,13 @@ function mountTab() {
     announce(`지도에서 고른 자리의 건물 ${ids.length}곳을 보여 줘요.`);
   };
   document.addEventListener('rent:bld-group', onGroup);
+  // 빌라/오피스텔을 바꾸면 그 종류 건물만(이력을 보던 중이면 목록으로)
+  const onMode = () => {
+    if (!document.contains(root)) { document.removeEventListener('rent:mode', onMode); return; }
+    if (!f) return;
+    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
+    group = null; shown = STEP; pick(); draw();
+  };
+  document.addEventListener('rent:mode', onMode);
 }
 export function initBldTab() { onPage(mountTab); }
