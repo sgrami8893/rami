@@ -69,6 +69,11 @@ jobs:
         # 진행 표시(\r)는 줄바꿈으로 바꿔 로그에 남긴다(실패 원인을 이슈에 붙이기 위해)
         run: npm run fetch-rent -- --fresh 3 --apt-auto --delay 150 --max-minutes 200 2>&1 | tr '\r' '\n' | tee rent.log | { grep -v '누적' || true; }; exit ${PIPESTATUS[0]}
 
+      - name: 아파트 동 통계 보충(수집에 아파트 통계가 없을 때만)
+        if: env.ONLY != '주차장'
+        continue-on-error: true
+        run: node scripts/derive-apt-stats.ts
+
       - name: 전월세 캐시 저장
         if: always() && hashFiles('.cache/rent/*.json') != ''
         uses: actions/cache/save@v4
