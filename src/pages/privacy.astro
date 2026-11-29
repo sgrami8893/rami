@@ -10,7 +10,7 @@ const nReport = hasReport ? ++no : 0, nFb = FEEDBACK.enabled ? ++no : 0, nMap = 
 const effective = '2026-12-01'; // TODO: 공개일로 교체
 const keepY = Math.round(FEEDBACK.retentionDays / 365);
 ---
-<BaseLayout title={`개인정보처리방침 | ${SITE_NAME}`} description={`${SITE_NAME} 개인정보처리방침`}>
+<BaseLayout title={`개인정보처리방침 | ${SITE_NAME}`} description={`${SITE_NAME} 개인정보처리방침이에요. 회원가입 없이 쓰고, '내 주변' 위치는 브라우저 안에서만 쓰며 서버에 저장하지 않아요. 문의 때 받는 정보와 보관 기간을 안내해요.`}>
   <article class="space-y-5 text-body text-ink-2">
     <h1 class="text-title font-bold text-ink">개인정보처리방침</h1>
     <p>{SITE_NAME}(이하 "사이트")는 이용자의 개인정보를 중요하게 여기며, 다음과 같이 처리 방침을 안내해요.</p>
@@ -24,7 +24,7 @@ const keepY = Math.round(FEEDBACK.retentionDays / 365);
     </section>
     <section>
       <h2 class="font-bold text-ink">{nStore}. 이용자 기기에 저장하는 정보</h2>
-      <p>즐겨찾는 발급기, 상황별 서류 체크리스트의 체크 상태, 글자 크기 설정, 최근 본 지역(지역 이름과 페이지 주소, 최대 12곳)은 이용자의 브라우저 저장소(localStorage)에만 저장돼요. 저장되는 내용은 기기 ID·이름·주소 일부·운영시간 같은 공개 정보와 체크 여부, 글자 크기 선택값뿐이고, 사이트 운영자나 제3자에게 전송되지 않아요. 브라우저의 사이트 데이터를 지우면 함께 삭제돼요.</p>
+      <p>즐겨찾는 발급기, 상황별 서류 체크리스트의 체크 상태, 글자 크기 설정, 최근 본 지역(지역 이름과 페이지 주소, 최대 12곳), 전월세 화면에서 고른 집 종류(빌라·오피스텔·아파트)와 전세·월세 선택은 이용자의 브라우저 저장소(localStorage)에만 저장돼요. 저장되는 내용은 기기 ID·이름·주소 일부·운영시간 같은 공개 정보와 체크 여부, 글자 크기·집 종류 선택값뿐이고, 사이트 운영자나 제3자에게 전송되지 않아요. 브라우저의 사이트 데이터를 지우면 함께 삭제돼요.</p>
     </section>
     {hasReport && <section>
       <h2 class="font-bold text-ink">{nReport}. 정보 오류 제보</h2>
