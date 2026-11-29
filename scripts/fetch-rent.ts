@@ -209,8 +209,8 @@ async function main() {
   console.log('');
   if (bad / Math.max(raw, 1) > 0.05 && !flag('--force')) fail(`정규화 실패 ${bad}건(${((bad / raw) * 100).toFixed(1)}%)`);
 
-  // 동 통계(빌라·오피스텔 중위값)는 아파트를 빼고 만든다
-  const { stats, unknown } = aggregate(deals.filter((d) => d.type !== 'apt'), { months: 12 });
+  // 동 통계: 칸·건수는 빌라·오피스텔, 아파트는 byType.apt로 따로 붙는다(aggregate)
+  const { stats, unknown } = aggregate(deals, { months: 12 });
   if (existsSync(OUT) && !flag('--force')) {
     const prev = JSON.parse(await readFile(OUT, 'utf8'));
     const n = (s: typeof stats) => s.areas.filter((a) => a.dong === null).reduce((x, a) => x + a.n, 0);

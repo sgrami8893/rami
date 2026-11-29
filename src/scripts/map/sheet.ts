@@ -49,7 +49,7 @@ export function mountSheet(o: Opts) {
   const fillPeek = () => {
     const p = main().querySelector<HTMLElement>('.sh-peek');
     if (!p) return;
-    const h1 = main().querySelector('h1')?.textContent?.trim() ?? '';
+    const h1 = (main().querySelector('h1') as HTMLElement | null)?.innerText?.replace(/\s+/g, ' ').trim() ?? ''; // 보이는 글자만(아파트/빌라·오피스텔 중 하나)
     // 지금 보이는 답 칸 첫 값(전월세는 고른 종류의 전세 중위, 주차장은 전체 곳 수)
     // 보이는 칸 중 값이 있는 것. 전월세는 지금 고른 전세/월세 칸을 먼저(전세 거래가 없는 동은 월세가 나오게)
     const val = (k: HTMLElement) => k.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim() ?? '';

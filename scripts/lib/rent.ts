@@ -9,7 +9,7 @@ import { regionOfDeal } from './rent-lawd.ts';
 import { jibunKey } from './juso-geo.ts';
 import type { SidoSlug } from './regions.ts';
 
-// 아파트(apt)는 2026-11-27 추가: 건물별 이력·'요즘 거래 많은 건물'에만 쓰고, 동 통계(빌라·오피스텔 중위값)에는 넣지 않는다
+// 아파트(apt)는 2026-11-27 추가: 건물별 이력 + 동 통계의 byType.apt(빌라·오피스텔과 따로, 칸의 n에는 안 넣음)
 export type HouseType = 'villa' | 'officetel' | 'apt';
 export const HOUSE_LABEL: Record<HouseType, string> = { villa: '빌라(연립·다세대)', officetel: '오피스텔', apt: '아파트' };
 
@@ -147,15 +147,27 @@ export function aggregate(all: Deal[], { months = 12, isMock = false, now = new 
   const groups = new Map<string, { area: Omit<RentArea, 'n' | 'byType'>; ds: Deal[] }>();
   let unknown = 0;
   const add = (k: string, area: Omit<RentArea, 'n' | 'byType'>, d: Deal) => { const g = groups.get(k) ?? { area, ds: [] }; g.ds.push(d); groups.set(k, g); };
+  // 아파트(2026-11-27 제미나이 13:55 합의 '빌라·오피스텔 | 아파트'): 동 칸은 빌라·오피스텔 거래로 만들고(페이지·색인 기준 n도 빌라·오피스텔만),
+  // 아파트 통계는 그 칸에 byType.apt로 붙인다. 아파트만 있는 동은 아직 칸을 만들지 않는다
   for (const d of deals) {
+    if (d.type === 'apt') continue;
     const r = regionOfDeal(d.code, d.dong);
     if (!r) { unknown++; continue; }
     add(`${r.sido}/${r.sigungu}/`, { sido: r.sido, sigungu: r.sigungu, sigunguName: r.sigunguName, dong: null }, d);
     add(`${r.sido}/${r.sigungu}/${d.dong}`, { sido: r.sido, sigungu: r.sigungu, sigunguName: r.sigunguName, dong: d.dong }, d);
   }
+  const apt = new Map<string, Deal[]>();
+  for (const d of deals) {
+    if (d.type !== 'apt') continue;
+    const r = regionOfDeal(d.code, d.dong);
+    if (!r) continue;
+    for (const k of [`${r.sido}/${r.sigungu}/`, `${r.sido}/${r.sigungu}/${d.dong}`]) { const xs = apt.get(k) ?? []; xs.push(d); apt.set(k, xs); }
+  }
   const areas: RentArea[] = [...groups.values()].map(({ area, ds }) => {
     const byType: RentArea['byType'] = {};
     for (const t of ['villa', 'officetel'] as HouseType[]) { const xs = ds.filter((d) => d.type === t); if (xs.length) byType[t] = typeStats(xs); }
+    const ax = apt.get(`${area.sido}/${area.sigungu}/${area.dong ?? ''}`);
+    if (ax?.length) byType.apt = typeStats(ax);
     return { ...area, n: ds.length, byType };
   }).sort((a, b) => `${a.sido}/${a.sigungu}/${a.dong ?? ''}`.localeCompare(`${b.sido}/${b.sigungu}/${b.dong ?? ''}`, 'ko'));
   const stats: RentStats = { from, to, generatedAt: new Date().toISOString(), isMock, areas };

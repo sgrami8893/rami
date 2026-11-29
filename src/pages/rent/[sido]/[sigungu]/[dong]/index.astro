@@ -33,7 +33,7 @@ const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
 const sg = stats.areas.find((x) => x.dong === null && x.sido === a.sido && x.sigungu === a.sigungu)!;
 // 시·군·구와 비교(사실 비교만, 판단 없음): 전세 중위 차이 비율
-const cmp = (t: 'villa' | 'officetel') => {
+const cmp = (t: 'villa' | 'officetel' | 'apt') => {
   const x = a.byType[t]?.jeonse?.median, y = sg.byType[t]?.jeonse?.median;
   if (!x || !y) return undefined;
   const d = Math.round(((x - y) / y) * 100);
@@ -58,10 +58,10 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
 <BaseLayout title={`${a.sigunguName} ${dong} 빌라·오피스텔 전월세 실거래 시세 | 최근 12개월 ${a.n}건`} description={rentDescription(`${a.sigunguName} ${dong}`, a)} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido, a.sigungu, dong)} />
-  <h1 class="v-h1">{a.sigunguName} {dong} 빌라·오피스텔 전월세</h1>
+  <h1 class="v-h1">{a.sigunguName} {dong} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
-  <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel') }} />
+  <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt') }} />
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel">
     <h2 class="sr-only">{dong} 시세</h2>

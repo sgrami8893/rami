@@ -9,7 +9,7 @@ import { RENT_RULE } from '../../../scripts/lib/rent.ts';
 import { amt } from '../../lib/rent-view.ts';
 interface Props { a: RentArea }
 const { a } = Astro.props;
-const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔']] as const;
+const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트']] as const;
 const span = (d: Dist | null | undefined) => (!d || d.n < RENT_RULE.RANGE_MIN ? null : { lo: d.p10 ?? d.p25, hi: d.p90 ?? d.p75, med: d.median, pct: d.p10 !== undefined ? '80%' : '절반' });
 const knots = (d: Dist) => (d.p10 !== undefined && d.p90 !== undefined ? [d.min, d.p10, d.p25, d.median, d.p75, d.p90, d.max] : null);
 const bar = (d: Dist | null | undefined, fmt: (v: number) => string, label: string) => {
