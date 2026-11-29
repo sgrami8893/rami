@@ -31,7 +31,7 @@ function setup(box: HTMLElement) {
     const k = key();
     const rs = rows();
     rs.sort((a, b) => {
-      if (k === 'n') return Number(b.dataset.n) - Number(a.dataset.n);
+      if (k === 'n') { const f = rentMode().t === 'a' && a.dataset.na !== undefined ? 'na' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]); }
       if (k === 'nm') return ko(a.dataset.nm ?? '', b.dataset.nm ?? '');
       if (k === 'lo' || k === 'hi') {
         const x = valOf(a), y = valOf(b);
@@ -46,7 +46,7 @@ function setup(box: HTMLElement) {
   sel?.addEventListener('change', () => { shown = limit; sort(); });
   chips.forEach((c) => c.addEventListener('click', () => { chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c))); shown = limit; sort(); }));
   more?.addEventListener('click', () => { const first = rows().find((r) => r.dataset.clip !== undefined); shown += limit; clip(); first?.querySelector<HTMLElement>('a')?.focus(); });
-  document.addEventListener('rent:mode', () => { if (document.contains(box) && (key() === 'lo' || key() === 'hi')) sort(); });
+  document.addEventListener('rent:mode', () => { if (document.contains(box) && (key() === 'lo' || key() === 'hi' || key() === 'n')) sort(); });
   sort();
 }
 export function initLists() { document.querySelectorAll<HTMLElement>('[data-vlist]').forEach(setup); }

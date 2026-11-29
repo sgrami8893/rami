@@ -430,18 +430,22 @@ body { font-size: calc(16px * var(--fs)); }
 .v-sres a.alt { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 9999px; border: 1px solid var(--color-line); font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); position: relative; }
 .v-sres a.alt::after { content: ''; position: absolute; inset: -4px 0; }
 .v-sres small { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
-/* 전월세 유형·전월세 보기 상태: html[data-rt=v|o][data-rk=j|w] 에 따라 값 하나만 보인다 */
-.rt-o, .rk-w, .rm-vw, .rm-oj, .rm-ow { display: none; }
-html[data-rt="o"] .rt-v { display: none; } html[data-rt="o"] .rt-o { display: revert; }
+/* 전월세 유형·전월세 보기 상태: html[data-rt=v|o|a][data-rk=j|w] 에 따라 값 하나만 보인다(a = 아파트, 2026-11-27) */
+.rt-o, .rt-a, .rk-w, .rm-vw, .rm-oj, .rm-ow, .rm-aj, .rm-aw { display: none; }
+html[data-rt="o"] .rt-v, html[data-rt="a"] .rt-v { display: none; } html[data-rt="o"] .rt-o, html[data-rt="a"] .rt-a { display: revert; }
+html[data-rt="a"] .rt-va { display: none; } /* 빌라·오피스텔 세계에서만 보이는 글자 */
 html[data-rk="w"] .rk-j { display: none; } html[data-rk="w"] .rk-w { display: revert; }
-html[data-rt="o"] .rm-vj, html[data-rk="w"] .rm-vj { display: none; }
-html[data-rk="w"]:not([data-rt="o"]) .rm-vw { display: revert; }
+html[data-rt="o"] .rm-vj, html[data-rt="a"] .rm-vj, html[data-rk="w"] .rm-vj { display: none; }
+html[data-rk="w"]:not([data-rt="o"]):not([data-rt="a"]) .rm-vw { display: revert; }
 html[data-rt="o"]:not([data-rk="w"]) .rm-oj { display: revert; }
 html[data-rt="o"][data-rk="w"] .rm-ow { display: revert; }
+html[data-rt="a"]:not([data-rk="w"]) .rm-aj { display: revert; }
+html[data-rt="a"][data-rk="w"] .rm-aw { display: revert; }
 .v-row .sw-wrap { display: flex; flex: none; }
 .v-row .sw-wrap .sw { display: none; }
-html:not([data-rt="o"]):not([data-rk="w"]) .v-row .sw-wrap .sw.rm-vj, html[data-rk="w"]:not([data-rt="o"]) .v-row .sw-wrap .sw.rm-vw,
-html[data-rt="o"]:not([data-rk="w"]) .v-row .sw-wrap .sw.rm-oj, html[data-rt="o"][data-rk="w"] .v-row .sw-wrap .sw.rm-ow { display: block; }
+html:not([data-rt="o"]):not([data-rt="a"]):not([data-rk="w"]) .v-row .sw-wrap .sw.rm-vj, html[data-rk="w"]:not([data-rt="o"]):not([data-rt="a"]) .v-row .sw-wrap .sw.rm-vw,
+html[data-rt="o"]:not([data-rk="w"]) .v-row .sw-wrap .sw.rm-oj, html[data-rt="o"][data-rk="w"] .v-row .sw-wrap .sw.rm-ow,
+html[data-rt="a"]:not([data-rk="w"]) .v-row .sw-wrap .sw.rm-aj, html[data-rt="a"][data-rk="w"] .v-row .sw-wrap .sw.rm-aw { display: block; }
 
 /* ---- 지도 v2(2026-11-26 '지도도 처음부터'): 라벨·범례·카드 ---- */
 .v-row.is-hover { background: #F3F4F6; }

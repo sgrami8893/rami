@@ -24,6 +24,9 @@ if (main) {
   const nr = t.newCount + t.renewCount;
   if (nr >= 30) s.push(`계약 구분이 적힌 ${lb} 거래 중 갱신 계약은 ${Math.round((t.renewCount / nr) * 100)}%예요.`);
 }
+// 아파트 한 줄(2026-11-27 제미나이 13:55: 아파트는 토글로 보지만 검색엔진도 읽게 문단에 사실 한 줄)
+const ap = a.byType.apt;
+if (ap && ap.n >= 10) s.push(`같은 기간 아파트 전월세는 ${n(ap.n)}건이고${ap.jeonse ? `, 전세 보증금 중위값은 ${amt(ap.jeonse.median)}` : ''}${ap.wolse?.monthly && ap.wolse.deposit ? `${ap.jeonse ? ',' : ','} 월세는 보증금 ${amt(ap.wolse.deposit.median)}에 월 ${ap.wolse.monthly.median}만 원이 중위값` : ''}이에요.`);
 if (dongs.length >= 3) {
   const top = [...dongs].sort((x, y) => y.n - x.n).slice(0, 3);
   s.push(`거래가 많은 동은 ${top.map((d) => `${d.dong}(${n(d.n)}건)`).join(', ')} 순이에요.`);

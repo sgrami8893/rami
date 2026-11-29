@@ -29,7 +29,7 @@ export const subGuText = (s: SidoSlug, sg: string) => { const x = SIGUNGU[s].fin
 /** "2025년 11월~2026년 10월" */
 export const periodText = () => { const f = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`; return stats.from ? `${f(stats.from)}~${f(stats.to)}` : ''; };
 /** 푸터 출처(국토부 실거래가 2종 + 계약 기간) */
-export const RENT_SOURCES = (['rentVilla', 'rentOffi'] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
+export const RENT_SOURCES = (['rentVilla', 'rentOffi', 'rentApt'] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
 
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */
 export function rentDescription(place: string, a: RentArea) {

@@ -34,7 +34,7 @@ const TYPE = ['빌라', '오피스텔', '아파트'];
     let open = false;
     const more = sec.querySelector<HTMLButtonElement>('[data-busy-more]')!;
     const apply = () => {
-      const t = document.documentElement.dataset.rt === 'o' ? '1' : '0';
+      const t = ({ o: '1', a: '2' } as Record<string, string>)[document.documentElement.dataset.rt ?? ''] ?? '0';
       const rows = [...sec.querySelectorAll<HTMLElement>('.busy-row')];
       const mine = rows.filter((r) => r.dataset.t === t);
       rows.forEach((r) => { r.hidden = true; });
@@ -47,7 +47,7 @@ const TYPE = ['빌라', '오피스텔', '아파트'];
     document.addEventListener('rent:mode', () => { if (document.contains(sec)) { open = false; apply(); } });
     more.addEventListener('click', () => {
       open = true; apply();
-      const t = document.documentElement.dataset.rt === 'o' ? '1' : '0';
+      const t = ({ o: '1', a: '2' } as Record<string, string>)[document.documentElement.dataset.rt ?? ''] ?? '0';
       sec.querySelectorAll<HTMLElement>(`.busy-row[data-t="${t}"]`)[3]?.focus();
     });
     sec.addEventListener('click', (e) => {

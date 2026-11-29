@@ -1,10 +1,10 @@
-// 전월세 보기 상태(빌라/오피스텔 · 전세/월세) — RentMode.astro. 버튼은 본문이 바뀌어도(soft-nav) 문서 위임으로 동작한다.
+// 전월세 보기 상태(빌라/오피스텔/아파트 · 전세/월세). 아파트는 주소에도 ?t=apt로 남긴다(공유·새로고침, 2026-11-27 제미나이 13:55) — RentMode.astro. 버튼은 본문이 바뀌어도(soft-nav) 문서 위임으로 동작한다.
 import { announce } from './copy.ts';
 const KEY = 'dnkk:rm:v1';
-export type RentModeState = { t: 'v' | 'o'; k: 'j' | 'w' };
+export type RentModeState = { t: 'v' | 'o' | 'a'; k: 'j' | 'w' };
 export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
-  return { t: d.rt === 'o' ? 'o' : 'v', k: d.rk === 'w' ? 'w' : 'j' };
+  return { t: d.rt === 'o' ? 'o' : d.rt === 'a' ? 'a' : 'v', k: d.rk === 'w' ? 'w' : 'j' };
 };
 const paint = () => {
   const m = rentMode();
@@ -12,12 +12,20 @@ const paint = () => {
   document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmT === m.t)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
 };
+/** 아파트를 고르면 주소에 ?t=apt, 다른 유형이면 뺀다(쪽 이동 없이 replaceState) */
+const syncUrl = (m: RentModeState) => {
+  const u = new URL(location.href);
+  if (m.t === 'a') u.searchParams.set('t', 'apt'); else u.searchParams.delete('t');
+  if (u.href === location.href) return;
+  history.replaceState(history.state, '', u.href);
+  void import('./soft-nav.ts').then((s) => s.noteUrl());
+};
 let started = false;
 export function initRentMode() {
   paint();
   if (started) return;
   started = true;
-  document.addEventListener('dnkk:swap', () => requestAnimationFrame(paint));
+  document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { paint(); syncUrl(rentMode()); }));
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-rm-t], [data-rm-k]');
     if (!b) return;
@@ -26,7 +34,8 @@ export function initRentMode() {
     const m = rentMode();
     try { if (m.t === 'v' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
     paint();
+    syncUrl(m);
     document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
-    announce(`${m.t === 'v' ? '빌라' : '오피스텔'} ${m.k === 'j' ? '전세' : '월세'} 기준으로 바꿨어요.`);
+    announce(`${m.t === 'v' ? '빌라' : m.t === 'o' ? '오피스텔' : '아파트'} ${m.k === 'j' ? '전세' : '월세'} 기준으로 바꿨어요.`);
   });
 }

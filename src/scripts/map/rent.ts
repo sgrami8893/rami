@@ -49,16 +49,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // ---- 값·색 ----
   const mode = () => rentMode();
-  const idx = () => { const m = mode(); return (m.t === 'v' ? 0 : 3) + (m.k === 'j' ? 0 : 1); };
+  const idx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 3 : 6) + (m.k === 'j' ? 0 : 1); };
   const metric = () => { const m = mode(); return `${m.t}${m.k}`; };
-  const valueOf = (p: { n: number; m: M }) => (p.n >= sgg.low ? p.m[idx()] : null);
+  // 거래 적음 판정은 보는 세계의 거래 수로(아파트는 na, 2026-11-27 제미나이 13:55)
+  const valueOf = (p: { n: number; na?: number; m: M }) => ((mode().t === 'a' ? p.na ?? 0 : p.n) >= sgg.low ? p.m[idx()] ?? null : null);
   const colorOf = (v: number | null) => {
     if (v === null) return LOWC;
     const b = sgg.breaks[metric()] ?? [];
     let i = 0; while (i < b.length && v >= b[i]) i++;
     return COLORS[Math.min(i, 5)];
   };
-  const kindLabel = () => { const m = mode(); return `${m.t === 'v' ? '빌라' : '오피스텔'} ${m.k === 'j' ? '전세' : '월세'}`; };
+  const kindLabel = () => { const m = mode(); return `${m.t === 'v' ? '빌라' : m.t === 'o' ? '오피스텔' : '아파트'} ${m.k === 'j' ? '전세' : '월세'}`; };
 
   // ---- 내 예산(처음 화면만) ----
   let budget: Budget | null = currentBudget();
@@ -306,8 +307,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const w = estW(pillOf(b).label);
       if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b] }); else rest.push({ b, pt });
     }
+    // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 'N곳'으로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
+    const rest2 = rest.filter((r) => { const g = boxes.find((x) => x.items.length === 1 && map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 52); return false; });
     const left: G[] = [];
-    for (const r of rest) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 52, items: [r.b] }); }
+    for (const r of rest2) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 52, items: [r.b] }); }
     left.sort((x, y) => y.items.length - x.items.length);
     let ng = 0;
     for (const g of left) {

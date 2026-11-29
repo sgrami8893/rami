@@ -10,11 +10,11 @@ type Geo = { type: 'FeatureCollection'; features: { type: 'Feature'; properties:
 const emdFiles = import.meta.glob<Geo>('../data/geo/emd/*.json', { import: 'default' });
 const sggFile = import.meta.glob<Geo>('../data/geo/sgg.json', { import: 'default' });
 
-/** 색칠 지표 6종: [빌라 전세, 빌라 월세(월), 빌라 월세 보증금, 오피스텔 전세, 오피스텔 월세(월), 오피스텔 월세 보증금] 중위값(만원) */
-export const METRICS = ['vj', 'vw', 'vd', 'oj', 'ow', 'od'] as const;
+/** 색칠 지표 9종: [빌라 전세, 빌라 월세(월), 빌라 월세 보증금, 오피스텔 …, 아파트 …] 중위값(만원). 아파트는 2026-11-27 추가(뒤에 붙여 앞 6칸 순서는 그대로) */
+export const METRICS = ['vj', 'vw', 'vd', 'oj', 'ow', 'od', 'aj', 'aw', 'ad'] as const;
 const metrics = (a: RentArea | undefined) => {
-  const v = a?.byType.villa, o = a?.byType.officetel;
-  return [v?.jeonse?.median, v?.wolse?.monthly?.median, v?.wolse?.deposit?.median, o?.jeonse?.median, o?.wolse?.monthly?.median, o?.wolse?.deposit?.median].map((x) => x ?? null);
+  const v = a?.byType.villa, o = a?.byType.officetel, p = a?.byType.apt;
+  return [v?.jeonse?.median, v?.wolse?.monthly?.median, v?.wolse?.deposit?.median, o?.jeonse?.median, o?.wolse?.monthly?.median, o?.wolse?.deposit?.median, p?.jeonse?.median, p?.wolse?.monthly?.median, p?.wolse?.deposit?.median].map((x) => x ?? null);
 };
 /** 거래 적음(회색): 동 페이지 색인 기준과 같은 최근 12개월 INDEX_MIN건 미만 */
 export const LOW_N = RENT_RULE.INDEX_MIN;
@@ -22,7 +22,7 @@ export const fileOf = (sido: string, slug: string) => `${sido}__${slug}`;
 
 /** 색 구간 경계 5개(6단계): 색칠되는 동(거래 LOW_N건 이상)의 분위수. 전세 1,000만·월세 5만 단위로 반올림 */
 function breaks(i: number) {
-  const xs = stats.areas.filter((a) => a.dong !== null && a.n >= LOW_N).map((a) => metrics(a)[i]).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const xs = stats.areas.filter((a) => a.dong !== null && (i >= 6 ? a.byType.apt?.n ?? 0 : a.n) >= LOW_N).map((a) => metrics(a)[i]).filter((x): x is number => x !== null).sort((a, b) => a - b);
   if (xs.length < 6) return [];
   const step = METRICS[i].endsWith('w') ? 5 : 1000;
   const out: number[] = [];
@@ -45,7 +45,7 @@ export async function sggCollection() {
   const features = geo.features.map((f) => {
     const { sido, slug, l } = f.properties as { sido: SidoSlug; slug: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === null && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), b: buildingCount(fileOf(sido, slug)) } };
+    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), b: buildingCount(fileOf(sido, slug)) } };
   });
   return { type: 'FeatureCollection', period: periodText(), low: LOW_N, breaks: Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)])), features };
 }
@@ -60,7 +60,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), b: buildingCount(file, k) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), b: buildingCount(file, k) } };
   });
   return { type: 'FeatureCollection', features };
 }

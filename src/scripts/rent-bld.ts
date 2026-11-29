@@ -7,7 +7,7 @@ import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
-export const bldType = () => (rentMode().t === 'o' ? 1 : 0);
+export const bldType = () => (rentMode().t === 'o' ? 1 : rentMode().t === 'a' ? 2 : 0);
 
 export const BLD_MIN = 3;
 type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
@@ -204,7 +204,7 @@ function mountTab() {
       return row;
     }));
     msg.hidden = hits.length > 0;
-    msg.textContent = list.length ? '찾는 건물이 없어요.' : `최근 3년 3건 이상 거래된 ${bldType() ? '오피스텔이' : '빌라가'} 없어요. 위에서 ${bldType() ? '빌라' : '오피스텔'}로 바꿔 볼 수 있어요.`;
+    msg.textContent = list.length ? '찾는 건물이 없어요.' : `최근 3년 3건 이상 거래된 ${['빌라가', '오피스텔이', '아파트가'][bldType()]} 없어요. 위에서 다른 유형으로 바꿔 볼 수 있어요.`;
     more.hidden = hits.length <= shown;
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
