@@ -64,5 +64,6 @@ export function busyBuildings(file: string, dong: string) {
   }
   list.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko'));
   const ym = (k: number) => { const t = Number(g.from.slice(0, 4)) * 12 + Number(g.from.slice(5, 7)) - 1 + k; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
-  return { list: list.slice(0, 10), from: ym(min), to: ym(span) };
+  // 빌라·오피스텔 각각 10곳까지(화면에서 고른 종류만 보인다). 아파트는 따로 보기 전까지 뺀다
+  return { list: [...list.filter((b) => b.t === 0).slice(0, 10), ...list.filter((b) => b.t === 1).slice(0, 10)], from: ym(min), to: ym(span) };
 }

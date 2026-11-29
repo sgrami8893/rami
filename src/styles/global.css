@@ -764,8 +764,22 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
   background: #fff; color: #6B1F57; font-size: 13px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
   box-shadow: 0 1px 2px rgb(25 31 40 / .12), 0 4px 12px rgb(25 31 40 / .18); }
 .mv-bpin::before { content: ''; position: absolute; inset: -7px -4px; } /* 누르는 칸 44px */
+/* 한 건물 알약은 말풍선(아래 꼬리가 건물 자리를 가리킴): 동 이름 라벨(가운데 정렬 상자)과 구분 */
+.mv-bpin:not(.is-grp) { transform: translate(-50%, calc(-100% - 7px)); }
+.mv-bpin:not(.is-grp)::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 3px 3px 4px rgb(25 31 40 / .10); z-index: -1; }
 .mv-bpin.is-grp { background: #F7EAF1; color: #6B1F57; }
-.mv-bpin.is-on { background: #6B1F57; color: #fff; transform: translate(-50%, -50%) scale(1.12); }
+.mv-bpin.is-dim { color: #6B7684; font-weight: 700; }
+.mv-bpin.is-on { background: #6B1F57; color: #fff; transform: translate(-50%, calc(-100% - 7px)) scale(1.12); transform-origin: 50% 100%; }
+.mv-bpin.is-grp.is-on { transform: translate(-50%, -50%) scale(1.12); transform-origin: 50% 50%; }
+/* PC 미니 카드(알약에 마우스): 이름·지번 → 3년 흐름 선 → 면적별 중위 한 줄 */
+.leaflet-tooltip.bld-mini-tip { padding: 10px 12px; white-space: normal; }
+.bld-mini { display: flex; flex-direction: column; gap: 2px; width: 216px; }
+.bld-mini b { font-size: 14px; font-weight: 800; color: #191F28; }
+.bld-mini span { font-size: 12px; color: #6B7684; }
+.bld-mini .bld-spark { margin-top: 6px; width: 200px; height: 44px; }
+.bld-mini small { font-size: 11px; color: #8B95A1; }
+.bld-mini em { font-style: normal; margin-top: 4px; font-size: 13px; font-weight: 700; color: #333D4B; font-variant-numeric: tabular-nums; }
+.bld-mini i { font-style: normal; margin-top: 6px; font-size: 12px; color: #6B1F57; font-weight: 700; }
 .leaflet-marker-icon.mv-bpin-wrap:focus-visible { outline: none; }
 .leaflet-marker-icon.mv-bpin-wrap:focus-visible .mv-bpin { outline: 2px solid #191F28; outline-offset: 2px; }
 @media (max-width: 1023px) {

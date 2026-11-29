@@ -45,6 +45,40 @@ const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4))
 const lastDeal = (b: Bld) => b.units.flatMap((u) => u.deals).filter((d) => d.m === b.last).sort((a, c) => c.dep - a.dep)[0];
 const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${short(d.dep)}/${d.mon}` : `전세 ${amt(d.dep)}`);
 
+// ---- 지도 알약·미니 카드용 요약(2026-11-27 제미나이 14:06 합의: 'N건' 대신 대표 가격, 누르기 전 스캔) ----
+const med = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : Math.round((a[n / 2 - 1] + a[n / 2]) / 2)) : 0; };
+const kindDeals = (ds: Unit['deals'], k: 'j' | 'w') => ds.filter((d) => (k === 'j' ? d.mon === 0 : d.mon > 0));
+/** 대표 가격: 고른 종류(전세/월세)의 최근 12개월 계약 중위(없으면 3년). 없으면 null */
+export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n: number; yr: boolean } | null {
+  const all = kindDeals(b.units.flatMap((u) => u.deals), k);
+  if (!all.length) return null;
+  const yr = all.filter((d) => d.m > span - 12);
+  const ds = yr.length ? yr : all;
+  const dep = med(ds.map((d) => d.dep));
+  return { text: k === 'j' ? short(dep) : `${dep >= 10000 ? short(dep) : dep.toLocaleString('ko-KR')}/${med(ds.map((d) => d.mon))}`, n: ds.length, yr: yr.length > 0 };
+}
+/** 면적별 중위 한 줄(거래 많은 면적 3개까지, 3년) */
+export function areaLine(b: Bld, k: 'j' | 'w'): string {
+  const m = new Map<number, Unit['deals']>();
+  for (const u of b.units) { const a = Math.round(u.area); m.set(a, [...(m.get(a) ?? []), ...kindDeals(u.deals, k)]); }
+  return [...m.entries()].filter(([, ds]) => ds.length).sort((a, c) => c[1].length - a[1].length).slice(0, 3)
+    .map(([a, ds]) => `${a}㎡ ${k === 'j' ? short(med(ds.map((d) => d.dep))) : `${short(med(ds.map((d) => d.dep)))}/${med(ds.map((d) => d.mon))}`}`).join(' · ');
+}
+/** 3년 흐름 미니 선(분기 중위, 세로 축 없음). 2개 분기 미만이면 빈 문자열 */
+export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44): string {
+  const ds = kindDeals(b.units.flatMap((u) => u.deals), k);
+  const q = Math.ceil((span + 1) / 3);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < q; i++) { const xs = ds.filter((d) => Math.floor(d.m / 3) === i).map((d) => (k === 'j' ? d.dep : d.mon)); if (xs.length) pts.push([i, med(xs)]); }
+  if (pts.length < 2) return '';
+  let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const x = (i: number) => 4 + (i / Math.max(1, q - 1)) * (w - 8), y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (hgt - 12);
+  const line = pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const [li, lv] = pts[pts.length - 1];
+  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#6B1F57" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F59A4E" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
+
 function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number) {
   const NS = 'http://www.w3.org/2000/svg';
   const W = 340, H = 160, l = 46, r = 12, t = 12, bt = 28;
@@ -81,6 +115,10 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const btn = h('button', 'v-back', backLabel); btn.type = 'button'; btn.addEventListener('click', back);
   const title = h('h3', 'mt-1 text-h2 font-bold leading-snug text-ink', b.name || '이름 없는 건물'); title.tabIndex = -1;
   const meta = h('p', 'mt-0.5 text-cap text-ink-3', `지번 ${b.jibun} · ${TYPE[b.t]}${b.by ? ` · ${b.by}년 지음` : ''} · 최근 3년 ${b.n}건${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`);
+  const k0 = rentMode().k;
+  const al = areaLine(b, k0);
+  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `면적별 ${k0 === 'j' ? '전세' : '월세'} 중위(3년): ${al}` : '');
+  sum.hidden = !al;
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');
   const kb = (['j', 'w'] as const).map((k) => { const x = h('button', '', k === 'j' ? '전세' : '월세'); x.type = 'button'; x.addEventListener('click', () => { kind = k; draw(); }); seg.append(x); return x; });
@@ -115,7 +153,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); draw(); });
   draw();
   const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
-  box.replaceChildren(btn, title, meta, ctl, body, note);
+  box.replaceChildren(btn, title, meta, ctl, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
