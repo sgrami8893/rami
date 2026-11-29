@@ -198,6 +198,7 @@ async function main() {
   const deals: Deal[] = [];
   let calls = 0, bad = 0, raw = 0, tries = 0;
   const stale: string[] = []; // 새로 받기에 실패해 지난번 캐시를 쓴 달
+  let okCalls = 0; // 한 번이라도 성공했는지(처음 연달아 실패하면 포털 장애로 보고 일찍 멈춘다)
   const extra = await discoverCodes();
   const codes = [...LAWD.map((l) => l.code), ...extra];
   console.log(`지역코드 ${codes.length}개(개편 지역 새 코드 ${extra.length}개 포함) × ${months.length}개월 × ${TYPES.length}종류`);
@@ -210,11 +211,13 @@ async function main() {
       // 자동 갱신 시간 제한: 받은 달은 캐시에 남아 있으니 다음 실행이 이어서 받는다
       if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) fail(`${MAX_MIN}분 안에 다 받지 못했어요(새 호출 ${calls}회). 받은 달은 저장돼 있어 다음 실행에서 이어 받아요`);
       tries++;
-      try { items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; await writeFile(file, JSON.stringify(items)); }
+      try { items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; okCalls++; await writeFile(file, JSON.stringify(items)); }
       catch (e) {
         // 일시 오류인데 지난번에 받아 둔 달이면 그걸 쓰고 계속한다(전체가 멈추지 않게). 처음 받는 달이면 중단
         if (!(e instanceof TempError) || !existsSync(file)) throw e;
         stale.push(`${t}-${l.code}-${ym}`); items = JSON.parse(await readFile(file, 'utf8'));
+        // 2026-11-29: 3시간 넘게 모든 호출이 04였던 일 → 처음 8곳이 모두 실패하면 바로 멈춘다(재시도로 시간만 쓰지 않게)
+        if (!okCalls && stale.length >= 8) fail(`처음 ${stale.length}곳을 모두 받지 못했어요(${(e as Error).message}). 공공데이터포털이나 국토부 서버 장애로 보여요. 다음 실행에서 다시 받아요`);
       }
       await sleep(DELAY); }
     if (items[0] && missingFields(items[0]).length) fail(`필수 필드를 찾지 못했어요(${t}): ${missingFields(items[0]).join(', ')}. --sample 결과를 전달해 주세요.`);
