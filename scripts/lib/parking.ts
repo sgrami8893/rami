@@ -126,6 +126,9 @@ export const regionIndexable = (count: number) => count >= PARKING_RULE.minRegio
 export const lotIndexable = (l: ParkingLot) =>
   [!!l.roadAddress, l.fee.type !== 'unknown', !!(l.hours.weekday || l.hours.sat || l.hours.holiday)].filter(Boolean).length >= 2;
 
+/** 이름·주소가 같은 앞선 기록이 있는 상세(공공데이터 중복 등록)는 처음 것만 색인(2026-11-29 전체 점검: 제목 중복 209건) */
+export const lotTwin = (lots: ParkingLot[], l: ParkingLot) => lots.some((x) => x.id < l.id && x.sido === l.sido && x.sigungu === l.sigungu && x.name === l.name && (x.roadAddress || x.jibunAddress) === (l.roadAddress || l.jibunAddress));
+
 /** 시·군·구 무료 허브: 무료 5곳 이상이고, 무료 비율이 85% 이하(시·군·구 목록과 거의 같은 중복 페이지 방지)일 때만 색인 */
 export const FREE_SIGUNGU_MIN = 5;
 export function freeSigunguIndexable(lots: ParkingLot[]) {
@@ -206,8 +209,11 @@ export function dedupeLots(lots: ParkingLot[]) {
 export function parkingNoindexPaths(lots: ParkingLot[]) {
   const out = new Set<string>();
   const bySg = new Map<string, ParkingLot[]>();
-  for (const l of lots) {
-    if (!lotIndexable(l)) out.add(`/parking/${l.sido}/${l.sigungu}/p/${encodeURIComponent(l.id)}/`);
+  const seen = new Set<string>();
+  for (const l of [...lots].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const tk = `${l.sido}/${l.sigungu}/${l.name}/${l.roadAddress || l.jibunAddress}`;
+    if (!lotIndexable(l) || seen.has(tk)) out.add(`/parking/${l.sido}/${l.sigungu}/p/${encodeURIComponent(l.id)}/`);
+    seen.add(tk);
     const k = `${l.sido}/${l.sigungu}`; bySg.set(k, [...(bySg.get(k) ?? []), l]);
   }
   for (const [k, ls] of bySg) {

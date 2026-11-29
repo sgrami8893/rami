@@ -9,11 +9,19 @@ import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import { parkingPlace } from '../../../../../lib/parking-view.ts';
 import { mapOn } from '../../../../../lib/map.ts';
 import FeeCalculator from '../../../../../components/parking/FeeCalculator.astro';
-import { lots, toPoint, sidoShort, parkingPath, sigunguName, lotIndexable, FEE_LABEL, LOT_TYPE, dayText, won, IS_MOCK, type ParkingLot } from '../../../../../lib/parking.ts';
+import { lots, toPoint, sidoShort, parkingPath, sigunguName, lotIndexable, lotTwin, FEE_LABEL, LOT_TYPE, dayText, won, IS_MOCK, type ParkingLot } from '../../../../../lib/parking.ts';
 export function getStaticPaths() { return lots.map((l) => ({ params: { sido: l.sido, sigungu: l.sigungu, id: l.id }, props: { l } })); }
 const { l } = Astro.props as { l: ParkingLot };
 const sgName = sigunguName(l.sido, l.sigungu);
 // 상세도 지도 틀 안(v2): 같은 시·군·구 주차장 핀 + 이 곳을 크게
+// 제목 겹침 방지(2026-11-29 전체 점검: '공영노외주차장 주차장 …' 같은 제목이 과천시에 31개): 같은 시·군·구에 같은 이름이 있으면
+// 주소 끝부분(도로명·번지)을 붙이고, 이름이 이미 '주차장'으로 끝나면 '주차장'을 또 쓰지 않는다
+const same = lots.filter((x) => x.sido === l.sido && x.sigungu === l.sigungu && x.name === l.name).length > 1;
+const tail = (l.roadAddress || l.jibunAddress || '').split(/\s+/).slice(-2).join(' ');
+const nm = `${l.name}${same && tail ? ` (${l.dong && !tail.startsWith(l.dong) ? `${l.dong} ` : ''}${tail})` : l.dong && same ? ` (${l.dong})` : ''}`;
+// 이름·주소까지 같은 기록(공공데이터에 같은 주차장이 두 번)은 처음 것만 검색에 내고 나머지는 noindex
+const twin = lotTwin(lots, l);
+const pageTitle = `${nm}${/주차장$/.test(l.name) ? '' : ' 주차장'} 요금·운영시간 - ${sgName}`;
 const near = lots.filter((x) => x.sido === l.sido && x.sigungu === l.sigungu && x.lat !== null && x.lng !== null);
 const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/parking/' }, { name: sidoShort(l.sido), href: parkingPath(l.sido) }, { name: sgName, href: parkingPath(l.sido, l.sigungu) }, { name: l.name, href: Astro.url.pathname }];
 const rows: [string, string][] = [
@@ -23,13 +31,13 @@ const rows: [string, string][] = [
   ['1일 주차권', l.fee.dayPass ? won(l.fee.dayPass) + (l.dayPassHours ? ` (${/^\d+$/.test(l.dayPassHours) ? `${l.dayPassHours}시간 적용` : l.dayPassHours})` : '') : '-'], ['월 정기권', l.fee.monthly ? won(l.fee.monthly) : '-'],
   ['결제 방법', l.payment.join(', ') || '-'],
 ];
-const desc = `${sgName} ${l.name}(${FEE_LABEL[l.fee.type]})의 평일 운영시간 ${dayText(l, 'weekday')}${l.spaces !== null ? `, 주차면 ${l.spaces}면` : ''}과 요금, 1~2시간 주차 요금 계산, 위치를 확인하세요. 공공데이터 기준이에요.`;
+const desc = `${sgName} ${nm}(${FEE_LABEL[l.fee.type]})의 평일 운영시간 ${dayText(l, 'weekday')}${l.spaces !== null ? `, 주차면 ${l.spaces}면` : ''}과 요금, 1~2시간 주차 요금 계산, 위치를 확인하세요. 공공데이터 기준이에요.`;
 const info: [string, string][] = [
   ['운영 요일', l.days || '-'], ['부제 시행', l.oddEven || '-'], ['급지', l.grade ? `${l.grade}급지` : '-'],
   ['장애인 전용 구역', l.disabledSpots === null ? '정보 없음' : l.disabledSpots ? '있음' : '없음'],
 ];
 ---
-<BaseLayout tool="parking" title={`${l.name} 주차장 요금·운영시간 - ${sgName}`} description={desc} crumbs={crumbs} noindex={IS_MOCK || !lotIndexable(l)}>
+<BaseLayout tool="parking" title={pageTitle} description={desc} crumbs={crumbs} noindex={IS_MOCK || !lotIndexable(l) || twin}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(l.sido, l.sigungu, l.dong)} />
   <p class="mt-3 text-cap font-semibold text-ink-3">{FEE_LABEL[l.fee.type]} · {l.kind === 'private' ? '민영 · ' : ''}{LOT_TYPE[l.lotType]}{l.spaces !== null && ` · ${l.spaces}면`}</p>

@@ -4,12 +4,12 @@
 // 배포 빌드에서 주차장 페이지가 생기는 조건: 실데이터가 있고 config.ts TOOLS의 parking이 'live'.
 import mock from '../data/parking.mock.json';
 import type { ParkingLot, DayHours, DayKey } from '../../scripts/lib/parking.ts';
-import { freeHubIndexable, regionIndexable, lotIndexable, dedupeLots, withAmbiguousDays } from '../../scripts/lib/parking.ts';
+import { freeHubIndexable, regionIndexable, lotIndexable, lotTwin, dedupeLots, withAmbiguousDays } from '../../scripts/lib/parking.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 import { PARKING_PREVIEW, TOOLS } from '../config.ts';
 
 export type { ParkingLot };
-export { freeHubIndexable, regionIndexable, lotIndexable };
+export { freeHubIndexable, regionIndexable, lotIndexable, lotTwin };
 const real = Object.values(import.meta.glob('../data/parking.json', { eager: true, import: 'default' }))[0] as ParkingLot[] | undefined;
 const LIVE = TOOLS.find((t) => t.slug === 'parking')?.status === 'live';
 export const IS_MOCK = !real?.length;
