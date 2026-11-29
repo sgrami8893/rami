@@ -282,39 +282,65 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const bldMarkers = new Map<string, Leaflet.Marker>();
   let bldList: B[] = [];
   let activeBld: string | null = null;
-  const BLD_CAP = 20, BLD_R = 44;
+  const BLD_CAP = 20;
+  let bldSpan = 36;
+  type Fns = typeof import('../rent-bld.ts');
+  let fns: Fns | null = null;
+  // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
+  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
+  const estW = (t: string) => t.length * 8 + 22;
   const layoutBld = () => {
     bldGroup.clearLayers(); bldMarkers.clear();
     if (!bldList.length || level() !== 'dong') return;
     const view = map.getBounds().pad(0.05);
-    const groups: { pt: Leaflet.Point; items: B[] }[] = [];
-    for (const b of bldList) { // 이미 요즘 거래 많은 순
-      if (!view.contains([b.lat!, b.lng!])) continue;
+    // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 BLD_CAP개).
+    // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
+    type G = { pt: Leaflet.Point; w: number; items: B[] };
+    const boxes: G[] = [];
+    const hit = (pt: Leaflet.Point, w: number) => boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(x.pt.y - pt.y) < 34);
+    const rest: { b: B; pt: Leaflet.Point }[] = [];
+    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]));
+    const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
+    for (const b of act ? [act, ...vis.filter((x) => x !== act)] : vis) { // 이미 요즘 거래 많은 순
       const pt = map.latLngToContainerPoint([b.lat!, b.lng!]);
-      const g = groups.find((x) => x.pt.distanceTo(pt) < BLD_R);
-      if (g) g.items.push(b); else groups.push({ pt, items: [b] });
+      const w = estW(pillOf(b).label);
+      if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b] }); else rest.push({ b, pt });
     }
-    const shown = groups.slice(0, BLD_CAP);
-    const ag = activeBld ? groups.find((g) => g.items.some((b) => b.id === activeBld)) : null;
-    if (ag && !shown.includes(ag)) shown.push(ag);
+    const left: G[] = [];
+    for (const r of rest) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 52, items: [r.b] }); }
+    left.sort((x, y) => y.items.length - x.items.length);
+    let ng = 0;
+    for (const g of left) {
+      if (g.items.length < 2 || ng >= 8) continue;
+      const c = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
+      const pt = map.latLngToContainerPoint(c);
+      if (hit(pt, g.w)) continue;
+      boxes.push({ pt, w: g.w, items: g.items }); ng++;
+    }
+    const shown = boxes;
     shown.forEach((g, i) => {
       const one = g.items.length === 1, b = g.items[0];
       const on = g.items.some((x) => x.id === activeBld);
-      const label = one ? `${b.n}건` : `${g.items.length}곳`;
-      const name = one ? `${b.name || '이름 없는 건물'}, 최근 3년 전월세 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
+      const pl = one ? pillOf(b) : null;
+      const label = one ? pl!.label : `${g.items.length}곳`;
+      const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
       const ll = one ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
-      const m = L.marker(ll, { keyboard: true, title: name, zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${on ? ' is-on' : ''}">${esc(label)}</span>` }) });
+      const m = L.marker(ll, { keyboard: true, title: one ? '' : name, zIndexOffset: on ? 3000 : 1000 - i,
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${esc(label)}</span>` }) });
       m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', name); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
-        if (one) { document.dispatchEvent(new CustomEvent('rent:bld-open', { detail: b.id })); return; }
+        if (one) { m.closeTooltip(); document.dispatchEvent(new CustomEvent('rent:bld-open', { detail: b.id })); return; }
         const bb = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number]));
         const same = bb.getNorthEast().distanceTo(bb.getSouthWest()) < 3;
         if (same || map.getZoom() >= map.getMaxZoom()) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) })); return; }
         map.fitBounds(bb, { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() });
       });
-      if (LG.matches && one) m.bindTooltip(b.name || b.jibun, { direction: 'top', offset: [0, -18], className: 'rm-tip' });
+      // PC: 마우스를 올리면 미니 카드(이름·지번·3년 흐름·면적별 중위). 누르면 왼쪽에 전체 이력
+      if (LG.matches && one && fns) {
+        const k = mode().k, sp = fns.sparkSvg(b, k, bldSpan), al = fns.areaLine(b, k);
+        m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -44], opacity: 1, className: 'rm-tip bld-mini-tip' });
+      }
       m.addTo(bldGroup);
       for (const x of g.items) bldMarkers.set(x.id, m);
     });
@@ -323,9 +349,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const drawBld = async () => {
     bldList = [];
     if (level() !== 'dong' || !bsrc) { layoutBld(); return; }
-    const { loadBld, bldType } = await import('../rent-bld.ts');
-    const f = await loadBld(bsrc, fileOf()!);
+    fns ??= await import('../rent-bld.ts');
+    const f = await fns.loadBld(bsrc, fileOf()!);
+    const bldType = fns.bldType;
     if (!f || level() !== 'dong') return;
+    bldSpan = f.span;
     bldList = f.list.filter((b) => b.dong === focus.dong && b.t === bldType() && b.lat !== null && b.lng !== null);
     layoutBld();
   };

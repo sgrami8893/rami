@@ -12,15 +12,15 @@ const TYPE = ['빌라', '오피스텔', '아파트'];
   <section class="busy mt-6" aria-labelledby="busy-h" data-busy>
     <h3 id="busy-h" class="v-cap" style="margin-top:0">요즘 전월세 거래가 많은 건물</h3>
     <div class="v-list">
-      {list.map((b, i) => (
-        <button type="button" class="v-row busy-row" data-bld-open={b.id} hidden={i >= 3 ? true : undefined}>
+      {list.map((b) => (
+        <button type="button" class="v-row busy-row" data-bld-open={b.id} data-t={b.t} hidden={b.t !== 0 || list.filter((x) => x.t === 0).indexOf(b) >= 3 ? true : undefined}>
           <span class="t"><span class="n">{b.name || b.jibun}</span><span class="s">{TYPE[b.t]} · {dong} {b.jibun}{b.by ? ` · ${b.by}년` : ''}</span></span>
           <span class="val">{b.n}<small>건</small></span>
           <Icon name="chevron-right" size={18} class="chev" />
         </button>
       ))}
     </div>
-    {list.length > 3 && <button type="button" class="v-more" data-busy-more>{list.length - 3}곳 더 보기</button>}
+    <button type="button" class="v-more" data-busy-more hidden></button>
     <p class="v-cap busy-note">최근 {BUSY_MONTHS}개월({from}~{to}) 계약된 전월세 실거래 신고 건수예요. {BUSY_MONTHS}건 이상인 건물만 보여 주고, 층은 공개하지 않아요.</p>
   </section>
 )}
@@ -30,10 +30,25 @@ const TYPE = ['빌라', '오피스텔', '아파트'];
     const sec = document.querySelector<HTMLElement>('[data-busy]');
     if (!sec || sec.dataset.ready) return;
     sec.dataset.ready = '1';
-    sec.querySelector<HTMLButtonElement>('[data-busy-more]')?.addEventListener('click', (e) => {
-      sec.querySelectorAll<HTMLElement>('.busy-row[hidden]').forEach((r) => { r.hidden = false; });
-      const btn = e.currentTarget as HTMLButtonElement; btn.remove();
-      sec.querySelectorAll<HTMLElement>('.busy-row')[3]?.focus();
+    // 위에서 고른 빌라/오피스텔만(2026-11-27 사용자 '빌라 고르면 건물도 빌라만'). 3곳 + 더 보기
+    let open = false;
+    const more = sec.querySelector<HTMLButtonElement>('[data-busy-more]')!;
+    const apply = () => {
+      const t = document.documentElement.dataset.rt === 'o' ? '1' : '0';
+      const rows = [...sec.querySelectorAll<HTMLElement>('.busy-row')];
+      const mine = rows.filter((r) => r.dataset.t === t);
+      rows.forEach((r) => { r.hidden = true; });
+      mine.forEach((r, i) => { r.hidden = !open && i >= 3; });
+      sec.hidden = mine.length === 0;
+      more.hidden = open || mine.length <= 3;
+      more.textContent = `${mine.length - 3}곳 더 보기`;
+    };
+    apply();
+    document.addEventListener('rent:mode', () => { if (document.contains(sec)) { open = false; apply(); } });
+    more.addEventListener('click', () => {
+      open = true; apply();
+      const t = document.documentElement.dataset.rt === 'o' ? '1' : '0';
+      sec.querySelectorAll<HTMLElement>(`.busy-row[data-t="${t}"]`)[3]?.focus();
     });
     sec.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('[data-bld-open]');
