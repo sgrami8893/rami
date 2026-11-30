@@ -3,7 +3,7 @@
 // 상세 화면(data-focus-id)은 그 핀을 크게 표시하고 그 자리로 맞춘다.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
-import { createMap, esc, LG, meIcon } from './base.ts';
+import { createMap, esc, LG, meIcon, placeLabels, reduced } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 
 // 핀을 눌러 다른 주차장 상세로 넘어갈 때 지도 확대·위치를 이어 간다(2026-11-27 사용자 '누를 때마다 줌인이 반복'):
@@ -105,6 +105,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const clearHover = () => { hoverEl?.classList.remove('is-hover'); hoverEl = null; };
   map.on('zoomstart movestart', clearHover);
 
+  // 멀리서는 주차장 대신 행정구역 이름만(2026-11-30 사용자 '먼 단계부터 가격을 보여 줄 필요가 있나'):
+  // Z_PIN(12, 시·군·구 하나가 화면에 들어오는 정도)보다 멀면 시·군·구 이름표만, 누르면 그곳으로 확대해 주차장이 보인다.
+  // 시·군·구·동 화면은 처음부터 주차장이 보이게 Z_PIN 이상으로 맞춘다.
+  const Z_PIN = 12;
+  const pinZoom = () => { if (isParking() && area?.slug && map.getZoom() < Z_PIN) map.setView(map.getCenter(), Z_PIN, { animate: false }); };
   // 지역 틀(2026-11-27 사용자 '지역 고르면 경계 보이면 낫지 않아?'): 고른 시·도/시·군·구/동 경계를 흰 선 + 자두빛 번짐으로,
   // 바깥은 아주 옅게 어둡게. 핀 아래 칸(overlayPane)에 그려 핀 가독성은 그대로, 누를 수 없는 선(interactive false).
   type Area = { sido: string; slug?: string; dong?: string | null };
@@ -144,6 +149,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const b = sel.getBounds();
       for (const p of points) b.extend([p.lat, p.lng]);
       map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16 });
+      pinZoom();
     }
   };
   // 첫 화면 범위: 서해 먼 섬(옹진군, 동경 126.35도 서쪽)까지 넣으면 육지가 작게 보여서 잘라 낸다(2026-11-27 사용자)
@@ -164,6 +170,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 수도권 전체(지역을 고르지 않은 첫 화면)는 범위 한가운데를 화면 가운데로(전월세 지도와 같은 방식)
     if (!area) { map.setView(land(b).getCenter(), Math.min(16, map.getBoundsZoom(land(b), false, L.point(88, 104)))); return; }
     map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16 });
+    pinZoom();
   };
   fit();
   void drawArea();
@@ -195,6 +202,34 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     try { const { navigate } = await import('../soft-nav.ts'); await navigate(new URL(href + location.search, location.href), false, true); } finally { syncing = false; }
   };
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
+  const nameLayer = L.layerGroup();
+  let names: { l: [number, number]; nm: string; n: number }[] | null = null;
+  const drawNames = async () => {
+    if (!isParking()) return;
+    const far = map.getZoom() < Z_PIN && !active;
+    map.getContainer().classList.toggle('pk-far', far); // 묶음 층을 떼었다 붙이면 불러오는 중 오류가 나서 숨김으로
+    nameLayer.clearLayers();
+    if (!far) { nameLayer.remove(); return; }
+    names ??= await fetch('/geo/rent/sgg.json').then((r) => (r.ok ? r.json() : { features: [] }))
+      .then((d: { features: { properties: { l: [number, number]; nm: string; n: number } }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n })))
+      .catch(() => []);
+    if (map.getZoom() >= Z_PIN) return;
+    nameLayer.addTo(map);
+    const v = map.getBounds().pad(0.1);
+    const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
+    for (const n of [...names].sort((a, b) => b.n - a.n)) {
+      if (!v.contains(n.l)) continue;
+      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-nm"><b>${esc(n.nm)}</b></span>` }) });
+      m.on('click', () => { touched = true; map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
+      m.addTo(nameLayer);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} 주차장 보기`);
+      const sp = el?.querySelector<HTMLElement>('.kk-area');
+      if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
+    }
+    placeLabels(items);
+  };
+  map.on('zoomend moveend', () => void drawNames());
+  void drawNames();
 
   let meMarker: Leaflet.Marker | null = null;
   return {
