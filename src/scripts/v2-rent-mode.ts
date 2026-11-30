@@ -15,6 +15,8 @@ const paint = () => {
   document.querySelectorAll<HTMLElement>('.v-rentmode').forEach((el) => { el.hidden = false; });
   document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmT === m.t)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
+  // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
+  document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
   document.querySelectorAll<HTMLSelectElement>('select[data-rm-a]').forEach((sel) => { sel.value = String(rentArea()); sel.dispatchEvent(new Event('dd:refresh')); });
 };
 /** 기본(아파트)이 아니면 주소에 ?t=villa|officetel, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
@@ -43,6 +45,15 @@ export function initRentMode() {
     announce(`${AREA_BANDS[rentArea()].t} 거래로 지도 가격을 보여 줘요.`);
   });
   document.addEventListener('click', (e) => {
+    const c = (e.target as Element).closest<HTMLButtonElement>('[data-rm-c]');
+    if (c) {
+      const h = document.documentElement.dataset;
+      if (h.rc === '1') delete h.rc; else h.rc = '1';
+      paint();
+      document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
+      announce(h.rc === '1' ? '지도를 1년 전보다 바뀐 정도로 칠했어요.' : '지도를 지금 시세로 칠했어요.');
+      return;
+    }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-rm-t], [data-rm-k]');
     if (!b) return;
     const d = document.documentElement.dataset;

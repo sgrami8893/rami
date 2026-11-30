@@ -47,10 +47,12 @@ const modes = tr ? MODES.map(([k, kk, nm]) => {
   const cOk = c && c.filter((p) => p.v !== null).length >= 2 ? c : null;
   const g = chart(s, cOk);
   const y1 = delta(s, 4), y2 = delta(s, 8);
+  // 지도 '1년 변화'와 같은 숫자: 최근 12개월 중위 vs 그 전 12개월(rent-trend.ts yoyOf)
+  const yy = tr.yoy[k as TKey]?.[kk] ?? null;
   const read = s.map((p, i) => [`${tr.ranges[i]} · ${p.v !== null ? `${fmt(kk, p.v)} · ${p.n.toLocaleString('ko-KR')}건` : `거래 ${p.n}건이라 감춤`}`, cOk ? `${cmp!.name} 전체 ${cOk[i].v !== null ? fmt(kk, cOk[i].v!) : '-'}` : '']);
   const lastV = g.last.p.v!;
   const alt = `${name} ${what} 최근 3년 흐름. ${tr.ranges[0]} ${s[0].v !== null ? fmt(kk, s[0].v) : '감춤'}에서 ${tr.ranges[g.last.i]} ${fmt(kk, lastV)}.${y1 ? ` 1년 전 같은 석 달보다 ${signed(kk, y1.d)}(${pctTxt(y1.pct)}).` : ''} 자세한 숫자는 아래 표에 있어요.`;
-  return { k, kk, what, ok: true as const, s, c: cOk, g, y1, y2, read, lastV, alt, sp: spark(s) };
+  return { k, kk, what, ok: true as const, s, c: cOk, g, y1, y2, yy, read, lastV, alt, sp: spark(s) };
 }) : [];
 const any = modes.some((m) => m.ok);
 const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].replace(/^(\d\d)\.(\d\d)~(\d\d)$/, '$1.$3') : tr.labels[i] })) : [];
@@ -61,7 +63,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
       <span class="tt">
         <b>최근 3년 시세 흐름</b>
         {modes.map((m) => (
-          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.y1 ? <>{m.kk === 'j' ? '전세' : '월세'} 중위 1년 전보다 <span class="num">{signed(m.kk, m.y1.d)}</span></> : <>{m.kk === 'j' ? '전세' : '월세'} 중위 {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
+          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.yy !== null ? <>{m.kk === 'j' ? '전세' : '월세'} 중위 1년 전보다 <span class="num">{pctTxt(m.yy)}</span></> : <>{m.kk === 'j' ? '전세' : '월세'} 중위 {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
         ))}
       </span>
       {modes.map((m) => m.ok && <svg class={`spark rm-${m.k}${m.kk}`} viewBox="0 0 64 26" width="64" height="26" aria-hidden="true"><path d={m.sp} /></svg>)}
@@ -91,8 +93,9 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
                 {m.c && m.g.cl && <text class="end cmp" x={R + 8} y={m.g.cy + 4}>{cmp!.name}</text>}
                 {m.s.map((_, i) => <rect class="hit" data-i={i} x={m.g.x(i) - (R - L) / 22} y="0" width={(R - L) / 11} height={B + 4} aria-hidden="true" />)}
               </svg>
-              {(m.y1 || m.y2) && (
+              {(m.yy !== null || m.y1 || m.y2) && (
                 <ul class="tr-delta">
+                  {m.yy !== null && <li><span>최근 12개월, 그 전 12개월보다</span><b class="num">{pctTxt(m.yy)}</b></li>}
                   {m.y1 && <li><span>1년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y1.d)} <small>({pctTxt(m.y1.pct)})</small></b></li>}
                   {m.y2 && <li><span>2년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y2.d)} <small>({pctTxt(m.y2.pct)})</small></b></li>}
                 </ul>

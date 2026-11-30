@@ -4,7 +4,7 @@
 // - 사실 숫자(중위값·건수·차이)만. 오름·내림을 좋다/나쁘다로 말하지 않는다. 층·계약일(일)은 원자료에 없다.
 // - 지번 없는 거래는 건물 이력에 없어 빠진다(동 통계 rent-stats와 건수가 조금 다를 수 있음).
 import { buildingRows, buildingFiles } from './rent-buildings.ts';
-import { fileOf } from './rent-geo.ts';
+const fileOf = (sido: string, slug: string) => `${sido}__${slug}`; // rent-geo.ts와 같은 규칙(순환 import 피함)
 import { RENT_RULE } from '../../scripts/lib/rent.ts';
 
 export const TREND_WIN = 3, TREND_N = 12;
@@ -13,7 +13,10 @@ export const TREND_DRAW_MIN = 6;
 export type TKey = 'v' | 'o' | 'a';
 export type Pt = { n: number; v: number | null };
 export type TSeries = { j: Pt[]; w: Pt[] };
-export type Trend = { labels: string[]; ranges: string[]; byType: Partial<Record<TKey, TSeries>> };
+/** 1년 변화: 최근 12개월 중위 vs 그 전 12개월 중위(%, 소수 1자리). 두 해 모두 YOY_MIN건 이상일 때만 */
+export type Yoy = { j: number | null; w: number | null };
+export type Trend = { labels: string[]; ranges: string[]; byType: Partial<Record<TKey, TSeries>>; yoy: Partial<Record<TKey, Yoy>> };
+export const YOY_MIN = RENT_RULE.INDEX_MIN; // 지도 '거래 적음'과 같은 잣대(30건)
 const TK: TKey[] = ['v', 'o', 'a'];
 
 const median = (xs: number[]) => { const s = xs.sort((a, b) => a - b); const i = (s.length - 1) / 2; return Math.round((s[Math.floor(i)] + s[Math.ceil(i)]) / 2); };
@@ -21,6 +24,12 @@ const ymOf = (from: string, k: number) => { const t = Number(from.slice(0, 4)) *
 
 type Acc = { j: number[][]; w: number[][] };
 const newAcc = (): Acc => ({ j: Array.from({ length: TREND_N }, () => []), w: Array.from({ length: TREND_N }, () => []) });
+const yoyOf = (ws: number[][]) => {
+  const prev = ws.slice(TREND_N - 8, TREND_N - 4).flat(), cur = ws.slice(TREND_N - 4).flat();
+  if (prev.length < YOY_MIN || cur.length < YOY_MIN) return null;
+  const a = median(prev), b = median(cur);
+  return Math.round(((b - a) / a) * 1000) / 10;
+};
 const finish = (a: Acc): TSeries => {
   const f = (xs: number[]): Pt => ({ n: xs.length, v: xs.length >= TREND_MIN ? median(xs) : null });
   return { j: a.j.map(f), w: a.w.map(f) };
@@ -54,9 +63,12 @@ function accumulate(files: string[], dong: string | null) {
   const off = meta.span - TREND_WIN * TREND_N;
   const labels = Array.from({ length: TREND_N }, (_, w) => ymOf(meta!.from, off + w * TREND_WIN));
   const ranges = labels.map((l, w) => `${l}~${ymOf(meta!.from, off + w * TREND_WIN + TREND_WIN - 1).slice(3)}`);
-  const byType: Trend['byType'] = {};
-  for (const t of TK) { const s = finish(acc[t]); if (s.j.some((p) => p.n) || s.w.some((p) => p.n)) byType[t] = s; }
-  return { labels, ranges, byType } satisfies Trend;
+  const byType: Trend['byType'] = {}, yoy: Trend['yoy'] = {};
+  for (const t of TK) {
+    yoy[t] = { j: yoyOf(acc[t].j), w: yoyOf(acc[t].w) }; // finish가 배열을 정렬하므로 먼저
+    const s = finish(acc[t]); if (s.j.some((p) => p.n) || s.w.some((p) => p.n)) byType[t] = s;
+  }
+  return { labels, ranges, byType, yoy } satisfies Trend;
 }
 
 export function trendOf(sido: string, sigungu?: string, dong?: string | null): Trend | null {
