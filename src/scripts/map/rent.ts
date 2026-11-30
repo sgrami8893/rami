@@ -115,17 +115,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     style: { color: '#6B1F57', weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
+  // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
+  const unit = (t: string) => esc(t).replace(/(억|만|곳|건)/g, '<small>$1</small>');
   // ---- 라벨 ----
   const labels = L.layerGroup().addTo(map);
   let labelItems: { m: Leaflet.Marker; pri: number; w: number; h: number }[] = [];
   // 라벨 v3(2026-11-26 '지도 더 편하게·예쁘게'): 이름(작은 회색) + 값 배지(그 칸의 단계 색, 진한 두 단계는 흰 글자). 칸 채움은 옅게 → 숫자가 주인공
   const DARK = new Set(['#B23A5B', '#6B1F57']);
-  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false) => {
+  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false, bg = false) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
     const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
-      html: `<span class="mv-lbl${muted ? ' is-muted' : ''}${sel ? ' is-sel' : ''}"><b>${esc(name)}</b>${val ? `<i style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}">${esc(val)}</i>` : ''}</span>` }) });
+      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}" style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
     m.addTo(labels);
-    labelItems.push({ m, pri, w, h: val ? 46 : 24 });
+    labelItems.push({ m, pri, w, h: val && !bg ? 46 : 24 });
   };
   const layoutLabels = () => {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
@@ -149,7 +151,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const p = lyr.feature.properties;
         if (level() === 'dong' && focus.dong === p.k) continue; // 고른 동 이름은 위치 줄에 있고, 이름표가 건물 알약을 가린다
         const v = valueOf(p);
-        addLabel(p.l, p.k, v === null ? null : fmt(v, k), (focus.dong === p.k ? 1e9 : 0) + p.n, v === null, colorOf(v), focus.dong === p.k);
+        addLabel(p.l, p.k, v === null ? null : fmt(v, k), (focus.dong === p.k ? 1e9 : 0) + p.n, v === null, colorOf(v), focus.dong === p.k, level() === 'dong'); // 건물 단계: 이웃 동은 작은 흰 한 줄(건물 알약이 주인공)
       }
     }
     requestAnimationFrame(layoutLabels);
@@ -288,10 +290,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   type Fns = typeof import('../rent-bld.ts');
   let fns: Fns | null = null;
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
-  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
+  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, sub: '', dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => t.length * 8 + 22;
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
-  const unit = (t: string) => esc(t);
   const layoutBld = () => {
     bldGroup.clearLayers(); bldMarkers.clear();
     if (!bldList.length || level() !== 'dong') return;
@@ -300,9 +301,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
     type G = { pt: Leaflet.Point; w: number; items: B[]; up?: boolean };
     // 한 건물 알약은 점 위로 서고(말풍선), 묶음은 점 가운데에 놓인다 → 겹침 판정은 실제 그려지는 가운데로(2026-11-30 겹침 수정)
-    const cy = (g: G) => g.pt.y - (g.up ? 21 : 0);
+    const cy = (g: G) => g.pt.y - (g.up ? 30 : 0);
     const boxes: G[] = [];
-    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 21 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(cy(x) - y) < (one && x.up ? 34 : 38)); };
+    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 30 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(cy(x) - y) < 46); };
     const rest: { b: B; pt: Leaflet.Point }[] = [];
     const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]));
     const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
@@ -333,7 +334,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
       const ll = one || g.up ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
       const m = L.marker(ll, { keyboard: true, title: one ? '' : name, zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${!one && g.up ? ' is-near' : ''}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${unit(label)}</span>` }) });
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: one || g.up
+          ? `<span class="kk-pin${one ? '' : ' is-grp'}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${pl?.sub ? `<s>${esc(pl.sub)}</s>` : ''}<b>${unit(label)}</b><i class="kk-d"></i></span>`
+          : `<span class="kk-grp${on ? ' is-on' : ''}"><b>${unit(label)}</b></span>` }) });
       m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', name); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
@@ -347,7 +350,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       // PC: 마우스를 올리면 미니 카드(이름·지번·3년 흐름·면적별 중위). 누르면 왼쪽에 전체 이력
       if (LG.matches && one && fns) {
         const k = mode().k, sp = fns.sparkSvg(b, k, bldSpan), al = fns.areaLine(b, k);
-        m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -44], opacity: 1, className: 'rm-tip bld-mini-tip' });
+        m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -58], opacity: 1, className: 'rm-tip bld-mini-tip' });
       }
       m.addTo(bldGroup);
       for (const x of g.items) bldMarkers.set(x.id, m);

@@ -18,15 +18,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(canvas);
   await import('leaflet.markercluster');
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
-  const pinOf = (p: Pt) => L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
-    html: `<span class="map-tag map-tag-${esc(p.tone ?? 'info')}"><span class="nm">${esc(p.name)}</span>${esc(p.tag ?? '●')}</span>` });
+  // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
+  const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const bdg = t !== 'info' ? '<i class="kk-bdg" aria-hidden="true">P</i>' : '';
+    return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
+      html: `<span class="kk-pin kk-p kk-${esc(t)}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 60, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
+    showCoverageOnHover: false, maxClusterRadius: 72, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;
       const free = c.getAllChildMarkers().filter((m) => (m.options as { tone?: string }).tone === 'free').length;
-      return L.divIcon({ className: 'map-hit', html: `<span class="map-cluster map-cluster-${sz}" aria-hidden="true"><b>${n.toLocaleString('ko-KR')}</b>곳${free ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}" aria-hidden="true"><b>${n.toLocaleString('ko-KR')}<small>곳</small></b>${free ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   let byId = new Map(points.map((p) => [p.id, p]));
   const markers = new Map<string, Leaflet.Marker>();
