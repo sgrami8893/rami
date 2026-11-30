@@ -1193,3 +1193,9 @@ html:not([data-vl="bld"]) .v-rentmode .v-dd-chip { display: none; }
 .leaflet-container.kk-detail .leaflet-v2-fill-pane, .leaflet-container.kk-detail .leaflet-v2-line-pane, .leaflet-container.kk-detail .leaflet-overlay-pane { opacity: 0; pointer-events: none; }
 .leaflet-container.kk-detail .leaflet-v2-fill-pane *, .leaflet-container.kk-detail .leaflet-overlay-pane * { pointer-events: none !important; }
 .leaflet-container.kk-detail .mv-lbl-wrap:has(> .kk-area) { visibility: hidden; pointer-events: none; }
+
+/* 지도 위 조건 칩 줄 뒤 옅은 흰 번짐(2026-11-30 사용자 캡처: 칩 사이로 묶음 '+N' 배지가 잘려 보임).
+   칩 줄 높이만큼 위에서 아래로 사라지게, 누름은 그대로 지도에(pointer-events none). 전월세·주차장 같은 값 */
+.map-pane::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 96px; z-index: 700; pointer-events: none;
+  background: linear-gradient(rgb(255 255 255 / .82), rgb(255 255 255 / .55) 45%, rgb(255 255 255 / 0)); }
+@media (max-width: 1023px) { html.msheet .map-pane::after { height: 120px; } }

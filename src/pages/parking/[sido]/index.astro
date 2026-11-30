@@ -1,5 +1,6 @@
 ---
 import Near from '../../../components/v2/Near.astro';
+import LotFilters from '../../../components/parking/LotFilters.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Icon from '../../../components/Icon.astro';
 import MockBanner from '../../../components/parking/MockBanner.astro';
@@ -30,6 +31,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
     <div><p class="k">무료</p><p class="v">{fh.count.toLocaleString("ko-KR")}<small>곳</small></p></div>
   </div><p class="note"><a class="underline" href={freePath(sido)}>무료 주차장만 모아 보기</a></p></div>
   {mapOn(pts) && <MapPill />}
+  {MAP_CFG.enabled && <LotFilters mapOnly />}
   <h2 class="v-cap">시·군·구 {rs.length}곳</h2>
   <div class="v-list">
     {rs.map((r) => (

@@ -6,6 +6,16 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { createMap, esc, LG, meIcon, placeLabels, reduced } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
+import { initParkingChips, onFilters } from '../parking-chips.ts';
+import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
+import holidaysJson from '../../data/holidays.json';
+const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
+const STAY_MIN = [30, 60, 120, 180, 600]; // parking-list.ts 머물 시간과 같은 값
+type Meta = { tone?: string; hours: Hours; f24: boolean };
+const decodeHours = (s: string): Hours => {
+  const [wd, sat, hol] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
+  return { weekday: wd, sat, sun: hol, holiday: hol };
+};
 
 // 핀을 눌러 다른 주차장 상세로 넘어갈 때 지도 확대·위치를 이어 간다(2026-11-27 사용자 '누를 때마다 줌인이 반복'):
 // 페이지마다 지도를 새로 그리면서 16단계로 돌아가 묶음이 다시 생기고, 또 확대되던 문제.
@@ -20,6 +30,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   await import('leaflet.markercluster');
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
+  initParkingChips();
   const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const bdg = t !== 'info' ? '<i class="kk-bdg" aria-hidden="true">P</i>' : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pin kk-p kk-${esc(t)}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
@@ -79,14 +90,29 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     });
     markers.set(p.href, m);
   };
-  // 보일 핀: 목록 필터가 걸렸으면 그 핀만, 아니면 이 화면 핀 + (주차장이면) 다른 지역 전체(무료 화면이면 무료만)
+  // 보일 핀(2026-11-30 사용자 '필터 처음부터 보이고 선택한 대로'): 조건 칩을 켜면 이 화면·다른 지역 모두 같은 조건으로 거른다.
+  // 다른 지역 핀은 전체 목록(/geo/parking.json)의 요금 구분·운영시간으로 판단, 그 자료가 오기 전엔 목록 필터 결과(filterIds)로.
+  let drawNames: (() => Promise<void>) | null = null;
+  const meta = new Map<string, Meta>(); // href → 조건 판단 자료
+  const matchOf = (on: Set<string>) => {
+    const now = kstNow(), t0 = Date.now();
+    const si = Number(document.querySelector<HTMLElement>('#main [data-stay][aria-pressed="true"]')?.dataset.stay ?? 2);
+    return (m: Meta) => {
+      if (on.has('free') && m.tone !== 'free') return false;
+      if (on.has('24h') && !m.f24) return false;
+      if (on.has('open') || on.has('stay')) {
+        if (isOpenAt(m.hours, now, holidays) !== true) return false;
+        if (on.has('stay')) for (let x = 30; x <= STAY_MIN[si]; x += 30) if (isOpenAt(m.hours, kstNow(new Date(t0 + x * 60000)), holidays) !== true) return false;
+      }
+      return true;
+    };
+  };
   const render = () => {
     const want = new Set<string>();
-    for (const p of points) if (!filterIds || filterIds.has(p.id)) want.add(p.href);
-    // 지도 위 조건 칩: '무료만'만 켠 경우엔 다른 지역도 무료인 곳을 보인다(운영시간 조건은 다른 지역 자료가 없어 이 화면 것만)
-    const on = new Set([...document.querySelectorAll<HTMLElement>('#main [data-filter][aria-pressed="true"]')].map((c) => c.dataset.filter));
-    const onlyFree = on.size === 1 && on.has('free');
-    if ((!filterIds || onlyFree) && isParking()) for (const p of others) if ((!freeOnly() && !onlyFree) || p.tone === 'free') want.add(p.href);
+    const on = isParking() ? onFilters() : new Set<string>();
+    const ok = on.size ? matchOf(on) : null;
+    for (const p of points) { const m = meta.get(p.href); if (ok && m ? ok(m) : !filterIds || filterIds.has(p.id)) want.add(p.href); }
+    if (isParking()) for (const p of others) { if (freeOnly() && p.tone !== 'free') continue; const m = meta.get(p.href); if (!ok || (m && ok(m))) want.add(p.href); }
     const add: Leaflet.Marker[] = [], del: Leaflet.Marker[] = [];
     for (const h of want) if (!inLayer.has(h)) { const m = markers.get(h); if (m) add.push(m); }
     for (const h of inLayer) if (!want.has(h)) { const m = markers.get(h); if (m) del.push(m); }
@@ -94,12 +120,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (del.length) cl.removeLayers(del);
     if (add.length) cluster.addLayers(add);
     inLayer = want;
+    void drawNames?.();
   };
   points.forEach(ensure);
   render();
   map.addLayer(cluster);
-  if (isParking()) void fetch('/geo/parking.json').then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string][]) => {
+  if (isParking()) void fetch('/geo/parking.json').then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?][]) => {
     others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
+    for (const [, , , href, , tone, h, f24] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1 });
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);
     render();
     // 주차장 첫 화면(/parking/)처럼 이 화면 핀이 없고 지역도 없으면 수도권 전체 주차장 범위로
@@ -210,9 +238,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
   const nameLayer = L.layerGroup();
   let names: { l: [number, number]; nm: string; n: number }[] | null = null;
-  const drawNames = async () => {
+  drawNames = async () => {
     if (!isParking()) return;
-    const far = map.getZoom() < Z_PIN && !active;
+    const far = map.getZoom() < Z_PIN && !active && !onFilters().size; // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
     map.getContainer().classList.toggle('pk-far', far); // 묶음 층을 떼었다 붙이면 불러오는 중 오류가 나서 숨김으로
     nameLayer.clearLayers();
     if (!far) { nameLayer.remove(); return; }
@@ -234,8 +262,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     placeLabels(items);
   };
-  map.on('zoomend moveend', () => void drawNames());
-  void drawNames();
+  map.on('zoomend moveend', () => void drawNames?.());
+  void drawNames?.();
 
   let meMarker: Leaflet.Marker | null = null;
   return {
