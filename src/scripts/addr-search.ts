@@ -62,7 +62,10 @@ export function addrSearch(raw: string, rows: Row[], pref: 'r' | 'p' | 'm', LABE
     const seen = new Set<string>();
     const items = list.flatMap((a) => {
       // 우리 목록에서 같은 시·군·구의 같은 법정동 찾기(시군구 이름이 '성남시 분당구'처럼 두 단어일 수 있음)
-      const row = rows.find(([n, c]) => n === a.emdNm && a.sggNm.split(' ').every((w) => c.includes(w)));
+      // 우리 목록의 지역 이름은 '경기 성남시'(구 없이 시까지)일 때가 있고, 주소 API는 '성남시 중원구'처럼 구까지 준다(2026-11-30 은행동 제보).
+      // → 시·도 첫 두 글자가 같고, 우리 시·군·구 이름(시·도 뺀 부분)이 API 시군구 안에 있거나 그 반대면 같은 곳으로 본다
+      const row = rows.find(([n, c]) => { if (n !== a.emdNm) return false; const [sd, ...rest] = c.split(' '); const sg = rest.join(' ');
+        return a.siNm.startsWith(sd.slice(0, 2)) && !!sg && (a.sggNm.includes(sg) || sg.includes(a.sggNm) || a.sggNm.split(' ').every((w) => c.includes(w))); });
       if (!row || seen.has(row[0] + row[1])) return [];
       seen.add(row[0] + row[1]);
       const h = row[3];

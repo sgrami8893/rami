@@ -258,6 +258,8 @@ function mountTab() {
     if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
     group = new Set(ids); q.value = ''; shown = STEP; draw();
     announce(`지도에서 고른 자리의 건물 ${ids.length}곳을 보여 줘요.`);
+    // PC는 왼쪽 목록이 화면 밖일 수 있어 그 목록 머리로 옮긴다(모바일은 시트가 따로 올린다)
+    if (matchMedia('(min-width: 1024px)').matches) requestAnimationFrame(() => grp.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   };
   document.addEventListener('rent:bld-group', onGroup);
   // 빌라/오피스텔을 바꾸면 그 종류 건물만(이력을 보던 중이면 목록으로)
