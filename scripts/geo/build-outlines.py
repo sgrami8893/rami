@@ -25,7 +25,7 @@ from datetime import date
 import shapefile
 from shapely import STRtree
 from shapely.geometry import shape, Point, Polygon, MultiPolygon
-from shapely.ops import transform, unary_union
+from shapely.ops import transform, unary_union, polylabel
 from shapely.validation import make_valid
 from pyproj import Transformer
 
@@ -158,7 +158,10 @@ for sido, rows in by_sido.items():
                 if gid not in g:
                     area = grps[j].buffer(GRP_BUFFER_M) if GRP_BUFFER_M else grps[j]
                     inside = [k for k in bt.query(area) if area.contains(blds[k].representative_point())]
-                    g[gid] = {'o': enc(area), 'b': [r for k in inside for r in enc(blds[k])]}
+                    # 알약 자리: 단지 도형 안쪽에서 가장 깊은 점(오목한 단지도 안에 들어감, 사용자 요청 2026-11-30)
+                    big = max(polys(area), key=lambda x: x.area)
+                    cx, cy = to_deg(*polylabel(big, tolerance=1).coords[0])
+                    g[gid] = {'c': [round(cx, 6), round(cy, 6)], 'o': enc(area), 'b': [r for k in inside for r in enc(blds[k])]}
                 og[key] = gid
                 continue
         o[key] = enc(blds[i])
