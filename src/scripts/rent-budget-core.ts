@@ -2,6 +2,7 @@
 // - 판정은 최근 12개월 동별 실거래 '중위값'과 예산 비교뿐이에요. 매물·계약 가능 여부, 위험·안전 판단은 하지 않아요.
 // - 거래가 적은 동(LOW건 미만)은 예산 안으로 세지 않아요(지도 '거래 적음' 회색과 같은 기준).
 // - 상태는 주소(?b=j&dep=…)에도 남겨서 동 상세로 갔다가 뒤로 와도 그대로예요.
+import { dv } from './dv.ts';
 export type M = (number | null)[]; // [빌라 전세, 빌라 월세, 빌라 월세 보증금, 오피 전세, 오피 월세, 오피 월세 보증금]
 export type Kind = 'j' | 'w';
 export type BType = 'v' | 'o' | 'a';
@@ -91,7 +92,7 @@ export type DongRow = { f: string; k: string; n: number; m: M; h: string | null 
 export type Index = { low: number; sgg: Record<string, [string, string, string | null]>; d: DongRow[] };
 let idx: Promise<Index> | null = null;
 export function loadIndex(src = '/geo/rent/'): Promise<Index> {
-  idx ??= fetch(`${src}dongs.json`).then((r) => r.json() as Promise<{ low: number; sgg: Index['sgg']; d: [string, string, number, M, string | null][] }>)
+  idx ??= fetch(dv(`${src}dongs.json`)).then((r) => r.json() as Promise<{ low: number; sgg: Index['sgg']; d: [string, string, number, M, string | null][] }>)
     .then((x) => ({ low: x.low, sgg: x.sgg, d: x.d.map(([f, k, n, m, h]) => ({ f, k, n, m, h })) }))
     .catch((e) => { idx = null; throw e; });
   return idx;

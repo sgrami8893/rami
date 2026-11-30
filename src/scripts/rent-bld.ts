@@ -3,6 +3,7 @@
 // - 건물을 누르면 같은 탭 안에서 이력(전용면적·전세/월세, 3년 선 그래프 + 표)으로 바뀌고 '← 건물 목록'으로 돌아온다.
 // - 지도와: 목록에서 고르면 'rent:bld-focus'(지도가 그 건물로 이동·강조), 지도 핀을 누르면 'rent:bld-open'(여기서 연다).
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
+import { dv } from './dv.ts';
 import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode, inBand } from './v2-rent-mode.ts';
@@ -25,7 +26,7 @@ const cache = new Map<string, Promise<BldFile | null>>();
 export const bldId = (file: string, dong: string, jibun: string, t: number) => `${file}|${dong}|${jibun}|${t}`;
 /** 시·군·구 하나의 건물 자료(지도 핀과 탭이 함께 쓴다) */
 export function loadBld(src: string, file: string): Promise<BldFile | null> {
-  if (!cache.has(file)) cache.set(file, fetch(`${src}${file}.json`).then((r) => (r.ok ? (r.json() as Promise<Raw | null>) : null)).then((raw) => {
+  if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<Raw | null>) : null)).then((raw) => {
     if (!raw) return null;
     const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss]) => {
       const units = us.map((u) => { const deals = []; for (let i = 1; i + 2 < u.length; i += 3) deals.push({ m: u[i], dep: u[i + 1], mon: u[i + 2] }); return { area: u[0], deals }; });
