@@ -1188,3 +1188,8 @@ html:not([data-vl="bld"]) .v-rentmode .v-dd-chip { display: none; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode { left: 0; right: 0; max-width: none; padding: 4px 12px 8px; margin-top: -4px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode::-webkit-scrollbar { display: none; }
 }
+/* 자세히 보는 단계: 경계·칸 색·지역 이름표는 흐려 없앰(눌리지도 않게) */
+.leaflet-container .leaflet-v2-fill-pane, .leaflet-container .leaflet-v2-line-pane, .leaflet-container .leaflet-overlay-pane { transition: opacity .25s ease; }
+.leaflet-container.kk-detail .leaflet-v2-fill-pane, .leaflet-container.kk-detail .leaflet-v2-line-pane, .leaflet-container.kk-detail .leaflet-overlay-pane { opacity: 0; pointer-events: none; }
+.leaflet-container.kk-detail .leaflet-v2-fill-pane *, .leaflet-container.kk-detail .leaflet-overlay-pane * { pointer-events: none !important; }
+.leaflet-container.kk-detail .mv-lbl-wrap:has(> .kk-area) { visibility: hidden; pointer-events: none; }
