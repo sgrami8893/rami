@@ -1033,3 +1033,24 @@ html .mv-lbl-wrap .kk-area.kk-nm { padding: 5px 11px; cursor: pointer; pointer-e
 html .mv-lbl-wrap .kk-area.kk-nm b { font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
 html .mv-lbl-wrap.leaflet-interactive .kk-area.kk-nm:hover { --kk-bg: #1D2026; --kk-fg: #fff; }
 .pk-far .leaflet-marker-pane .map-hit { visibility: hidden; pointer-events: none; }
+/* 건물 알약 크게 + 면적(2026-11-30 사용자 '알약 너무 작아', '평수 정도는'): 위 작은 줄 = 가장 많이 거래된 전용면적(㎡), 아래 큰 줄 = 그 면적 대표 가격 */
+html .mv-bpin-wrap .kk-pin.kk-b2 { min-width: 56px; padding: 5px 11px 6px; border-radius: 10px; line-height: 1.12; }
+html .mv-bpin-wrap .kk-pin.kk-b2 b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
+html .mv-bpin-wrap .kk-pin.kk-b2 s { display: block; text-decoration: none; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; }
+html .mv-bpin-wrap .kk-pin.kk-b2::before { content: ''; position: absolute; inset: -4px -2px; } /* 누르는 영역 조금 더 */
+/* 알약 펼침(2026-11-30 사용자 '호버하면 누른 것처럼 커지고 누르면 고정, 전월세도 자세한 내용 예쁘게'):
+   떠 있는 카드 대신 알약 자체가 위로 늘어나 이름(굵게) · 동 지번 · 3년 N건을 보인다. 마우스 올림 = 잠깐, 누름 = 고정(살구 고리) */
+.kk-pin .kk-x { display: none; }
+html .mv-bpin-wrap .kk-pin.kk-b2 .kk-x { flex-direction: column; align-items: center; max-width: 200px; padding-bottom: 4px; margin-bottom: 3px; border-bottom: 1px solid rgb(255 255 255 / .18); }
+html .mv-bpin-wrap .kk-pin.kk-b2 .kk-x b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--fs, 1)); font-weight: 800; }
+html .mv-bpin-wrap .kk-pin.kk-b2 .kk-x small { font-size: calc(11.5px * var(--fs, 1)); font-weight: 500; color: var(--kk-sub); }
+html .mv-bpin-wrap .kk-pin.kk-b2.is-on .kk-x { display: flex; }
+html .mv-bpin-wrap .kk-pin.kk-b2.is-on { padding: 7px 13px 8px; }
+@media (hover: hover) {
+  html .mv-bpin-wrap:hover .kk-pin.kk-b2 .kk-x { display: flex; }
+  html .mv-bpin-wrap:hover .kk-pin.kk-b2 { padding: 7px 13px 8px; transform: translate(-50%, calc(-100% - 12px)) scale(1.06); }
+  html .map-hit-tag:hover .kk-p { padding: 5px 11px 5px 5px; transform: translate(-50%, calc(-100% - 12px)) scale(1.1); }
+  html .map-hit-tag:hover .kk-p .nm { display: block; }
+}
+html .mv-bpin-wrap .kk-pin.kk-b2 { transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1); }
+html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .mv-bpin-wrap .kk-pin.kk-b2.is-on:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #F59A4E, 0 8px 20px rgb(40 8 30 / .3); }

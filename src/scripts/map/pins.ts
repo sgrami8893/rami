@@ -58,7 +58,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ensure = (p: Pt) => {
     ptBy.set(p.href, p);
     if (markers.has(p.href)) return;
-    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
+    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
     m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.href); });
     m.on('mouseover', () => { const q = ptBy.get(p.href)!; if (LG.matches && byId.get(q.id) === q) ctx.hovered(q.id); });
     m.on('mouseout', () => ctx.hovered(null));
