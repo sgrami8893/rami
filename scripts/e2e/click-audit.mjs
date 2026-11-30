@@ -175,12 +175,43 @@ async function consistency(ctx) {
   }
 }
 
+// ⑧ 건물 알약 전부 눌러 보기(2026-11-30 사용자 '죽어도 안 눌리는 단지'): 화면의 낱개 알약을 하나씩 눌러 그 건물 이력이 열리는지
+const PILL_SPOTS = [
+  ['/rent/seoul/mapo-gu/망원동/', null],
+  ['/rent/gyeonggi/gwacheon-si/갈현동/', null],
+  ['/rent/seoul/seocho-gu/신원동/', [37.4547, 127.0626, 16]], // 옆 내곡동은 따로 페이지가 없는 아파트 동
+  ['/rent/seoul/seocho-gu/', [37.4547, 127.0626, 16]], // 시·군·구 화면(건물 목록 없음)에서 누르기
+];
+async function pillsAll(ctx, size) {
+  const page = await ctx.newPage();
+  const setView = async (v) => { if (v) { await page.evaluate((v) => { window.kkMap?.setView([v[0], v[1]], v[2], { animate: false }); }, v); await page.waitForTimeout(1500); } };
+  for (const [url, view] of PILL_SPOTS) {
+    await page.goto(BASE + encodeURI(url), { waitUntil: 'networkidle' }); await page.waitForTimeout(1500); await setView(view);
+    const names = await page.evaluate(() => [...document.querySelectorAll('.mv-bpin-wrap')].map((e) => e.getAttribute('aria-label') ?? '').filter((l) => l && !l.startsWith('같은 자리')).map((l) => l.split(',')[0]));
+    if (!names.length) { add(size, url, '알약 누르기', '건물 알약이 하나도 없음'); continue; }
+    let bad = 0;
+    for (const nm of names.slice(0, 20)) {
+      if (size === 'phone') await setSheet(page, 'peek');
+      const pt = await page.evaluate((nm) => { const el = [...document.querySelectorAll('.mv-bpin-wrap')].find((e) => (e.getAttribute('aria-label') ?? '').split(',')[0] === nm); if (!el) return null; const r = el.querySelector('.kk-pin').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (x < 4 || y < 60 || x > innerWidth - 4 || y > innerHeight - 4) return 'off'; const h = document.elementFromPoint(x, y); return h && el.contains(h) ? [x, y] : `가림: ${h?.tagName.toLowerCase()}.${String(h?.className).split(' ')[0]}`; }, nm);
+      if (pt === null || pt === 'off') continue;
+      if (typeof pt === 'string') { if (!/map-float|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
+      await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(1600);
+      const got = await page.evaluate(() => document.querySelector('#rent-bld h3')?.textContent?.trim() ?? '');
+      if (got !== nm && !(nm === '이름 없는 건물' && got)) { add(size, url, '알약 누르기', `${nm}: 눌러도 이력이 안 열림(열린 것: ${got || '없음'})`); bad++; }
+      if (decodeURIComponent(new URL(page.url()).pathname) !== url) { await page.goto(BASE + encodeURI(url), { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await setView(view); }
+      if (bad >= 5) break;
+    }
+  }
+  await page.close();
+}
+
 const browser = await chromium.launch();
 for (const s of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: s.width, height: s.height }, isMobile: s.mobile, hasTouch: s.mobile });
   await ctx.route(/vworld/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) }));
   const page = await ctx.newPage();
   for (const p of PAGES) await checkPage(page, s.name, p);
+  await pillsAll(ctx, s.name);
   await ctx.close();
 }
 { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await consistency(ctx); await ctx.close(); }

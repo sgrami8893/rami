@@ -11,6 +11,7 @@
 // '내 예산' 결과가 있으면(rent:budget) 처음 화면의 시·군·구를 예산 안 동네 수로 칠한다.
 // 사실 숫자만(중위값·건수), 위험·안전 판정 없음. 화면에 넣는 글자는 textContent·esc()만.
 import type * as Leaflet from 'leaflet';
+import { kk } from './log.ts';
 import { createMap, placeLabels, esc, LG, meIcon, reduced } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode } from '../v2-rent-mode.ts';
@@ -220,6 +221,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     lyr.on('mouseout', () => { map.closeTooltip(areaTip); showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
+      kk('지역 칸 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
       const z = Math.min(map.getMaxZoom(), Math.max(isDong ? Z_BLD : Z_DONG, map.getBoundsZoom(bb, false, L.point(48, 48))));
@@ -428,6 +430,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       bldByKey.set(key, m);
       for (const x of g.items) bldMarkers.set(x.id, m);
     });
+    kk('건물 알약 배치', { 보이는알약: shown.length, 묶인건물: shown.reduce((n, g) => n + g.items.length - 1, 0), 빠진알약: prev.size, 확대: map.getZoom() });
     fadeOut(prev.values());
   };
 
@@ -438,15 +441,32 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const b = items[0];
     const f = bldFile.get(b.id);
     const ids = items.map((x) => x.id);
-    const here = f === fileOf() && (!focus.dong || b.dong === focus.dong);
+    const hasList = !!document.getElementById('rent-bld'); // 이 화면에 '건물별 거래' 목록이 있나(동 화면만 있음)
+    const pageOf = (dong: string) => (f ? dongAll.get(`${f}|${dong}`)?.feature.properties.h : undefined);
+    const hOwn = pageOf(b.dong);
     const fire = () => document.dispatchEvent(one ? new CustomEvent('rent:bld-open', { detail: { id: b.id, file: f } }) : new CustomEvent('rent:bld-group', { detail: ids }));
-    if (here) { fire(); return; }
-    const h = f ? dongAll.get(`${f}|${b.dong}`)?.feature.properties.h : undefined;
-    if (!h) { fire(); return; }
-    const u = new URL(h + location.search, location.href);
-    u.hash = one ? `bld=${encodeURIComponent(b.id)}` : `bldg=${ids.map(encodeURIComponent).join(',')}`;
-    syncing = true;
-    void import('../soft-nav.ts').then((m) => m.navigate(u)).finally(() => { syncing = false; });
+    const go = (h: string, why: string) => {
+      const u = new URL(h + location.search, location.href);
+      u.hash = one ? `bld=${encodeURIComponent(b.id)}` : `bldg=${ids.map(encodeURIComponent).join(',')}`;
+      kk('알약 → 다른 화면에서 열기', { 건물: b.name, id: b.id, 동: b.dong, 이유: why, 이동: decodeURIComponent(u.pathname) });
+      syncing = true;
+      void import('../soft-nav.ts').then((m) => m.navigate(u)).finally(() => { syncing = false; });
+    };
+    // ① 지금 화면 목록에서 열 수 있으면 여기서(같은 동, 또는 따로 페이지가 없는 동)
+    if (hasList && ((f === fileOf() && b.dong === focus.dong) || !hOwn)) { kk('알약 → 이 화면에서 열기', { 건물: b.name, id: b.id, 동: b.dong, 묶음: items.length }); fire(); return; }
+    // ② 그 건물 동의 페이지로
+    if (hOwn) { go(hOwn, hasList ? '다른 동 건물' : '이 화면엔 건물 목록이 없음'); return; }
+    // ③ 그 동 페이지가 없고(아파트만 있는 동 등) 이 화면에 목록도 없음 → 같은 시·군·구에서 가장 가까운 동 페이지로 가서 연다
+    let best: { h: string; d: number } | null = null;
+    const ll = L.latLng(b.lat!, b.lng!);
+    for (const [k, lyr] of dongAll) {
+      if (!k.startsWith(`${f}|`)) continue;
+      const h = lyr.feature.properties.h; if (!h) continue;
+      const d = (lyr as unknown as { getBounds(): Leaflet.LatLngBounds }).getBounds().getCenter().distanceTo(ll);
+      if (!best || d < best.d) best = { h, d };
+    }
+    if (best) { go(best.h, `'${b.dong}'은 따로 페이지가 없어 가까운 동 화면에서 엶`); return; }
+    kk('알약 → 열 곳 없음', { 건물: b.name, id: b.id, 동: b.dong, 파일: f ?? '(모름)' });
   };
   const drawBld = async () => {
     if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }

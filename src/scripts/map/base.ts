@@ -22,6 +22,11 @@ export async function createMap(canvas: HTMLElement) {
   const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * 4) / 4)); };
   fitMin(); map.on('resize', fitMin);
   map.attributionControl.setPrefix('Leaflet');
+  // 기록: 지도 위를 누르면 맨 위에서 받은 요소와 확대 단계(좌표는 남기지 않음). 점검·자동 테스트용으로 지도 객체도 전역에 둔다
+  (window as unknown as { kkMap: typeof map }).kkMap = map;
+  const { kk, tagOf } = await import('./log.ts');
+  canvas.addEventListener('click', (e) => { const t = e.target as Element; kk('지도 누름', { 받은요소: tagOf(t), 알약: tagOf(t.closest('.leaflet-marker-icon')), 이름: t.closest('[aria-label]')?.getAttribute('aria-label') ?? '', 확대: map.getZoom() }); }, true);
+  map.on('zoomend', () => kk('확대 단계', { 확대: map.getZoom() }));
   L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
   const tiles = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: cfg.maxZoom, minZoom: 8, bounds: area.pad(0.05), keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: L.Browser.mobile }).addTo(map);
   let failed = 0;
