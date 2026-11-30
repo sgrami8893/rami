@@ -83,7 +83,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const render = () => {
     const want = new Set<string>();
     for (const p of points) if (!filterIds || filterIds.has(p.id)) want.add(p.href);
-    if (!filterIds && isParking()) for (const p of others) if (!freeOnly() || p.tone === 'free') want.add(p.href);
+    // 지도 위 조건 칩: '무료만'만 켠 경우엔 다른 지역도 무료인 곳을 보인다(운영시간 조건은 다른 지역 자료가 없어 이 화면 것만)
+    const on = new Set([...document.querySelectorAll<HTMLElement>('#main [data-filter][aria-pressed="true"]')].map((c) => c.dataset.filter));
+    const onlyFree = on.size === 1 && on.has('free');
+    if ((!filterIds || onlyFree) && isParking()) for (const p of others) if ((!freeOnly() && !onlyFree) || p.tone === 'free') want.add(p.href);
     const add: Leaflet.Marker[] = [], del: Leaflet.Marker[] = [];
     for (const h of want) if (!inLayer.has(h)) { const m = markers.get(h); if (m) add.push(m); }
     for (const h of inLayer) if (!want.has(h)) { const m = markers.get(h); if (m) del.push(m); }
