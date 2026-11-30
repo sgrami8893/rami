@@ -14,6 +14,8 @@ import RentBusy from '../../../../../components/rent/RentBusy.astro';
 import RentSummary from '../../../../../components/rent/RentSummary.astro';
 import RentQuarters from '../../../../../components/rent/RentQuarters.astro';
 import RentTrend from '../../../../../components/rent/RentTrend.astro';
+import RentSale from '../../../../../components/rent/RentSale.astro';
+import { SALE_SOURCES } from '../../../../../lib/sale.ts';
 import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import RentMode from '../../../../../components/v2/RentMode.astro';
 import RentAnswer from '../../../../../components/v2/RentAnswer.astro';
@@ -58,7 +60,7 @@ const links = [
 ];
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: SIDO[sido].aliases[0], href: rentPath(sido) }, { name: a.sigunguName, href: rentPath(sido, a.sigungu) }, { name: dong, href: rentPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${a.sigunguName} ${dong} 아파트·빌라·오피스텔 전월세 실거래 시세 | 최근 12개월 ${allN(a).toLocaleString('ko-KR')}건`} description={rentDescription(`${a.sigunguName} ${dong}`, a)} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
+<BaseLayout title={`${a.sigunguName} ${dong} 아파트·빌라·오피스텔 전월세 실거래 시세 | 최근 12개월 ${allN(a).toLocaleString('ko-KR')}건`} description={rentDescription(`${a.sigunguName} ${dong}`, a)} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={[...RENT_SOURCES, ...SALE_SOURCES]}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido, a.sigungu, dong)} />
   <h1 class="v-h1">{a.sigunguName} {dong} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span>전월세</h1>
@@ -67,6 +69,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt') }} />
   {HAS_BUILDINGS && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
+  <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
     <h2 class="sr-only">{dong} 시세</h2>

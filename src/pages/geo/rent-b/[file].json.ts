@@ -1,6 +1,12 @@
 // 전월세 지도: 시·군·구 하나의 건물별 실거래 이력. 동을 고르거나 아주 가까이 확대할 때 브라우저가 받는다(src/lib/rent-buildings.ts).
+// 2026-11-30: 매매 실거래가 있으면 건물마다 9번째 칸에 매매 면적들([㎡, 월 순번, 매매가, …])을 붙인다(없으면 0). 파일 수는 그대로.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { buildingCollection, buildingFiles } from '../../../lib/rent-buildings.ts';
+import { HAS_SALE, saleUnits } from '../../../lib/sale.ts';
 import { HAS_PAGES } from '../../../lib/rent.ts';
 export const getStaticPaths: GetStaticPaths = () => (HAS_PAGES ? buildingFiles().map((file) => ({ params: { file } })) : []);
-export const GET: APIRoute = ({ params }) => new Response(JSON.stringify(buildingCollection(params.file!)), { headers: { 'Content-Type': 'application/json' } });
+export const GET: APIRoute = ({ params }) => {
+  const c = buildingCollection(params.file!);
+  if (c && HAS_SALE) for (const r of c.b) r.push(saleUnits(params.file!, r[0] as string, r[1] as string, r[3] as number, c.from) as never);
+  return new Response(JSON.stringify(c), { headers: { 'Content-Type': 'application/json' } });
+};

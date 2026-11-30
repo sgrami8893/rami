@@ -12,7 +12,7 @@ on:
       only:
         description: 무엇을 갱신할까요
         type: choice
-        options: [전체, 전월세, 주차장]
+        options: [전체, 전월세, 매매, 주차장]
         default: 전체
 permissions:
   contents: write
@@ -56,21 +56,42 @@ jobs:
           key: rent-raw-${{ github.run_id }}
           restore-keys: rent-raw-
 
+      - name: 매매 캐시 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/sale
+          key: sale-raw-${{ github.run_id }}
+          restore-keys: sale-raw-
+
       - name: 공영주차장 받기
         id: parking
-        if: env.ONLY != '전월세'
+        if: env.ONLY == '전체' || env.ONLY == '주차장'
         continue-on-error: true
         run: npm run fetch-parking 2>&1 | tee parking.log; exit ${PIPESTATUS[0]}
 
       - name: 전월세 실거래 받기
         id: rent
-        if: env.ONLY != '주차장'
+        if: env.ONLY == '전체' || env.ONLY == '전월세'
         continue-on-error: true
         # 진행 표시(\r)는 줄바꿈으로 바꿔 로그에 남긴다(실패 원인을 이슈에 붙이기 위해)
         run: npm run fetch-rent -- --fresh 3 --apt-auto --delay 150 --max-minutes 200 2>&1 | tr '\r' '\n' | tee rent.log | { grep -v '누적' || true; }; exit ${PIPESTATUS[0]}
 
+      # 매매(2026-11-30, 전세가율용): 활용신청이 안 된 종류는 건너뛰고(--auto), 전월세와 따로 시간 제한
+      - name: 매매 실거래 받기
+        id: sale
+        if: env.ONLY == '전체' || env.ONLY == '매매'
+        continue-on-error: true
+        run: npm run fetch-sale -- --auto --fresh 3 --delay 150 --max-minutes 90 2>&1 | tr '\r' '\n' | tee sale.log | { grep -v '누적' || true; }; exit ${PIPESTATUS[0]}
+
+      - name: 매매 캐시 저장
+        if: always() && hashFiles('.cache/sale/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/sale
+          key: sale-raw-${{ github.run_id }}
+
       - name: 아파트 동 통계 보충(수집에 아파트 통계가 없을 때만)
-        if: env.ONLY != '주차장'
+        if: env.ONLY == '전체' || env.ONLY == '전월세'
         continue-on-error: true
         run: node scripts/derive-apt-stats.ts
 
@@ -99,7 +120,7 @@ jobs:
         run: |
           git config user.name "dongnekokkok-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A src/data/parking.json src/data/parking.report.json src/data/rent-stats.json src/data/rent.report.json src/data/rent-buildings
+          git add -A src/data/parking.json src/data/parking.report.json src/data/rent-stats.json src/data/rent.report.json src/data/rent-buildings $(ls -d src/data/sale-buildings src/data/sale.report.json 2>/dev/null)
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "데이터 자동 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
@@ -109,9 +130,9 @@ jobs:
           echo "::error::main에 올리지 못했어요"; exit 1
 
       - name: 받기 단계 결과 확인
-        if: steps.parking.outcome == 'failure' || steps.rent.outcome == 'failure'
+        if: steps.parking.outcome == 'failure' || steps.rent.outcome == 'failure' || steps.sale.outcome == 'failure'
         run: |
-          echo "::error::주차장=${{ steps.parking.outcome }} 전월세=${{ steps.rent.outcome }} (성공한 쪽만 배포했어요)"; exit 1
+          echo "::error::주차장=${{ steps.parking.outcome }} 전월세=${{ steps.rent.outcome }} 매매=${{ steps.sale.outcome }} (성공한 쪽만 배포했어요)"; exit 1
 
       - name: 실패 알림(이슈)
         if: failure() || cancelled()
@@ -119,6 +140,7 @@ jobs:
         env:
           PARKING: ${{ steps.parking.outcome }}
           RENT: ${{ steps.rent.outcome }}
+          SALE: ${{ steps.sale.outcome }}
           CHECK: ${{ steps.check.outcome }}
         with:
           script: |
@@ -128,10 +150,10 @@ jobs:
             const check = fs.existsSync('check.md') ? fs.readFileSync('check.md', 'utf8') : '';
             // 받기 단계 마지막 줄(인증키는 스크립트가 이미 가림)
             const tail = (f) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter((l) => l.trim() && !l.includes('누적')).slice(-12).join('\n') : '';
-            const logs = [['주차장', 'parking.log'], ['전월세', 'rent.log']].map(([n, f]) => [n, tail(f)]).filter(([, t]) => t).map(([n, t]) => `<details><summary>${n} 받기 마지막 줄</summary>\n\n\`\`\`\n${t}\n\`\`\`\n</details>`).join('\n');
+            const logs = [['주차장', 'parking.log'], ['전월세', 'rent.log'], ['매매', 'sale.log']].map(([n, f]) => [n, tail(f)]).filter(([, t]) => t).map(([n, t]) => `<details><summary>${n} 받기 마지막 줄</summary>\n\n\`\`\`\n${t}\n\`\`\`\n</details>`).join('\n');
             const body = [
               `**${date} 데이터 자동 갱신이 실패했어요.** 사이트는 지난번 데이터 그대로예요.`, '',
-              `- 공영주차장: ${process.env.PARKING || '건너뜀'} · 전월세: ${process.env.RENT || '건너뜀'} · 이상치 검사: ${process.env.CHECK || '실행 안 됨'}`,
+              `- 공영주차장: ${process.env.PARKING || '건너뜀'} · 전월세: ${process.env.RENT || '건너뜀'} · 매매: ${process.env.SALE || '건너뜀'} · 이상치 검사: ${process.env.CHECK || '실행 안 됨'}`,
               `- 실행 기록: ${run}`, '', check, '', logs, '',
               'Claude에게 "데이터 갱신 실패 이슈 봐 줘"라고 하면 원인을 확인할게요. 다음 월·목 새벽에 자동으로 다시 시도해요.',
             ].join('\n');
