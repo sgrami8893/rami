@@ -15,19 +15,32 @@ export async function createMap(canvas: HTMLElement) {
   const { default: L } = await import('leaflet');
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
   const area = L.latLngBounds(AREA);
-  const map = L.map(canvas, { zoomControl: false, attributionControl: true, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
+  const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
     minZoom: 8, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100 });
   // 넓은 화면에서 최대로 줄이면 수도권 범위(AREA)보다 화면이 커져 타일 없는 빈 칸·회색 판이 보였다(2026-11-27 사용자)
   // → 범위가 화면을 늘 꽉 채우는 단계까지만 줄어들게 한다
   const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * 4) / 4)); };
   fitMin(); map.on('resize', fitMin);
-  map.attributionControl.setPrefix('Leaflet');
+  // 출처(2026-11-30 사용자 '문구가 지도 가운데 있어'): 왼쪽 아래 가장자리에 작게. 'Leaflet' 글자는 /about/#licenses에 라이선스를 적어 두어 지도 위에선 뺀다(BSD-2는 배포물에 고지만 요구)
+  L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
   // 기록: 지도 위를 누르면 맨 위에서 받은 요소와 확대 단계(좌표는 남기지 않음). 점검·자동 테스트용으로 지도 객체도 전역에 둔다
   (window as unknown as { kkMap: typeof map }).kkMap = map;
   const { kk, tagOf } = await import('./log.ts');
   canvas.addEventListener('click', (e) => { const t = e.target as Element; kk('지도 누름', { 받은요소: tagOf(t), 알약: tagOf(t.closest('.leaflet-marker-icon')), 이름: t.closest('[aria-label]')?.getAttribute('aria-label') ?? '', 확대: map.getZoom() }); }, true);
   map.on('zoomend', () => kk('확대 단계', { 확대: map.getZoom() }));
+  // '내 주변' 둥근 버튼(2026-11-30 사용자 '내 주변 보기 버튼도 지도 위에'): 확대 버튼 바로 위. 누르면 화면의 '내 주변' 기능을 그대로 부른다
+  // (위치는 누를 때만 묻고 좌표는 기기 안에서만 쓰는 원칙 그대로, src/components/v2/Near.astro). 그 기능이 없는 화면이면 숨김
+  const Locate = L.Control.extend({ onAdd() {
+    const b = L.DomUtil.create('button', 'mv-locate'); b.type = 'button'; b.setAttribute('aria-label', '내 주변 보기'); b.title = '내 주변 보기';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.2"/></svg>';
+    L.DomEvent.disableClickPropagation(b);
+    b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (t && !t.disabled) { b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); } });
+    const sync = () => { b.hidden = !document.querySelector('#main [data-near-root]'); };
+    sync(); document.addEventListener('dnkk:swap', sync);
+    return b;
+  } });
   L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
+  new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
   const tiles = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: cfg.maxZoom, minZoom: 8, bounds: area.pad(0.05), keepBuffer: 4, updateWhenZooming: false, updateWhenIdle: L.Browser.mobile }).addTo(map);
   let failed = 0;
   tiles.on('tileerror', () => {

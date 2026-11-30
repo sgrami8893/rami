@@ -5,7 +5,7 @@
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
 import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
-import { rentMode } from './v2-rent-mode.ts';
+import { rentMode, inBand } from './v2-rent-mode.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
@@ -64,19 +64,29 @@ export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n:
 }
 /** 알약용(2026-11-30 사용자 '평수 정도는 보여 주자'): 그 건물에서 고른 종류 거래가 가장 많은 면적과, 그 면적만의 대표 가격.
  *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 법정 단위 ㎡(평 표기 안 함) */
+/** 지도 면적 칩으로 고른 구간 안의 면적만 */
+const unitsIn = (b: Bld) => b.units.filter((u) => inBand(u.area));
 export function repArea(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number; yr: boolean } | null {
   const by = new Map<number, Unit['deals']>();
-  for (const u of b.units) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...kindDeals(u.deals, k)]); }
+  for (const u of unitsIn(b)) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...kindDeals(u.deals, k)]); }
   const pick = (yrOnly: boolean) => { let best: [number, Unit['deals']] | null = null; for (const [a, ds] of by) { const xs = yrOnly ? ds.filter((d) => d.m > span - 12) : ds; if (xs.length && (!best || xs.length > best[1].length)) best = [a, xs]; } return best; };
   const yr = pick(true), top = yr ?? pick(false);
   if (!top) return null;
   const [area, ds] = top;
   return { area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: !!yr };
 }
+/** 단지 면적별 알약(2026-11-30 사용자 승인 '단지 확대하면 면적별 가격'): 면적마다 최근 1년(없으면 3년) 중위. 거래 많은 6개까지, 작은 면적부터 */
+export function areasOf(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number }[] {
+  const by = new Map<number, Unit['deals']>();
+  for (const u of b.units) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...kindDeals(u.deals, k)]); }
+  const out: { area: number; text: string; n: number }[] = [];
+  for (const [area, all] of by) if (inBand(area)) { if (!all.length) continue; const yr = all.filter((d) => d.m > span - 12); const ds = yr.length ? yr : all; out.push({ area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length }); }
+  return out.sort((x, y) => y.n - x.n).slice(0, 6).sort((x, y) => x.area - y.area);
+}
 /** 묶음 알약용 가격 범위(각 건물 대표값의 최소~최대). 전세 '2.1~3.5억', 월세 '월 45~60만'. 그 종류 거래가 없으면 null */
 export function groupRange(bs: Bld[], k: 'j' | 'w', span: number): string | null {
   const vs: number[] = [];
-  for (const b of bs) { const all = kindDeals(b.units.flatMap((u) => u.deals), k); if (!all.length) continue; const yr = all.filter((d) => d.m > span - 12); const ds = yr.length ? yr : all; vs.push(k === 'j' ? med(ds.map((d) => d.dep)) : midDeal(ds).mon); }
+  for (const b of bs) { const all = kindDeals(unitsIn(b).flatMap((u) => u.deals), k); if (!all.length) continue; const yr = all.filter((d) => d.m > span - 12); const ds = yr.length ? yr : all; vs.push(k === 'j' ? med(ds.map((d) => d.dep)) : midDeal(ds).mon); }
   if (!vs.length) return null;
   const lo = Math.min(...vs), hi = Math.max(...vs);
   if (k === 'w') return lo === hi ? `월 ${lo}만` : `월 ${lo}~${hi}만`;
@@ -140,12 +150,13 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
   return svg;
 }
 
-function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록') {
+function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록', initArea?: number) {
   const units = new Map<number, Unit['deals']>();
   for (const u of b.units) { const k = Math.round(u.area); units.set(k, [...(units.get(k) ?? []), ...u.deals]); }
   // 처음 고른 면적 = 거래가 가장 많은 면적, 목록은 작은 면적부터(2026-11-30 사용자 '크기별 순서')
   const areas = [...units.entries()].sort((a, c) => a[0] - c[0]);
   let area = [...areas].sort((a, c) => c[1].length - a[1].length || a[0] - c[0])[0][0];
+  if (initArea !== undefined && units.has(initArea)) area = initArea; // 지도 면적 알약에서 눌러 왔으면 그 면적
   const pickKind = (ds: Unit['deals']) => (ds.filter((d) => d.mon === 0).length >= ds.filter((d) => d.mon > 0).length ? 'j' : 'w');
   let kind: 'j' | 'w' = pickKind(units.get(area)!);
   const btn = h('button', 'v-back', backLabel); btn.type = 'button'; btn.addEventListener('click', back);
@@ -292,12 +303,12 @@ function mountTab() {
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
   };
-  const open = (b: Bld, from?: BldFile) => {
+  const open = (b: Bld, from?: BldFile, initArea?: number) => {
     const ff = from ?? f;
     if (!ff) return;
     lastId = b.id;
     listBox.hidden = true; hist.hidden = false;
-    showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록');
+    showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea);
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
   q.addEventListener('input', () => { shown = STEP; draw(); });
@@ -306,10 +317,10 @@ function mountTab() {
     f = x; all = (x?.list ?? []).filter((b) => b.dong === dong); pick();
     root.querySelector<HTMLElement>('.bld-loading')?.remove();
     draw();
-    const want = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '');
+    const [want, wantArea] = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '').split('~');
     const hit = want && (all.find((b) => b.id === want) ?? x?.list.find((b) => b.id === want)); // 페이지 없는 옆 동 건물도(같은 시·군·구 파일)
     if (want) kk(hit ? '주소의 건물 열기' : '주소의 건물을 이 파일에서 못 찾음', { id: want });
-    if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit); }
+    if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit, undefined, wantArea ? Number(wantArea) : undefined); }
     // 지도에서 다른 동의 같은 자리 묶음을 눌러 넘어온 경우(#bldg=id,id)
     const g = location.hash.match(/^#bldg=(.+)$/)?.[1];
     if (g) requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.split(',').map(decodeURIComponent) })));
@@ -317,9 +328,10 @@ function mountTab() {
   // 지도 핀을 누르면(같은 동) 탭을 열고 그 건물 이력을 보여 준다
   const onOpen = (e: Event) => {
     if (!document.contains(root)) { document.removeEventListener('rent:bld-open', onOpen); return; }
-    const d = (e as CustomEvent<string | { id: string; file?: string }>).detail;
+    const d = (e as CustomEvent<string | { id: string; file?: string; area?: number }>).detail;
     const id = typeof d === 'string' ? d : d.id;
-    const show = (b: Bld, from?: BldFile) => { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(b, from); };
+    const area = typeof d === 'string' ? undefined : d.area;
+    const show = (b: Bld, from?: BldFile) => { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(b, from, area); };
     const b = list.find((x) => x.id === id) ?? f?.list.find((x) => x.id === id);
     if (b) { kk('건물 이력 열기', { 건물: b.name, id }); show(b); return; }
     // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')

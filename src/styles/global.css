@@ -1055,7 +1055,7 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on { padding: 7px 13px 8px; }
 html .mv-bpin-wrap .kk-pin.kk-b2 { transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1); }
 html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .mv-bpin-wrap .kk-pin.kk-b2.is-on:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #F59A4E, 0 8px 20px rgb(40 8 30 / .3); }
 /* 점검(2026-11-30): 폰에서 배경지도 출처 표기가 시트 손잡이에 가려짐 → 시트 바로 위로 올림(출처 표기는 늘 보여야 함). 바닥글 짧은 링크도 누름 폭 44px */
-@media (max-width: 1023px) { html.msheet .map-pane .leaflet-bottom { bottom: calc(var(--sh, 160px) + var(--bb, 0px)); transition: bottom .2s ease; } }
+@media (max-width: 1023px) { html.msheet .map-pane .leaflet-bottom { bottom: 20px; } } /* 지도 칸은 시트 윗변보다 20px 아래까지(둥근 모서리 뒤) → 그만큼만 올린다 */
 .v-foot nav a, .v-foot nav button { min-width: 44px; justify-content: center; }
 /* 누를 수 있는 것은 모두 손가락 포인터(2026-11-30 사용자 '건물별 거래 마우스 포인터가 없음'). 행 전체가 눌리는 목록은 올리면 옅은 배경 */
 :where(button:not(:disabled), [role="button"], [role="tab"], summary, label[for], select, input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
@@ -1157,3 +1157,34 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .map-hit.is-active .kk-pin.kk-p { t
 html.app-split #main .v-filters > .v-mapf .v-chip, html.msheet #main .v-filters > .v-mapf .v-chip { flex: none; min-height: 38px; padding: 0 14px; border-radius: 12px; background: #fff; color: #333D4B; box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
 html.app-split #main .v-filters > .v-mapf .v-chip[aria-pressed="true"], html.msheet #main .v-filters > .v-mapf .v-chip[aria-pressed="true"] { background: #1D2026; color: #fff; }
 @media (hover: hover) { #main .v-filters > .v-mapf .v-chip:not([aria-pressed="true"]):hover { background: #F7F8FA; } }
+/* 단지 펼침: 가운데 단지 이름표 + 둘레 면적 알약(줄기 없이 가운데 정렬). 올리면 커지고 누르면 그 면적 이력 */
+html .mv-bpin-wrap .kk-pin.kk-fan { transform: translate(-50%, -50%); transform-origin: 50% 50%; }
+html .mv-bpin-wrap .kk-pin.kk-fan .kk-d { display: none; }
+@media (hover: hover) { html .mv-bpin-wrap:hover .kk-pin.kk-fan { transform: translate(-50%, -50%) scale(1.08); padding: 5px 11px 6px; } }
+.kk-fan-name { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 9999px; background: rgb(255 255 255 / .96); color: #17191E; white-space: nowrap;
+  font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; box-shadow: 0 0 0 1px rgb(16 18 22 / .08), 0 2px 8px rgb(16 18 22 / .14); pointer-events: none; }
+.kk-fan-name.is-on { background: #6B1F57; color: #fff; }
+/* 지도 위 '내 주변' 둥근 버튼: 확대 버튼과 같은 흰 카드 모양, 그 위에. 패널의 같은 칩은 숨김(중복 없음, 결과 안내·도움말은 패널에 그대로) */
+.map-pane .mv-locate { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px !important; border: 0; border-radius: 12px; background: #fff; color: #1D2026; cursor: pointer;
+  box-shadow: 0 1px 2px rgb(16 18 22 / .12), 0 4px 14px rgb(16 18 22 / .1); }
+.map-pane .mv-locate[hidden] { display: none; }
+.map-pane .mv-locate:hover { color: #6B1F57; }
+.map-pane .mv-locate:focus-visible { outline: 2px solid #6B1F57; outline-offset: 2px; }
+.map-pane .mv-locate.is-busy svg { animation: kk-spin 1s linear infinite; }
+@keyframes kk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .map-pane .mv-locate.is-busy svg { animation: none; } }
+html[data-tool="rent"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="parking"] #main .near-wrap:not([data-auto]) [data-near-btn] { display: none !important; }
+/* 출처: 왼쪽 아래 가장자리, 작은 글자·옅은 바탕 */
+html .map-pane .leaflet-control-attribution { margin: 0 !important; padding: 1px 6px; border-radius: 0 6px 0 0; background: rgb(255 255 255 / .72); color: #6B7684; font-size: 10.5px; line-height: 1.5; }
+html .map-pane .leaflet-control-attribution a { color: inherit; }
+/* 면적 칩: 건물 알약이 보이는 확대 단계에서만(동·시군구 칸 가격은 면적별 자료가 없어 거르지 않음) */
+html:not([data-vl="bld"]) .v-rentmode .v-dd-chip { display: none; }
+.v-rentmode .v-dd-chip .v-dd-btn { min-height: 38px; padding: 0 10px 0 14px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
+.v-rentmode .v-dd-chip:has(option[value="0"]:not(:checked)) .v-dd-btn { background: #1D2026; color: #fff; }
+.v-rentmode .v-dd-chip:has(option[value="0"]:not(:checked)) .v-dd-chev { color: #fff; }
+@media (max-width: 1023px) { html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-dd-chip { pointer-events: auto; flex: none; } }
+@media (max-width: 1023px) {
+  /* 폰: 유형·전월세·면적 칩이 한 줄을 넘으면 옆으로 밀어 본다(주차장 칩 줄과 같은 방식) */
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode { left: 0; right: 0; max-width: none; padding: 4px 12px 8px; margin-top: -4px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode::-webkit-scrollbar { display: none; }
+}

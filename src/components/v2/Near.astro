@@ -40,7 +40,7 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
         help.hidden = false;
       };
       const tool = (root.dataset.tool || 'home') as NearTool;
-      const show = (r: Near) => { renderNear(box, r, tool); btn.hidden = true; say(''); if (root.dataset.auto || tool === 'parking') tellMap(r); };
+      const show = (r: Near) => { renderNear(box, r, tool); btn.hidden = true; say(''); if (root.dataset.auto || tool === 'parking' || tool === 'rent') tellMap(r); }; // 지도 위 위치 버튼으로 눌렀으니 지도도 내 동네로
       const run = async (fromClick: boolean) => {
         if (last) { show(last); return; }
         btn.disabled = true; help.hidden = true; say('내 위치를 확인하고 있어요.');
