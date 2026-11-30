@@ -97,6 +97,11 @@ export function mountSheet(o: Opts) {
     main().querySelectorAll(':scope > .sh-handle, :scope > .sh-peek').forEach((e) => e.remove());
   };
   if (sheetWanted()) on();
+  // iOS 사파리는 body overflow:hidden이어도 창이 밀려 올라갈 때가 있다(키보드·주소창·고무줄 스크롤). 그러면 머리말이 위로 빠지고
+  // 그 자리가 흰 칸으로 남는다(2026-11-30 사용자 제보) → 시트 화면에선 창 스크롤을 늘 0으로 되돌린다(머리말도 fixed로 고정)
+  const pin = () => { if (sheetOn() && (scrollY || scrollX)) scrollTo(0, 0); };
+  addEventListener('scroll', pin, { passive: true, signal: o.signal });
+  visualViewport?.addEventListener('resize', pin, sig);
   LG.addEventListener('change', () => { if (sheetWanted()) on(); else off(); }, sig);
   addEventListener('resize', () => { if (sheetOn()) set(state, false); }, { passive: true, ...sig });
 
