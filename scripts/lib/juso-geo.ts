@@ -177,3 +177,60 @@ export async function loadJusoGeo(dir: string, need: Set<string>, log: (s: strin
     },
   };
 }
+
+// ===== 도로명주소 → 좌표(무인발급기 등 도로명주소만 있는 자료, 2026-11-30) =====
+// 같은 내비게이션용DB에서 '도로명코드(12) + 지하 + 건물본번 + 부번 → 건물 중심 좌표'와
+// '도로명 글자 → 도로명코드'(도로명코드 바로 뒤 글자 열), '시군구 코드(도로명코드 앞 5자리) → 그 줄의 시·도·시군구 글자'를 모은다.
+// 같은 도로명이 여러 시·군·구에 있으면 주소 앞부분(시·군·구 글자)으로 가린다.
+/** '경기도 안산시 단원구 적금로 123(고잔동)' → { area: ['경기도','안산시','단원구'], road: '적금로', under: '0', main: 123, sub: 0 } */
+export function parseRoadAddress(addr: string) {
+  const s = addr.replace(/\(.*?\)/g, ' ').replace(/,.*$/, '').replace(/\s+/g, ' ').trim();
+  const m = /^(.*?)\s*(\S+?(?:로|길))\s+(지하\s*)?(\d+)(?:-(\d+))?(?:\s|$)/.exec(s);
+  if (!m) return null;
+  return { area: m[1].split(' ').filter(Boolean), road: m[2], under: m[3] ? '1' : '0', main: Number(m[4]), sub: Number(m[5] || 0) };
+}
+const CAPITAL_ROAD = /^(11|41|28)/; // 서울·경기·인천 도로명코드 앞 2자리
+export interface RoadGeo { files: string[]; roads: number; buildings: number; lookup(addr: string): { ll: [number, number] } | { miss: string } }
+export async function loadRoadGeo(dir: string, log: (s: string) => void = () => {}): Promise<RoadGeo> {
+  const files = await txtFiles(dir);
+  const bxy = new Map<string, [number, number]>(); // 도로명코드/지하/본번/부번 → UTM-K
+  const byName = new Map<string, Set<string>>(); // 도로명 글자 → 도로명코드 12자리들
+  const areaOf = new Map<string, Set<string>>(); // 시군구 코드 5자리 → 그 줄들의 글자(시·도·시군구·구)
+  for (const file of files) {
+    const enc = await detectEncoding(file);
+    let n = 0;
+    await eachLine(file, enc, (line) => {
+      const f = line.split('|').map((x) => x.trim());
+      const r = f.findIndex((x, j) => j > 0 && /^\d{12}$/.test(x));
+      if (r < 0 || !CAPITAL_ROAD.test(f[r])) return;
+      const code = f[r], c5 = code.slice(0, 5);
+      const name = f[r + 1];
+      if (name && /[가-힣]/.test(name) && /(로|길)$/.test(name)) { const set = byName.get(name) ?? new Set(); set.add(code); byName.set(name, set); }
+      let a = areaOf.get(c5); if (!a) { a = new Set(); areaOf.set(c5, a); }
+      if (a.size < 12) for (const x of f.slice(0, r)) if (/^[가-힣]+(특별시|광역시|도|시|군|구)$/.test(x)) a.add(x); else for (const w of x.split(' ')) if (/^[가-힣]+(시|군|구)$/.test(w)) a.add(w);
+      const p = parseJusoLine(line);
+      if (p?.road && p.xy && !bxy.has(p.road)) { bxy.set(p.road, p.xy); n++; }
+    });
+    log(`  ${file} (${enc}) 건물 좌표 ${n.toLocaleString('ko-KR')}곳`);
+  }
+  log(`  도로명 ${byName.size.toLocaleString('ko-KR')}개, 건물 좌표 ${bxy.size.toLocaleString('ko-KR')}곳`);
+  const toLL = (xy: [number, number]) => utmkToWgs84(xy[0], xy[1]).map((v) => Math.round(v * 1e5) / 1e5) as [number, number];
+  return {
+    files, roads: byName.size, buildings: bxy.size,
+    lookup(addr) {
+      const a = parseRoadAddress(addr);
+      if (!a) return { miss: '주소 모양을 못 읽음' };
+      const codes = [...(byName.get(a.road) ?? [])];
+      if (!codes.length) return { miss: `도로명 '${a.road}' 없음` };
+      // 주소의 시·군·구 글자가 모두 그 도로명코드 지역 글자에 들어 있는 것만(시·도 글자는 '경기도'·'서울특별시' 등 표기가 달라 빼고 비교)
+      const words = a.area.filter((w) => /(시|군|구)$/.test(w) && !/(특별시|광역시)$/.test(w));
+      const fit = codes.filter((c) => { const s = areaOf.get(c.slice(0, 5)); return !!s && words.every((w) => s.has(w)); });
+      const cands = (fit.length ? fit : codes.length === 1 ? codes : []).map((c) => bxy.get(`${c}/${a.under}/${a.main}/${a.sub}`)).filter((x): x is [number, number] => !!x);
+      if (!cands.length) return { miss: fit.length || codes.length === 1 ? '건물번호 없음' : '같은 도로명이 여러 지역(가릴 수 없음)' };
+      const lls = cands.map(toLL);
+      // 후보가 둘 이상이면 서로 가까울 때만(같은 건물이 두 코드로 있는 경우)
+      if (lls.some((l) => Math.abs(l[0] - lls[0][0]) + Math.abs(l[1] - lls[0][1]) > 0.003)) return { miss: '후보가 여러 곳' };
+      return { ll: lls[0] };
+    },
+  };
+}
