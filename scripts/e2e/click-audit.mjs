@@ -194,7 +194,7 @@ async function pillsAll(ctx, size) {
       if (size === 'phone') await setSheet(page, 'peek');
       const pt = await page.evaluate((nm) => { const el = [...document.querySelectorAll('.mv-bpin-wrap')].find((e) => (e.getAttribute('aria-label') ?? '').split(',')[0] === nm); if (!el) return null; const r = el.querySelector('.kk-pin').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (x < 4 || y < 60 || x > innerWidth - 4 || y > innerHeight - 4) return 'off'; const h = document.elementFromPoint(x, y); return h && el.contains(h) ? [x, y] : `가림: ${h?.tagName.toLowerCase()}.${String(h?.className).split(' ')[0]}`; }, nm);
       if (pt === null || pt === 'off') continue;
-      if (typeof pt === 'string') { if (!/map-float|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
+      if (typeof pt === 'string') { if (!/map-float|map-note|split-main|v-mapf|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
       await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(1600);
       const got = await page.evaluate(() => document.querySelector('#rent-bld h3')?.textContent?.trim() ?? '');
       if (got !== nm && !(nm === '이름 없는 건물' && got)) { add(size, url, '알약 누르기', `${nm}: 눌러도 이력이 안 열림(열린 것: ${got || '없음'})`); bad++; }

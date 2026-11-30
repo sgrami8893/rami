@@ -1091,3 +1091,26 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .map-hit.is-active .kk-pin.kk-p { t
 .v-dd:has(> .bld-per) .v-dd-list { left: auto; right: 0; }
 .bld-area .v-dd-btn { background: transparent; padding-left: 4px; }
 .bld-area .v-dd-btn:hover { background: transparent; color: #6B1F57; }
+/* 지도 위 필터 줄(2026-11-30 사용자 '필터 기능들은 지도에서 보였으면'): 전월세 유형·전세/월세, 주차장 조건 칩을 지도 위 한 줄로.
+   폰·PC 같은 모양 = 흰 알약 + 옅은 그림자, 켠 것은 잉크 면·흰 글자(지도 알약과 같은 '모노 잉크'). 패널에는 같은 버튼을 두지 않는다(메뉴 중복 없음) */
+#main .v-filters > .v-mapf { display: flex; }
+@media (min-width: 1024px) {
+  html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { position: fixed; z-index: 900; top: 68px; left: 436px; max-width: calc(100vw - 436px - 80px); margin: 0; flex-wrap: nowrap; gap: 8px; }
+  html.app-split .map-pane .mv-legend { top: 64px; }
+  html.app-split .map-pane .mv-nopins { top: 64px; }
+}
+@media (max-width: 1023px) {
+  html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { position: fixed; z-index: 24; top: 116px; left: 0; right: 0; margin: 0; padding: 4px 12px 8px; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+  html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf::-webkit-scrollbar { display: none; }
+  html.msheet[data-tool="parking"] .map-pane .leaflet-top .leaflet-control { margin-top: 170px; }
+  html.msheet[data-tool="parking"] .mv-nopins { top: 166px; }
+}
+/* 알약 모양: 두 지도 공통 */
+@media (min-width: 1024px) {
+  html.app-split #main .v-rentmode .v-seg { background: #fff; box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
+  html.app-split #main .v-rentmode .v-seg button[aria-pressed="true"] { background: #1D2026; color: #fff; box-shadow: none; }
+  html.app-split #main .v-rentmode .v-seg button { min-height: 38px; padding: 0 14px; }
+}
+html.app-split #main .v-filters > .v-mapf .v-chip, html.msheet #main .v-filters > .v-mapf .v-chip { flex: none; min-height: 38px; padding: 0 14px; border-radius: 12px; background: #fff; color: #333D4B; box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
+html.app-split #main .v-filters > .v-mapf .v-chip[aria-pressed="true"], html.msheet #main .v-filters > .v-mapf .v-chip[aria-pressed="true"] { background: #1D2026; color: #fff; }
+@media (hover: hover) { #main .v-filters > .v-mapf .v-chip:not([aria-pressed="true"]):hover { background: #F7F8FA; } }
