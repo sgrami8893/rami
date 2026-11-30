@@ -82,13 +82,16 @@ export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44):
   return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#6B1F57" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F59A4E" stroke="#fff" stroke-width="1.5"/></svg>`;
 }
 
-function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number) {
+/** 월세 보증금 구간(고정, 2026-11-30 제미나이 합의): 5천만 미만 / 5천만~1억 / 1억 이상. 점 색은 살구 → 베리 → 자두 */
+const BANDS = [{ k: 0, t: '5천 미만', c: '#F59A4E' }, { k: 1, t: '5천~1억', c: '#B23A5B' }, { k: 2, t: '1억 이상', c: '#6B1F57' }] as const;
+const bandOf = (dep: number) => (dep < 5000 ? 0 : dep < 10000 ? 1 : 2);
+function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, m0 = 0, bands = false) {
   const NS = 'http://www.w3.org/2000/svg';
   const W = 340, H = 160, l = 46, r = 12, t = 12, bt = 28;
   const val = (d: Unit['deals'][number]) => (kind === 'j' ? d.dep : d.mon);
   let lo = Math.min(...deals.map(val)), hi = Math.max(...deals.map(val));
   if (lo === hi) { lo = Math.max(0, lo * 0.8); hi = hi * 1.2 || 1; } else { const p = (hi - lo) * 0.15; lo = Math.max(0, lo - p); hi += p; }
-  const x = (m: number) => l + (m / f.span) * (W - l - r), y = (v: number) => t + (1 - (v - lo) / (hi - lo)) * (H - t - bt);
+  const x = (m: number) => l + ((m - m0) / Math.max(1, f.span - m0)) * (W - l - r), y = (v: number) => t + (1 - (v - lo) / (hi - lo)) * (H - t - bt);
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'mt-3 w-full'); svg.setAttribute('role', 'img');
   const sorted = [...deals].sort((a, c) => a.m - c.m);
@@ -100,11 +103,16 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number) 
     add('line', { x1: l, x2: W - r, y1: yy, y2: yy, stroke: '#EEF0F3', 'stroke-width': 1 });
     add('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5F6B78' }, kind === 'j' ? short(Math.round(v / 100) * 100) : `${Math.round(v)}만`);
   }
-  for (let m = 0; m <= f.span; m += 6) add('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5F6B78' }, ymText(f.from, m).slice(2));
-  const months = [...new Set(sorted.map((d) => d.m))];
-  const avg = months.map((m) => { const xs = sorted.filter((d) => d.m === m).map(val); return [m, xs.reduce((a, c) => a + c, 0) / xs.length] as const; });
-  if (avg.length > 1) add('polyline', { points: avg.map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: '#6B1F57', 'stroke-width': 2, 'stroke-linejoin': 'round' });
-  for (const d of sorted) add('circle', { cx: x(d.m).toFixed(1), cy: y(val(d)).toFixed(1), r: 4, fill: '#6B1F57', stroke: '#fff', 'stroke-width': 1.5 });
+  const stepM = f.span - m0 <= 12 ? 3 : 6;
+  for (let m = f.span; m >= m0; m -= stepM) add('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5F6B78' }, ymText(f.from, m).slice(2));
+  // 달마다 평균 선: 월세 보증금 구간을 나눠 보면 구간마다 따로(섞으면 실제로 없는 값 사이를 오간다, 2026-11-30)
+  const groups = bands ? BANDS.map((bd) => sorted.filter((d) => bandOf(d.dep) === bd.k)) : [sorted];
+  groups.forEach((g, gi) => {
+    const months = [...new Set(g.map((d) => d.m))];
+    const avg = months.map((m) => { const xs = g.filter((d) => d.m === m).map(val); return [m, xs.reduce((a, c) => a + c, 0) / xs.length] as const; });
+    if (avg.length > 1) add('polyline', { points: avg.map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: bands ? BANDS[gi].c : '#6B1F57', 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: bands ? 0.7 : 1 });
+  });
+  for (const d of sorted) add('circle', { cx: x(d.m).toFixed(1), cy: y(val(d)).toFixed(1), r: 4, fill: bands ? BANDS[bandOf(d.dep)].c : '#6B1F57', stroke: '#fff', 'stroke-width': 1.5 });
   return svg;
 }
 
@@ -130,13 +138,45 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const sel = h('select', 'min-h-11 cursor-pointer rounded-[10px] bg-transparent pl-1 pr-2 font-semibold text-ink');
   sel.setAttribute('aria-label', '전용면적');
   sel.append(...areas.map(([a, ds]) => { const o = h('option', '', `${a}㎡ · ${ds.length}건`); o.value = String(a); return o; }));
-  selWrap.append(sel); ctl.append(seg, selWrap);
+  selWrap.append(sel);
+  // 기간: 기본 최근 1년(지도 알약과 같은 기준). 1년에 3건 미만이면 3년으로 바꾸고 알린다(사용자가 직접 고르면 그대로)
+  const per = h('select', 'bld-per'); per.setAttribute('aria-label', '기간');
+  per.append(...[1, 2, 3].map((n) => { const o = h('option', '', `최근 ${n}년`); o.value = String(n); return o; }));
+  let yrs = 1, picked = false;
+  per.addEventListener('change', () => { yrs = Number(per.value); picked = true; draw(); });
+  const row1 = h('div', 'flex w-full items-center gap-2'); row1.append(seg, per);
+  ctl.append(row1, selWrap);
+  let band: number | null = null;
+  const bandRow = h('div', 'bld-bands'); bandRow.setAttribute('role', 'group'); bandRow.setAttribute('aria-label', '월세 보증금 구간');
+  const autoNote = h('p', 'bld-auto');
   const body = h('div');
   const draw = () => {
     kb.forEach((x, i) => x.setAttribute('aria-pressed', String((i === 0 ? 'j' : 'w') === kind)));
     sel.value = String(area);
-    const ds = units.get(area)!.filter((d) => (kind === 'j' ? d.mon === 0 : d.mon > 0)).sort((a, c) => c.m - a.m || c.dep - a.dep);
-    if (!ds.length) { body.replaceChildren(h('p', 'mt-3 rounded-xl bg-bg px-3 py-3 text-cap text-ink-2', `이 면적은 최근 3년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요.`)); return; }
+    const kd = (ds: Unit['deals']) => ds.filter((d) => (kind === 'j' ? d.mon === 0 : d.mon > 0));
+    let y = yrs;
+    if (!picked && kd(units.get(area)!).filter((d) => d.m > f.span - 12 * y).length < 3) y = 3;
+    per.value = String(y);
+    const m0 = Math.max(0, f.span - 12 * y + 1);
+    autoNote.textContent = y !== yrs ? '최근 1년 거래가 3건이 안 돼서 3년을 보여 줘요.' : ''; autoNote.hidden = y === yrs;
+    // 면적 고르기 건수도 고른 기간 기준
+    [...sel.options].forEach((o) => { const a = Number(o.value); o.textContent = `${a}㎡ · ${kd(units.get(a)!).filter((d) => d.m >= m0).length}건`; });
+    const inPer = kd(units.get(area)!).filter((d) => d.m >= m0).sort((a, c) => c.m - a.m || c.dep - a.dep);
+    // 월세 보증금 구간 칩: 거래 5건 이상인 구간이 둘 이상일 때만
+    const okB = kind === 'w' ? BANDS.filter((bd) => inPer.filter((d) => bandOf(d.dep) === bd.k).length >= 5) : [];
+    const useB = okB.length >= 2;
+    if (!useB || (band !== null && !okB.some((bd) => bd.k === band))) band = null;
+    bandRow.hidden = !useB;
+    if (useB) bandRow.replaceChildren(h('span', 'bld-bands-t', '보증금'), ...[{ k: null as number | null, t: '전체', c: '' }, ...okB].map((bd) => {
+      const n = bd.k === null ? inPer.length : inPer.filter((d) => bandOf(d.dep) === bd.k).length;
+      const x = h('button'); x.type = 'button'; x.setAttribute('aria-pressed', String(band === bd.k));
+      if (bd.c) { const i = h('i'); i.style.setProperty('--c', bd.c); i.setAttribute('aria-hidden', 'true'); x.append(i); }
+      x.append(document.createTextNode(bd.t), h('small', '', ` ${n}건`));
+      x.addEventListener('click', () => { band = bd.k; draw(); });
+      return x;
+    }));
+    const ds = band === null ? inPer : inPer.filter((d) => bandOf(d.dep) === band);
+    if (!ds.length) { body.replaceChildren(h('p', 'mt-3 rounded-xl bg-bg px-3 py-3 text-cap text-ink-2', `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요.`)); return; }
     const table = h('table', 'v-tbl mt-3');
     table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
     const head = h('tr');
@@ -146,7 +186,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     let shown = TABLE_STEP;
     const more = h('button', 'v-more'); more.type = 'button';
     // 펼친 뒤 다시 접기(2026-11-30 지인 의견). 접으면 표 머리로 돌아간다
-    const fold = h('button', 'v-more v-fold', '접기'); fold.type = 'button';
+    const fold = h('button', 'v-more v-less', '접기'); fold.type = 'button';
     const btns = h('div', 'v-more-row'); btns.append(more, fold);
     const rows = () => {
       tb.replaceChildren(...ds.slice(0, shown).map((d) => { const tr = h('tr'); tr.append(h('td', 'num', ymText(f.from, d.m)), h('td', 'r num b', amt(d.dep)), ...(kind === 'w' ? [h('td', 'r num', `월 ${d.mon}만`)] : [])); return tr; }));
@@ -158,12 +198,12 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     more.addEventListener('click', () => { shown += TABLE_STEP * 3; rows(); });
     fold.addEventListener('click', () => { shown = TABLE_STEP; rows(); table.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); if (more.hidden) { table.tabIndex = -1; table.focus({ preventScroll: true }); } else more.focus({ preventScroll: true }); });
     rows(); table.append(thead, tb);
-    body.replaceChildren(chart(f, ds, kind, area), table, btns);
+    body.replaceChildren(chart(f, ds, kind, area, m0, useB && band === null), table, btns);
   };
-  sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); draw(); });
+  sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); band = null; draw(); });
   draw();
   const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
-  box.replaceChildren(btn, title, meta, ctl, body, sum, note);
+  box.replaceChildren(btn, title, meta, ctl, autoNote, bandRow, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
