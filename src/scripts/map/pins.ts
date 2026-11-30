@@ -4,7 +4,7 @@
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, esc, LG, meIcon, placeLabels, reduced } from './base.ts';
+import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -142,8 +142,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 멀리서는 주차장 대신 행정구역 이름만(2026-11-30 사용자 '먼 단계부터 가격을 보여 줄 필요가 있나'):
   // Z_PIN(12, 시·군·구 하나가 화면에 들어오는 정도)보다 멀면 시·군·구 이름표만, 누르면 그곳으로 확대해 주차장이 보인다.
   // 시·군·구·동 화면은 처음부터 주차장이 보이게 Z_PIN 이상으로 맞춘다.
-  const Z_PIN = 12;
-  const pinZoom = () => { if (isParking() && area?.slug && map.getZoom() < Z_PIN) map.setView(map.getCenter(), Z_PIN, { animate: false }); };
+  const Z_PIN = SYNC_Z.sgg;
+  // 동 화면은 동 단계(SYNC_Z.dong) 이상으로 연다: 전월세 동 화면과 같고, 살짝 움직였다고 시·군·구 화면으로 물러나지 않게
+  const pinZoom = () => { if (!isParking() || !area?.slug) return; const min = area.dong ? SYNC_Z.dong : Z_PIN; if (map.getZoom() < min) map.setView(map.getCenter(), min, { animate: false }); };
   // 지역 틀(2026-11-27 사용자 '지역 고르면 경계 보이면 낫지 않아?'): 고른 시·도/시·군·구/동 경계를 흰 선 + 자두빛 번짐으로,
   // 바깥은 아주 옅게 어둡게. 핀 아래 칸(overlayPane)에 그려 핀 가독성은 그대로, 누를 수 없는 선(interactive false).
   type Area = { sido: string; slug?: string; dong?: string | null };
@@ -213,27 +214,35 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 지도를 움직이면 가운데 지역 화면으로 주소·시트가 따라간다(전월세와 같은 방식, 뒤로 가기 기록은 안 쌓음).
   // 사용자가 지도를 직접 움직였을 때만, 주차장 목록 화면에서만(상세·무료 모음은 그대로)
   let touched = false, syncing = false, tmr = 0;
-  map.on('dragstart', () => { touched = true; });
-  for (const ev of ['wheel', 'touchstart', 'keydown']) map.getContainer().addEventListener(ev, () => { touched = true; }, { passive: true });
-  map.zoomControl?.getContainer()?.addEventListener('click', () => { touched = true; });
+  watchTouch(map, () => { touched = true; });
   type FC2 = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
+  const getFc = (u: string) => fetch(u).then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => null);
   let sggFc: Promise<FC2 | null> | null = null;
-  const inPoly = (pt: [number, number], g: GeoJSON.Geometry) => {
-    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-    const inRing = (r: number[][]) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) o = !o; } return o; };
-    return polys.some((p) => inRing(p[0] as number[][]) && !p.slice(1).some((h) => inRing(h as number[][])));
-  };
-  const sync = async () => {
+  const emdFc = new Map<string, Promise<FC2 | null>>();
+  // 이 시·군·구에 따로 화면이 있는 동(주차장이 여럿인 동만 있다): 위쪽 고르기 줄의 동 목록에서 읽는다
+  const dongPage = (name: string) => document.querySelector<HTMLAnchorElement>(`#main [data-place] .v-pick[data-level="2"] [data-pop-grid] a[data-nm="${CSS.escape(name)}"]`);
+  const sync = async (again = true) => {
     if (!touched || active || !isParking() || freeOnly()) return;
-    sggFc ??= fetch('/geo/area/sgg.json').then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => null);
+    sggFc ??= getFc('/geo/area/sgg.json');
     const fc = await sggFc; if (!fc) return;
-    const c = map.getCenter(), z = map.getZoom();
-    const f = fc.features.find((x) => inPoly([c.lng, c.lat], x.geometry))?.properties.f;
+    const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
+    const lv = syncLevel(map.getZoom()); // 전월세와 같은 단계 값(base.ts SYNC_Z)
+    const f = fc.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
     let href = '/parking/';
-    if (f && z >= 10) { const [sd, sg] = f.split('__'); href = z >= 12 ? `/parking/${sd}/${sg}/` : `/parking/${sd}/`; }
+    if (f && lv !== 'home') { const [sd, sg] = f.split('__'); href = lv === 'sido' ? `/parking/${sd}/` : `/parking/${sd}/${sg}/`; }
+    // 동 단계: 같은 시·군·구 화면에 있으면 가운데 동 화면으로(따로 화면이 없는 동이면 시·군·구에 머문다)
+    let wantDong = false;
+    if (f && lv === 'dong' && location.pathname.startsWith(href)) {
+      if (!emdFc.has(f)) emdFc.set(f, getFc(`/geo/area/emd/${f}.json`));
+      const k = (await emdFc.get(f))?.features.find((x) => inPoly(pt, x.geometry))?.properties.k;
+      const a = k ? dongPage(k) : null;
+      if (a) href = new URL(a.href).pathname;
+    } else if (f && lv === 'dong') wantDong = true;
     if (href === location.pathname) return;
     syncing = true;
     try { const { navigate } = await import('../soft-nav.ts'); await navigate(new URL(href + location.search, location.href), false, true); } finally { syncing = false; }
+    // 다른 시·군·구로 넘어가며 동 단계였으면, 그 시·군·구 화면(동 목록)을 받은 뒤 한 번 더
+    if (wantDong && again) await sync(false);
   };
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
   const nameLayer = L.layerGroup();

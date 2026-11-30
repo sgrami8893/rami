@@ -81,3 +81,24 @@ export function placeLabels(items: { el: HTMLElement; x: number; y: number; w: n
 /** 내 위치 표시 = 로고 '콕 핀'(2026-11-27 브랜드 B). 처음 찍힐 때 한 번만 퍼지는 고리(600ms, 움직임 줄이기면 없음). 꼬리 끝이 좌표 */
 export const ME_HTML = '<span class="me-pin" aria-hidden="true"><i class="kok-rip"></i><svg viewBox="0 0 24 24" width="34" height="34"><defs><linearGradient id="megr" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#6B1F57"/><stop offset="1" stop-color="#B23A5B"/></linearGradient></defs><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="url(#megr)" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="10.7" r="4" fill="#fff"/><circle cx="12" cy="10.7" r="1.7" fill="#F59A4E"/></svg><span class="sr-only">내 위치</span></span>';
 export const meIcon = (L: typeof import('leaflet')) => L.divIcon({ className: 'me-wrap', html: ME_HTML, iconSize: [34, 34], iconAnchor: [17, 33] });
+
+// 지도 가운데 ↔ 위쪽 지역 고르기 줄(2026-11-30 사용자 '지도 행정구역도 내가 보는 위치에 따라 자동 세팅'):
+// 사용자가 지도를 움직여 멈추면 가운데 지역 화면으로 주소·고르기 줄·시트가 따라간다(뒤로 가기 기록은 안 쌓음).
+// 전월세·주차장이 같은 확대 단계 값을 쓴다(사이트 일관성): 10 미만 수도권, 10~12 시·도, 12~15 시·군·구, 15 이상 동.
+// 15는 전월세 건물 알약이 보이는 단계이자 동 화면을 열 때 맞추는 최소 확대. GPS가 아니라 화면 가운데 좌표만 쓰고, 좌표는 어디에도 남기지 않는다.
+export const SYNC_Z = { sido: 10, sgg: 12, dong: 15 } as const;
+export const syncLevel = (z: number) => (z >= SYNC_Z.dong ? 'dong' : z >= SYNC_Z.sgg ? 'sgg' : z >= SYNC_Z.sido ? 'sido' : 'home');
+/** 사용자가 지도를 직접 움직였는지(끌기·휠·두 번 누르기·핀치·키보드·확대 버튼). 처음 맞춘 화면에서는 따라가지 않는다 */
+export function watchTouch(map: Leaflet.Map, on: () => void, signal?: AbortSignal) {
+  map.on('dragstart', on);
+  const el = map.getContainer();
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'dblclick']) el.addEventListener(ev, on, { passive: true, signal });
+  // 확대·축소 버튼: Leaflet이 버튼에서 클릭 전파를 막으므로 잡는 단계(capture)에서 듣는다
+  el.addEventListener('click', (e) => { if ((e.target as Element).closest?.('.leaflet-control-zoom')) on(); }, { capture: true, signal });
+}
+/** 점이 도형(Polygon·MultiPolygon, 구멍 제외) 안인가. pt = [경도, 위도] */
+export function inPoly(pt: [number, number], g: GeoJSON.Geometry) {
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  const inRing = (r: number[][]) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) o = !o; } return o; };
+  return polys.some((p) => inRing(p[0] as number[][]) && !p.slice(1).some((h) => inRing(h as number[][])));
+}

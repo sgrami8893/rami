@@ -254,12 +254,27 @@ function setup() {
     const run = (l: Layer) => { l.focus(d.focus); l.me?.(d.pt); };
     if (layer) run(layer); else { canvas.dataset.focus = JSON.stringify(d.focus); pendingMe = d; if (LG.matches) ensure().catch(() => {}); }
   }, sig);
+  // 지도를 움직여 위쪽 지역 고르기 줄이 바뀌면 화면 읽기 프로그램에 조용히(polite) 한 번 알린다.
+  // 움직이는 동안 여러 번 바뀌어도 멈춘 뒤 마지막 것만, 같은 곳이면 다시 알리지 않는다
+  let placeTmr = 0, lastPlace = '';
+  const PLACEHOLDER = new Set(['시·도', '시·군·구', '동']);
+  const tellPlace = () => {
+    clearTimeout(placeTmr);
+    placeTmr = window.setTimeout(() => {
+      const names = [...document.querySelectorAll<HTMLElement>('#main [data-place] summary')].map((x) => x.textContent?.trim() ?? '').filter((t) => t && !PLACEHOLDER.has(t));
+      const now = names.length ? names.join(' ') : '수도권 전체';
+      if (now === lastPlace) return;
+      lastPlace = now;
+      void import('../copy.ts').then((m) => m.announce(`지도 가운데 지역: ${now}`));
+    }, 1200);
+  };
+  sig.signal.addEventListener('abort', () => clearTimeout(placeTmr));
   // 본문만 바뀐 이동(같은 지도 종류): 지도는 그대로 두고 초점만 옮긴다
   document.addEventListener('dnkk:swap', (ev) => {
     const d = (ev as CustomEvent<SwapDetail>).detail;
     if (d.remount) return;
     // 지도를 움직여 가운데 동네가 바뀐 것(quiet): 지도·시트 단계는 그대로, 본문과 초점만 새 동네로
-    if (d.quiet) { if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); layer?.focus(d.focus, true); } } else layer?.repin?.(true); sheet?.swapped(true); syncFilter(); return; }
+    if (d.quiet) { tellPlace(); if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); layer?.focus(d.focus, true); } } else layer?.repin?.(true); sheet?.swapped(true); syncFilter(); return; }
     closeSheet(true); closeCard(); showPills();
     hoverRow = null;
     if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); if (layer) layer.focus(d.focus); } }

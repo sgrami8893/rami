@@ -12,7 +12,7 @@
 // 사실 숫자만(중위값·건수), 위험·안전 판정 없음. 화면에 넣는 글자는 textContent·esc()만.
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced } from './base.ts';
+import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -101,7 +101,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   /** 목록 줄의 data-key와 같은 값: 처음 화면은 '시도__시군구', 시·도 화면은 시·군·구 slug */
   const sggKey = (f: string) => (level() === 'home' ? f : f.split('__')[1]);
 
-  const Z_DONG = 12, Z_BLD = 15;
+  const Z_DONG = SYNC_Z.sgg, Z_BLD = SYNC_Z.dong; // 단계 값은 주차장 지도와 같은 것(base.ts)
   const vl = () => { const z = map.getZoom(); return z >= Z_BLD ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
   const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
@@ -521,20 +521,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // ---- 확대·이동하면 다시 그리기 + 가운데 동네로 페이지 따라가기 ----
   let lastVl = '';
   let syncing = false;
-  const inPoly = (pt: [number, number], g: GeoJSON.Geometry) => {
-    const ring = (r: number[][]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
-    const poly = (p: number[][][]) => ring(p[0]) && !p.slice(1).some(ring);
-    return g.type === 'Polygon' ? poly(g.coordinates as number[][][]) : g.type === 'MultiPolygon' ? (g.coordinates as number[][][][]).some(poly) : false;
-  };
   const sync = async () => {
     if (!touched || budget || cmpOn()) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
-    let href: string | null = null;
-    if (vl() === 'sgg') href = map.getZoom() < 10 || !s?.h ? '/rent/' : s.h.split('/').slice(0, 3).join('/') + '/';
-    else if (s) {
-      href = s.h;
-      if (vl() === 'bld') { for (const [k, l] of dongAll) if (k.startsWith(`${s.f}|`) && inPoly(pt, l.feature.geometry)) { href = l.feature.properties.h ?? s.h; break; } }
+    // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
+    const lv = syncLevel(map.getZoom());
+    let href: string | null = '/rent/';
+    if (lv !== 'home' && s?.h) {
+      href = lv === 'sido' ? s.h.split('/').slice(0, 3).join('/') + '/' : s.h;
+      if (lv === 'dong') { for (const [k, l] of dongAll) if (k.startsWith(`${s.f}|`) && inPoly(pt, l.feature.geometry)) { href = l.feature.properties.h ?? s.h; break; } }
     }
     if (!href || href === location.pathname) return;
     syncing = true;
@@ -578,9 +574,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.on('click', () => { /* 빈 곳: 아무것도 안 함 */ });
   let meMarker: Leaflet.Marker | null = null;
   let touched = false;
-  map.on('dragstart', () => { touched = true; });
-  for (const ev of ['wheel', 'touchstart', 'keydown']) map.getContainer().addEventListener(ev, () => { touched = true; }, { passive: true, ...sig });
-  map.zoomControl?.getContainer()?.addEventListener('click', () => { touched = true; }, sig);
+  watchTouch(map, () => { touched = true; }, ac.signal);
   await apply(false);
 
   return {
