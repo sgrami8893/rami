@@ -1194,11 +1194,7 @@ html:not([data-vl="bld"]) .v-rentmode .v-dd-chip { display: none; }
 .leaflet-container.kk-detail .leaflet-v2-fill-pane *, .leaflet-container.kk-detail .leaflet-overlay-pane * { pointer-events: none !important; }
 .leaflet-container.kk-detail .mv-lbl-wrap:has(> .kk-area) { visibility: hidden; pointer-events: none; }
 
-/* 지도 위 조건 칩 줄 뒤 옅은 흰 번짐(2026-11-30 사용자 캡처: 칩 사이로 묶음 '+N' 배지가 잘려 보임).
-   칩 줄 높이만큼 위에서 아래로 사라지게, 누름은 그대로 지도에(pointer-events none). 전월세·주차장 같은 값 */
-.map-pane::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 96px; z-index: 700; pointer-events: none;
-  background: linear-gradient(rgb(255 255 255 / .82), rgb(255 255 255 / .55) 45%, rgb(255 255 255 / 0)); }
-@media (max-width: 1023px) { html.msheet .map-pane::after { height: 120px; } }
+/* 지도 위쪽 흰 번짐(.map-pane::after)은 없앰(2026-11-30 사용자 '이 블러 왜 안 없애'): 지도 위에는 흐림·바램 효과를 두지 않는다 */
 /* 동네 비교(2026-11-30 이사 동네 묶음): 지도 위 '비교 N' 칩은 1년 변화 칩과 같은 흰 알약, 숫자만 잉크 동그라미 */
 .v-rentmode .rm-cmp[hidden] { display: none; }
 .v-rentmode .rm-cmp b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 2px; border-radius: 10px; background: #1D2026; color: #fff; font-size: calc(12px * var(--fs, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
