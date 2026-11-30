@@ -9,7 +9,7 @@ const x = modeVals(a);
 const KIND_NOTE: Record<string, string> = { vj: '빌라 전세', vw: '빌라 월세', oj: '오피스텔 전세', ow: '오피스텔 월세', aj: '아파트 전세', aw: '아파트 월세' };
 const na = a.byType.apt?.n ?? 0;
 ---
-<div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-na={na} data-key={mapKey ?? a.dong ?? a.sigungu}>
+<div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-dvw={x.vw?.dep ?? ''} data-dow={x.ow?.dep ?? ''} data-daw={x.aw?.dep ?? ''} data-na={na} data-key={mapKey ?? a.dong ?? a.sigungu}>
   <span class="sw-wrap" aria-hidden="true">{MODES.map((m) => <span class={`sw rm-${m}`} style={`background:${modeColor(m, x)}`}></span>)}</span>
   <div class="t">
     {href ? <a class="n" href={href}>{name}</a> : <span class="n">{name}</span>}
