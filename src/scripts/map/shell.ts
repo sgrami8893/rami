@@ -235,7 +235,8 @@ function setup() {
   }, sig);
   const syncFilter = () => {
     const rows = rowsOf().filter((r) => r.hasAttribute('data-map-id'));
-    if (!rows.length) return;
+    // 이 화면 목록에 지도 핀이 없어도(좌표 없는 지역) 조건 칩은 다른 지역 핀에 걸리게 다시 그린다
+    if (!rows.length) { if (layer?.filter) layer.filter(null); return; }
     const ids = new Set(rows.filter((r) => !r.hidden).map(keyOf));
     const all = ids.size === rows.length ? null : ids;
     if (layer?.filter) layer.filter(all); else pendingFilter = all;
