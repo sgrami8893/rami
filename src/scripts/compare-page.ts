@@ -1,5 +1,6 @@
 // 동네 비교 화면(/rent/compare/, 2026-11-30): ?d=코드,… (없으면 이 브라우저에 담아 둔 동) → 표 한 장. 유형은 위 [아파트|빌라|오피스텔](RentMode)을 따른다.
 // 판단 없는 사실 숫자만. 고르기·빼기는 주소(?d=)와 담은 목록(localStorage)을 함께 바꾼다.
+import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { readCmp, writeCmp, CMP_MAX, type CmpItem } from './compare-store.ts';
@@ -9,7 +10,7 @@ type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med], (number | null)[], [number, number, string | null], [number, number, string | null]];
 type Index = { period: string; d: Row[] };
 let index: Promise<Index> | null = null;
-const load = (src: string) => (index ??= fetch(src).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
+const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const won = (v: number | null) => {

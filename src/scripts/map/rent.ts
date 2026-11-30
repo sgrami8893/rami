@@ -10,6 +10,7 @@
 // 색은 따뜻한 한 방향 6단계, 거래 30건 미만·값 없음은 연회색 '거래 적음'. 라벨은 흰 알약(색만으로 정보를 주지 않음), 겹치면 거래 적은 쪽을 숨긴다.
 // '내 예산' 결과가 있으면(rent:budget) 처음 화면의 시·군·구를 예산 안 동네 수로 칠한다.
 // 사실 숫자만(중위값·건수), 위험·안전 판정 없음. 화면에 넣는 글자는 textContent·esc()만.
+import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
@@ -47,11 +48,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const src = canvas.dataset.src || '/geo/rent/';
   const bsrc = canvas.dataset.bsrc || '';
   let focus = JSON.parse(canvas.dataset.focus || '{}') as Focus;
-  const [{ L, map }, sgg] = await Promise.all([createMap(canvas), fetch(`${src}sgg.json`).then((r) => r.json() as Promise<SggFC | null>)]);
+  const [{ L, map }, sgg] = await Promise.all([createMap(canvas), fetch(dv(`${src}sgg.json`)).then((r) => r.json() as Promise<SggFC | null>)]);
   if (!sgg) throw new Error('rent geo missing');
   const emd = new Map<string, Promise<{ features: Feat<DongP>[] } | null>>();
   const loadEmd = (file: string) => {
-    if (!emd.has(file)) emd.set(file, fetch(`${src}${encodeURIComponent(file)}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => { emd.delete(file); return null; }));
+    if (!emd.has(file)) emd.set(file, fetch(dv(`${src}${encodeURIComponent(file)}.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => { emd.delete(file); return null; }));
     return emd.get(file)!;
   };
 

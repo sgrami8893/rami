@@ -16,6 +16,13 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# 우리 자료(경계·전월세·주차장 JSON, 검색 색인): 스크립트가 늘 ?v=자료해시 를 붙여 받는다(src/scripts/dv.ts, src/lib/data-version.ts).
+# 자료가 바뀌면 주소가 바뀌므로 오래 캐시해도 갱신은 바로 반영된다. HTML은 Cloudflare 기본(매번 재검증)이라 새 해시가 곧바로 간다.
+/geo/*
+  Cache-Control: public, max-age=31536000, immutable
+/search.json
+  Cache-Control: public, max-age=31536000, immutable
+
 # 정식 도메인 연결 후 *.pages.dev 사본이 검색에 중복 노출되지 않게 막는다(정식 도메인에는 적용되지 않음)
 https://:project.pages.dev/*
   X-Robots-Tag: noindex

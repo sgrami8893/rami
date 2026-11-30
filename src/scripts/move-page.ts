@@ -1,4 +1,5 @@
 // 이사 준비(/rent/move/, 2026-11-30): 체크 표시는 localStorage에만. ?d=법정동코드면 그 동 주차장·발급기·동네 화면으로 링크를 바꾼다.
+import { dv } from './dv.ts';
 import { onPage } from './soft-nav.ts';
 import { readCmp } from './compare-store.ts';
 
@@ -39,7 +40,7 @@ function mount() {
 
   const code = new URLSearchParams(location.search).get('d');
   if (!code || !/^\d{8}$/.test(code)) return;
-  fetch(root.dataset.src!).then((r) => (r.ok ? r.json() : null)).then((x: { d: Row[] } | null) => {
+  fetch(dv(root.dataset.src!)).then((r) => (r.ok ? r.json() : null)).then((x: { d: Row[] } | null) => {
     const r = x?.d.find((y) => y[0] === code);
     if (!r || document.getElementById('move') !== root) return;
     const ctx = document.querySelector<HTMLElement>('.mv-ctx');
