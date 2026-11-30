@@ -88,8 +88,6 @@ function mount(root: HTMLElement) {
     near.querySelector('p')!.textContent = picked.length ? '가까운 동네 바로 넣기' : '최근 본 동네 바로 넣기';
     $<HTMLElement>('.cmp-near-list').innerHTML = nb.map((r) => `<button type="button" class="v-chip cmp-add" data-c="${r[0]}"><span aria-hidden="true">+</span>${esc(r[1])}</button>`).join('');
     q.disabled = picked.length >= MAX;
-    const move = root.querySelector<HTMLAnchorElement>('.cmp-move');
-    if (move) move.href = `/rent/move/${picked.length ? `?d=${picked[0][0]}` : ''}`;
     wrap.hidden = picked.length === 0;
     if (!picked.length) { table.innerHTML = ''; return; }
     const t = rentMode().t, ti = TI[t];

@@ -1268,3 +1268,16 @@ html[data-cmp="1"] .mv-bpin-wrap { display: none !important; }
 .v-mini b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; letter-spacing: -0.02em; color: var(--color-ink); }
 .v-mini > span:last-child { font-size: calc(13.5px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-3); }
 @media (prefers-reduced-motion: reduce) { .v-mini { transition: none; } .v-mini:hover { transform: none; } }
+/* 계약하고 꼭 할 일(/rent/move/, 2026-11-30 다시 설계) */
+.mv-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mv-date { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--color-bg); cursor: pointer; }
+.mv-date:focus-within { box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 6px rgb(107 31 87 / .12); }
+.mv-date span { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+.mv-date input { width: 100%; min-height: 28px; background: transparent; outline: none; border: 0; font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.mv-todo { display: flex; flex-direction: column; gap: 18px; }
+.mv-todo li { display: flex; gap: 12px; }
+.mv-todo .n { flex: none; display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 9999px; background: var(--color-ink); color: #fff; font-size: calc(14px * var(--fs, 1)); font-weight: 800; }
+.mv-todo .t { font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); line-height: 28px; }
+.mv-todo .due { margin-top: 2px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.mv-todo .due.is-date { color: var(--color-brand); }
+.mv-todo .s { margin-top: 4px; font-size: calc(14px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); }

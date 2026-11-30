@@ -40,10 +40,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
       <div class="cmp-wrap mt-5" hidden>
         <div class="cmp-scroll" tabindex="0" role="region" aria-label="동네 비교 표(옆으로 밀어 볼 수 있어요)"><table class="cmp-t"></table></div>
         <p class="mt-2 text-cap text-ink-3">금액은 만 원, <span class="cmp-period"></span> 실거래 중위값이에요. 1년 변화는 최근 12개월과 그 전 12개월 차이(두 해 모두 30건 이상일 때만), 주차장·발급기는 그 동 주소인 곳의 수예요.</p>
-        <div class="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" class="v-btn sec cmp-copy"><Icon name="copy" size={18} /><span>주소 복사</span></button>
-          <a href="/rent/move/" class="v-btn sec cmp-move"><Icon name="list-check" size={18} />이사 체크리스트</a>
-        </div>
+        <button type="button" class="v-btn sec cmp-copy mt-4 w-full"><Icon name="copy" size={18} /><span>비교 주소 복사</span></button>
       </div>
     </div>
   ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}
