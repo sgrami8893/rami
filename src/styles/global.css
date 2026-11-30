@@ -236,9 +236,8 @@ html.map-sheet-open { overflow: hidden; }
   html.app-split .split-main::-webkit-scrollbar { width: 8px; }
   html.app-split .split-main::-webkit-scrollbar-thumb { background: #C9CFD6; border-radius: 8px; }
   html.app-split .split-main::-webkit-scrollbar-thumb:hover { background: #9AA4AF; }
-  /* 지도가 옆에 있을 때 목록 행: 행 전체 링크(stretched link)를 끄고 이름만 상세 링크로. 빈 곳을 누르면 지도에서 그곳을 보여 준다 */
-  html.has-map [data-map-id] a::after { content: none !important; }
-  html.has-map [data-map-id] { cursor: pointer; }
+  /* 지도가 옆에 있어도 행 어디를 눌러도 상세로(2026-11-30 사용자 '주차장 상세 안 눌린다': 예전엔 이름만 링크라 줄 나머지를 누르면 글자만 선택됐다).
+     지도와는 마우스를 올리거나 초점이 가면 핀이 강조되는 것으로 잇는다 */
 }
 /* 지도에서 고른 곳의 목록 행(선택 배경 #F0F6FF) */
 [data-map-id][data-active] { background-color: var(--color-brand-weak); }
@@ -799,9 +798,19 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 /* 건물 거래 표: [더 보기][접기] 한 줄 */
 .v-more-row { display: flex; gap: 8px; }
 .v-more-row[hidden] { display: none; }
-.v-more-row .v-fold { flex: 0 0 auto; width: auto; padding: 0 22px; }
-.v-more[hidden] + .v-fold { flex: 1 1 auto; }
+.v-more-row .v-less { flex: 0 0 auto; width: auto; padding: 0 22px; }
+.v-more[hidden] + .v-less { flex: 1 1 auto; }
 /* 같은 자리(15m 안) 건물 묶음은 그 자리 위에 서는 말풍선(겹침 판정과 그리는 자리를 맞춤, 2026-11-30) */
 .mv-bpin.is-grp.is-near { transform: translate(-50%, calc(-100% - 7px)); }
 .mv-bpin.is-grp.is-near.is-on { transform: translate(-50%, calc(-100% - 7px)) scale(1.12); transform-origin: 50% 100%; }
 .mv-bpin.is-grp.is-near::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 3px 3px 4px rgb(25 31 40 / .10); z-index: -1; }
+/* 건물 이력: 기간 고르기(1·2·3년)와 월세 보증금 구간(2026-11-30 지인 의견·제미나이 합의) */
+.bld-per { min-height: 44px; margin-left: auto; padding: 0 10px; border-radius: 12px; background: var(--color-bg); font-weight: 600; color: var(--color-ink); cursor: pointer; }
+.bld-bands { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.bld-bands::-webkit-scrollbar { display: none; }
+.bld-bands button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 9999px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.bld-bands button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.bld-bands button[aria-pressed="true"] { background: #fff; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-brand); }
+.bld-bands button small { font-weight: 500; color: var(--color-ink-3); }
+.bld-auto { margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.bld-bands-t { flex: none; align-self: center; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
