@@ -41,5 +41,10 @@ export function rentDescription(place: string, a: RentArea) {
   else if (o?.jeonse) facts.push(`오피스텔 전세 중위값 ${manwon(o.jeonse.median)}`);
   const w = (v?.wolse?.monthly ? v : o)?.wolse;
   if (w?.deposit && w.monthly) facts.push(`월세는 보증금 ${manwon(w.deposit.median)}에 월 ${manwon(w.monthly.median)}이 중간값`);
-  return `${place} 아파트·빌라·오피스텔 전월세 실거래 ${allN(a).toLocaleString('ko-KR')}건(${periodText()})을 모았어요. 빌라·오피스텔도 건물마다 실거래 가격을 보여 줘요.${facts.length ? ` ${facts.join(', ')}이에요.` : ''} 중개보수·전월세 전환 계산기도 함께 있어요.`;
+  const head = `${place} 아파트·빌라·오피스텔 전월세 실거래 ${allN(a).toLocaleString('ko-KR')}건(${periodText()}). 빌라·오피스텔도 건물마다 가격을 보여 줘요.`;
+  // 검색 결과에서 잘리지 않게 160자 안으로: 사실 문장을 넣을 수 있을 만큼만 넣고, 남으면 계산기 안내
+  let out = head;
+  for (const f of facts) if ((out + ` ${f}.`).length <= 160) out += ` ${f}.`;
+  if ((out + ' 전환·중개보수 계산기도 있어요.').length <= 160) out += ' 전환·중개보수 계산기도 있어요.';
+  return out;
 }
