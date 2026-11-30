@@ -17,6 +17,7 @@ import { kiosks } from '../lib/data.ts';
 import { PARKING_DATE } from '../lib/parking.ts';
 import { RENT_SOURCES, HAS_PAGES as RENT_HAS_PAGES } from '../lib/rent.ts';
 import { safeJsonLd } from '../lib/jsonld.ts';
+import { DATA_V } from '../lib/data-version.ts';
 
 interface Props {
   title: string;
@@ -52,7 +53,7 @@ const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.
 const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
-<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''}>
+<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V}>
   <head>
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음 -->
