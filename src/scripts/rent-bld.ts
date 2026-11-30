@@ -60,6 +60,17 @@ export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n:
   const ds = yr.length ? yr : all;
   return { text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: yr.length > 0 };
 }
+/** 알약용(2026-11-30 사용자 '평수 정도는 보여 주자'): 그 건물에서 고른 종류 거래가 가장 많은 면적과, 그 면적만의 대표 가격.
+ *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 법정 단위 ㎡(평 표기 안 함) */
+export function repArea(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number; yr: boolean } | null {
+  const by = new Map<number, Unit['deals']>();
+  for (const u of b.units) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...kindDeals(u.deals, k)]); }
+  const pick = (yrOnly: boolean) => { let best: [number, Unit['deals']] | null = null; for (const [a, ds] of by) { const xs = yrOnly ? ds.filter((d) => d.m > span - 12) : ds; if (xs.length && (!best || xs.length > best[1].length)) best = [a, xs]; } return best; };
+  const yr = pick(true), top = yr ?? pick(false);
+  if (!top) return null;
+  const [area, ds] = top;
+  return { area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: !!yr };
+}
 /** 묶음 알약용 가격 범위(각 건물 대표값의 최소~최대). 전세 '2.1~3.5억', 월세 '월 45~60만'. 그 종류 거래가 없으면 null */
 export function groupRange(bs: Bld[], k: 'j' | 'w', span: number): string | null {
   const vs: number[] = [];
