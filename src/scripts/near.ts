@@ -5,6 +5,7 @@
 // - 받는 자료는 우리 정적 JSON뿐(경계·통계·주차장 목록 전체를 받아 기기에서 고름 → 어떤 동을 받았는지로 위치가 드러나지 않게 시·군·구 파일 단위).
 // - 지도를 내 위치로 옮기면 배경지도 조각을 브라우저가 브이월드에서 받는다(개인정보처리방침에 적음).
 // 표시는 사실 숫자만(중위값·거리). 위험·안전·추천 표현 없음.
+import { dv } from './dv.ts';
 import { rentMode } from './v2-rent-mode.ts';
 
 type Pt = { lat: number; lng: number };
@@ -83,13 +84,13 @@ export async function permission(): Promise<'granted' | 'denied' | 'prompt' | 'u
 let sggP: Promise<{ features: SggF[]; low: number } | null> | null = null;
 let lotsP: Promise<[number, number, string, string, string, string][]> | null = null;
 export async function findNear(pt: Pt): Promise<Near | null> {
-  sggP ??= fetch('/geo/rent/sgg.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  lotsP ??= fetch('/geo/parking.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  sggP ??= fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  lotsP ??= fetch(dv('/geo/parking.json')).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const sgg = await sggP;
   const s = sgg?.features.find((f) => inPoly(pt, f.geometry));
   if (!sgg || !s) return null; // 수도권 밖
   const [sido, slug] = s.properties.f.split('__');
-  const emd = await fetch(`/geo/rent/${encodeURIComponent(s.properties.f)}.json`).then((r) => (r.ok ? r.json() as Promise<{ features: DongF[] }> : null)).catch(() => null);
+  const emd = await fetch(dv(`/geo/rent/${encodeURIComponent(s.properties.f)}.json`)).then((r) => (r.ok ? r.json() as Promise<{ features: DongF[] }> : null)).catch(() => null);
   const d = emd?.features.find((f) => inPoly(pt, f.geometry));
   const lots = (await lotsP).map(([lat, lng, name, href, tag, tone]) => ({ lat, lng, name, href, tag, tone, fee: FEE[tone] ?? '', d: dist(pt, { lat, lng }) }))
     .filter((l) => l.d <= 3000).sort((a, b) => a.d - b.d).slice(0, 8);

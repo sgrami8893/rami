@@ -26,6 +26,7 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
   </div>
 </div>
 <script>
+  import { dv } from '../../scripts/dv.ts';
   type Row = [string, string, string, { r?: string; p?: string; m?: string }, 1?];
   const sheet = document.getElementById('v-sheet')!;
   const q = document.getElementById('v-q') as HTMLInputElement;
@@ -90,7 +91,7 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
     (focusFs ? fsBtns.find((b) => b.getAttribute('aria-pressed') === 'true') ?? fsBtns[0] : q).focus();
     if (!rows && !loadingRows) {
       loadingRows = true; msg.textContent = '지역 목록 불러오는 중이에요…';
-      fetch('/search.json').then((r) => r.json()).then((x: Row[]) => { rows = x; msg.textContent = TIP; draw(); }).catch(() => { loadingRows = false; msg.textContent = '검색 목록을 불러오지 못했어요. 다시 열어 주세요.'; });
+      fetch(dv('/search.json')).then((r) => r.json()).then((x: Row[]) => { rows = x; msg.textContent = TIP; draw(); }).catch(() => { loadingRows = false; msg.textContent = '검색 목록을 불러오지 못했어요. 다시 열어 주세요.'; });
     }
   };
   const close = () => { sheet.hidden = true; root.classList.remove('map-sheet-open'); opener?.focus(); };

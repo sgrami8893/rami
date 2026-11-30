@@ -2,6 +2,7 @@
 // - 이 화면에 있는 동안만 html[data-cmp="1"]: 지도는 동 칸 누름을 '비교에 넣기'로 쓰고, 움직여도 동 화면으로 바뀌지 않는다(map/rent.ts)
 // - 고른 동은 html[data-cmp-pick]과 주소 ?d=코드,… 에만(저장·로그인 없음). 이미 있는 동을 다시 누르면 뺀다
 // - '가까운 동네'는 첫 동 칸 가운데에서 가까운 순(동 칸 가운데 좌표, 사용자 위치 아님)
+import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { rentMode } from './v2-rent-mode.ts';
@@ -11,7 +12,7 @@ type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
 type Index = { period: string; d: Row[] };
 let index: Promise<Index> | null = null;
-const load = (src: string) => (index ??= fetch(src).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
+const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const won = (v: number | null) => {
