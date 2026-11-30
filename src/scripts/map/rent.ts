@@ -209,16 +209,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.getContainer().addEventListener('mouseleave', closeTips);
   const bind = (lyr: Leaflet.Path, isDong: boolean) => {
     const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
-    lyr.on('mouseover', (e) => {
+    lyr.on('mouseover', () => {
       if (tipOn) { tipOn.closeTooltip(); tipOn = null; }
       const p = f.properties;
-      if (!LG.matches) return; // 모바일은 툴팁 없이 카드 한 장
-      areaTip.setContent(tip(pickOf(p, isDong))).setLatLng((e as Leaflet.LeafletMouseEvent).latlng);
-      if (!map.hasLayer(areaTip)) areaTip.addTo(map);
+      if (!LG.matches) return;
+      // 칸 위 가격 카드는 없앰(2026-11-30 사용자 '이 팝업은 안 나와도 될 듯', 알약에 이미 가격) → 테두리 강조만
       if (isDong || vl() === 'sgg' || !dongLayers.has((p as SggP).f)) showGhost(f.geometry);
       ctx.hovered(isDong ? (p as DongP).k : sggKey((p as SggP).f));
     });
-    lyr.on('mousemove', (e) => { if (LG.matches && map.hasLayer(areaTip)) areaTip.setLatLng((e as Leaflet.LeafletMouseEvent).latlng); });
     lyr.on('mouseout', () => { map.closeTooltip(areaTip); showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
@@ -344,20 +342,22 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
     const d = out ? b.subtract(a) : a.subtract(b);
     if (Math.hypot(d.x, d.y) < 4 || Math.hypot(d.x, d.y) > 900) return false;
+    // 주차장 묶음(markercluster)과 같은 움직임: 0.3초, 자리 이동 ease-out, 나타남·사라짐 ease-in(2026-11-30 사용자 '속도 주차장이랑 통일')
     pin.style.transition = 'none';
     pin.style.translate = out ? '0px 0px' : `${d.x}px ${d.y}px`;
+    if (!out) pin.style.opacity = '0';
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      pin.style.transition = 'translate .34s cubic-bezier(.2,.8,.2,1), opacity .34s ease';
+      pin.style.transition = 'translate .3s ease-out, opacity .3s ease-in';
       pin.style.translate = out ? `${d.x}px ${d.y}px` : '0px 0px';
-      if (out) pin.style.opacity = '0';
+      pin.style.opacity = out ? '0' : '1';
     }));
     return true;
   };
   const fadeOut = (ms: Iterable<Leaflet.Marker>) => { for (const m of ms) {
     const el = m.getElement(); if (!el || reduced()) { bldGroup.removeLayer(m); continue; }
     const id = markerId.get(m), to = id ? ownerLL.get(id) : undefined;
-    if (to && slide(m, m.getLatLng(), to, true)) { el.style.pointerEvents = 'none'; setTimeout(() => bldGroup.removeLayer(m), 360); continue; }
-    el.classList.add('kk-out'); setTimeout(() => bldGroup.removeLayer(m), 170);
+    if (to && slide(m, m.getLatLng(), to, true)) { el.style.pointerEvents = 'none'; setTimeout(() => bldGroup.removeLayer(m), 320); continue; }
+    el.classList.add('kk-out'); setTimeout(() => bldGroup.removeLayer(m), 320);
   } };
   const layoutBld = () => {
     const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
@@ -439,7 +439,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const f = bldFile.get(b.id);
     const ids = items.map((x) => x.id);
     const here = f === fileOf() && (!focus.dong || b.dong === focus.dong);
-    const fire = () => document.dispatchEvent(one ? new CustomEvent('rent:bld-open', { detail: b.id }) : new CustomEvent('rent:bld-group', { detail: ids }));
+    const fire = () => document.dispatchEvent(one ? new CustomEvent('rent:bld-open', { detail: { id: b.id, file: f } }) : new CustomEvent('rent:bld-group', { detail: ids }));
     if (here) { fire(); return; }
     const h = f ? dongAll.get(`${f}|${b.dong}`)?.feature.properties.h : undefined;
     if (!h) { fire(); return; }

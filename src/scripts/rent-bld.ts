@@ -6,6 +6,7 @@
 import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
+import { enhanceSelect } from './ui/dropdown.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
 export const bldType = () => (rentMode().t === 'o' ? 1 : rentMode().t === 'a' ? 2 : 0);
 
@@ -141,8 +142,9 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
 function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록') {
   const units = new Map<number, Unit['deals']>();
   for (const u of b.units) { const k = Math.round(u.area); units.set(k, [...(units.get(k) ?? []), ...u.deals]); }
-  const areas = [...units.entries()].sort((a, c) => c[1].length - a[1].length || a[0] - c[0]);
-  let area = areas[0][0];
+  // 처음 고른 면적 = 거래가 가장 많은 면적, 목록은 작은 면적부터(2026-11-30 사용자 '크기별 순서')
+  const areas = [...units.entries()].sort((a, c) => a[0] - c[0]);
+  let area = [...areas].sort((a, c) => c[1].length - a[1].length || a[0] - c[0])[0][0];
   const pickKind = (ds: Unit['deals']) => (ds.filter((d) => d.mon === 0).length >= ds.filter((d) => d.mon > 0).length ? 'j' : 'w');
   let kind: 'j' | 'w' = pickKind(units.get(area)!);
   const btn = h('button', 'v-back', backLabel); btn.type = 'button'; btn.addEventListener('click', back);
@@ -155,18 +157,20 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');
   const kb = (['j', 'w'] as const).map((k) => { const x = h('button', '', k === 'j' ? '전세' : '월세'); x.type = 'button'; x.addEventListener('click', () => { kind = k; draw(); }); seg.append(x); return x; });
-  const selWrap = h('label', 'flex min-h-11 items-center gap-1 rounded-xl bg-bg pl-3 pr-1 text-[length:calc(15px*var(--fs,1))] text-ink-2');
+  const selWrap = h('div', 'bld-area flex min-h-11 items-center gap-1 rounded-xl bg-bg pl-3 pr-1 text-[length:calc(15px*var(--fs,1))] text-ink-2');
   selWrap.append(document.createTextNode('전용'));
   const sel = h('select', 'min-h-11 cursor-pointer rounded-[10px] bg-transparent pl-1 pr-8 font-semibold text-ink');
   sel.setAttribute('aria-label', '전용면적');
   sel.append(...areas.map(([a, ds]) => { const o = h('option', '', `${a}㎡ · ${ds.length}건`); o.value = String(a); return o; }));
   selWrap.append(sel);
+  const ddA = enhanceSelect(sel);
   // 기간: 기본 최근 1년(지도 알약과 같은 기준). 1년에 3건 미만이면 3년으로 바꾸고 알린다(사용자가 직접 고르면 그대로)
   const per = h('select', 'bld-per'); per.setAttribute('aria-label', '기간');
   per.append(...[1, 2, 3].map((n) => { const o = h('option', '', `최근 ${n}년`); o.value = String(n); return o; }));
   let yrs = 1, picked = false;
   per.addEventListener('change', () => { yrs = Number(per.value); picked = true; draw(); });
-  const row1 = h('div', 'flex w-full items-center gap-2'); row1.append(seg, per);
+  const ddP = enhanceSelect(per);
+  const row1 = h('div', 'flex w-full items-center gap-2'); row1.append(seg, ddP.el);
   ctl.append(row1, selWrap);
   let band: number | null = null;
   const bandRow = h('div', 'bld-bands'); bandRow.setAttribute('role', 'group'); bandRow.setAttribute('aria-label', '월세 보증금 구간');
@@ -183,6 +187,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     autoNote.textContent = y !== yrs ? '최근 1년 거래가 3건이 안 돼서 3년을 보여 줘요.' : ''; autoNote.hidden = y === yrs;
     // 면적 고르기 건수도 고른 기간 기준
     [...sel.options].forEach((o) => { const a = Number(o.value); o.textContent = `${a}㎡ · ${kd(units.get(a)!).filter((d) => d.m >= m0).length}건`; });
+    ddA.refresh(); ddP.refresh();
     const inPer = kd(units.get(area)!).filter((d) => d.m >= m0).sort((a, c) => c.m - a.m || c.dep - a.dep);
     // 월세 보증금 구간 칩: 거래 5건 이상인 구간이 둘 이상일 때만
     const okB = kind === 'w' ? BANDS.filter((bd) => inPer.filter((d) => bandOf(d.dep) === bd.k).length >= 5) : [];
@@ -263,7 +268,7 @@ function mountTab() {
     grp.hidden = !group; grpT.textContent = group ? `지도에서 고른 자리 ${base.length}곳` : '';
     const hits = term ? base.filter((b) => `${b.name}${b.jibun}`.replace(/\s+/g, '').includes(term)) : base;
     ul.replaceChildren(...hits.slice(0, shown).map((b) => {
-      const row = h('div', 'v-row'); row.dataset.bid = b.id;
+      const row = h('div', 'v-row v-row-hit'); row.dataset.bid = b.id;
       const t = h('div', 't');
       const name = h('button', 'n text-left', b.name || '이름 없는 건물'); name.type = 'button';
       name.addEventListener('click', () => open(b));
@@ -273,6 +278,7 @@ function mountTab() {
       const v = h('div', 'val'); v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, b.last)} 계약`));
       row.append(t, v);
       row.addEventListener('click', (e) => { if (e.target !== name) open(b); });
+      row.addEventListener('mouseenter', () => document.dispatchEvent(new CustomEvent('rent:bld-hover', { detail: b.id })));
       return row;
     }));
     msg.hidden = hits.length > 0;
@@ -285,11 +291,12 @@ function mountTab() {
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
   };
-  const open = (b: Bld) => {
-    if (!f) return;
+  const open = (b: Bld, from?: BldFile) => {
+    const ff = from ?? f;
+    if (!ff) return;
     lastId = b.id;
     listBox.hidden = true; hist.hidden = false;
-    showHistory(hist, f, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록');
+    showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록');
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
   q.addEventListener('input', () => { shown = STEP; draw(); });
@@ -308,17 +315,21 @@ function mountTab() {
   // 지도 핀을 누르면(같은 동) 탭을 열고 그 건물 이력을 보여 준다
   const onOpen = (e: Event) => {
     if (!document.contains(root)) { document.removeEventListener('rent:bld-open', onOpen); return; }
-    const id = (e as CustomEvent<string>).detail;
-    const b = list.find((x) => x.id === id);
-    if (!b) return;
-    document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click();
-    open(b);
+    const d = (e as CustomEvent<string | { id: string; file?: string }>).detail;
+    const id = typeof d === 'string' ? d : d.id;
+    const show = (b: Bld, from?: BldFile) => { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(b, from); };
+    const b = list.find((x) => x.id === id) ?? f?.list.find((x) => x.id === id);
+    if (b) { show(b); return; }
+    // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')
+    const other = typeof d === 'string' ? undefined : d.file;
+    if (other) void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) show(ob, x); });
   };
   document.addEventListener('rent:bld-open', onOpen);
   const onGroup = (e: Event) => {
     if (!document.contains(root)) { document.removeEventListener('rent:bld-group', onGroup); return; }
-    const ids = (e as CustomEvent<string[]>).detail.filter((id) => list.some((b) => b.id === id));
-    if (!ids.length) return;
+    const raw = (e as CustomEvent<string[]>).detail;
+    const ids = raw.filter((id) => list.some((b) => b.id === id));
+    if (!ids.length) { if (raw.length) onOpen(new CustomEvent('rent:bld-open', { detail: raw[0] })); return; }
     document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click();
     if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
     group = new Set(ids); q.value = ''; shown = STEP; draw();

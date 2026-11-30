@@ -1022,8 +1022,8 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
 }
 .v-place .pop-grid a .pop-hd { margin-top: 1px; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--color-brand); }
 /* 건물 알약 다시 배치: 새로 생긴 것만 나타나는 움직임, 빠지는 것은 흐려지며(2026-11-30) */
-.mv-bpin-wrap.kk-new .kk-pin { animation: kk-in .22s cubic-bezier(.2,.8,.2,1) both; }
-.mv-bpin-wrap.kk-out { opacity: 0; transition: opacity .16s ease; pointer-events: none; }
+.mv-bpin-wrap.kk-new .kk-pin { animation: kk-in .3s ease-in both; }
+.mv-bpin-wrap.kk-out { opacity: 0; transition: opacity .3s ease-in; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .mv-bpin-wrap.kk-new .kk-pin { animation: none; } }
 /* 고른 주차장: 면 색은 범례 그대로(잉크 + 요금 구분 배지), 고른 표시는 흰 틈 + 살구 고리(2026-11-30 사용자 '누르면 색이 달라 범례와 안 맞음') */
 html .map-hit.is-active .kk-pin.kk-p:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-stem: #1D2026; background: #1D2026; color: #fff;
@@ -1054,3 +1054,40 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on { padding: 7px 13px 8px; }
 }
 html .mv-bpin-wrap .kk-pin.kk-b2 { transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1); }
 html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .mv-bpin-wrap .kk-pin.kk-b2.is-on:hover { box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #F59A4E, 0 8px 20px rgb(40 8 30 / .3); }
+/* 점검(2026-11-30): 폰에서 배경지도 출처 표기가 시트 손잡이에 가려짐 → 시트 바로 위로 올림(출처 표기는 늘 보여야 함). 바닥글 짧은 링크도 누름 폭 44px */
+@media (max-width: 1023px) { html.msheet .map-pane .leaflet-bottom { bottom: calc(var(--sh, 160px) + var(--bb, 0px)); transition: bottom .2s ease; } }
+.v-foot nav a, .v-foot nav button { min-width: 44px; justify-content: center; }
+/* 누를 수 있는 것은 모두 손가락 포인터(2026-11-30 사용자 '건물별 거래 마우스 포인터가 없음'). 행 전체가 눌리는 목록은 올리면 옅은 배경 */
+:where(button:not(:disabled), [role="button"], [role="tab"], summary, label[for], select, input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+.v-row-hit { cursor: pointer; transition: background-color .12s ease; }
+@media (hover: hover) { .v-row-hit:hover { background: #F7F8FA; } .v-row-hit:hover .n { color: #6B1F57; } }
+/* 두 지도 같은 잣대(2026-11-30 사용자 '같은 사이트는 일관성'): 전월세 건물 알약과 주차장 핀이 같은 글자 크기·모서리·올림 크기·움직임 시간 */
+html .map-hit-tag .kk-pin.kk-p { border-radius: 10px; padding: 5px 11px 6px 6px; min-height: 0; transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1), box-shadow .16s ease; }
+html .map-hit-tag .kk-pin.kk-p b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
+html .map-hit-tag .kk-pin.kk-p .kk-bdg { width: 22px; height: 22px; font-size: 12.5px; }
+html .map-hit-tag .kk-pin.kk-p .nm { font-size: calc(12px * var(--fs, 1)); }
+html .map-hit.is-active .kk-pin.kk-p { padding: 7px 13px 8px 7px; }
+@media (hover: hover) {
+  html .mv-bpin-wrap:hover .kk-pin.kk-b2, html .map-hit-tag:hover .kk-pin.kk-p { transform: translate(-50%, calc(-100% - 12px)) scale(1.08); box-shadow: 0 0 0 1.5px #fff, 0 4px 6px rgb(16 18 22 / .2), 0 10px 22px rgb(16 18 22 / .18); }
+  html .map-hit-tag:hover .kk-pin.kk-p { padding: 7px 13px 8px 7px; }
+}
+html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .map-hit.is-active .kk-pin.kk-p { transform: translate(-50%, calc(-100% - 12px)) scale(1.1); }
+/* 사이트 드롭다운(src/scripts/ui/dropdown.ts): 둥근 회색 버튼 + 흰 목록 카드. 고른 항목은 자두 글자 + 체크, 올리면 옅은 회색 */
+.v-dd { position: relative; display: inline-flex; }
+.v-dd-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 12px; border-radius: 12px; background: var(--color-bg); color: var(--color-ink); font-weight: 600; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v-dd-btn:hover { background: #E9ECEF; }
+.v-dd-chev { width: 14px; height: 14px; color: #4E5968; transition: transform .16s ease; }
+.v-dd.is-open .v-dd-chev { transform: rotate(180deg); }
+.v-dd-list { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; min-width: 100%; max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px rgb(16 18 22 / .06), 0 8px 28px rgb(16 18 22 / .16); outline: none; }
+.v-dd-list li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 30px 0 10px; border-radius: 9px; color: var(--color-ink); font-weight: 500; white-space: nowrap; cursor: pointer; position: relative; font-variant-numeric: tabular-nums; }
+.v-dd-list li.is-act { background: #F2F4F6; }
+.v-dd-list li[aria-selected="true"] { color: #6B1F57; font-weight: 700; }
+.v-dd-list li[aria-selected="true"]::after { content: ''; position: absolute; right: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px;
+  background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B1F57' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.v-dd-btn:focus-visible { outline: 2px solid #6B1F57; outline-offset: 2px; }
+/* 건물 이력: 기간은 오른쪽 끝, 전용 면적은 '전용' 글자와 한 상자 */
+.v-dd:has(> .bld-per) { margin-left: auto; }
+.v-dd:has(> .bld-per) .v-dd-list { left: auto; right: 0; }
+.bld-area .v-dd-btn { background: transparent; padding-left: 4px; }
+.bld-area .v-dd-btn:hover { background: transparent; color: #6B1F57; }
