@@ -1,6 +1,7 @@
 ---
 // /parking/ 첫 화면. 주차장 데이터가 있을 때만 생성(src/lib/parking.ts 공개 조건).
 import Near from '../../components/v2/Near.astro';
+import LotFilters from '../../components/parking/LotFilters.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 import MapView from '../../components/v2/MapView.astro';
@@ -20,6 +21,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
   <Near class="mt-2" tool="parking" />
   <p class="mt-1 text-cap text-ink-3">서울·경기·인천 · 공공데이터 기준 요금·운영시간</p>
   {MAP_CFG.enabled && <MapPill />}
+  {MAP_CFG.enabled && <LotFilters mapOnly />}
   <h2 class="v-cap">시·도를 고르세요</h2>
   <div class="v-list">
     {SIDOS.map((s) => {

@@ -1,30 +1,33 @@
 ---
 // 주차장 목록 위 필터·정렬 줄. 동작은 src/scripts/parking-list.ts
-interface Props { total: number; free?: boolean; sort?: boolean }
-const { total, free = true, sort = true } = Astro.props;
+// mapOnly: 목록 없는 화면(수도권 첫 화면·시·도)용. 지도 위 조건 칩만 두고, 지도가 고른 조건대로 핀을 거른다(src/scripts/parking-chips.ts)
+interface Props { total?: number; free?: boolean; sort?: boolean; mapOnly?: boolean }
+const { total = 0, free = true, sort = true, mapOnly = false } = Astro.props;
 const chip = 'v-chip';
 ---
-<div class="v-filters mt-4 flex flex-wrap items-center gap-2">
+<div class="v-filters mt-4 flex flex-wrap items-center gap-2" data-map-only={mapOnly ? '' : undefined}>
   <div role="group" aria-label="조건으로 거르기" class="v-mapf flex flex-wrap gap-2">
     {free && <button type="button" data-filter="free" aria-pressed="false" class={chip}>무료만</button>}
     <button type="button" data-filter="open" aria-pressed="false" class={chip}>지금 운영시간 내</button>
     <button type="button" data-filter="24h" aria-pressed="false" class={chip}>24시간</button>
     <button type="button" data-filter="stay" aria-pressed="false" class={chip}>나올 때까지 운영</button>
   </div>
-  {sort && (
+  {sort && !mapOnly && (
     <p class="v-stay-k w-full" aria-hidden="true">머물 시간 <small>· 이 시간 기준 예상 요금(종일은 10시간 기준)</small></p>
     <div class="v-stay w-full" role="group" aria-label="머물 시간(예상 요금 기준)">
       {[['0', '30분'], ['1', '1시간'], ['2', '2시간'], ['3', '3시간'], ['4', '종일']].map(([i, t]) => <button type="button" data-stay={i} aria-pressed={i === '2' ? 'true' : 'false'}>{t}</button>)}
     </div>
   )}
-  {sort && (
+  {sort && !mapOnly && (
     <div role="group" aria-label="정렬" class="v-seg">
       <button type="button" data-sort="name" aria-pressed="true">이름순</button>
       <button type="button" data-sort="fee2" aria-pressed="false">예상 요금 낮은 순</button>
     </div>
   )}
 </div>
+{!mapOnly && <>
 <p class="mt-2 text-cap text-ink-3"><span id="lot-count">{total}곳</span> · 요금·운영 여부는 공개된 자료로 계산한 참고값이에요</p>
 <p id="list-status" class="sr-only" aria-live="polite"></p>
 <p id="lot-empty" hidden class="v-empty-pin text-body text-ink-2">조건에 맞는 주차장이 없어요. 조건을 하나 꺼 보세요.</p>
 <div class="flex justify-center"><button type="button" id="lot-reset" class="v-btn sec" hidden>켜 둔 조건 모두 끄기</button></div>
+</>}
