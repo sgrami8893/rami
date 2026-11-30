@@ -719,7 +719,7 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 .mv-legend-btn { display: none; }
 @media (max-width: 1023px) {
   html.msheet, html.msheet body { height: 100%; overflow: hidden; }
-  html.msheet .v-hd { position: relative; }
+  html.msheet .v-hd { position: fixed; top: 0; left: 0; right: 0; } /* 창이 밀려도 머리말은 제자리(2026-11-30 iOS 제보) */
   html.msheet #map-pane { display: flex; position: fixed; top: 52px; left: 0; right: 0; bottom: calc(var(--shm, 160px) - 20px); z-index: 10; }
   html.msheet .map-bar, html.msheet .map-note, html.msheet .mv-back, html.msheet [data-map-open], html.msheet .v-pill-space { display: none !important; }
   html.msheet #main { position: fixed; left: 0; right: 0; bottom: var(--bb, 0px); z-index: 20; height: var(--sh, 160px); padding-top: 0; overflow: hidden; overscroll-behavior: contain;
