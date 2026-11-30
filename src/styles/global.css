@@ -796,12 +796,59 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 
 #rent-bld .bld-hist h3:focus { outline: none; }
 #rent-bld .bld-hist h3:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+
+/* ── 지도 알약 v4(2026-11-30 사용자 '알약 이쁘게', 전월세 건물·주차장 한 가지 말투) ──
+   흰 바탕 + 머리카락 테두리 + 얕은 그림자 두 겹. 숫자는 잉크로 진하게, 단위(억·만·원/5분·곳)는 작고 옅게.
+   한 곳 = 꼬리 달린 말풍선(점 위에 섬), 여러 곳 = 카드가 겹친 모양(뒤에 한 장 더 보임). 고른 곳 = 로고와 같은 자두→베리. */
+.mv-bpin, .map-tag:not(.map-tag-free), .map-tag.map-tag-free { --pill-sh: 0 0 0 1px rgb(25 31 40 / .07), 0 1px 2px rgb(25 31 40 / .10), 0 4px 10px rgb(25 31 40 / .10); }
+.mv-bpin { min-height: 28px; padding: 0 10px; border-radius: 14px; color: #191F28; font-size: calc(13.5px * var(--fs, 1)); font-weight: 800; letter-spacing: -.02em;
+  box-shadow: var(--pill-sh); transition: transform .15s ease, box-shadow .15s ease; }
+.mv-bpin small, .map-tag small, .map-cluster small { font-size: .8em; font-weight: 700; color: #6B7684; margin-left: 1px; letter-spacing: 0; }
+.mv-bpin:not(.is-grp)::after { width: 9px; height: 9px; margin-left: -4.5px; bottom: -4px; border-radius: 0 0 2px 0; box-shadow: 1px 1px 0 rgb(25 31 40 / .07), 2px 2px 3px rgb(25 31 40 / .08); }
+.mv-bpin-wrap:hover { z-index: 2000 !important; }
+.mv-bpin-wrap:hover .mv-bpin:not(.is-grp):not(.is-on) { transform: translate(-50%, calc(-100% - 9px)); box-shadow: 0 0 0 1px rgb(107 31 87 / .25), 0 6px 16px rgb(25 31 40 / .18); }
+.mv-bpin.is-dim { background: #F2F4F6; color: #6B7684; font-weight: 700; box-shadow: 0 0 0 1px rgb(25 31 40 / .06); }
+.mv-bpin.is-dim small { color: #8B95A1; }
+.mv-bpin.is-on { background: linear-gradient(150deg, #6B1F57, #B23A5B); color: #fff; box-shadow: 0 6px 16px rgb(107 31 87 / .35); transform: translate(-50%, calc(-100% - 9px)) scale(1.08); }
+.mv-bpin.is-on::after { background: #962F5A; }
+.mv-bpin.is-on small { color: rgb(255 255 255 / .82); }
+/* 묶음: 카드 두 장이 겹친 모양(뒤 카드 오른쪽 위) */
+.mv-bpin.is-grp { min-width: 40px; min-height: 30px; justify-content: center; background: #fff; color: #6B1F57;
+  box-shadow: 0 0 0 1px rgb(25 31 40 / .07), 3px -3px 0 -1px #fff, 3px -3px 0 0 rgb(107 31 87 / .22), 0 4px 10px rgb(25 31 40 / .12); }
+.mv-bpin.is-grp small { color: #9A6A88; }
+.mv-bpin.is-grp.is-on { background: linear-gradient(150deg, #6B1F57, #B23A5B); color: #fff; }
+
+/* 주차장 알약: 앞에 요금 구분 색 'P' 배지(점보다 주차장인 줄 바로 알고, 색만으로 구분하지 않게 글자도 함께) */
+.map-tag, .map-tag:not(.map-tag-free), .map-tag.map-tag-free { height: 28px; padding: 0 10px 0 4px; border-radius: 14px; border: 0; background: #fff; color: #191F28;
+  font-weight: 800; font-size: calc(13.5px * var(--fs, 1)); letter-spacing: -.02em; box-shadow: var(--pill-sh); gap: 0; }
+.map-tag::before, .map-tag:not(.map-tag-free)::before { content: 'P'; display: grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 7px;
+  background: var(--tag); color: #fff; font-size: 12px; font-weight: 900; letter-spacing: 0; flex: none; }
+.map-tag::after, .map-tag:not(.map-tag-free)::after { width: 9px; height: 9px; bottom: -4px; background: #fff; border: 0; border-radius: 0 0 2px 0;
+  box-shadow: 1px 1px 0 rgb(25 31 40 / .07), 2px 2px 3px rgb(25 31 40 / .08); }
+.map-tag.map-tag-free { color: #0E7C4A; }
+.map-tag-unknown { color: #6B7684 !important; }
+.map-hit-tag:hover .map-tag, .map-hit.is-hover .map-tag { transform: translateX(-50%) translateY(-2px); box-shadow: 0 0 0 1px rgb(107 31 87 / .25), 0 6px 16px rgb(25 31 40 / .18); }
+.map-hit.is-active .map-tag, .map-hit.is-active .map-tag:not(.map-tag-free) { background: linear-gradient(150deg, #6B1F57, #B23A5B); color: #fff; padding: 6px 12px 6px 6px; border-radius: 14px;
+  flex-direction: row; align-items: center; box-shadow: 0 6px 18px rgb(107 31 87 / .38); transform: translateX(-50%) scale(1.06); }
+.map-hit.is-active .map-tag::before { display: grid; background: #fff; color: var(--color-brand); }
+.map-hit.is-active .map-tag::after { background: #962F5A; box-shadow: none; }
+.map-hit.is-active .map-tag small { color: rgb(255 255 255 / .82); }
+.map-hit.is-active .map-tag .nm { margin-right: 6px; padding-right: 6px; border-right: 1px solid rgb(255 255 255 / .35); max-width: 150px; }
+/* 주차장 묶음: 건물 묶음과 같은 '겹친 카드' */
+.map-cluster { border: 0 !important; border-radius: 14px; background: #fff; color: #191F28;
+  box-shadow: 0 0 0 1px rgb(25 31 40 / .07), 3px -3px 0 -1px #fff, 3px -3px 0 0 rgb(107 31 87 / .22), 0 4px 10px rgb(25 31 40 / .12); }
+.map-cluster b { color: #6B1F57; }
+.map-cluster small { color: #6B7684; }
+.map-hit.is-hover .map-cluster { background: linear-gradient(150deg, #6B1F57, #B23A5B); }
+.map-hit.is-hover .map-cluster b, .map-hit.is-hover .map-cluster small, .map-hit.is-hover .map-cluster em { color: #fff; }
+@media (prefers-reduced-motion: reduce) { .mv-bpin { transition: none; } }
+.mv-legend-pins i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; border: 0; box-shadow: none; color: #fff; font-style: normal; font-size: 10px; font-weight: 900; }
+/* 같은 자리(15m 안) 건물 묶음은 그 자리 위에 서는 말풍선 */
+.mv-bpin.is-grp.is-near { transform: translate(-50%, calc(-100% - 7px)); }
+.mv-bpin.is-grp.is-near.is-on { transform: translate(-50%, calc(-100% - 9px)) scale(1.08); transform-origin: 50% 100%; }
+.mv-bpin.is-grp.is-near::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; margin-left: -4.5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 2px 0; box-shadow: 1px 1px 0 rgb(25 31 40 / .07), 2px 2px 3px rgb(25 31 40 / .08); z-index: -1; }
 /* 건물 거래 표: [더 보기][접기] 한 줄 */
 .v-more-row { display: flex; gap: 8px; }
 .v-more-row[hidden] { display: none; }
 .v-more-row .v-fold { flex: 0 0 auto; width: auto; padding: 0 22px; }
 .v-more[hidden] + .v-fold { flex: 1 1 auto; }
-/* 같은 자리(15m 안) 건물 묶음은 그 자리 위에 서는 말풍선(겹침 판정과 그리는 자리를 맞춤, 2026-11-30) */
-.mv-bpin.is-grp.is-near { transform: translate(-50%, calc(-100% - 7px)); }
-.mv-bpin.is-grp.is-near.is-on { transform: translate(-50%, calc(-100% - 7px)) scale(1.12); transform-origin: 50% 100%; }
-.mv-bpin.is-grp.is-near::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 3px 3px 4px rgb(25 31 40 / .10); z-index: -1; }
