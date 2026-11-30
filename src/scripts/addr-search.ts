@@ -2,7 +2,7 @@
 // - 지번·도로명 주소처럼 보이는 검색어(숫자나 '로·길'이 들어감)만 보낸다. 동 이름만 넣으면 기존 목록 검색으로 충분하다.
 // - 검색어는 브라우저가 juso.go.kr로 직접 보내고, 우리 서버·분석 도구·저장소에는 남기지 않는다.
 // - 결과의 법정동(emdNm)·시군구(sggNm)로 우리 동 페이지를 찾아 연결만 한다. 결과 주소는 이 화면에만 잠깐 보인다.
-type Row = [string, string, string, { r?: string; p?: string; m?: string }];
+type Row = [string, string, string, { r?: string; p?: string; m?: string }, 1?];
 type Juso = { roadAddr: string; jibunAddr: string; siNm: string; sggNm: string; emdNm: string };
 const looksLikeAddr = (s: string) => /\d/.test(s) || /(로|길)\s*$/.test(s.trim()) || /(로|길)\s*\d/.test(s);
 type Res = { results?: { common?: { errorCode?: string; errorMessage?: string }; juso?: Juso[] | null } };

@@ -5,7 +5,7 @@
 // - 판 안: 제목 + 닫기 / 검색칸(9개 넘을 때, 초성 'ㅁㅍ'도 됨, 입력 즉시 거름) / 최근 본 곳(이 기기에만 저장, 같은 단계만) / '…전체' / 3칸 격자.
 // - JS가 없어도 details로 열리고 링크 격자는 그대로 쓸 수 있다.
 import Icon from '../Icon.astro';
-export type PlaceItem = { label: string; href: string; meta?: string };
+export type PlaceItem = { label: string; href: string; meta?: string; alias?: string[] };
 export type PlaceLevel = { label: string; items: PlaceItem[]; all?: PlaceItem; current?: string };
 interface Props { levels: PlaceLevel[]; label?: string }
 const { levels, label = '지역 고르기' } = Astro.props;
@@ -29,7 +29,7 @@ const NAME = ['시·도', '시·군·구', '동'];
           <div class="pop-recent" data-pop-recent hidden><p class="pop-sub">최근 본 곳</p><div class="pop-rchips"></div></div>
           {lv.all && <a href={lv.all.href} class="pop-all">{lv.all.label}<Icon name="chevron-right" size={16} /></a>}
           <div class="pop-grid" data-pop-grid>
-            {lv.items.map((it) => <a href={it.href} data-nm={it.label} aria-current={it.label === (lv.current ?? lv.label) ? 'page' : undefined}><span>{it.label}</span>{it.meta && <small>{it.meta}</small>}</a>)}
+            {lv.items.map((it) => <a href={it.href} data-nm={it.label} data-al={it.alias?.length ? it.alias.join(' ') : undefined} aria-current={it.label === (lv.current ?? lv.label) ? 'page' : undefined}><span>{it.label}</span>{it.meta && <small>{it.meta}</small>}</a>)}
           </div>
           <p class="pop-empty v-empty-pin" data-pop-empty hidden>찾는 지역이 없어요. 이름 일부나 초성으로 다시 찾아 보세요.</p>
         </div>
@@ -97,7 +97,12 @@ const NAME = ['시·도', '시·군·구', '동'];
         let n = 0;
         for (const a of links) {
           const nm = norm(a.dataset.nm!);
-          const hit = !v || (isCho(v) ? cho(nm).includes(v) : nm.includes(v) || cho(nm).includes(v));
+          let hit = !v || (isCho(v) ? cho(nm).includes(v) : nm.includes(v) || cho(nm).includes(v));
+          // 행정동 이름(망원1동 등)으로 찾으면 그 법정동을 보이고 '행정동 ○○' 작은 안내를 붙인다
+          const al = !hit && v && !isCho(v) ? (a.dataset.al ?? '').split(' ').find((x) => x && norm(x).includes(v)) : undefined;
+          if (al) hit = true;
+          let tag = a.querySelector<HTMLElement>('.pop-hd');
+          if (al) { if (!tag) { tag = document.createElement('small'); tag.className = 'pop-hd'; a.append(tag); } tag.textContent = `행정동 ${al}`; } else tag?.remove();
           a.hidden = !hit; if (hit) n++;
         }
         empty.hidden = n > 0;

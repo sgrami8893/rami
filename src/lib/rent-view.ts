@@ -32,6 +32,7 @@ export const modeColor = (m: Mode, x: ReturnType<typeof modeVals>) => { const v 
 import { SIDOS, sidoShort, sigunguOf, dongsOf, hasDongPage, rentPath } from './rent.ts';
 import type { PlaceLevel } from '../components/v2/PlaceBar.astro';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
+import { hdongOf } from './hdong.ts';
 /** 전월세 위치 줄: 시·도 › 시·군·구 › 동 */
 export function rentPlace(sido?: SidoSlug, sg?: string, dong?: string | null): PlaceLevel[] {
   const out: PlaceLevel[] = [];
@@ -42,6 +43,7 @@ export function rentPlace(sido?: SidoSlug, sg?: string, dong?: string | null): P
   if (!sg) return out;
   const ds = dongsOf(sido, sg).filter(hasDongPage).sort((a, b) => a.dong!.localeCompare(b.dong!, 'ko'));
   const sgName = sgs.find((x) => x.sigungu === sg)?.sigunguName ?? sg;
-  out.push({ label: dong ?? '동', items: ds.map((d) => ({ label: d.dong!, href: rentPath(sido, sg, d.dong) })), all: { label: `${sgName} 전체`, href: rentPath(sido, sg) } });
+  const has = new Set(ds.map((d) => d.dong!));
+  out.push({ label: dong ?? '동', items: ds.map((d) => ({ label: d.dong!, href: rentPath(sido, sg, d.dong), alias: hdongOf(sido, sg, d.dong!, (x) => has.has(x)) })), all: { label: `${sgName} 전체`, href: rentPath(sido, sg) } });
   return out;
 }

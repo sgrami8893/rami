@@ -5,6 +5,7 @@ import { regionsIn, regionPath, subGuOf } from '../lib/data.ts';
 import { SIDOS as PARKING_SIDOS, regionsOf as parkingRegionsOf, parkingPath } from '../lib/parking.ts';
 import { HAS_PAGES, SIDOS as RENT_SIDOS, sigunguOf as rentSigunguOf, rentPath, DONG_PAGES } from '../lib/rent.ts';
 import { TOOLS } from '../config.ts';
+import { hdongOf } from '../lib/hdong.ts';
 
 const ALIAS: Record<string, string> = {
   'gyeonggi/seongnam-si': '판교 위례 분당', 'gyeonggi/hwaseong-si': '동탄 봉담', 'gyeonggi/suwon-si': '광교', 'gyeonggi/anyang-si': '평촌', 'gyeonggi/gunpo-si': '산본',
@@ -25,7 +26,14 @@ export function GET() {
   if (live('rent') && HAS_PAGES) RENT_SIDOS.forEach((s) => rentSigunguOf(s).forEach((a) => put(s, a.sigungu, 'r', rentPath(s, a.sigungu))));
   if (live('parking')) PARKING_SIDOS.forEach((s) => parkingRegionsOf(s).forEach((r) => put(s, r.sigungu, 'p', parkingPath(s, r.sigungu))));
   if (live('muin')) (['seoul', 'gyeonggi', 'incheon'] as SidoSlug[]).forEach((s) => regionsIn(s).forEach((r) => put(s, r.sigungu, 'm', regionPath(s, r.sigungu))));
-  const rows: [string, string, string, H][] = [...sgg.values()].map((e) => [e.n, e.c, e.k, e.h]);
-  if (live('rent')) for (const a of DONG_PAGES) rows.push([a.dong!, `${SIDO[a.sido as SidoSlug].aliases[0]} ${a.sigunguName}`, '', { r: rentPath(a.sido, a.sigungu, a.dong) }]);
+  const rows: [string, string, string, H, 1?][] = [...sgg.values()].map((e) => [e.n, e.c, e.k, e.h]);
+  // 동 줄: 검색 키에 그 법정동으로 이어지는 행정동 이름(망원1동 등)을 넣고, 다섯째 칸 1 = '행정동 ○○' 안내를 붙일 줄(SearchSheet)
+  if (live('rent')) {
+    const has = new Set(DONG_PAGES.map((a) => `${a.sido}/${a.sigungu}/${a.dong}`));
+    for (const a of DONG_PAGES) {
+      const hd = hdongOf(a.sido, a.sigungu, a.dong!, (d) => has.has(`${a.sido}/${a.sigungu}/${d}`));
+      rows.push([a.dong!, `${SIDO[a.sido as SidoSlug].aliases[0]} ${a.sigunguName}`, hd.join(' '), { r: rentPath(a.sido, a.sigungu, a.dong) }, hd.length ? 1 : undefined]);
+    }
+  }
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 }
