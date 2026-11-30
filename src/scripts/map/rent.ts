@@ -24,6 +24,10 @@ type M = (number | null)[];
 // 색은 판정 없는 두 색(내림 = 모래색, 오름 = 자두색) + 가운데 회색(±2% 안쪽). 빨강·초록·파랑 쓰지 않음.
 const CHG_COLORS = ['#A88A3E', '#E2D3A4', '#CDD2D8', '#E3C3D6', '#A8558A', '#6B1F57'];
 const chgOn = () => document.documentElement.dataset.rc === '1';
+// 동네 비교(2026-11-30 사용자 '더 직관적이어야'): /rent/compare/ 화면에선 동 칸을 누르면 확대 대신 비교에 더하고(rent:cmp-pick), 고른 동은 번호 표시.
+// 지도를 움직여도 동 화면으로 바뀌지 않는다(sync 멈춤). html[data-cmp="1"], 고른 코드는 html[data-cmp-pick="코드,코드"]
+const cmpOn = () => document.documentElement.dataset.cmp === '1';
+const cmpPick = () => (document.documentElement.dataset.cmpPick ?? '').split(',').filter(Boolean);
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
 type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
@@ -47,7 +51,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas, pane } = ctx;
   const src = canvas.dataset.src || '/geo/rent/';
   const bsrc = canvas.dataset.bsrc || '';
-  let focus = JSON.parse(canvas.dataset.focus || '{}') as Focus;
+  let focus = (JSON.parse(canvas.dataset.focus || '{}') ?? {}) as Focus; // 비교 화면처럼 초점 없는 화면에서 오면 null
   const [{ L, map }, sgg] = await Promise.all([createMap(canvas), fetch(dv(`${src}sgg.json`)).then((r) => r.json() as Promise<SggFC | null>)]);
   if (!sgg) throw new Error('rent geo missing');
   const emd = new Map<string, Promise<{ features: Feat<DongP>[] } | null>>();
@@ -117,6 +121,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     const v = valueOf(p);
     const sel = focus.dong === p.k;
+    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? '#6B1F57' : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? '#6B1F57' : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
     return { fillColor: colorOf(v), fillOpacity: (v === null ? 0.16 : sel ? 0.42 : 0.24) * mf(), ...line(colorOf(v)) };
@@ -169,11 +174,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       for (const [key, lyr] of dongAll) {
         const p = lyr.feature.properties;
         if (!inView(p.l)) continue;
-        const mine = key === `${fileOf()}|${focus.dong}`;
+        const pi = cmpOn() ? cmpPick().indexOf(p.c) : -1;
+        const mine = cmpOn() ? pi >= 0 : key === `${fileOf()}|${focus.dong}`;
         const v = valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld);
+        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld && !(pi >= 0));
       }
     }
     requestAnimationFrame(layoutLabels);
@@ -230,6 +236,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     lyr.on('mouseout', () => { map.closeTooltip(areaTip); showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
+      if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 칸 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
       kk('지역 칸 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
@@ -516,7 +523,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let lastVl = '';
   let syncing = false;
   const sync = async () => {
-    if (!touched || budget) return;
+    if (!touched || budget || cmpOn()) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
@@ -557,6 +564,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     void drawBld();
   };
   document.addEventListener('rent:mode', () => { restyle(); activeBld = null; void drawBld(); }, sig);
+  document.addEventListener('rent:cmp', () => {
+    // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게
+    if (cmpOn() && vl() === 'bld') map.setZoom(Z_DONG + 1, { animate: !reduced() });
+    restyle(); for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); }, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도를 예산 안 동네 수로 칠했어요.'); });

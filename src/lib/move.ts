@@ -10,16 +10,18 @@ import { parkingDongs } from '../../scripts/lib/parking.ts';
 import { kiosks, regionsIn, regionPath } from './data.ts';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 
-type Geo = { features: { properties: { k: string; c: string } }[] };
+type Geo = { features: { properties: { k: string; c: string; l: [number, number] } }[] };
 const emdFiles = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
 /** '시도__시군구' → 동 이름 → 법정동 코드 */
-const codes = new Map<string, Map<string, string>>();
+const codes = new Map<string, Map<string, { c: string; l: [number, number] }>>();
 for (const [p, g] of Object.entries(emdFiles)) {
-  const m = new Map<string, string>();
-  for (const f of g.features) if (f.properties.k && f.properties.c) m.set(f.properties.k, f.properties.c);
+  const m = new Map<string, { c: string; l: [number, number] }>();
+  for (const f of g.features) if (f.properties.k && f.properties.c) m.set(f.properties.k, { c: f.properties.c, l: f.properties.l });
   codes.set(p.split('/').pop()!.replace(/\.json$/, ''), m);
 }
-export const dongCode = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong) ?? null;
+export const dongCode = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.c ?? null;
+/** 동 칸 가운데(이름표 자리, 경계 파일 l). 비교 화면의 '가까운 동네' 고르기용. 사용자 위치 아님 */
+const dongCenter = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.l ?? null;
 
 /** 이 동의 공영주차장(동 페이지가 있으면 그 주소, 없으면 시·군·구) */
 const pDongs = parkingDongs(parkingLots);
@@ -42,7 +44,7 @@ const med = (a: RentArea, t: 'villa' | 'officetel' | 'apt') => {
 
 /** 비교용 작은 색인(/geo/rent/compare.json). 동 페이지가 있는 동만.
  *  행 = [코드, 동, 시·도 짧은 이름, 시·군·구 이름, 동 주소, 유형 3종 × [전세 중위, 전세 건수, 월세 보증금 중위, 월세 중위, 월세 건수], 1년 변화 6칸(v j·w, o j·w, a j·w),
- *        [주차장 수, 면 수, 주차장 주소], [발급기 수, 24시간 수, 발급기 주소]] */
+ *        [주차장 수, 면 수, 주차장 주소], [발급기 수, 24시간 수, 발급기 주소], 동 칸 가운데 [위도, 경도]] */
 export function compareIndex() {
   const rows = [];
   for (const a of DONG_PAGES) {
@@ -54,7 +56,8 @@ export function compareIndex() {
       [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt')],
       (['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]),
       [p.lots.length, p.lots.reduce((s, l) => s + (l.spaces ?? 0), 0), p.href],
-      [k.list.length, k.list.filter((x) => x.is24h).length, k.href]]);
+      [k.list.length, k.list.filter((x) => x.is24h).length, k.href],
+      dongCenter(a.sido, a.sigungu, a.dong!)]);
   }
   return { period: periodText(), d: rows };
 }

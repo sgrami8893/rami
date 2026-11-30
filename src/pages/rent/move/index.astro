@@ -1,74 +1,53 @@
 ---
-// 이사 준비(2026-11-30 이사 동네 묶음): 집 고르기 → 계약 전 확인 → 계약하고 나서 → 이사하는 날 → 이사하고 14일 안.
-// 새 계산기를 만들지 않고 있는 도구(예산 찾기·비교·전환/중개보수 계산·발급기·주차장)를 이사 순서대로 잇는다.
-// ?d=법정동코드가 있으면 그 동의 주차장·발급기·동네 화면으로 바로 잇는다(브라우저에서 /geo/rent/compare.json을 읽음).
-// 체크 표시는 이 브라우저 localStorage에만(서버 전송 없음). 제도 설명은 사실만, '안전·위험' 판정 없음. 기관 안내가 기준.
+// 계약하고 꼭 할 일(2026-11-30, 같은 날 사용자 '뭘 하자는 건지 1도 모르겠어'로 다시 설계).
+// 12줄 체크리스트를 없애고 '보증금을 지키는 신고 3가지 + 마감 날짜'만 남긴다. 이사·계약 날을 넣으면 마감일을 바로 계산(저장 안 함).
+// 법 근거(사실만, 판정·권유 없음): 주민등록법 제16조(전입 14일), 주택임대차보호법 제3조·제3조의2(대항력·우선변제), 부동산 거래신고 등에 관한 법률 제6조의2·제6조의5(임대차 신고 30일, 신고 시 확정일자).
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import MapView from '../../../components/v2/MapView.astro';
 import MapPill from '../../../components/v2/MapPill.astro';
-import Fold from '../../../components/v2/Fold.astro';
 import Icon from '../../../components/Icon.astro';
-import RentCalculator from '../../../components/rent/RentCalculator.astro';
 import { RENT_MAP, RENT_SOURCES } from '../../../lib/rent.ts';
-const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '이사 준비', href: '/rent/move/' }];
-type Item = { id: string; t: string; s: string; link?: { href: string; label: string; slot?: string } };
-const STEPS: { id: string; tag: string; title: string; items: Item[] }[] = [
-  { id: 'pick', tag: '집 고르기', title: '어느 동네가 맞을까', items: [
-    { id: 'budget', t: '예산으로 동네 찾기', s: '전세 보증금이나 월세 예산을 넣으면 맞는 동네를 가까운 순으로 보여 줘요.', link: { href: '/rent/?b=j', label: '예산으로 찾기' } },
-    { id: 'compare', t: '후보 동네 2~3곳 비교', s: '시세, 1년 변화, 거래 수, 공영주차장, 무인발급기 수를 한 표로 봐요.', link: { href: '/rent/compare/', label: '동네 비교', slot: 'compare' } },
-  ] },
-  { id: 'check', tag: '계약 전', title: '집과 서류 확인', items: [
-    { id: 'price', t: '같은 동네·건물 실거래 금액 보기', s: '빌라·오피스텔은 건물마다 최근 3년 계약 금액을 볼 수 있어요.', link: { href: '/rent/', label: '전월세 시세', slot: 'dong' } },
-    { id: 'registry', t: '등기사항증명서(등기부등본) 떼어 보기', s: '소유자와 근저당 같은 권리 관계를 직접 확인해요. 무인민원발급기나 대법원 인터넷등기소에서 떼요.', link: { href: '/muin/', label: '가까운 발급기', slot: 'muin' } },
-    { id: 'building', t: '건축물대장 떼어 보기', s: '건물 용도와 위반건축물 표시가 있는지 직접 확인해요. 무인민원발급기나 정부24에서 떼요.', link: { href: '/muin/guide/land-building-register/', label: '건축물대장 안내' } },
-    { id: 'calc', t: '전월세 전환·중개보수 계산', s: '보증금을 월세로 바꾸면 얼마인지, 중개보수 상한은 얼마인지 아래 계산기로 봐요.', link: { href: '#move-calc', label: '계산기 열기' } },
-  ] },
-  { id: 'contract', tag: '계약하고 나서', title: '신고와 확정일자', items: [
-    { id: 'report', t: '주택임대차 신고(계약일부터 30일 안)', s: '보증금 6,000만 원 초과이거나 월세 30만 원 초과인 계약이 대상이에요. 주민센터나 부동산거래관리시스템(온라인)에서 해요. 계약서를 함께 내고 신고하면 확정일자도 받은 것으로 돼요.' },
-    { id: 'fixdate', t: '확정일자 받기', s: '신고 대상이 아닌 계약이라면 주민센터나 인터넷등기소에서 확정일자를 받아요.' },
-  ] },
-  { id: 'day', tag: '이사하는 날', title: '짐과 차', items: [
-    { id: 'waste', t: '대형폐기물 신고하고 내놓기', s: '가구·가전은 지금 사는 시·군·구 홈페이지나 주민센터에서 신고하고 수수료를 낸 뒤, 받은 신고 번호를 붙여 내놓아요. 방법과 요금은 시·군·구마다 달라요.' },
-    { id: 'parking', t: '이사 차·내 차 세울 곳 알아보기', s: '새 동네 공영주차장의 요금과 정기권(월 주차) 여부를 미리 봐요.', link: { href: '/parking/', label: '공영주차장', slot: 'parking' } },
-  ] },
-  { id: 'after', tag: '이사하고 14일 안', title: '전입신고', items: [
-    { id: 'movein', t: '전입신고', s: '새 집으로 옮긴 날부터 14일 안에 정부24(온라인)나 새 주소 주민센터에서 해요.' },
-    { id: 'copy', t: '주민등록등본으로 새 주소 확인', s: '전입이 반영되면 무인민원발급기에서 등본을 떼어 주소를 확인할 수 있어요.', link: { href: '/muin/', label: '가까운 발급기', slot: 'muin' } },
-  ] },
-];
-const total = STEPS.reduce((s, x) => s + x.items.length, 0);
+const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '계약하고 꼭 할 일', href: '/rent/move/' }];
 ---
-<BaseLayout title="이사 준비 체크리스트 | 동네 고르기부터 전입신고까지" description="전월세 이사 순서대로 할 일을 모았어요. 예산으로 동네 찾기, 동네 비교, 등기부·건축물대장 확인, 주택임대차 신고, 대형폐기물, 전입신고까지 한 화면에서 체크해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
-  <p class="mv-ctx text-cap font-semibold text-brand" hidden></p>
-  <h1 class="v-h1 mt-1">이사 준비 체크리스트</h1>
-  <p class="mt-1 text-cap text-ink-3">동네 고르기부터 전입신고까지 순서대로예요. <span class="mv-count" aria-live="polite">0/{total} 했어요</span></p>
-  <div id="move" class="mt-2" data-sheet-start="full" data-src="/geo/rent/compare.json">
-    {STEPS.map((st) => (
-      <section class="mv-step" aria-labelledby={`mv-${st.id}`}>
-        <h2 id={`mv-${st.id}`} class="mv-step-h"><span class="mv-tag">{st.tag}</span>{st.title}</h2>
-        <ul class="mv-list">
-          {st.items.map((it) => (
-            <li class="mv-item">
-              <input type="checkbox" id={`mv-i-${it.id}`} data-item={it.id} />
-              <div class="min-w-0 flex-1">
-                <label for={`mv-i-${it.id}`} class="mv-t">{it.t}</label>
-                <p class="mv-s">{it.s}</p>
-                {it.link && <a class="mv-link" href={it.link.href} data-slot={it.link.slot}><span>{it.link.label}</span><Icon name="chevron-right" size={16} /></a>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-    <div class="v-folds mt-6">
-      <Fold title="전월세 전환·중개보수 계산" id="move-calc">
-        <RentCalculator deposit={20000} fill={false} note="보증금과 월세를 넣어 계산해 보세요. 결과는 참고용이에요." />
-      </Fold>
+<BaseLayout title="전월세 계약하고 꼭 할 일 3가지 | 전입신고·확정일자·임대차 신고 마감일" description="전월세 계약 뒤 보증금을 지키려면 전입신고(이사 14일 안), 확정일자, 주택임대차 신고(계약 30일 안)를 해야 해요. 날짜를 넣으면 마감일을 바로 알려 줘요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+  <div id="move" data-sheet-start="full">
+    <h1 class="v-h1">계약하고 꼭 할 일 3가지</h1>
+    <p class="mt-1 text-body text-ink-2">보증금을 지키려면 이 세 가지를 기한 안에 해야 해요.</p>
+    <div class="mv-dates mt-4">
+      <label class="mv-date"><span>이사하는 날</span><input type="date" id="mv-move" /></label>
+      <label class="mv-date"><span>계약한 날</span><input type="date" id="mv-sign" /></label>
     </div>
-    <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">체크 표시는 이 브라우저에만 남고 어디로도 보내지 않아요. 신고 기한·대상 같은 제도는 바뀔 수 있으니 주민센터·시·군·구 안내가 기준이에요(2026년 11월 기준으로 정리).</p>
+    <ol class="mv-todo mt-4">
+      <li>
+        <span class="n" aria-hidden="true">1</span>
+        <div>
+          <p class="t">전입신고</p>
+          <p class="due" data-due="move" data-days="14" data-rule="이사한 날부터 14일 안">이사한 날부터 14일 안</p>
+          <p class="s">정부24(온라인)나 새 주소 주민센터에서 해요.</p>
+        </div>
+      </li>
+      <li>
+        <span class="n" aria-hidden="true">2</span>
+        <div>
+          <p class="t">확정일자</p>
+          <p class="due" data-due="move" data-days="0" data-rule="이사 날 전입신고와 함께">이사 날 전입신고와 함께</p>
+          <p class="s">계약서를 들고 주민센터나 인터넷등기소에서 받아요. 전입신고와 둘 다 있어야 집이 경매로 넘어가도 보증금을 순서대로 돌려받을 수 있어요.</p>
+        </div>
+      </li>
+      <li>
+        <span class="n" aria-hidden="true">3</span>
+        <div>
+          <p class="t">주택임대차 신고</p>
+          <p class="due" data-due="sign" data-days="30" data-rule="계약한 날부터 30일 안">계약한 날부터 30일 안</p>
+          <p class="s">보증금 6,000만 원 또는 월세 30만 원을 넘으면 해야 해요. 계약서를 내고 신고하면 확정일자도 같이 받아져요.</p>
+        </div>
+      </li>
+    </ol>
+    <p class="mt-4 text-cap text-ink-3">넣은 날짜는 이 화면에서 계산만 하고 저장하지 않아요. 제도는 바뀔 수 있으니 주민센터 안내가 기준이에요(2026년 11월 기준).</p>
+    <a href="/muin/" class="v-btn sec mt-4 w-full"><Icon name="file-text" size={18} />계약 전 등기부등본 떼는 곳 찾기</a>
   </div>
   <MapPill />
-  {RENT_MAP && <MapView slot="map" kind="rent" title="수도권 전월세 지도" />}
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="수도권 전월세 지도" />}
 </BaseLayout>
 <script>
   import { initMovePage } from '../../../scripts/move-page.ts';
