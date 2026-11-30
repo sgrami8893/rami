@@ -291,7 +291,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => t.length * 8 + 22;
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
-  const unit = (t: string) => esc(t).replace(/(억|만|곳|건)/g, '<small>$1</small>');
+  const unit = (t: string) => esc(t);
   const layoutBld = () => {
     bldGroup.clearLayers(); bldMarkers.clear();
     if (!bldList.length || level() !== 'dong') return;
