@@ -1,0 +1,60 @@
+// 이사 동네 묶음(2026-11-30 사용자 '다해볼까'): 동네 한 장(동 화면 아래 '이사할 때 함께 보기') · 동네 비교(/rent/compare/) · 이사 준비(/rent/move/).
+// 동은 법정동 코드 8자리(시·군·구 5 + 읍·면·동 3, 경계 파일 properties.c)로 가리킨다 → 공유 주소가 짧고 한글이 깨지지 않는다.
+// 표시 원칙: 사실 숫자만 나란히. '더 싸요·좋아요'·순위·추천 없음. 층 없음. 로그인·서버 저장 없음(담은 동은 이 브라우저 localStorage만).
+import { DONG_PAGES, rentPath, sidoShort, periodText, type RentArea } from './rent.ts';
+import { fileOf } from './rent-geo.ts';
+import { trendOf } from './rent-trend.ts';
+import { HAS_BUILDINGS } from './rent-buildings.ts';
+import { lots as parkingLots, parkingPath, regionsOf as parkingRegionsOf } from './parking.ts';
+import { parkingDongs } from '../../scripts/lib/parking.ts';
+import { kiosks, regionsIn, regionPath } from './data.ts';
+import type { SidoSlug } from '../../scripts/lib/regions.ts';
+
+type Geo = { features: { properties: { k: string; c: string } }[] };
+const emdFiles = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
+/** '시도__시군구' → 동 이름 → 법정동 코드 */
+const codes = new Map<string, Map<string, string>>();
+for (const [p, g] of Object.entries(emdFiles)) {
+  const m = new Map<string, string>();
+  for (const f of g.features) if (f.properties.k && f.properties.c) m.set(f.properties.k, f.properties.c);
+  codes.set(p.split('/').pop()!.replace(/\.json$/, ''), m);
+}
+export const dongCode = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong) ?? null;
+
+/** 이 동의 공영주차장(동 페이지가 있으면 그 주소, 없으면 시·군·구) */
+const pDongs = parkingDongs(parkingLots);
+export function parkingOf(sido: SidoSlug, sigungu: string, dong: string) {
+  const list = parkingLots.filter((l) => l.sido === sido && l.sigungu === sigungu && l.dong === dong);
+  const hasDongPage = pDongs.some((x) => x.sido === sido && x.sigungu === sigungu && x.dong === dong);
+  const sgOk = parkingRegionsOf(sido).some((r) => r.sigungu === sigungu);
+  return { lots: list, href: hasDongPage ? `${parkingPath(sido, sigungu)}${dong}/` : sgOk ? parkingPath(sido, sigungu) : null };
+}
+/** 이 동 주소의 무인민원발급기(동 이름이 같은 곳). 목록 주소는 시·군·구 */
+export function kiosksOf(sido: SidoSlug, sigungu: string, dong: string) {
+  const list = kiosks.filter((k) => k.sido === sido && k.sigungu === sigungu && k.dong === dong);
+  return { list, href: regionsIn(sido).some((r) => r.sigungu === sigungu) ? regionPath(sido, sigungu) : null };
+}
+
+const med = (a: RentArea, t: 'villa' | 'officetel' | 'apt') => {
+  const x = a.byType[t];
+  return [x?.jeonse?.median ?? null, x?.jeonse?.n ?? 0, x?.wolse?.deposit?.median ?? null, x?.wolse?.monthly?.median ?? null, x?.wolse?.n ?? 0] as const;
+};
+
+/** 비교용 작은 색인(/geo/rent/compare.json). 동 페이지가 있는 동만.
+ *  행 = [코드, 동, 시·도 짧은 이름, 시·군·구 이름, 동 주소, 유형 3종 × [전세 중위, 전세 건수, 월세 보증금 중위, 월세 중위, 월세 건수], 1년 변화 6칸(v j·w, o j·w, a j·w),
+ *        [주차장 수, 면 수, 주차장 주소], [발급기 수, 24시간 수, 발급기 주소]] */
+export function compareIndex() {
+  const rows = [];
+  for (const a of DONG_PAGES) {
+    const c = dongCode(a.sido, a.sigungu, a.dong!);
+    if (!c) continue;
+    const y = HAS_BUILDINGS ? trendOf(a.sido, a.sigungu, a.dong)?.yoy : undefined;
+    const p = parkingOf(a.sido as SidoSlug, a.sigungu, a.dong!), k = kiosksOf(a.sido as SidoSlug, a.sigungu, a.dong!);
+    rows.push([c, a.dong!, sidoShort(a.sido as SidoSlug), a.sigunguName, rentPath(a.sido, a.sigungu, a.dong),
+      [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt')],
+      (['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]),
+      [p.lots.length, p.lots.reduce((s, l) => s + (l.spaces ?? 0), 0), p.href],
+      [k.list.length, k.list.filter((x) => x.is24h).length, k.href]]);
+  }
+  return { period: periodText(), d: rows };
+}
