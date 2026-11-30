@@ -53,8 +53,7 @@ const k24 = ks.list.filter((k) => k.is24h).length;
 const links = [
   ...(pk.href ? [{ href: pk.href, t: pk.lots.length ? `${dong} 공영주차장 ${pk.lots.length}곳` : `${a.sigunguName} 공영주차장`, s: topLots.length ? topLots.map((l) => `${l.name.replace(/\s+/g, '')}${l.spaces ? ` ${l.spaces}면` : ''}`).join(' · ') : '요금·운영시간', ic: 'square-parking' as const, k: 'parking' }] : []),
   ...(ks.href ? [{ href: ks.href, t: ks.list.length ? `${dong} 무인민원발급기 ${ks.list.length}곳` : `${a.sigunguName} 무인민원발급기`, s: ks.list.length ? `${k24 ? `24시간 ${k24}곳 · ` : ''}등본·건축물대장 떼는 곳` : '전입신고 뒤 등본·서류 떼는 곳', ic: 'file-text' as const, k: 'muin' }] : []),
-  { href: `/rent/move/${code ? `?d=${code}` : ''}`, t: '이사 준비 체크리스트', s: '계약 전 확인부터 전입신고까지 순서대로', ic: 'list-check' as const, k: 'rent' },
-  ...(code ? [{ href: `/rent/compare/?d=${code}&m=1`, t: '다른 동네와 비교', s: '시세·1년 변화·주차장·발급기를 나란히', ic: 'columns-2' as const, k: 'rent' }] : []),
+  { href: `/rent/move/${code ? `?d=${code}` : ''}`, t: '이사 체크리스트', s: '계약 전 확인부터 전입신고까지 할 일 순서대로', ic: 'list-check' as const, k: 'rent' },
 ];
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: SIDO[sido].aliases[0], href: rentPath(sido) }, { name: a.sigunguName, href: rentPath(sido, a.sigungu) }, { name: dong, href: rentPath(sido, a.sigungu, dong) }];
 ---
@@ -63,9 +62,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <PlaceBar levels={rentPlace(sido, a.sigungu, dong)} />
   <h1 class="v-h1">{a.sigunguName} {dong} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
-  {code && <div class="cmp-row mt-2"><button type="button" class="v-chip cmp-add" data-cmp-add data-c={code} data-n={dong} aria-pressed="false" hidden><Icon name="plus" size={18} /><span>비교에 담기</span></button><p class="cmp-msg mt-2 text-cap text-ink-2" role="status" hidden></p></div>}
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt') }} />
+  {code && <a href={`/rent/compare/?d=${code}`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="columns-2" size={18} />{dong}, 옆 동네와 비교하기</a>}
   {HAS_BUILDINGS && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>

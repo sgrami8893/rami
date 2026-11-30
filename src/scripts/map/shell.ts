@@ -130,8 +130,9 @@ function setup() {
 
   const initial = (): SheetState => {
     // 모바일 깔끔 버전(2026-11-30): 동 화면도 처음엔 접힘(지도가 먼저, 답은 한 줄). 올리면 자세히
-    // 표·체크리스트가 본문인 화면(동네 비교·이사 준비, 2026-11-30)은 처음부터 펼침
-    if (document.querySelector('#main [data-sheet-start="full"]')) return 'full';
+    // 본문이 정한 처음 단(2026-11-30): 이사 준비는 펼침, 동네 비교는 반(지도에서 동네를 누르며 표를 봄)
+    const want = document.querySelector<HTMLElement>('#main [data-sheet-start]')?.dataset.sheetStart;
+    if (want === 'full' || want === 'half') return want;
     if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };

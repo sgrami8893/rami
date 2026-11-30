@@ -10,7 +10,7 @@ import Fold from '../../../components/v2/Fold.astro';
 import Icon from '../../../components/Icon.astro';
 import RentCalculator from '../../../components/rent/RentCalculator.astro';
 import { RENT_MAP, RENT_SOURCES } from '../../../lib/rent.ts';
-const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '이사 준비', href: '/rent/move/' }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '이사 체크리스트', href: '/rent/move/' }];
 type Item = { id: string; t: string; s: string; link?: { href: string; label: string; slot?: string } };
 const STEPS: { id: string; tag: string; title: string; items: Item[] }[] = [
   { id: 'pick', tag: '집 고르기', title: '어느 동네가 맞을까', items: [
@@ -38,9 +38,9 @@ const STEPS: { id: string; tag: string; title: string; items: Item[] }[] = [
 ];
 const total = STEPS.reduce((s, x) => s + x.items.length, 0);
 ---
-<BaseLayout title="이사 준비 체크리스트 | 동네 고르기부터 전입신고까지" description="전월세 이사 순서대로 할 일을 모았어요. 예산으로 동네 찾기, 동네 비교, 등기부·건축물대장 확인, 주택임대차 신고, 대형폐기물, 전입신고까지 한 화면에서 체크해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title="이사 체크리스트 | 동네 고르기부터 전입신고까지" description="전월세 이사 순서대로 할 일을 모았어요. 예산으로 동네 찾기, 동네 비교, 등기부·건축물대장 확인, 주택임대차 신고, 대형폐기물, 전입신고까지 한 화면에서 체크해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
   <p class="mv-ctx text-cap font-semibold text-brand" hidden></p>
-  <h1 class="v-h1 mt-1">이사 준비 체크리스트</h1>
+  <h1 class="v-h1 mt-1">이사 체크리스트</h1>
   <p class="mt-1 text-cap text-ink-3">동네 고르기부터 전입신고까지 순서대로예요. <span class="mv-count" aria-live="polite">0/{total} 했어요</span></p>
   <div id="move" class="mt-2" data-sheet-start="full" data-src="/geo/rent/compare.json">
     {STEPS.map((st) => (

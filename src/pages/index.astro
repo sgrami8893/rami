@@ -83,6 +83,13 @@ const jsonld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SI
       </a>
     ))}
   </div>
+  {rentReady && <>
+    <h2 class="v-sec">이사 갈 동네 고르는 중이라면</h2>
+    <div class="grid grid-cols-2 gap-2">
+      <a href="/rent/compare/" class="v-mini"><span class="ic" aria-hidden="true"><Icon name="columns-2" size={20} /></span><b>동네 비교</b><span>지도에서 눌러 시세·주차장 나란히</span></a>
+      <a href="/rent/move/" class="v-mini"><span class="ic" aria-hidden="true"><Icon name="list-check" size={20} /></span><b>이사 체크리스트</b><span>계약부터 전입신고까지</span></a>
+    </div>
+  </>}
   {quick.length > 0 && <>
     <h2 class="v-sec" data-quick-h>자주 찾는 지역 전월세</h2>
     <ul class="flex flex-wrap gap-2" data-quick>{quick.map((r) => <li><a class="v-chip" href={r.href.rent ?? defHref(r)}>{r.sigunguName}</a></li>)}</ul>
