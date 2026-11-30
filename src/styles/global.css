@@ -594,7 +594,7 @@ html[data-rt="a"]:not([data-rk="w"]) .v-row .sw-wrap .sw.rm-aj, html[data-rt="a"
 .v-pos-in .t { display: block; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
 .v-pos-in .f { display: flex; align-items: center; gap: 8px; margin-top: 6px; height: 48px; padding: 0 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgb(25 31 40 / .1); }
 .v-pos-in .f:focus-within { box-shadow: inset 0 0 0 2px var(--color-brand); }
-.v-pos-in input { min-width: 0; flex: 1; height: 100%; background: transparent; outline: none; font-size: calc(18px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.v-pos-in input { min-width: 0; min-height: 0; flex: 1; height: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none !important; background: transparent; outline: none; font-size: calc(18px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .v-pos-in input::placeholder { font-weight: 500; color: #8B95A1; }
 .v-pos-in .u { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
 .v-pos-bands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -805,7 +805,7 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 .mv-bpin.is-grp.is-near.is-on { transform: translate(-50%, calc(-100% - 7px)) scale(1.12); transform-origin: 50% 100%; }
 .mv-bpin.is-grp.is-near::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 3px 3px 4px rgb(25 31 40 / .10); z-index: -1; }
 /* 건물 이력: 기간 고르기(1·2·3년)와 월세 보증금 구간(2026-11-30 지인 의견·제미나이 합의) */
-.bld-per { min-height: 44px; margin-left: auto; padding: 0 10px; border-radius: 12px; background: var(--color-bg); font-weight: 600; color: var(--color-ink); cursor: pointer; }
+.bld-per { min-height: 44px; margin-left: auto; padding: 0 34px 0 12px; border-radius: 12px; background-color: var(--color-bg); font-weight: 600; color: var(--color-ink); cursor: pointer; }
 .bld-bands { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .bld-bands::-webkit-scrollbar { display: none; }
 .bld-bands button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 9999px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
@@ -891,56 +891,89 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 .mv-lbl-wrap .kk-area.is-bg s { font-size: calc(11.5px * var(--fs, 1)); opacity: .8; }
 .mv-lbl-wrap .kk-area.is-bg b { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; }
 
-/* ── 현대적 톤 비교안(2026-11-30 사용자 '색상조합좀', '촌스러'). html[data-kk]로 고름, 확정 후 하나만 남김 ──
+/* ── 현대적 톤 비교안(2026-11-30 사용자 '색상조합좀', '촌스러'). html로 고름, 확정 후 하나만 남김 ──
    공통: 그라데이션·흰 테두리·겹친 카드 없앰, 평평한 면 + 얇은 그림자 한 겹, 숫자는 탭형·좁은 자간, 지도 칸은 아주 옅게 */
-html[data-kk] .kk-pin, html[data-kk] .kk-grp, html[data-kk] .mv-lbl-wrap .kk-area { --sh: 0 1px 2px rgb(16 18 22 / .14), 0 4px 14px rgb(16 18 22 / .10);
+html .kk-pin, html .kk-grp, html .mv-lbl-wrap .kk-area { --sh: 0 1px 2px rgb(16 18 22 / .14), 0 4px 14px rgb(16 18 22 / .10);
   background: var(--kk-bg); color: var(--kk-fg); box-shadow: var(--sh); border-radius: 8px; padding: 3px 8px 4px; line-height: 1.15; font-feature-settings: 'tnum'; }
-html[data-kk] .kk-pin b, html[data-kk] .kk-area b, html[data-kk] .kk-grp b { font-size: calc(14px * var(--fs, 1)); font-weight: 700; letter-spacing: -.035em; }
-html[data-kk] .kk-pin s, html[data-kk] .kk-area s { font-size: calc(10.5px * var(--fs, 1)); font-weight: 500; color: var(--kk-sub); opacity: 1; letter-spacing: -.01em; }
-html[data-kk] .kk-pin small, html[data-kk] .kk-area small, html[data-kk] .kk-grp small { font-weight: 600; color: var(--kk-sub); opacity: 1; }
-html[data-kk] .kk-d::before { width: 1.5px; margin-left: -.75px; background: var(--kk-stem); }
-html[data-kk] .kk-d::after { width: 6px; height: 6px; margin-left: -3px; top: 9px; background: var(--kk-dot); box-shadow: 0 0 0 1.5px #fff, 0 1px 2px rgb(16 18 22 / .3); }
+html .kk-pin b, html .kk-area b, html .kk-grp b { font-size: calc(14px * var(--fs, 1)); font-weight: 700; letter-spacing: -.035em; }
+html .kk-pin s, html .kk-area s { font-size: calc(10.5px * var(--fs, 1)); font-weight: 500; color: var(--kk-sub); opacity: 1; letter-spacing: -.01em; }
+html .kk-pin small, html .kk-area small, html .kk-grp small { font-weight: 600; color: var(--kk-sub); opacity: 1; }
+html .kk-d::before { width: 1.5px; margin-left: -.75px; background: var(--kk-stem); }
+html .kk-d::after { width: 6px; height: 6px; margin-left: -3px; top: 9px; background: var(--kk-dot); box-shadow: 0 0 0 1.5px #fff, 0 1px 2px rgb(16 18 22 / .3); }
 /* 넓은 구역 이름표: 중성 흰 카드 */
-html[data-kk] .mv-lbl-wrap .kk-area:not(.is-sel) { --kk-bg: rgb(255 255 255 / .96); --kk-fg: #17191E; --kk-sub: #6E7480; }
-html[data-kk] .mv-lbl-wrap .kk-area.is-muted { background: rgb(255 255 255 / .8); color: #8A909B; box-shadow: none; }
-html[data-kk] .mv-lbl-wrap .kk-area.is-bg { padding: 2px 8px; border-radius: 9999px; }
-html[data-kk] .mv-lbl-wrap .kk-area.is-sel, html[data-kk] .kk-pin.is-on, html[data-kk] .map-hit.is-active .kk-pin, html[data-kk] .kk-grp.is-on { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on);
+html .mv-lbl-wrap .kk-area:not(.is-sel) { --kk-bg: rgb(255 255 255 / .96); --kk-fg: #17191E; --kk-sub: #6E7480; }
+html .mv-lbl-wrap .kk-area.is-muted { background: rgb(255 255 255 / .8); color: #8A909B; box-shadow: none; }
+html .mv-lbl-wrap .kk-area.is-bg { padding: 2px 8px; border-radius: 9999px; }
+html .mv-lbl-wrap .kk-area.is-sel, html .kk-pin.is-on, html .map-hit.is-active .kk-pin, html .kk-grp.is-on { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on);
   box-shadow: 0 2px 4px rgb(16 18 22 / .2), 0 8px 22px rgb(16 18 22 / .22); }
-html[data-kk] .kk-pin.is-on .kk-d::after, html[data-kk] .map-hit.is-active .kk-d::after { transform: scale(1.35); }
+html .kk-pin.is-on .kk-d::after, html .map-hit.is-active .kk-d::after { transform: scale(1.35); }
 /* 묶음: 동그란 알약, 숫자만 */
-html[data-kk] .kk-grp, html[data-kk] .kk-pin.is-grp { --kk-bg: #fff; --kk-fg: #17191E; --kk-sub: #6E7480; border-radius: 9px; min-width: 34px; height: auto; min-height: 28px; padding: 3px 9px 4px; }
-html[data-kk] .kk-pin.is-grp { height: auto; padding: 4px 10px; }
-html[data-kk] .kk-grp em { background: #fff; color: #0B8A4C; box-shadow: 0 1px 3px rgb(16 18 22 / .18); font-weight: 700; }
-html[data-kk] .kk-pin.is-dim { --kk-bg: rgb(255 255 255 / .92); --kk-fg: #8A909B; --kk-sub: #8A909B; --kk-stem: #C3C8D0; --kk-dot: #C3C8D0; }
+html .kk-grp, html .kk-pin.is-grp { --kk-bg: #fff; --kk-fg: #17191E; --kk-sub: #6E7480; border-radius: 9px; min-width: 34px; height: auto; min-height: 28px; padding: 3px 9px 4px; }
+html .kk-pin.is-grp { height: auto; padding: 4px 10px; }
+html .kk-grp em { background: #fff; color: #0B8A4C; box-shadow: 0 1px 3px rgb(16 18 22 / .18); font-weight: 700; }
+html .kk-pin.is-dim { --kk-bg: rgb(255 255 255 / .92); --kk-fg: #8A909B; --kk-sub: #8A909B; --kk-stem: #C3C8D0; --kk-dot: #C3C8D0; }
 /* 주차장: 면은 같은 색, 요금 구분은 P 배지 색으로만 */
-html[data-kk] .kk-p { padding: 3px 9px 3px 3px; }
-html[data-kk] .kk-bdg { width: 19px; height: 19px; border-radius: 5px; font-size: 11px; font-weight: 800; background: var(--kk-badge, #fff); color: var(--kk-badge-fg, #17191E); }
-html[data-kk] .kk-p.kk-free { --kk-badge: #12A15E; --kk-badge-fg: #fff; }
-html[data-kk] .kk-p.kk-mixed { --kk-badge: #2A9D8F; --kk-badge-fg: #fff; }
-html[data-kk] .kk-p.kk-unknown { --kk-badge: #C3C8D0; --kk-badge-fg: #fff; }
-html[data-kk] .map-hit.is-active .kk-p { padding: 5px 11px 5px 5px; }
-html[data-kk] .mv-bpin-wrap:hover .kk-pin:not(.is-on), html[data-kk] .map-hit-tag:hover .kk-pin { box-shadow: 0 2px 4px rgb(16 18 22 / .18), 0 8px 20px rgb(16 18 22 / .16); }
-html[data-kk] .mv-bpin-wrap:hover .kk-grp, html[data-kk] .map-hit:hover .kk-grp, html[data-kk] .map-hit.is-hover .kk-grp { background: var(--kk-on); color: #fff; }
+html .kk-p { padding: 3px 9px 3px 3px; }
+html .kk-bdg { width: 19px; height: 19px; border-radius: 5px; font-size: 11px; font-weight: 800; background: var(--kk-badge, #fff); color: var(--kk-badge-fg, #17191E); }
+html .kk-p.kk-free { --kk-badge: #12A15E; --kk-badge-fg: #fff; }
+html .kk-p.kk-mixed { --kk-badge: #2A9D8F; --kk-badge-fg: #fff; }
+html .kk-p.kk-unknown { --kk-badge: #C3C8D0; --kk-badge-fg: #fff; }
+html .map-hit.is-active .kk-p { padding: 5px 11px 5px 5px; }
+html .mv-bpin-wrap:hover .kk-pin:not(.is-on), html .map-hit-tag:hover .kk-pin { box-shadow: 0 2px 4px rgb(16 18 22 / .18), 0 8px 20px rgb(16 18 22 / .16); }
+html .mv-bpin-wrap:hover .kk-grp, html .map-hit:hover .kk-grp, html .map-hit.is-hover .kk-grp { background: var(--kk-on); color: #fff; }
 /* 1안 '모노 잉크': 지점은 잉크 면·흰 숫자, 고른 것만 자두 */
-html[data-kk="1"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .62); --kk-stem: #1D2026; }
-html[data-kk="1"] { --kk-dot: #F59A4E; --kk-on: #6B1F57; }
-html[data-kk="1"] .kk-p.kk-paid { --kk-badge: #fff; --kk-badge-fg: #1D2026; }
-/* 2안 '화이트 카드': 모든 표시 흰 면·잉크 숫자, 자리 점만 자두. 고른 것은 잉크 면 */
-html[data-kk="2"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #fff; --kk-fg: #17191E; --kk-sub: #6E7480; --kk-stem: #17191E; }
-html[data-kk="2"] { --kk-dot: #6B1F57; --kk-on: #17191E; }
-html[data-kk="2"] .kk-p.kk-paid { --kk-badge: #17191E; --kk-badge-fg: #fff; }
-/* 3안 '자두 포인트': 지점은 차분한 자두 면(채도 낮춤), 구역은 흰 카드, 고른 것은 잉크 */
-html[data-kk="3"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #5C2A4F; --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .66); --kk-stem: #5C2A4F; }
-html[data-kk="3"] { --kk-dot: #F2A66A; --kk-on: #17191E; }
-html[data-kk="3"] .kk-p.kk-paid { --kk-badge: #fff; --kk-badge-fg: #5C2A4F; }
-html[data-kk] .map-hit.is-active .kk-pin { background: var(--kk-bg); color: var(--kk-fg); }
-html[data-kk] .map-hit.is-active .kk-p.kk-paid .kk-bdg { background: #fff; color: var(--kk-on); }
+html .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .62); --kk-stem: #1D2026; }
+html { --kk-dot: #F59A4E; --kk-on: #6B1F57; }
+html .kk-p.kk-paid { --kk-badge: #fff; --kk-badge-fg: #1D2026; }
+html .map-hit.is-active .kk-pin { background: var(--kk-bg); color: var(--kk-fg); }
+html .map-hit.is-active .kk-p.kk-paid .kk-bdg { background: #fff; color: var(--kk-on); }
 /* 묶음도 낱개와 같은 두 줄(위 'N곳', 아래 가격·요금 범위) */
 .kk-grp { flex-direction: column; height: auto; min-height: 30px; padding: 3px 9px 4px; line-height: 1.12; }
 .kk-grp s { display: block; text-decoration: none; font-size: calc(10.5px * var(--fs, 1)); font-weight: 600; opacity: .84; }
 .kk-grp em { top: calc(100% - 4px); }
-html[data-kk] .kk-grp s { font-weight: 500; color: var(--kk-sub); opacity: 1; }
-html[data-kk] .mv-bpin-wrap:hover .kk-grp s, html[data-kk] .map-hit:hover .kk-grp s, html[data-kk] .kk-grp.is-on s { color: rgb(255 255 255 / .7); }
-html[data-kk] .mv-bpin-wrap:hover .kk-grp small, html[data-kk] .map-hit:hover .kk-grp small { color: rgb(255 255 255 / .7); }
-html[data-kk] .kk-pin.is-on:not(.is-grp):not(.is-dim), html[data-kk] .map-hit.is-active .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on); background: var(--kk-on); color: #fff; }
-html[data-kk] .map-hit.is-active .kk-p .kk-bdg { background: #fff; color: var(--kk-on); }
+html .kk-grp s { font-weight: 500; color: var(--kk-sub); opacity: 1; }
+html .mv-bpin-wrap:hover .kk-grp s, html .map-hit:hover .kk-grp s, html .kk-grp.is-on s { color: rgb(255 255 255 / .7); }
+html .mv-bpin-wrap:hover .kk-grp small, html .map-hit:hover .kk-grp small { color: rgb(255 255 255 / .7); }
+html .kk-pin.is-on:not(.is-grp):not(.is-dim), html .map-hit.is-active .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on); background: var(--kk-on); color: #fff; }
+html .map-hit.is-active .kk-p .kk-bdg { background: #fff; color: var(--kk-on); }
+
+/* ── 폼 기본 모양(2026-11-30 사용자 '브라우저 기본 셀렉트·라디오·NUMBER 등 다 디자인'). :where로 낮은 우선순위 → 각 화면 전용 모양이 있으면 그쪽이 이김 ── */
+@layer base {
+:root { accent-color: #6B1F57; scrollbar-color: #C9CFD6 transparent; }
+@supports not (scrollbar-color: auto) { ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: #C9CFD6; border-radius: 8px; } }
+/* 선택 상자: 둥근 회색 상자 + 가는 꺾쇠, 44px */
+:where(select) { appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 34px 0 12px; border: 0; border-radius: 12px; color: #191F28; font: inherit; font-weight: 600;
+  background: #F2F4F6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234E5968' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 12px; }
+:where(select):hover { background-color: #E9ECEF; }
+select::-ms-expand { display: none; }
+/* 글자 입력칸: 같은 둥근 상자 */
+:where(input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input[type="password"], textarea) {
+  min-height: 44px; padding: 0 12px; border: 1px solid #E5E8EB; border-radius: 12px; background: #fff; color: #191F28; font: inherit; }
+:where(textarea) { padding: 10px 12px; line-height: 1.5; }
+:where(input, textarea)::placeholder { color: #8B95A1; opacity: 1; }
+:where(select, input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="url"], input[type="password"], textarea):focus-visible { outline: none; border-color: #6B1F57; box-shadow: 0 0 0 3px rgb(107 31 87 / .18); }
+/* 숫자 칸: 오르내림 화살표 없앰(키보드 ↑↓는 그대로) */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* 검색칸의 기본 x 버튼·돋보기 없앰(화면마다 자체 지우기 버튼이 있음) */
+input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+/* 체크 상자·라디오: 22px 둥근 네모·동그라미, 고르면 자두 면 + 흰 표시. 감싼 label이 누르는 칸 */
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only) { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1.5px solid #B0B8C1; background: #fff; display: inline-grid; place-content: center; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease; vertical-align: middle; }
+:where(input[type="checkbox"]):not(.sr-only) { border-radius: 7px; }
+:where(input[type="radio"]):not(.sr-only) { border-radius: 50%; }
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):hover { border-color: #6B1F57; }
+:where(input[type="checkbox"]):not(.sr-only):checked { border-color: #6B1F57; background: #6B1F57 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 15px no-repeat; }
+:where(input[type="radio"]):not(.sr-only):checked { border-color: #6B1F57; background: #fff; box-shadow: inset 0 0 0 5px #6B1F57; }
+:where(input[type="checkbox"], input[type="radio"]):not(.sr-only):focus-visible { outline: 2px solid #6B1F57; outline-offset: 2px; border-radius: 7px; }
+:where(input[type="radio"]):not(.sr-only):focus-visible { border-radius: 50%; }
+:where(input[type="checkbox"], input[type="radio"]):disabled { opacity: .45; cursor: not-allowed; }
+/* 슬라이더 */
+:where(input[type="range"]) { appearance: none; -webkit-appearance: none; height: 44px; background: transparent; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #E5E8EB; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2px solid #6B1F57; box-shadow: 0 1px 3px rgb(25 31 40 / .25); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: #E5E8EB; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #6B1F57; }
+}
+/* 입력칸·선택 상자는 외곽선 대신 자두 테두리 + 옅은 번짐 한 겹(이중 링 방지) */
+:is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):focus-visible { outline: none; }

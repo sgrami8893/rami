@@ -146,7 +146,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const kb = (['j', 'w'] as const).map((k) => { const x = h('button', '', k === 'j' ? '전세' : '월세'); x.type = 'button'; x.addEventListener('click', () => { kind = k; draw(); }); seg.append(x); return x; });
   const selWrap = h('label', 'flex min-h-11 items-center gap-1 rounded-xl bg-bg pl-3 pr-1 text-[length:calc(15px*var(--fs,1))] text-ink-2');
   selWrap.append(document.createTextNode('전용'));
-  const sel = h('select', 'min-h-11 cursor-pointer rounded-[10px] bg-transparent pl-1 pr-2 font-semibold text-ink');
+  const sel = h('select', 'min-h-11 cursor-pointer rounded-[10px] bg-transparent pl-1 pr-8 font-semibold text-ink');
   sel.setAttribute('aria-label', '전용면적');
   sel.append(...areas.map(([a, ds]) => { const o = h('option', '', `${a}㎡ · ${ds.length}건`); o.value = String(a); return o; }));
   selWrap.append(sel);
