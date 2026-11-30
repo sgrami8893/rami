@@ -290,6 +290,9 @@ function mountTab() {
     const want = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '');
     const hit = want && all.find((b) => b.id === want);
     if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit); }
+    // 지도에서 다른 동의 같은 자리 묶음을 눌러 넘어온 경우(#bldg=id,id)
+    const g = location.hash.match(/^#bldg=(.+)$/)?.[1];
+    if (g) requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.split(',').map(decodeURIComponent) })));
   });
   // 지도 핀을 누르면(같은 동) 탭을 열고 그 건물 이력을 보여 준다
   const onOpen = (e: Event) => {

@@ -76,6 +76,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // ---- 칸 ----
   const fill = map.getPane('v2-fill') ? 'v2-fill' : undefined;
+  // 칸 색칠은 캔버스 한 장에 그린다(2026-11-30 '뚝뚝 끊김': 수백 개 SVG 경로 + 그림자 필터가 끌기·확대 때마다 다시 그려져 느렸다)
+  const fillR = L.canvas({ pane: fill, padding: 0.4, tolerance: 2 });
   const sggByF = new Map<string, Leaflet.Path & { feature: Feat<SggP> }>();
   const dongByK = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>();
   let dongLayer: Leaflet.GeoJSON | null = null;
@@ -149,7 +151,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (!inView(p.l)) continue;
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, c ? ROOM_COLORS[countStep(c)] : undefined); continue; }
         const v = valueOf(p);
-        addLabel(p.l, p.nm, v === null ? null : fmt(v, k), p.n, v === null, colorOf(v));
+        if (v === null) continue; // 거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
+        addLabel(p.l, p.nm, fmt(v, k), p.n, false, colorOf(v));
       }
     } else {
       const bld = vl() === 'bld';
@@ -158,6 +161,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (!inView(p.l)) continue;
         const mine = key === `${fileOf()}|${focus.dong}`;
         const v = valueOf(p);
+        if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
         addLabel(p.l, p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld);
       }
@@ -196,16 +200,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const TIP = { sticky: true, direction: 'top' as const, offset: [0, -14] as [number, number], className: 'rm-tip', opacity: 1 };
   const showGhost = (g: GeoJSON.Geometry | null) => { if (ghost) lines.removeLayer(ghost); ghost = g ? outline(g, false).addTo(lines) : null; };
+  // 마우스 카드는 한 번에 하나만, 지도를 움직이기 시작하면 닫는다(2026-11-30 '팝업들이 남아 있음')
+  let tipOn: Leaflet.Layer | null = null;
+  const closeTips = () => { tipOn?.closeTooltip(); tipOn = null; map.eachLayer((l) => { if (l.getTooltip?.() && l.isTooltipOpen()) l.closeTooltip(); }); };
+  map.on('movestart zoomstart', closeTips);
+  map.getContainer().addEventListener('mouseleave', closeTips);
   const bind = (lyr: Leaflet.Path, isDong: boolean) => {
     const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
     if (LG.matches) lyr.bindTooltip(() => tip(pickOf(f.properties, isDong)), TIP); // 모바일은 툴팁 없이 카드 한 장
     lyr.on('mouseover', () => {
+      if (tipOn && tipOn !== lyr) tipOn.closeTooltip();
+      tipOn = lyr;
       const p = f.properties;
       if (!LG.matches) { lyr.closeTooltip(); return; }
       if (isDong || vl() === 'sgg' || !dongLayers.has((p as SggP).f)) showGhost(f.geometry);
       ctx.hovered(isDong ? (p as DongP).k : sggKey((p as SggP).f));
     });
-    lyr.on('mouseout', () => { showGhost(null); ctx.hovered(null); });
+    lyr.on('mouseout', () => { lyr.closeTooltip(); if (tipOn === lyr) tipOn = null; showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (!LG.matches) lyr.closeTooltip(); // 모바일은 카드 한 장만
@@ -217,7 +228,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     });
   };
 
-  const sggLayer = L.geoJSON(sgg as unknown as GeoJSON.GeoJsonObject, { pane: fill, style: (f) => sggStyle((f as Feat<SggP>).properties),
+  const sggLayer = L.geoJSON(sgg as unknown as GeoJSON.GeoJsonObject, { pane: fill, ...({ renderer: fillR } as object), style: (f) => sggStyle((f as Feat<SggP>).properties),
     onEachFeature: (f, lyr) => { sggByF.set((f as Feat<SggP>).properties.f, lyr as never); bind(lyr as Leaflet.Path, false); } }).addTo(map);
 
   // ---- 동 칸(시·군·구·동 단계) ----
@@ -232,7 +243,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     await Promise.all([...want].filter((f) => !dongLayers.has(f)).map(async (file) => {
       const fc = await loadEmd(file);
       if (!fc || dongLayers.has(file) || vl() === 'sgg') return;
-      const lyr = L.geoJSON(fc as unknown as GeoJSON.GeoJsonObject, { pane: fill, style: (f) => dongStyle((f as Feat<DongP>).properties),
+      const lyr = L.geoJSON(fc as unknown as GeoJSON.GeoJsonObject, { pane: fill, ...({ renderer: fillR } as object), style: (f) => dongStyle((f as Feat<DongP>).properties),
         onEachFeature: (f, l) => { dongAll.set(`${file}|${(f as Feat<DongP>).properties.k}`, l as never); bind(l as Leaflet.Path, true); } }).addTo(map);
       dongLayers.set(file, lyr);
     }));
@@ -318,9 +329,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, sub: '', dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => t.length * 8.5 + 20;
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
+  // 알약은 다시 배치할 때 그대로인 것은 그 자리에 두고(깜빡임 없음), 새로 생긴 것만 살짝 커지며 나타나고 빠지는 것은 흐려지며 사라진다
+  // (2026-11-30 사용자 '전월세도 주차장처럼 애니메이션으로 접히고 펼쳐지게')
+  let bldByKey = new Map<string, Leaflet.Marker>();
+  const fadeOut = (ms: Iterable<Leaflet.Marker>) => { for (const m of ms) { const el = m.getElement(); if (!el || reduced()) { bldGroup.removeLayer(m); continue; } el.classList.add('kk-out'); setTimeout(() => bldGroup.removeLayer(m), 170); } };
   const layoutBld = () => {
-    bldGroup.clearLayers(); bldMarkers.clear();
-    if (!bldList.length || vl() !== 'bld') return;
+    const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
+    if (!bldList.length || vl() !== 'bld') { fadeOut(prev.values()); return; }
     const view = map.getBounds().pad(0.05);
     // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 bldCap()개).
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
@@ -358,20 +373,24 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const label = one ? pl.label : rng ?? pl.label;
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl.say}, 최근 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳, ${rng ?? pl.label}`;
       const ll = L.latLng(b.lat!, b.lng!);
+      const key = `${b.id}|${label}|${more.length}|${on ? 1 : 0}|${g.items.length}`;
+      const old = prev.get(key);
+      if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
         icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin${on ? ' is-on' : ''}"><b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
+      m.on('mouseover', () => { if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
+      m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         // '+N' 배지를 누르면 근처 건물이 보이게 확대(최대로 확대했으면 목록). 알약을 누르면 그 건물(같은 자리 여러 곳이면 목록)
         const oe = (e as Leaflet.LeafletMouseEvent).originalEvent;
         if (more.length && oe?.target instanceof Element && oe.target.closest('.kk-more')) {
           const all = [...g.items, ...more];
-          if (map.getZoom() >= map.getMaxZoom() - 0.5) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: all.map((x) => x.id) })); return; }
+          if (map.getZoom() >= map.getMaxZoom() - 0.5) { sendBld(all, false); return; }
           map.fitBounds(L.latLngBounds(all.map((x) => [x.lat!, x.lng!] as [number, number])), { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() }); return;
         }
-        if (one) { m.closeTooltip(); document.dispatchEvent(new CustomEvent('rent:bld-open', { detail: b.id })); return; }
-        document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) }));
+        if (one) { m.closeTooltip(); sendBld([b], true); return; }
+        sendBld(g.items, false);
       });
       // PC: 마우스를 올리면 미니 카드(이름·지번·3년 흐름·면적별 중위). 누르면 왼쪽에 전체 이력
       if (LG.matches && one && fns) {
@@ -379,19 +398,39 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -46], opacity: 1, className: 'rm-tip bld-mini-tip' });
       }
       m.addTo(bldGroup);
+      bldByKey.set(key, m);
       for (const x of g.items) bldMarkers.set(x.id, m);
     });
+    fadeOut(prev.values());
   };
 
   // 건물 단계: 화면 안 시·군·구 파일의 건물을 모두(고른 동만이 아니라). 요즘 거래 많은 순
+  // 건물이 지금 페이지 동이 아니면(동 경계 너머) 그 동 페이지로 옮겨서 연다. 지도 확대·위치는 그대로(2026-11-30 '옆이 다른 지역이면 안 눌림')
+  const bldFile = new Map<string, string>();
+  const sendBld = (items: B[], one: boolean) => {
+    const b = items[0];
+    const f = bldFile.get(b.id);
+    const ids = items.map((x) => x.id);
+    const here = f === fileOf() && (!focus.dong || b.dong === focus.dong);
+    const fire = () => document.dispatchEvent(one ? new CustomEvent('rent:bld-open', { detail: b.id }) : new CustomEvent('rent:bld-group', { detail: ids }));
+    if (here) { fire(); return; }
+    const h = f ? dongAll.get(`${f}|${b.dong}`)?.feature.properties.h : undefined;
+    if (!h) { fire(); return; }
+    const u = new URL(h + location.search, location.href);
+    u.hash = one ? `bld=${encodeURIComponent(b.id)}` : `bldg=${ids.map(encodeURIComponent).join(',')}`;
+    syncing = true;
+    void import('../soft-nav.ts').then((m) => m.navigate(u)).finally(() => { syncing = false; });
+  };
   const drawBld = async () => {
     if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }
     fns ??= await import('../rent-bld.ts');
-    const fs = await Promise.all(filesInView(0.05).map((f) => fns!.loadBld(bsrc, f)));
+    const fsn = filesInView(0.05);
+    const fs = await Promise.all(fsn.map((f) => fns!.loadBld(bsrc, f)));
     if (vl() !== 'bld') return;
     const t = fns.bldType();
     const ok = fs.filter((x): x is NonNullable<typeof x> => !!x);
     if (ok.length) bldSpan = ok[0].span;
+    fs.forEach((x, i) => x?.list.forEach((b) => bldFile.set(b.id, fsn[i])));
     bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
     layoutBld();
   };

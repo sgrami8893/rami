@@ -8,11 +8,11 @@ import { MAP } from '../../config.ts';
 import Icon from '../Icon.astro';
 import { HAS_BUILDINGS } from '../../lib/rent-buildings.ts';
 type Pt = { id: string; name: string; lat: number; lng: number; href: string; meta?: string; badge?: string; addr?: string; tag?: string; tone?: string };
-interface Props { kind: 'rent' | 'pins'; title?: string; focus?: Record<string, string | null | undefined>; points?: Pt[]; focusId?: string; note?: string; emptyNote?: string; area?: { sido: string; slug?: string; dong?: string | null } }
-const { kind, title = kind === 'rent' ? '전월세 시세 지도' : '지도', focus = {}, points = [], focusId, note, emptyNote, area } = Astro.props;
+interface Props { kind: 'rent' | 'pins'; title?: string; focus?: Record<string, string | null | undefined>; points?: Pt[]; focusId?: string; note?: string; emptyNote?: string; all?: boolean; area?: { sido: string; slug?: string; dong?: string | null } }
+const { kind, title = kind === 'rent' ? '전월세 시세 지도' : '지도', focus = {}, points = [], focusId, note, emptyNote, all = false, area } = Astro.props;
 // 핀이 하나도 없는 지역(좌표 없는 공공데이터)도 지도 칸은 둔다: PC 오른쪽이 빈 칸으로 남지 않게, '내 주변'으로 가까운 핀을 더할 수 있게(2026-11-27)
 const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;
-const show = MAP.enabled && (kind === 'rent' || points.length > 0 || noPins);
+const show = MAP.enabled && (kind === 'rent' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
 const cfg = { url: MAP.url, attribution: MAP.attribution, maxZoom: MAP.maxZoom };
 const cleanFocus = Object.fromEntries(Object.entries(focus).filter(([, v]) => v));
 const src = kind === 'rent' ? '최근 12개월 실거래 중위값 · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') : (note ?? '위치: 공공데이터 좌표');

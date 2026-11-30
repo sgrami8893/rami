@@ -96,6 +96,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);
     render();
+    // 주차장 첫 화면(/parking/)처럼 이 화면 핀이 없고 지역도 없으면 수도권 전체 주차장 범위로
+    if (!points.length && !area && !active && !touched && others.length) {
+      const b = land(L.latLngBounds(others.map((p) => [p.lat, p.lng] as [number, number])));
+      map.setView(b.getCenter(), Math.min(16, map.getBoundsZoom(b, false, L.point(88, 104))));
+    }
   }).catch(() => {});
   const clearHover = () => { hoverEl?.classList.remove('is-hover'); hoverEl = null; };
   map.on('zoomstart movestart', clearHover);
