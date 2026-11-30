@@ -13,6 +13,7 @@ import RentRange from '../../../../../components/rent/RentRange.astro';
 import RentBusy from '../../../../../components/rent/RentBusy.astro';
 import RentSummary from '../../../../../components/rent/RentSummary.astro';
 import RentQuarters from '../../../../../components/rent/RentQuarters.astro';
+import RentTrend from '../../../../../components/rent/RentTrend.astro';
 import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import RentMode from '../../../../../components/v2/RentMode.astro';
 import RentAnswer from '../../../../../components/v2/RentAnswer.astro';
@@ -63,6 +64,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt') }} />
+  {HAS_BUILDINGS && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
     <h2 class="sr-only">{dong} 시세</h2>
@@ -70,7 +72,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     {bs.many > 0 && <RentBusy file={file} dong={dong} />}
     <p class="v-cap">면적별 중위값</p>
     <RentBands a={a} />
-    <div class="v-folds" style="margin-top:12px"><Fold title="분기별 흐름·계약 정보"><RentQuarters a={a} /></Fold></div>
+    <div class="v-folds" style="margin-top:12px"><Fold title="계약 정보"><RentQuarters a={a} /></Fold></div>
   </section>
   {bs.many > 0 && (
     <section id="tab-bld" role="tabpanel" class="v-panel">
