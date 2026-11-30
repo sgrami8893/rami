@@ -57,6 +57,10 @@ export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
   rentVilla: { name: '국토교통부 연립다세대 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126473/openapi.do' },
   rentOffi: { name: '국토교통부 오피스텔 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126475/openapi.do' },
   rentApt: { name: '국토교통부 아파트 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126474/openapi.do' },
+  /** 매매가·전세가율(2026-11-30) */
+  saleVilla: { name: '국토교통부 연립다세대 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126467/openapi.do' },
+  saleOffi: { name: '국토교통부 오피스텔 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126464/openapi.do' },
+  saleApt: { name: '국토교통부 아파트 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126469/openapi.do' },
   /** 건물 위치(지번 → 건물 중심 좌표). 사용자 PC에서 내려받은 파일로만 쓴다(2026-11-26) */
   juso: { name: '행정안전부 주소정보(내비게이션용DB)', url: 'https://business.juso.go.kr' },
 };
@@ -103,6 +107,8 @@ export const PARKING_PREVIEW = env('PARKING_PREVIEW') === '1';
  * 배포 공개는 TOOLS의 rent status를 'live'로 두는 것으로 한다(실데이터가 있을 때만 페이지가 생김, src/lib/rent.ts).
  */
 export const RENT_PREVIEW = env('RENT_PREVIEW') === '1';
+/** 매매가·전세가율 시안(2026-11-30): SALE_PREVIEW=1 이면 실제 매매 자료가 없을 때 가짜 자료(src/data/sale-buildings.mock, npm run mock-sale)로 화면을 그린다. 배포 환경변수에는 넣지 않는다 */
+export const SALE_PREVIEW = env('SALE_PREVIEW') === '1';
 
 /** 상황별 서류 체크리스트: 상황→서류 묶음의 공식 출처를 확인하기 전까지 noindex·사이트맵 제외 */
 export const CHECKLIST_VERIFIED = false;

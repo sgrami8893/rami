@@ -1,0 +1,43 @@
+---
+// 매매가·전세가율(2026-11-30, 세입자용). 시세 흐름 접힘 바로 아래 같은 모양 한 줄: 닫혀 있어도 '전세가율 N% · 매매 중위 X억'이 보이고,
+// 열면 어떻게 셌는지·건물마다 범위·건수. 지금 고른 유형(html[data-rt], .rt-v/.rt-o/.rt-a) 하나만 보인다.
+// 사실 숫자만: '위험'·'깡통'·'안전' 같은 판정어, 경고 색을 쓰지 않는다(잉크 한 색).
+import Icon from '../Icon.astro';
+import { dongSale, SALE_IS_MOCK, PAIR_MIN, type DongSale } from '../../lib/sale.ts';
+interface Props { sido: string; sigungu: string; dong: string }
+const { sido, sigungu, dong } = Astro.props;
+const ds = dongSale(sido, sigungu, dong);
+const eok = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
+const TYPES = [[0, 'v', '빌라는'], [1, 'o', '오피스텔은'], [2, 'a', '아파트는']] as const;
+const rows = TYPES.map(([t, k, nm]) => ({ k, nm, s: ds?.[t] as DongSale | undefined }));
+const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 보여요' : [s.ratio !== null ? `전세가율 ${s.ratio}%` : null, s.med !== null ? `매매 중위 ${eok(s.med)}` : null].filter(Boolean).join(' · ') || '최근 1년 매매가 적어요';
+---
+{ds && (
+  <details class="v-trend v-sale">
+    <summary>
+      <span class="tt">
+        <b>매매가와 전세가율</b>
+        {rows.map((r) => <span class={`sub rt-${r.k}`}>{line(r.s)}</span>)}
+      </span>
+      {SALE_IS_MOCK && <span class="mock">예시 숫자</span>}
+      <Icon name="chevron-down" size={18} class="chev" />
+    </summary>
+    <div class="body">
+      {rows.map((r) => (
+        <div class={`rt-${r.k}`}>
+          {r.s ? (
+            <>
+              <div class="bs-grid">
+                <div class="bs-c"><span class="l">전세가율</span><b class="v num">{r.s.ratio !== null ? `${r.s.ratio}%` : '-'}</b><span class="s">{r.s.ratio !== null ? `같은 건물·면적 ${r.s.pairs}곳 중위` : `같은 건물·면적 짝이 ${PAIR_MIN}곳 안 돼요`}</span></div>
+                <div class="bs-c"><span class="l">매매 중위</span><b class="v num">{r.s.med !== null ? eok(r.s.med) : '-'}</b><span class="s"><span class="nw">{`최근 1년 ${r.s.n.toLocaleString('ko-KR')}건`}</span>{r.s.med !== null && r.s.area && <span class="nw"> · 전용 {r.s.area}㎡ 안팎</span>}</span></div>
+              </div>
+              {r.s.lo !== null && <p class="bs-range">건물·면적마다 보면 가운데 절반이 <b class="num">{r.s.lo}~{r.s.hi}%</b> 사이예요.</p>}
+            </>
+          ) : <p class="tr-none">{dong} {r.nm} 최근 1년 매매가 적어 숫자를 안 보여요.</p>}
+        </div>
+      ))}
+      <p class="tr-note">전세가율은 같은 건물·같은 전용면적에서 최근 1년 전세 중위 보증금을 매매 중위 가격으로 나눈 값이에요. 같은 집끼리 비교한 게 아니라서 층·향·수리 상태에 따라 실제 집과 달라요. 계약 전에는 그 집의 등기부등본에서 근저당 같은 선순위 권리를 꼭 확인하세요.</p>
+      <a class="bs-link" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={16} /></a>
+    </div>
+  </details>
+)}
