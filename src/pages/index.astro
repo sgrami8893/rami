@@ -66,9 +66,10 @@ const features: Record<string, { icon: IconName; label: string }[]> = {
 const rentMap = MAP.enabled && rentReady && live.some((t) => t.slug === 'rent');
 const jsonld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: `${SITE_URL}/` }];
 ---
-<BaseLayout title={`${SITE_NAME} | 전월세·주차장·발급기, 우리 동네 생활 정보 한눈에`} description={`서울·경기·인천 아파트·빌라·오피스텔 전월세 실거래 ${n(rentTotal)}건, 공영주차장 ${n(parkingLots.length)}곳, 무인민원발급기 ${n(kiosks.length)}곳을 지역별로 모아 보여 주는 민간 생활 정보 서비스예요.`} jsonld={jsonld} tool={undefined}>
+<BaseLayout title={`${SITE_NAME} | 빌라·오피스텔·아파트 전월세 실거래 지도, 공영주차장·무인발급기`} description={`서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool={undefined}>
   <p class="v-eyebrow mt-1"><Icon name="map-pin" size={14} />서울·경기·인천</p>
-  <h1 class="v-h1 mt-2">우리 동네 생활 정보,<br class="sm:hidden" /> <span class="hl">한눈에</span> 찾아요</h1>
+  <h1 class="v-h1 mt-2">빌라·오피스텔도<br class="sm:hidden" /> 건물마다 <span class="hl">실거래 전월세</span></h1>
+  <p class="mt-1 text-cap text-ink-3">3년 거래 이력 · 전환·중개보수 계산 · 주차장·발급기까지, 설치·로그인 없이</p>
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네 이름·도로명 주소로 찾기' : '동네·지역 이름으로 찾기'}</button>
   <Near auto />
   <h2 class="v-sec">무엇을 찾을까요</h2>
