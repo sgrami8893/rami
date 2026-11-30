@@ -12,23 +12,17 @@ export type { Leaflet };
 
 // 배경지도 빨리 채우기(2026-11-30 사용자 '타일 캐시 넣자'). 우리 서버에 저장하지 않는다: 브이월드에서 직접 받고, 다시 볼 때는
 // 방문자 브라우저가 이미 받은 그림을 쓴다(주소를 늘 같게 두어 브라우저 기본 캐시가 깨지지 않게, 서비스워커·저장소 안 씀).
-// - PRELOAD_PX: 화면 가장자리 밖 반 칸(128px)까지 미리 받는다. 가운데부터 받으므로 보이는 칸이 먼저 온다
 // - keepBuffer 8: 지나간 칸을 화면 8칸 거리까지 지우지 않고 들고 있어 되돌아오면 바로 보인다
 // - 끄는 중에도 받기(updateWhenIdle false, 150ms 간격): 손가락을 떼기 전부터 가장자리가 채워진다
+// - 화면 밖 가장자리 미리 받기는 시험해 보고 뺐다(2026-11-30 측정: 요청 1.5~2배인데 채워지는 속도 차이 없음, 브이월드 키 한도)
 // 전월세·주차장 지도가 이 한 곳을 같이 쓴다(사이트 일관성)
-const PRELOAD_PX = 128;
 const TILE_OPTS = (cfg: Cfg, area: Leaflet.LatLngBounds): Leaflet.TileLayerOptions => ({ attribution: cfg.attribution, maxZoom: cfg.maxZoom, minZoom: 8, bounds: area.pad(0.05),
   keepBuffer: 8, updateWhenZooming: false, updateWhenIdle: false, updateInterval: 150 });
-let KkTiles: new (url: string, o: Leaflet.TileLayerOptions) => Leaflet.TileLayer;
 
 export async function createMap(canvas: HTMLElement) {
   const cfg = JSON.parse(canvas.dataset.cfg || '{}') as Cfg;
   const { default: L } = await import('leaflet');
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
-  KkTiles ??= L.TileLayer.extend({ _getTiledPixelBounds(this: Leaflet.TileLayer, c: Leaflet.LatLng) {
-    const b = (L.TileLayer.prototype as unknown as { _getTiledPixelBounds: (c: Leaflet.LatLng) => Leaflet.Bounds })._getTiledPixelBounds.call(this, c);
-    return L.bounds(b.min!.subtract([PRELOAD_PX, PRELOAD_PX]), b.max!.add([PRELOAD_PX, PRELOAD_PX]));
-  } }) as unknown as typeof KkTiles;
   const area = L.latLngBounds(AREA);
   const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
     minZoom: 8, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100 });
@@ -56,7 +50,7 @@ export async function createMap(canvas: HTMLElement) {
   } });
   L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
   new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
-  const tiles = new KkTiles(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
   let failed = 0;
   tiles.on('tileerror', () => {
     if (++failed !== 12) return;
