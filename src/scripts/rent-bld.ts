@@ -145,13 +145,20 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     const tb = h('tbody');
     let shown = TABLE_STEP;
     const more = h('button', 'v-more'); more.type = 'button';
+    // 펼친 뒤 다시 접기(2026-11-30 지인 의견). 접으면 표 머리로 돌아간다
+    const fold = h('button', 'v-more v-fold', '접기'); fold.type = 'button';
+    const btns = h('div', 'v-more-row'); btns.append(more, fold);
     const rows = () => {
       tb.replaceChildren(...ds.slice(0, shown).map((d) => { const tr = h('tr'); tr.append(h('td', 'num', ymText(f.from, d.m)), h('td', 'r num b', amt(d.dep)), ...(kind === 'w' ? [h('td', 'r num', `월 ${d.mon}만`)] : [])); return tr; }));
-      more.hidden = ds.length <= shown; more.textContent = `${ds.length - shown}건 더 보기`;
+      const left = ds.length - shown;
+      more.hidden = left <= 0; more.textContent = left > TABLE_STEP * 3 ? `${TABLE_STEP * 3}건 더 보기 (남은 ${left.toLocaleString('ko-KR')}건)` : `${left}건 더 보기`;
+      fold.hidden = shown <= TABLE_STEP;
+      btns.hidden = more.hidden && fold.hidden;
     };
     more.addEventListener('click', () => { shown += TABLE_STEP * 3; rows(); });
+    fold.addEventListener('click', () => { shown = TABLE_STEP; rows(); table.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); if (more.hidden) { table.tabIndex = -1; table.focus({ preventScroll: true }); } else more.focus({ preventScroll: true }); });
     rows(); table.append(thead, tb);
-    body.replaceChildren(chart(f, ds, kind, area), table, more);
+    body.replaceChildren(chart(f, ds, kind, area), table, btns);
   };
   sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); draw(); });
   draw();
