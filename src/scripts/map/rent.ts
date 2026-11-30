@@ -290,22 +290,26 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
   const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => t.length * 8 + 22;
+  // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
+  const unit = (t: string) => esc(t);
   const layoutBld = () => {
     bldGroup.clearLayers(); bldMarkers.clear();
     if (!bldList.length || level() !== 'dong') return;
     const view = map.getBounds().pad(0.05);
     // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 BLD_CAP개).
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
-    type G = { pt: Leaflet.Point; w: number; items: B[] };
+    type G = { pt: Leaflet.Point; w: number; items: B[]; up?: boolean };
+    // 한 건물 알약은 점 위로 서고(말풍선), 묶음은 점 가운데에 놓인다 → 겹침 판정은 실제 그려지는 가운데로(2026-11-30 겹침 수정)
+    const cy = (g: G) => g.pt.y - (g.up ? 21 : 0);
     const boxes: G[] = [];
-    const hit = (pt: Leaflet.Point, w: number) => boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(x.pt.y - pt.y) < 34);
+    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 21 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(cy(x) - y) < (one && x.up ? 34 : 38)); };
     const rest: { b: B; pt: Leaflet.Point }[] = [];
     const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]));
     const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
     for (const b of act ? [act, ...vis.filter((x) => x !== act)] : vis) { // 이미 요즘 거래 많은 순
       const pt = map.latLngToContainerPoint([b.lat!, b.lng!]);
       const w = estW(pillOf(b).label);
-      if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b] }); else rest.push({ b, pt });
+      if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b], up: true }); else rest.push({ b, pt });
     }
     // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 'N곳'으로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
     const rest2 = rest.filter((r) => { const g = boxes.find((x) => x.items.length === 1 && map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 52); return false; });
@@ -317,7 +321,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (g.items.length < 2 || ng >= 8) continue;
       const c = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
       const pt = map.latLngToContainerPoint(c);
-      if (hit(pt, g.w)) continue;
+      if (hit(pt, g.w, false)) continue;
       boxes.push({ pt, w: g.w, items: g.items }); ng++;
     }
     const shown = boxes;
@@ -327,16 +331,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const pl = one ? pillOf(b) : null;
       const label = one ? pl!.label : `${g.items.length}곳`;
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
-      const ll = one ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
+      const ll = one || g.up ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
       const m = L.marker(ll, { keyboard: true, title: one ? '' : name, zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${esc(label)}</span>` }) });
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${!one && g.up ? ' is-near' : ''}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${unit(label)}</span>` }) });
       m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', name); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         if (one) { m.closeTooltip(); document.dispatchEvent(new CustomEvent('rent:bld-open', { detail: b.id })); return; }
         const bb = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number]));
         const same = bb.getNorthEast().distanceTo(bb.getSouthWest()) < 3;
-        if (same || map.getZoom() >= map.getMaxZoom()) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) })); return; }
+        // 같은 자리(15m 안) 묶음은 확대해도 안 풀린다 → 바로 목록(2026-11-30 사용자)
+        if (same || g.up || map.getZoom() >= map.getMaxZoom() - 0.5) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) })); return; }
         map.fitBounds(bb, { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() });
       });
       // PC: 마우스를 올리면 미니 카드(이름·지번·3년 흐름·면적별 중위). 누르면 왼쪽에 전체 이력
