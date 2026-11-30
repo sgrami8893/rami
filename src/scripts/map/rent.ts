@@ -19,8 +19,13 @@ import { announce } from '../copy.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 
 type M = (number | null)[];
-type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M };
-type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M };
+// '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
+// 색은 판정 없는 두 색(내림 = 모래색, 오름 = 자두색) + 가운데 회색(±2% 안쪽). 빨강·초록·파랑 쓰지 않음.
+const CHG_COLORS = ['#A88A3E', '#E2D3A4', '#CDD2D8', '#E3C3D6', '#A8558A', '#6B1F57'];
+const chgOn = () => document.documentElement.dataset.rc === '1';
+const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
+type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
+type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
@@ -35,7 +40,7 @@ const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = 
 // 모바일은 경계선을 가늘고 옅게(작은 화면에 동 경계가 거미줄처럼 보이지 않게, 2026-11-30)
 const line = (fill: string): Leaflet.PathOptions => (LG.matches ? { ...LINE, color: deep(fill) } : { ...LINE, color: deep(fill), weight: 0.8, opacity: 0.45 });
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
-const fmt = (v: number, k: 'j' | 'w') => (k === 'j' ? short(v) : `월 ${v}만`);
+const fmt = (v: number, k: 'j' | 'w') => (chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas, pane } = ctx;
@@ -55,9 +60,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const idx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 3 : 6) + (m.k === 'j' ? 0 : 1); };
   const metric = () => { const m = mode(); return `${m.t}${m.k}`; };
   // 거래 적음 판정은 보는 세계의 거래 수로(아파트는 na, 2026-11-27 제미나이 13:55)
-  const valueOf = (p: { n: number; na?: number; m: M }) => ((mode().t === 'a' ? p.na ?? 0 : p.n) >= sgg.low ? p.m[idx()] ?? null : null);
+  const chIdx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 2 : 4) + (m.k === 'j' ? 0 : 1); };
+  // 1년 변화는 두 해 모두 30건 이상일 때만 값이 있다(rent-trend.ts YOY_MIN)
+  const valueOf = (p: { n: number; na?: number; m: M; ch?: M }) => (chgOn() ? p.ch?.[chIdx()] ?? null : (mode().t === 'a' ? p.na ?? 0 : p.n) >= sgg.low ? p.m[idx()] ?? null : null);
   const colorOf = (v: number | null) => {
     if (v === null) return LOWC;
+    if (chgOn()) return CHG_COLORS[v < -5 ? 0 : v < -2 ? 1 : v <= 2 ? 2 : v <= 5 ? 3 : v <= 10 ? 4 : 5];
     const b = sgg.breaks[metric()] ?? [];
     let i = 0; while (i < b.length && v >= b[i]) i++;
     return COLORS[Math.min(i, 5)];
@@ -187,9 +195,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
-      value: v === null ? undefined : m.k === 'j' ? `${kindLabel()} 중위 ${short(v)}` : `${kindLabel()} 중위 ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`,
-      note: v === null ? `${p.n ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
+      value: v === null ? undefined : chgOn() ? `${kindLabel()} 중위 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${kindLabel()} 중위 ${short(v)}` : `${kindLabel()} 중위 ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
+      sub: chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`,
+      note: v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${p.n ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
   const tip = (pk: Pick) => {
@@ -267,6 +275,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       bar.innerHTML = ROOM_COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
       lo.textContent = '적음'; hi.textContent = '많음';
       note.textContent = '회색: 예산 안 동네 없음';
+      return;
+    }
+    if (chgOn()) {
+      title.textContent = `${kindLabel()} 중위 1년 변화`;
+      bar.innerHTML = CHG_COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
+      lo.textContent = '−5% 넘게'; hi.textContent = '+10% 넘게';
+      note.textContent = '최근 12개월과 그 전 12개월 중위 비교 · 가운데 회색 ±2% 안쪽 · 두 해 모두 거래 30건 넘는 곳만';
       return;
     }
     const b = sgg.breaks[metric()] ?? [];

@@ -3,7 +3,8 @@
 // 경계 출처: 도로명주소 기반 법정동 경계(행정안전부 주소정보, /about/#licenses). 좌표는 소수 5자리(약 1m)로 줄였다.
 // 표시 원칙: 사실 숫자(중위값·건수)만. 위험·안전 판정 없음. b = 건물별 이력이 있는 건물 수(이력은 /geo/rent-b/, rent-buildings.ts).
 import { stats, rentPath, hasDongPage, sidoShort, periodText, RENT_RULE, type RentArea } from './rent.ts';
-import { buildingCount } from './rent-buildings.ts';
+import { buildingCount, HAS_BUILDINGS } from './rent-buildings.ts';
+import { trendOf } from './rent-trend.ts';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 
 type Geo = { type: 'FeatureCollection'; features: { type: 'Feature'; properties: Record<string, unknown>; geometry: unknown }[] };
@@ -19,6 +20,11 @@ const metrics = (a: RentArea | undefined) => {
 /** 거래 적음(회색): 동 페이지 색인 기준과 같은 최근 12개월 INDEX_MIN건 미만 */
 export const LOW_N = RENT_RULE.INDEX_MIN;
 export const fileOf = (sido: string, slug: string) => `${sido}__${slug}`;
+/** 지도 '1년 변화' 보기(2026-11-30): [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%). 건물 이력에서 계산(rent-trend.ts) */
+const changes = (sido: string, slug: string, dong: string | null) => {
+  const y = HAS_BUILDINGS ? trendOf(sido, slug, dong)?.yoy : undefined;
+  return (['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]);
+};
 
 /** 색 구간 경계 5개(6단계): 색칠되는 동(거래 LOW_N건 이상)의 분위수. 전세 1,000만·월세 5만 단위로 반올림 */
 function breaks(i: number) {
@@ -45,7 +51,7 @@ export async function sggCollection() {
   const features = geo.features.map((f) => {
     const { sido, slug, l } = f.properties as { sido: SidoSlug; slug: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === null && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), b: buildingCount(fileOf(sido, slug)) } };
+    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), ch: changes(sido, slug, null), b: buildingCount(fileOf(sido, slug)) } };
   });
   return { type: 'FeatureCollection', period: periodText(), low: LOW_N, breaks: Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)])), features };
 }
@@ -60,7 +66,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), b: buildingCount(file, k) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k) } };
   });
   return { type: 'FeatureCollection', features };
 }
