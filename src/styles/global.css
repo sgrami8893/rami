@@ -852,7 +852,3 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 .v-more-row[hidden] { display: none; }
 .v-more-row .v-fold { flex: 0 0 auto; width: auto; padding: 0 22px; }
 .v-more[hidden] + .v-fold { flex: 1 1 auto; }
-/* 같은 자리(15m 안) 건물 묶음은 그 자리 위에 서는 말풍선(겹침 판정과 그리는 자리를 맞춤, 2026-11-30) */
-.mv-bpin.is-grp.is-near { transform: translate(-50%, calc(-100% - 7px)); }
-.mv-bpin.is-grp.is-near.is-on { transform: translate(-50%, calc(-100% - 7px)) scale(1.12); transform-origin: 50% 100%; }
-.mv-bpin.is-grp.is-near::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 3px 3px 4px rgb(25 31 40 / .10); z-index: -1; }
