@@ -17,15 +17,16 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
       <button type="button" data-rm-k="w" aria-pressed="false">월세</button>
     </div>
   )}
-  {cmp && <a class="v-chip rm-chg rm-cmp" href="/rent/compare/" hidden>비교 <b>0</b></a>}
+  {kind && <button type="button" class="v-chip rm-chg rm-f" data-rm-f="p" aria-haspopup="dialog" aria-expanded="false" aria-controls="rf-pop"><span class="rf-cur">가격</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>}
+  {kind && area && <button type="button" class="v-chip rm-chg rm-f" data-rm-f="a" aria-haspopup="dialog" aria-expanded="false" aria-controls="rf-pop"><span class="rf-cur">면적</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>}
   {kind && <button type="button" class="v-chip rm-chg" data-rm-c aria-pressed="false" title="최근 12개월 중위를 그 전 12개월과 비교해 지도를 칠해요">1년 변화</button>}
-  {kind && area && (
-    <select data-rm-a aria-label="면적으로 거르기">{['면적 전체', '40㎡ 이하', '40~60㎡', '60~85㎡', '85㎡ 초과'].map((t, i) => <option value={String(i)}>{t}</option>)}</select>
-  )}
+  {cmp && <a class="v-chip rm-chg rm-cmp" href="/rent/compare/" hidden>비교 <b>0</b></a>}
 </div>
 <script>
   import { initRentMode } from '../../scripts/v2-rent-mode.ts';
   initRentMode();
+  import { initRentFilter } from '../../scripts/rent-filter.ts';
+  initRentFilter();
   import { initCompareStore } from '../../scripts/compare-store.ts';
   initCompareStore();
 </script>

@@ -1242,3 +1242,48 @@ html:not([data-vl="bld"]) .v-rentmode .v-dd-chip { display: none; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode { left: 0; right: 0; max-width: none; padding: 4px 12px 8px; margin-top: -4px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode::-webkit-scrollbar { display: none; }
 }
+
+/* 전월세 지도 가격·면적 범위 필터(2026-11-30 사용자 '가격 필터 내가 설정', '평수 필터·㎡랑 평 같이'). rent-filter.ts.
+   칩은 1년 변화 칩과 같은 흰 알약(켜면 모노 잉크), 누르면 바로 아래 판: 자주 쓰는 구간 버튼 + 두 손잡이 막대. 고르면 바로 지도에 반영 */
+.v-rentmode .rm-f { gap: 2px; padding-right: 9px; white-space: nowrap; }
+.v-rentmode .rm-f svg { width: 16px; height: 16px; margin-left: 1px; transition: transform .2s ease; }
+.v-rentmode .rm-f[aria-expanded="true"] svg { transform: rotate(180deg); }
+.v-rentmode .rm-f.is-on { background: var(--kk-bg, #1D2026); color: #fff; box-shadow: none; font-weight: 700; }
+@media (max-width: 1023.98px) {
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-f.is-on { background: var(--kk-bg, #1D2026); color: #fff; }
+}
+.rf-pop { position: fixed; z-index: 1200; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px 12px; border-radius: 18px; background: #fff; color: var(--color-ink);
+  box-shadow: 0 2px 6px rgb(16 18 22 / .08), 0 14px 40px rgb(16 18 22 / .16); animation: rf-in .18s cubic-bezier(.2,.8,.2,1); }
+@keyframes rf-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .rf-pop { animation: none; } }
+.rf-blk + .rf-blk { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-line, #EEF0F3); }
+.rf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rf-t { font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.rf-val { font-size: calc(18px * var(--fs, 1)); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: right; }
+.rf-chips { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.rf-chip { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 4px 2px; border-radius: 12px; white-space: nowrap;
+  background: var(--color-bg, #F4F5F7); color: var(--color-ink); font-size: calc(15px * var(--fs, 1)); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; transition: background .15s, color .15s; }
+.rf-chip small { font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.rf-chip:hover { background: #E9EBEE; }
+.rf-chip[aria-pressed="true"] { background: var(--kk-bg, #1D2026); color: #fff; }
+.rf-chip[aria-pressed="true"] small { color: rgb(255 255 255 / .78); }
+/* 두 손잡이 막대: input 두 개를 겹치고 손잡이만 누를 수 있게. 채운 구간은 잉크, 나머지는 옅은 회색 */
+.rf-slider { position: relative; height: 44px; margin: 10px 2px 0; touch-action: none; }
+.rf-slider::before { content: ''; position: absolute; left: 14px; right: 14px; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: #E5E8EB; }
+.rf-fill { position: absolute; top: 50%; height: 6px; margin: -3px 14px 0; border-radius: 3px; background: var(--kk-bg, #1D2026); }
+.rf-slider .rf-in { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; padding: 0 0; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.rf-slider .rf-in::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+.rf-slider .rf-in::-moz-range-track { height: 44px; background: transparent; }
+.rf-slider .rf-in::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 28px; height: 28px; margin-top: 8px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1.5px #1D2026, 0 2px 6px rgb(16 18 22 / .22); cursor: grab; }
+.rf-slider .rf-in::-moz-range-thumb { pointer-events: auto; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1.5px #1D2026, 0 2px 6px rgb(16 18 22 / .22); cursor: grab; }
+.rf-slider .rf-in:focus-visible { outline: none; }
+.rf-slider .rf-in:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-brand, #6B1F57); }
+.rf-slider .rf-in:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-brand, #6B1F57); }
+.rf-ends { display: flex; justify-content: space-between; margin-top: -4px; padding: 0 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.rf-note { margin-top: 14px; font-size: calc(13px * var(--fs, 1)); line-height: 1.5; color: var(--color-ink-3); }
+.rf-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+.rf-reset { min-height: 44px; padding: 0 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.rf-reset:hover { color: var(--color-ink); }
+.rf-done { min-height: 44px; min-width: 96px; padding: 0 18px; border-radius: 12px; background: var(--kk-bg, #1D2026); color: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 700; }
+/* 건물 알약 면적 줄 '59㎡·18평': 한 줄로 */
+html .mv-bpin-wrap .kk-pin.kk-b2 s { white-space: nowrap; }

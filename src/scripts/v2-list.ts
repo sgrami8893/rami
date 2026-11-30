@@ -2,6 +2,7 @@
 // - 정렬: 같은 목록 머리의 <select data-vsort>. n(거래·개수 많은 순) · lo/hi(지금 보는 값 낮은/높은 순, data-v-{rt}{rk} 또는 data-v) · nm(이름순) · as(원래 순서)
 // - 더 보기: limit개씩. 값이 없는 줄(data-v... 비어 있음)은 lo/hi 정렬에서 맨 뒤.
 import { rentMode } from './v2-rent-mode.ts';
+import { priceRange, priceOk } from './rent-filter.ts';
 const ko = (a: string, b: string) => a.localeCompare(b, 'ko');
 function valOf(r: HTMLElement) {
   const m = rentMode();
@@ -27,6 +28,22 @@ function setup(box: HTMLElement) {
     rs.forEach((r, i) => { if (i < shown) delete r.dataset.clip; else r.dataset.clip = ''; });
     if (more) { const left = rs.length - shown; more.hidden = left <= 0; more.textContent = `${Math.min(left, limit)}곳 더 보기 (남은 ${left}곳)`; }
   };
+  // 지도 가격 필터(2026-11-30, rent-filter.ts)와 같은 조건으로 전월세 동·시군구 줄도 거른다(값이 없거나 범위 밖이면 숨김)
+  const count = box.querySelector<HTMLElement>('.v-count');
+  const count0 = count?.textContent ?? '';
+  const filt = () => {
+    const rs = rows().filter((r) => r.dataset.vaj !== undefined);
+    if (!rs.length) return;
+    const on = !!priceRange();
+    const m = rentMode();
+    let n = 0;
+    for (const r of rs) {
+      const v = valOf(r), d = r.dataset[`d${m.t}w`];
+      const ok = !on || (v !== null && (m.k === 'j' ? priceOk(v, null) : priceOk(d ? Number(d) : 0, v)));
+      r.hidden = !ok; if (ok) n++;
+    }
+    if (count) count.textContent = on ? `${count0.replace(/\d[\d,]*곳/, `${n}곳`)} · 가격 조건` : count0;
+  };
   const sort = () => {
     const k = key();
     const rs = rows();
@@ -41,12 +58,13 @@ function setup(box: HTMLElement) {
       return (order.get(a) ?? 0) - (order.get(b) ?? 0);
     });
     list.append(...rs);
+    filt();
     clip();
   };
   sel?.addEventListener('change', () => { shown = limit; sort(); });
   chips.forEach((c) => c.addEventListener('click', () => { chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c))); shown = limit; sort(); }));
   more?.addEventListener('click', () => { const first = rows().find((r) => r.dataset.clip !== undefined); shown += limit; clip(); first?.querySelector<HTMLElement>('a')?.focus(); });
-  document.addEventListener('rent:mode', () => { if (document.contains(box) && (key() === 'lo' || key() === 'hi' || key() === 'n')) sort(); });
+  document.addEventListener('rent:mode', () => { if (document.contains(box)) sort(); });
   sort();
 }
 export function initLists() { document.querySelectorAll<HTMLElement>('[data-vlist]').forEach(setup); }

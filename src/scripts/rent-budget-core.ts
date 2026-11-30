@@ -41,16 +41,24 @@ export function query(b: Budget, extra: Record<string, string | null> = {}) {
 /** 0~1 사이 여유 비율(상한이 0이면 값도 0일 때만 맞음) */
 const ratio = (cap: number, v: number) => (cap > 0 ? (cap - v) / cap : v <= 0 ? 1 : -1);
 
+/** 가격 범위(만 원, hi=null이면 위 끝 없음). 예산 찾기(상한만)와 지도 가격 필터(rent-filter.ts, 최소~최대)가 같은 판정을 쓴다 */
+export type Rng = [number, number | null];
+export type PriceRange = { dep: Rng; mon: Rng };
+export const inRng = (v: number, [lo, hi]: Rng) => v >= lo && (hi === null || v <= hi);
+/** 전세는 보증금만, 월세는 보증금·월세 둘 다 범위 안이어야 맞음 */
+export const fits = (kind: Kind, dep: number, mon: number | null, r: PriceRange) => inRng(dep, r.dep) && (kind === 'j' || (mon !== null && inRng(mon, r.mon)));
+const capOf = (b: Budget): PriceRange => ({ dep: [0, b.dep], mon: [0, b.mon] });
+
 function one(m: M, t: 'v' | 'o', b: Budget): Verdict | null {
   const o = t === 'v' ? 0 : 3;
   if (b.kind === 'j') {
     const j = m[o];
     if (j === null) return null;
-    return j <= b.dep ? { s: 'ok', room: ratio(b.dep, j), t, d: j, w: null, diff: b.dep - j } : { s: 'over' };
+    return fits('j', j, null, capOf(b)) ? { s: 'ok', room: ratio(b.dep, j), t, d: j, w: null, diff: b.dep - j } : { s: 'over' };
   }
   const w = m[o + 1], d = m[o + 2];
   if (w === null || d === null) return null;
-  return w <= b.mon && d <= b.dep ? { s: 'ok', room: Math.min(ratio(b.dep, d), ratio(b.mon, w)), t, d, w, diff: b.mon - w } : { s: 'over' };
+  return fits('w', d, w, capOf(b)) ? { s: 'ok', room: Math.min(ratio(b.dep, d), ratio(b.mon, w)), t, d, w, diff: b.mon - w } : { s: 'over' };
 }
 
 /** 한 지역(동)의 예산 판정. 거래 적음 → low, 고른 유형 값이 없음 → low */

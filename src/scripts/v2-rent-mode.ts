@@ -6,10 +6,6 @@ export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
   return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : 'a', k: d.rk === 'w' ? 'w' : 'j' }; // 기본은 아파트(2026-11-30 사용자)
 };
-/** 면적 구간(2026-11-30 사용자 '필터 더'): 지도 알약 가격을 그 면적 거래로만. 0=전체, 1=40㎡ 이하, 2=40~60, 3=60~85, 4=85 초과. 이 화면(탭)에서만 기억 */
-export const AREA_BANDS = [{ t: '면적 전체', lo: 0, hi: 9999 }, { t: '40㎡ 이하', lo: 0, hi: 40 }, { t: '40~60㎡', lo: 40.01, hi: 60 }, { t: '60~85㎡', lo: 60.01, hi: 85 }, { t: '85㎡ 초과', lo: 85.01, hi: 9999 }] as const;
-export const rentArea = () => { const i = Number(document.documentElement.dataset.ra ?? 0); return AREA_BANDS[i] ? i : 0; };
-export const inBand = (area: number, i = rentArea()) => { const b = AREA_BANDS[i]; return area >= b.lo && area <= b.hi; };
 const paint = () => {
   const m = rentMode();
   document.querySelectorAll<HTMLElement>('.v-rentmode').forEach((el) => { el.hidden = false; });
@@ -17,7 +13,6 @@ const paint = () => {
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
   document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
-  document.querySelectorAll<HTMLSelectElement>('select[data-rm-a]').forEach((sel) => { sel.value = String(rentArea()); sel.dispatchEvent(new Event('dd:refresh')); });
 };
 /** 기본(아파트)이 아니면 주소에 ?t=villa|officetel, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
 const syncUrl = (m: RentModeState) => {
@@ -29,21 +24,10 @@ const syncUrl = (m: RentModeState) => {
 };
 let started = false;
 export function initRentMode() {
-  // 면적 고르기를 사이트 드롭다운으로(본문이 바뀔 때마다 새 것만)
-  const enh = () => document.querySelectorAll<HTMLSelectElement>('select[data-rm-a]:not([data-dd])').forEach((sel) => { sel.dataset.dd = '1'; void import('./ui/dropdown.ts').then(({ enhanceSelect }) => { const d = enhanceSelect(sel); sel.addEventListener('dd:refresh', d.refresh); d.el.classList.add('v-dd-chip'); }); });
-  enh(); document.addEventListener('dnkk:swap', () => requestAnimationFrame(enh));
   paint();
   if (started) return;
   started = true;
   document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { paint(); syncUrl(rentMode()); }));
-  document.addEventListener('change', (e) => {
-    const sel = (e.target as Element).closest<HTMLSelectElement>('select[data-rm-a]');
-    if (!sel) return;
-    document.documentElement.dataset.ra = sel.value;
-    paint();
-    document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
-    announce(`${AREA_BANDS[rentArea()].t} 거래로 지도 가격을 보여 줘요.`);
-  });
   document.addEventListener('click', (e) => {
     const c = (e.target as Element).closest<HTMLButtonElement>('[data-rm-c]');
     if (c) {

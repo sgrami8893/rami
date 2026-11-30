@@ -17,6 +17,8 @@ import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
+import { priceOk, priceRange } from '../rent-filter.ts';
+import { m2py, m2pySay } from '../../lib/pyeong.ts';
 
 type M = (number | null)[];
 // '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
@@ -63,6 +65,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const chIdx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 2 : 4) + (m.k === 'j' ? 0 : 1); };
   // 1년 변화는 두 해 모두 30건 이상일 때만 값이 있다(rent-trend.ts YOY_MIN)
   const valueOf = (p: { n: number; na?: number; m: M; ch?: M }) => (chgOn() ? p.ch?.[chIdx()] ?? null : (mode().t === 'a' ? p.na ?? 0 : p.n) >= sgg.low ? p.m[idx()] ?? null : null);
+  // 가격 필터(2026-11-30 사용자 '가격 필터 내가 설정'): 지금 유형·전월세의 중위값이 범위 밖이면 회색 칸, 이름표 없음(거래 적음과 같은 대접).
+  // 월세는 보증금 중위(m[idx+1])와 월세 중위 둘 다 범위 안이어야. 1년 변화 보기에서도 가격 범위는 그대로 적용
+  const outOf = (p: { m: M }) => {
+    if (!priceRange()) return false;
+    const v = p.m[idx()]; if (v === null || v === undefined) return false;
+    return mode().k === 'j' ? !priceOk(v, null) : !priceOk(p.m[idx() + 1] ?? 0, v);
+  };
   const colorOf = (v: number | null) => {
     if (v === null) return LOWC;
     if (chgOn()) return CHG_COLORS[v < -5 ? 0 : v < -2 ? 1 : v <= 2 ? 2 : v <= 5 ? 3 : v <= 10 ? 4 : 5];
@@ -110,12 +119,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const c = counts?.get(p.f) ?? 0;
       { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
     }
+    if (outOf(p)) return { fillColor: OVER, fillOpacity: 0.3 * mf(), ...line(OVER) };
     const v = valueOf(p);
     return { fillColor: colorOf(v), fillOpacity: (v === null ? 0.16 : 0.24) * mf(), ...line(colorOf(v)) };
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
-    const v = valueOf(p);
+    const out = outOf(p);
+    const v = out ? null : valueOf(p);
     const sel = focus.dong === p.k;
+    if (out && vl() !== 'bld') return { fillColor: OVER, fillOpacity: (sel ? 0.42 : 0.3) * mf(), ...line(OVER) };
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
     return { fillColor: colorOf(v), fillOpacity: (v === null ? 0.16 : sel ? 0.42 : 0.24) * mf(), ...line(colorOf(v)) };
@@ -159,8 +171,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const p = f.properties;
         if (!inView(p.l)) continue;
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, c ? ROOM_COLORS[countStep(c)] : undefined); continue; }
-        const v = valueOf(p);
-        if (v === null) continue; // 거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
+        const v = outOf(p) ? null : valueOf(p);
+        if (v === null) continue; // 가격 조건 밖·거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
         addLabel(p.l, p.nm, fmt(v, k), p.n, false, colorOf(v));
       }
     } else {
@@ -169,7 +181,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const p = lyr.feature.properties;
         if (!inView(p.l)) continue;
         const mine = key === `${fileOf()}|${focus.dong}`;
-        const v = valueOf(p);
+        const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
         addLabel(p.l, p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld);
@@ -189,6 +201,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const v = valueOf(p);
     const m = mode();
     const dep = m.k === 'w' ? p.m[idx() + 1] : null;
+    const outN = outOf(p) ? ' 고른 가격 범위 밖이에요.' : '';
     // 거래가 적어 동 페이지가 없거나 숫자가 없는 동: 막다른 카드 대신 그 시·군·구 시세로 보낸다
     const up = isDong && (v === null || !p.h) ? sggByF.get(fileOf() ?? '')?.feature.properties : undefined;
     const upHref = up?.h && up.h !== location.pathname ? up.h : null;
@@ -196,7 +209,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
       value: v === null ? undefined : chgOn() ? `${kindLabel()} 중위 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${kindLabel()} 중위 ${short(v)}` : `${kindLabel()} 중위 ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`,
+      sub: (chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`) + outN,
       note: v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${p.n ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
@@ -281,7 +294,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       title.textContent = `${kindLabel()} 중위 1년 변화`;
       bar.innerHTML = CHG_COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
       lo.textContent = '−5% 넘게'; hi.textContent = '+10% 넘게';
-      note.textContent = '최근 12개월과 그 전 12개월 중위 비교 · 가운데 회색 ±2% 안쪽 · 두 해 모두 거래 30건 넘는 곳만';
+      note.textContent = `최근 12개월과 그 전 12개월 중위 비교 · 가운데 회색 ±2% 안쪽 · 두 해 모두 거래 30건 넘는 곳만${priceRange() ? ' · 가격 범위 밖은 연회색' : ''}`;
       return;
     }
     const b = sgg.breaks[metric()] ?? [];
@@ -290,7 +303,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     bar.innerHTML = COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
     lo.textContent = b.length ? `${fmt(b[0], k)} 미만` : '';
     hi.textContent = b.length ? `${fmt(b[b.length - 1], k)} 이상` : '';
-    note.textContent = '회색: 거래 적음(30건 미만)';
+    note.textContent = priceRange() ? '회색: 가격 범위 밖 · 거래 적음(30건 미만)' : '회색: 거래 적음(30건 미만)';
   };
 
   // ---- 화면 맞추기 ----
@@ -343,8 +356,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   type Fns = typeof import('../rent-bld.ts');
   let fns: Fns | null = null;
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
-  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repArea(b, k, bldSpan); return r ? { label: r.text, area: `${r.area}㎡`, sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, say: `전용 ${r.area}㎡ ${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, area: '', sub: '', dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
+  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repArea(b, k, bldSpan); return r ? { label: r.text, area: m2py(r.area), sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, ok: priceOk(r.dep, r.mon, k), say: `전용 ${m2pySay(r.area)} ${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, area: '', sub: '', dim: true, ok: false, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => Math.max(56, t.length * 10 + 26); // 알약 키움(2026-11-30 '알약 너무 작아')
+  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label), p.area.length * 8 + 22); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
   // 알약은 다시 배치할 때 그대로인 것은 그 자리에 두고(깜빡임 없음), 새로 생긴 것만 살짝 커지며 나타나고 빠지는 것은 흐려지며 사라진다
   // (2026-11-30 사용자 '전월세도 주차장처럼 애니메이션으로 접히고 펼쳐지게')
@@ -390,11 +404,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 34 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 18 && Math.abs(cy(x) - y) < 50); }; // +N 배지 자리까지
     const rest: { b: B; pt: Leaflet.Point }[] = [];
     // 고른 종류(전세/월세) 거래가 없는 건물은 찍지 않는다: 알약은 늘 '가격' 한 형식(2026-11-30 사용자 '어떤 건 돈, 어떤 건 건수')
-    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]) && (b.id === activeBld || !pillOf(b).dim));
+    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]) && (b.id === activeBld || (!pillOf(b).dim && pillOf(b).ok))); // 가격 범위 밖 건물도 찍지 않음
     const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
     for (const b of act ? [act, ...vis.filter((x) => x !== act)] : vis) { // 이미 요즘 거래 많은 순
       const pt = map.latLngToContainerPoint([b.lat!, b.lng!]);
-      const w = estW(pillOf(b).label);
+      const w = pillW(b);
       if (boxes.length < bldCap() && !hit(pt, w)) boxes.push({ pt, w, items: [b], up: true }); else rest.push({ b, pt });
     }
     // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 가격 범위로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
@@ -405,7 +419,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       let best: G | null = null, bd = 64;
       for (const x of boxes) { const d = Math.hypot(x.pt.x - r.pt.x, x.pt.y - r.pt.y); if (d < bd) { bd = d; best = x; } }
       if (best) extra.set(best, [...(extra.get(best) ?? []), r.b]);
-      else if (boxes.length < bldCap() + 8 && !hit(r.pt, estW(pillOf(r.b).label))) boxes.push({ pt: r.pt, w: estW(pillOf(r.b).label), items: [r.b], up: true });
+      else if (boxes.length < bldCap() + 8 && !hit(r.pt, pillW(r.b))) boxes.push({ pt: r.pt, w: pillW(r.b), items: [r.b], up: true });
     }
     const shown = boxes;
     for (const g of shown) { const ll = L.latLng(g.items[0].lat!, g.items[0].lng!); for (const x of [...g.items, ...(extra.get(g) ?? [])]) ownerLL.set(x.id, ll); }
@@ -545,7 +559,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   });
 
   // ---- 다시 그리기 ----
-  const restyle = () => { sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties)); dongLayer?.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); drawLabels(); drawLegend(); };
+  // 화면에 깔린 모든 시·군·구의 동 칸을 다시 칠한다(지금 페이지 시·군·구만 칠하면 이웃 동 색이 옛 값으로 남았다, 2026-11-30)
+  const restyle = () => { sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties)); for (const l of dongLayers.values()) l.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); drawLabels(); drawLegend(); };
   const apply = async (animate: boolean) => {
     if (budget && level() === 'home' && !counts) await loadCounts();
     await fit(animate && !reduced());

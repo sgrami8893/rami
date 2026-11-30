@@ -5,7 +5,9 @@
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
 import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
-import { rentMode, inBand } from './v2-rent-mode.ts';
+import { rentMode } from './v2-rent-mode.ts';
+import { areaOk as inBand } from './rent-filter.ts';
+import { m2py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
@@ -63,17 +65,19 @@ export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n:
   return { text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: yr.length > 0 };
 }
 /** 알약용(2026-11-30 사용자 '평수 정도는 보여 주자'): 그 건물에서 고른 종류 거래가 가장 많은 면적과, 그 면적만의 대표 가격.
- *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 법정 단위 ㎡(평 표기 안 함) */
+ *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 ㎡·평 함께(2026-11-30 사용자, src/lib/pyeong.ts) */
 /** 지도 면적 칩으로 고른 구간 안의 면적만 */
 const unitsIn = (b: Bld) => b.units.filter((u) => inBand(u.area));
-export function repArea(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number; yr: boolean } | null {
+export function repArea(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number; yr: boolean; dep: number; mon: number | null } | null {
   const by = new Map<number, Unit['deals']>();
   for (const u of unitsIn(b)) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...kindDeals(u.deals, k)]); }
   const pick = (yrOnly: boolean) => { let best: [number, Unit['deals']] | null = null; for (const [a, ds] of by) { const xs = yrOnly ? ds.filter((d) => d.m > span - 12) : ds; if (xs.length && (!best || xs.length > best[1].length)) best = [a, xs]; } return best; };
   const yr = pick(true), top = yr ?? pick(false);
   if (!top) return null;
   const [area, ds] = top;
-  return { area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: !!yr };
+  // 가격 필터(rent-filter.ts)가 쓰는 숫자: 전세 = 보증금 중위, 월세 = 가운데 거래 한 건(알약 글자와 같은 값)
+  const md = k === 'w' ? midDeal(ds) : null;
+  return { area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: !!yr, dep: md ? md.dep : med(ds.map((d) => d.dep)), mon: md ? md.mon : null };
 }
 /** 단지 면적별 알약(2026-11-30 사용자 승인 '단지 확대하면 면적별 가격'): 면적마다 최근 1년(없으면 3년) 중위. 거래 많은 6개까지, 작은 면적부터 */
 export function areasOf(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number }[] {
@@ -99,7 +103,7 @@ export function areaLine(b: Bld, k: 'j' | 'w'): string {
   const m = new Map<number, Unit['deals']>();
   for (const u of b.units) { const a = Math.round(u.area); m.set(a, [...(m.get(a) ?? []), ...kindDeals(u.deals, k)]); }
   return [...m.entries()].filter(([, ds]) => ds.length).sort((a, c) => c[1].length - a[1].length).slice(0, 3)
-    .map(([a, ds]) => `${a}㎡ ${k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds, true)}`).join(' · ');
+    .map(([a, ds]) => `${m2py(a)} ${k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds, true)}`).join(' · ');
 }
 /** 3년 흐름 미니 선(분기 중위, 세로 축 없음). 2개 분기 미만이면 빈 문자열 */
 export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44): string {
@@ -173,7 +177,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   selWrap.append(document.createTextNode('전용'));
   const sel = h('select', 'min-h-11 cursor-pointer rounded-[10px] bg-transparent pl-1 pr-8 font-semibold text-ink');
   sel.setAttribute('aria-label', '전용면적');
-  sel.append(...areas.map(([a, ds]) => { const o = h('option', '', `${a}㎡ · ${ds.length}건`); o.value = String(a); return o; }));
+  sel.append(...areas.map(([a, ds]) => { const o = h('option', '', `${m2py(a)} · ${ds.length}건`); o.value = String(a); return o; }));
   selWrap.append(sel);
   const ddA = enhanceSelect(sel);
   // 기간: 기본 최근 1년(지도 알약과 같은 기준). 1년에 3건 미만이면 3년으로 바꾸고 알린다(사용자가 직접 고르면 그대로)
@@ -198,7 +202,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     const m0 = Math.max(0, f.span - 12 * y + 1);
     autoNote.textContent = y !== yrs ? '최근 1년 거래가 3건이 안 돼서 3년을 보여 줘요.' : ''; autoNote.hidden = y === yrs;
     // 면적 고르기 건수도 고른 기간 기준
-    [...sel.options].forEach((o) => { const a = Number(o.value); o.textContent = `${a}㎡ · ${kd(units.get(a)!).filter((d) => d.m >= m0).length}건`; });
+    [...sel.options].forEach((o) => { const a = Number(o.value); o.textContent = `${m2py(a)} · ${kd(units.get(a)!).filter((d) => d.m >= m0).length}건`; });
     ddA.refresh(); ddP.refresh();
     const inPer = kd(units.get(area)!).filter((d) => d.m >= m0).sort((a, c) => c.m - a.m || c.dep - a.dep);
     // 월세 보증금 구간 칩: 거래 5건 이상인 구간이 둘 이상일 때만

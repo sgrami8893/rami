@@ -2,10 +2,11 @@
 // 면적별 중위값 표(v2): 유형(.rt-v/.rt-o) × 전세/월세(.rk-j/.rk-w) 중 지금 보는 것만. 거래 K_MIN건 이상인 면적대만.
 import { AREA_BANDS, K_MIN, type RentArea } from '../../../scripts/lib/rent.ts';
 import { amt } from '../../lib/rent-view.ts';
+import { bandPy } from '../../lib/pyeong.ts';
 interface Props { a: RentArea }
 const { a } = Astro.props;
 const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트']] as const;
-const label = (key: string, fb: string) => AREA_BANDS.find((x) => x.key === key)?.label ?? fb;
+const label = (key: string, fb: string) => bandPy(AREA_BANDS.find((x) => x.key === key)?.label ?? fb); // ㎡·평 함께(2026-11-30)
 ---
 {T.map(([k, key, nm]) => { const s = a.byType[key]; return (
   <div class={`rt-${k}`}>
