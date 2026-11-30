@@ -1024,3 +1024,4 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
   html.msheet:not([data-sheet="full"]) #main .v-rentmode { right: auto; max-width: calc(100% - 24px); }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg:first-child { flex: none; }
 }
+.v-place .pop-grid a .pop-hd { margin-top: 1px; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--color-brand); }

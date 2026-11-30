@@ -26,7 +26,7 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
   </div>
 </div>
 <script>
-  type Row = [string, string, string, { r?: string; p?: string; m?: string }];
+  type Row = [string, string, string, { r?: string; p?: string; m?: string }, 1?];
   const sheet = document.getElementById('v-sheet')!;
   const q = document.getElementById('v-q') as HTMLInputElement;
   const res = document.getElementById('v-s-res')!;
@@ -68,13 +68,16 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
     if (sheet.dataset.juso) void import('../../scripts/addr-search.ts').then((m) => m.addrSearch(q.value, rows!, pref, LABEL));
     msg.hidden = hits.length > 0;
     if (!hits.length) msg.textContent = sheet.dataset.juso && /\d/.test(v) ? '주소로 찾는 중이에요. 결과가 아래에 나와요.' : '찾는 지역이 없어요. 시·군·구 이름(예: 분당 → 성남시)이나 동 이름으로 찾아 보세요.';
-    res.replaceChildren(...hits.map(([n, c, , h]) => {
+    res.replaceChildren(...hits.map(([n, c, k5, h, isD]) => {
+      const row5 = (nm: string, k: string) => (isD && !ch && !norm(nm).includes(v) ? k.split(' ').find((x) => norm(x).includes(v)) : undefined);
       const key = h[pref] ? pref : (['r', 'p', 'm'] as const).find((x) => h[x])!;
       // 한 줄: 이름·지역(지금 도구로 가는 큰 링크) + 다른 도구 작은 링크
       const row = document.createElement('div'); row.className = 'v-sres-row';
       const a = document.createElement('a'); a.href = h[key]!; a.className = 'main';
       const t = document.createElement('span'); t.textContent = n;
-      const s = document.createElement('small'); s.textContent = `${c} · ${LABEL[key]}`;
+      // 행정동 이름으로 찾은 법정동이면 '행정동 ○○' 안내(2026-11-30 사용자 결정: 동은 법정동 기준)
+      const hd = row5(n, k5) ?? '';
+      const s = document.createElement('small'); s.textContent = `${c}${hd ? ` · 행정동 ${hd}` : ''} · ${LABEL[key]}`;
       a.append(t, s); row.append(a);
       for (const o of (['r', 'p', 'm'] as const).filter((x) => x !== key && h[x])) { const b = document.createElement('a'); b.href = h[o]!; b.className = 'alt'; b.textContent = LABEL[o]; b.setAttribute('aria-label', `${n} ${LABEL[o]}`); row.append(b); }
       return row;
