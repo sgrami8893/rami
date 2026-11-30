@@ -206,11 +206,7 @@ input[type="search"]:focus-visible { outline: none; }
    도형은 Tab으로 오지 않고(키보드는 라벨 버튼·지역 선택으로 고름), 고른 곳은 도형 모양의 굵은 테두리로 이미 보인다. */
 .map-pane path.leaflet-interactive:focus, .map-pane path.leaflet-interactive:focus-visible, .map-pane svg:focus, .map-pane svg *:focus { outline: none; }
 /* 지금 보는 시·군·구 테두리·고른 동: 파란 빛 테(검은 선 대신) */
-.leaflet-container path.rm-glow { filter: drop-shadow(0 1px 3px rgb(15 23 42 / 0.28)); }
-.leaflet-container path.rm-hov { filter: drop-shadow(0 1px 4px rgb(15 23 42 / 0.22)); }
 .leaflet-container path.rm-sel { filter: drop-shadow(0 0 6px rgb(107 31 87 / 0.45)) drop-shadow(0 2px 8px rgb(15 23 42 / 0.18)); }
-.leaflet-container path.rm-edge { filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.9)); }
-.rent-map path.leaflet-interactive { transition: fill-opacity .15s ease; }
 /* 지역 틀(map-frame.ts): 중간 회청색 외곽선에 아주 옅은 그림자(검은 선·파란 빛 없음) */
 .leaflet-container path.map-frame-line { filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.18)); }
 
@@ -1025,3 +1021,10 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg:first-child { flex: none; }
 }
 .v-place .pop-grid a .pop-hd { margin-top: 1px; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--color-brand); }
+/* 건물 알약 다시 배치: 새로 생긴 것만 나타나는 움직임, 빠지는 것은 흐려지며(2026-11-30) */
+.mv-bpin-wrap.kk-new .kk-pin { animation: kk-in .22s cubic-bezier(.2,.8,.2,1) both; }
+.mv-bpin-wrap.kk-out { opacity: 0; transition: opacity .16s ease; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .mv-bpin-wrap.kk-new .kk-pin { animation: none; } }
+/* 고른 주차장: 면 색은 범례 그대로(잉크 + 요금 구분 배지), 고른 표시는 흰 틈 + 살구 고리(2026-11-30 사용자 '누르면 색이 달라 범례와 안 맞음') */
+html .map-hit.is-active .kk-pin.kk-p:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-stem: #1D2026; background: #1D2026; color: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #F59A4E, 0 6px 18px rgb(16 18 22 / .22); }

@@ -92,6 +92,18 @@ const NAME = ['시·도', '시·군·구', '동'];
         if (q && matchMedia('(min-width: 640px)').matches) q.focus(); // 모바일은 키보드가 판을 가리지 않게 자동 포커스 안 함
         d.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
       });
+      // 모바일: 검색칸을 누르면 키보드가 아래 판을 가려 잘리던 문제(2026-11-30 사용자) → 키보드 위 보이는 칸에 판을 맞춘다
+      const pop = d.querySelector<HTMLElement>('.pop')!;
+      const vv = window.visualViewport;
+      const fitPop = () => {
+        if (!vv || matchMedia('(min-width: 640px)').matches || document.activeElement !== q) { pop.style.removeProperty('top'); pop.style.removeProperty('bottom'); pop.style.removeProperty('max-height'); pop.style.removeProperty('border-radius'); return; }
+        pop.style.top = `${Math.round(vv.offsetTop + 8)}px`; pop.style.bottom = 'auto';
+        pop.style.maxHeight = `${Math.round(vv.height - 16)}px`; pop.style.borderRadius = '20px';
+      };
+      q?.addEventListener('focus', () => { fitPop(); setTimeout(fitPop, 300); });
+      q?.addEventListener('blur', () => setTimeout(fitPop, 50));
+      vv?.addEventListener('resize', () => { if (d.open) fitPop(); });
+      vv?.addEventListener('scroll', () => { if (d.open) fitPop(); });
       q?.addEventListener('input', () => {
         const v = norm(q.value);
         let n = 0;

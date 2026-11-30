@@ -42,7 +42,8 @@ const cmp = (t: 'villa' | 'officetel' | 'apt') => {
 };
 const file = fileOf(sido, a.sigungu);
 const bs = HAS_BUILDINGS ? buildingSplit(file, dong) : { many: 0, few: 0 };
-const tabs = [{ key: 'sise', label: '시세' }, ...(bs.many ? [{ key: 'bld', label: '건물별 거래' }] : []), { key: 'calc', label: '계산' }];
+// '건물별 거래'가 첫 탭(2026-11-30 사용자: 빌라·오피스텔도 건물별 가격이 우리 강점)
+const tabs = [...(bs.many ? [{ key: 'bld', label: '건물별 거래' }] : []), { key: 'sise', label: '시세' }, { key: 'calc', label: '계산' }];
 const v = a.byType.villa, o = a.byType.officetel;
 const main = v && (!o || v.n >= o.n) ? v : o;
 // 이사 동선(2026-11-27 제미나이 합의): 이 동네 공영주차장·무인발급기로 가볍게 잇기(있는 것만)
@@ -63,7 +64,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt') }} />
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
-  <section id="tab-sise" role="tabpanel" class="v-panel">
+  <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
     <h2 class="sr-only">{dong} 시세</h2>
     <RentRange a={a} />
     {bs.many > 0 && <RentBusy file={file} dong={dong} />}
@@ -72,7 +73,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     <div class="v-folds" style="margin-top:12px"><Fold title="분기별 흐름·계약 정보"><RentQuarters a={a} /></Fold></div>
   </section>
   {bs.many > 0 && (
-    <section id="tab-bld" role="tabpanel" class="v-panel" hidden>
+    <section id="tab-bld" role="tabpanel" class="v-panel">
       <h2 class="sr-only">{dong} 건물별 거래</h2>
       <div id="rent-bld" data-file={file} data-dong={dong} data-src="/geo/rent-b/">
         <div class="bld-list">
