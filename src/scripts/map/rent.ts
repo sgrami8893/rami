@@ -202,24 +202,26 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const showGhost = (g: GeoJSON.Geometry | null) => { if (ghost) lines.removeLayer(ghost); ghost = g ? outline(g, false).addTo(lines) : null; };
   // 마우스 카드는 한 번에 하나만, 지도를 움직이기 시작하면 닫는다(2026-11-30 '팝업들이 남아 있음')
   let tipOn: Leaflet.Layer | null = null;
-  const closeTips = () => { tipOn?.closeTooltip(); tipOn = null; map.eachLayer((l) => { if (l.getTooltip?.() && l.isTooltipOpen()) l.closeTooltip(); }); };
+  // 칸 카드는 지도 전체에 하나만 두고 내용·자리만 바꾼다(칸마다 따로 붙이면 빠르게 움직일 때 닫힘 신호를 놓쳐 여러 장이 남았다)
+  const areaTip = L.tooltip({ ...TIP, sticky: false });
+  const closeTips = () => { map.closeTooltip(areaTip); tipOn?.closeTooltip(); tipOn = null; };
   map.on('movestart zoomstart', closeTips);
   map.getContainer().addEventListener('mouseleave', closeTips);
   const bind = (lyr: Leaflet.Path, isDong: boolean) => {
     const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
-    if (LG.matches) lyr.bindTooltip(() => tip(pickOf(f.properties, isDong)), TIP); // 모바일은 툴팁 없이 카드 한 장
-    lyr.on('mouseover', () => {
-      if (tipOn && tipOn !== lyr) tipOn.closeTooltip();
-      tipOn = lyr;
+    lyr.on('mouseover', (e) => {
+      if (tipOn) { tipOn.closeTooltip(); tipOn = null; }
       const p = f.properties;
-      if (!LG.matches) { lyr.closeTooltip(); return; }
+      if (!LG.matches) return; // 모바일은 툴팁 없이 카드 한 장
+      areaTip.setContent(tip(pickOf(p, isDong))).setLatLng((e as Leaflet.LeafletMouseEvent).latlng);
+      if (!map.hasLayer(areaTip)) areaTip.addTo(map);
       if (isDong || vl() === 'sgg' || !dongLayers.has((p as SggP).f)) showGhost(f.geometry);
       ctx.hovered(isDong ? (p as DongP).k : sggKey((p as SggP).f));
     });
-    lyr.on('mouseout', () => { lyr.closeTooltip(); if (tipOn === lyr) tipOn = null; showGhost(null); ctx.hovered(null); });
+    lyr.on('mousemove', (e) => { if (LG.matches && map.hasLayer(areaTip)) areaTip.setLatLng((e as Leaflet.LeafletMouseEvent).latlng); });
+    lyr.on('mouseout', () => { map.closeTooltip(areaTip); showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
-      if (!LG.matches) lyr.closeTooltip(); // 모바일은 카드 한 장만
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
       const z = Math.min(map.getMaxZoom(), Math.max(isDong ? Z_BLD : Z_DONG, map.getBoundsZoom(bb, false, L.point(48, 48))));
@@ -378,7 +380,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
         icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin${on ? ' is-on' : ''}"><b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
-      m.on('mouseover', () => { if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
+      m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
       m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
