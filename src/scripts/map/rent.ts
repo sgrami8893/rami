@@ -94,17 +94,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     if (budget && level() === 'home') {
       const c = counts?.get(p.f) ?? 0;
-      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: c ? 0.5 : 0.28, ...line(fc) }; }
+      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: c ? 0.24 : 0.16, ...line(fc) }; }
     }
     const v = valueOf(p);
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : 0.5, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.16 : 0.24, ...line(colorOf(v)) };
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     const v = valueOf(p);
     const sel = focus.dong === p.k;
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
-    if (level() === 'dong') return { fillColor: colorOf(v), fillOpacity: sel ? 0.25 : 0.3, ...line(colorOf(v)) };
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : sel ? 0.75 : 0.5, ...line(colorOf(v)) };
+    if (level() === 'dong') return { fillColor: colorOf(v), fillOpacity: sel ? 0.1 : 0.16, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.16 : sel ? 0.42 : 0.24, ...line(colorOf(v)) };
   };
 
   // 강조선(마우스·고른 동): 맨 위 칸에 흰 3px + 그림자. 누를 수 없음
@@ -305,7 +305,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const boxes: G[] = [];
     const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 30 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(cy(x) - y) < 46); };
     const rest: { b: B; pt: Leaflet.Point }[] = [];
-    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]));
+    // 고른 종류(전세/월세) 거래가 없는 건물은 찍지 않는다: 알약은 늘 '가격' 한 형식(2026-11-30 사용자 '어떤 건 돈, 어떤 건 건수')
+    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]) && (b.id === activeBld || !pillOf(b).dim));
     const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
     for (const b of act ? [act, ...vis.filter((x) => x !== act)] : vis) { // 이미 요즘 거래 많은 순
       const pt = map.latLngToContainerPoint([b.lat!, b.lng!]);
@@ -313,9 +314,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b], up: true }); else rest.push({ b, pt });
     }
     // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 'N곳'으로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
-    const rest2 = rest.filter((r) => { const g = boxes.find((x) => x.items.length === 1 && map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 52); return false; });
+    const rest2 = rest.filter((r) => { const g = boxes.find((x) => x.items.length === 1 && map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 100); return false; });
     const left: G[] = [];
-    for (const r of rest2) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 52, items: [r.b] }); }
+    for (const r of rest2) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 100, items: [r.b] }); }
     left.sort((x, y) => y.items.length - x.items.length);
     let ng = 0;
     for (const g of left) {
@@ -330,13 +331,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const one = g.items.length === 1, b = g.items[0];
       const on = g.items.some((x) => x.id === activeBld);
       const pl = one ? pillOf(b) : null;
-      const label = one ? pl!.label : `${g.items.length}곳`;
-      const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
+      const rng = one ? null : fns?.groupRange(g.items, mode().k, bldSpan) ?? null;
+      const label = one ? pl!.label : rng ?? `${g.items.length}곳`;
+      const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음${rng ? `, ${rng}` : ''}`;
       const ll = one || g.up ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
       const m = L.marker(ll, { keyboard: true, title: one ? '' : name, zIndexOffset: on ? 3000 : 1000 - i,
         icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: one || g.up
-          ? `<span class="kk-pin${one ? '' : ' is-grp'}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${pl?.sub ? `<s>${esc(pl.sub)}</s>` : ''}<b>${unit(label)}</b><i class="kk-d"></i></span>`
-          : `<span class="kk-grp${on ? ' is-on' : ''}"><b>${unit(label)}</b></span>` }) });
+          ? `<span class="kk-pin${one ? '' : ' is-grp'}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}"><s>${esc(one ? pl!.sub || '' : `${g.items.length}곳`)}</s><b>${unit(label)}</b><i class="kk-d"></i></span>`
+          : `<span class="kk-grp${on ? ' is-on' : ''}"><s>${g.items.length}곳</s><b>${unit(label)}</b></span>` }) });
+      // 묶음(자리가 다른 건물들): 누르기 전에도 어디 어디인지 보이게 각 건물 자리에 작은 점
+      if (!one && !g.up) for (const x of g.items) L.circleMarker([x.lat!, x.lng!], { radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#6B1F57', fillOpacity: 1, interactive: false, className: 'kk-mem' }).addTo(bldGroup);
       m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', name); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);

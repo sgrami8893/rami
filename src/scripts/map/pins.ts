@@ -23,12 +23,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pin kk-p kk-${esc(t)}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 72, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
+    showCoverageOnHover: false, maxClusterRadius: 90, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;
-      const free = c.getAllChildMarkers().filter((m) => (m.options as { tone?: string }).tone === 'free').length;
-      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}" aria-hidden="true"><b>${n.toLocaleString('ko-KR')}<small>곳</small></b>${free ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      const kids = c.getAllChildMarkers().map((m) => m.options as { tone?: string; tag?: string });
+      const free = kids.filter((o) => o.tone === 'free').length;
+      // 묶음도 낱개와 같은 형식: 위 'N곳', 아래 요금 범위(5분 기준으로 맞춤). 누르기 전에 안을 짐작할 수 있게(2026-11-30 사용자)
+      const fees = kids.flatMap((o) => { const m = /^([\d,]+)원\/(\d+)분/.exec(o.tag ?? ''); return m ? [Math.round(Number(m[1].replace(/,/g, '')) / Number(m[2]) * 5 / 10) * 10] : []; });
+      const lo = fees.length ? Math.min(...fees) : 0, hi = fees.length ? Math.max(...fees) : 0;
+      const rng = fees.length ? `${free ? '무료' : lo.toLocaleString('ko-KR')}${free || lo !== hi ? `~${hi.toLocaleString('ko-KR')}` : ''}<small>원</small>` : free ? '무료' : '';
+      const say = fees.length ? `5분 ${free ? '무료' : `${lo}원`}${free || lo !== hi ? `~${hi}원` : ''}` : '';
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}" aria-hidden="true">${rng ? `<s>${n.toLocaleString('ko-KR')}곳${fees.length ? ' · 5분' : ''}</s>` : ''}${rng ? `<b>${rng}</b>` : `<b>${n.toLocaleString('ko-KR')}<small>곳</small></b>`}${free && fees.length ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${say ? `, ${say}` : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   let byId = new Map(points.map((p) => [p.id, p]));
   const markers = new Map<string, Leaflet.Marker>();
@@ -38,7 +44,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const paint = (id: string) => { const m = markers.get(id); m?.getElement()?.classList.toggle('is-active', id === active); m?.setZIndexOffset(id === active ? 5000 : 0); }; // 고른 핀(이름 붙은 큰 알약)은 이웃 핀 위로
 
   const build = () => { for (const p of points) {
-    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone } as Leaflet.MarkerOptions);
+    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
     m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.id); });
     m.on('mouseover', () => { if (LG.matches) ctx.hovered(p.id); });
     m.on('mouseout', () => ctx.hovered(null));
@@ -174,7 +180,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if ([...byId.values()].some((p) => p.href === l.href) || markers.has(id)) continue;
         const p: Pt = { id, name: l.name, lat: l.lat, lng: l.lng, href: l.href, tag: l.tag, tone: l.tone };
         byId.set(id, p);
-        const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone } as Leaflet.MarkerOptions);
+        const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
         m.on('click', (e) => { L.DomEvent.stopPropagation(e); ctx.pick({ key: id, title: p.name, value: p.tag, href: p.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
         markers.set(id, m); shown.add(id); add.push(m);
       }

@@ -60,6 +60,17 @@ export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n:
   const ds = yr.length ? yr : all;
   return { text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: yr.length > 0 };
 }
+/** 묶음 알약용 가격 범위(각 건물 대표값의 최소~최대). 전세 '2.1~3.5억', 월세 '월 45~60만'. 그 종류 거래가 없으면 null */
+export function groupRange(bs: Bld[], k: 'j' | 'w', span: number): string | null {
+  const vs: number[] = [];
+  for (const b of bs) { const all = kindDeals(b.units.flatMap((u) => u.deals), k); if (!all.length) continue; const yr = all.filter((d) => d.m > span - 12); const ds = yr.length ? yr : all; vs.push(k === 'j' ? med(ds.map((d) => d.dep)) : midDeal(ds).mon); }
+  if (!vs.length) return null;
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  if (k === 'w') return lo === hi ? `월 ${lo}만` : `월 ${lo}~${hi}만`;
+  if (lo === hi) return short(lo);
+  const e = (v: number) => Math.round(v / 1000) / 10;
+  return lo >= 10000 ? `${e(lo)}~${e(hi)}억` : `${short(lo)}~${short(hi)}`;
+}
 /** 면적별 중위 한 줄(거래 많은 면적 3개까지, 3년) */
 export function areaLine(b: Bld, k: 'j' | 'w'): string {
   const m = new Map<number, Unit['deals']>();

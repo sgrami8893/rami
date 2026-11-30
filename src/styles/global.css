@@ -890,3 +890,57 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
   box-shadow: 0 0 0 1px rgb(25 31 40 / .08), 0 2px 6px rgb(25 31 40 / .1); }
 .mv-lbl-wrap .kk-area.is-bg s { font-size: calc(11.5px * var(--fs, 1)); opacity: .8; }
 .mv-lbl-wrap .kk-area.is-bg b { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; }
+
+/* ── 현대적 톤 비교안(2026-11-30 사용자 '색상조합좀', '촌스러'). html[data-kk]로 고름, 확정 후 하나만 남김 ──
+   공통: 그라데이션·흰 테두리·겹친 카드 없앰, 평평한 면 + 얇은 그림자 한 겹, 숫자는 탭형·좁은 자간, 지도 칸은 아주 옅게 */
+html[data-kk] .kk-pin, html[data-kk] .kk-grp, html[data-kk] .mv-lbl-wrap .kk-area { --sh: 0 1px 2px rgb(16 18 22 / .14), 0 4px 14px rgb(16 18 22 / .10);
+  background: var(--kk-bg); color: var(--kk-fg); box-shadow: var(--sh); border-radius: 8px; padding: 3px 8px 4px; line-height: 1.15; font-feature-settings: 'tnum'; }
+html[data-kk] .kk-pin b, html[data-kk] .kk-area b, html[data-kk] .kk-grp b { font-size: calc(14px * var(--fs, 1)); font-weight: 700; letter-spacing: -.035em; }
+html[data-kk] .kk-pin s, html[data-kk] .kk-area s { font-size: calc(10.5px * var(--fs, 1)); font-weight: 500; color: var(--kk-sub); opacity: 1; letter-spacing: -.01em; }
+html[data-kk] .kk-pin small, html[data-kk] .kk-area small, html[data-kk] .kk-grp small { font-weight: 600; color: var(--kk-sub); opacity: 1; }
+html[data-kk] .kk-d::before { width: 1.5px; margin-left: -.75px; background: var(--kk-stem); }
+html[data-kk] .kk-d::after { width: 6px; height: 6px; margin-left: -3px; top: 9px; background: var(--kk-dot); box-shadow: 0 0 0 1.5px #fff, 0 1px 2px rgb(16 18 22 / .3); }
+/* 넓은 구역 이름표: 중성 흰 카드 */
+html[data-kk] .mv-lbl-wrap .kk-area:not(.is-sel) { --kk-bg: rgb(255 255 255 / .96); --kk-fg: #17191E; --kk-sub: #6E7480; }
+html[data-kk] .mv-lbl-wrap .kk-area.is-muted { background: rgb(255 255 255 / .8); color: #8A909B; box-shadow: none; }
+html[data-kk] .mv-lbl-wrap .kk-area.is-bg { padding: 2px 8px; border-radius: 9999px; }
+html[data-kk] .mv-lbl-wrap .kk-area.is-sel, html[data-kk] .kk-pin.is-on, html[data-kk] .map-hit.is-active .kk-pin, html[data-kk] .kk-grp.is-on { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on);
+  box-shadow: 0 2px 4px rgb(16 18 22 / .2), 0 8px 22px rgb(16 18 22 / .22); }
+html[data-kk] .kk-pin.is-on .kk-d::after, html[data-kk] .map-hit.is-active .kk-d::after { transform: scale(1.35); }
+/* 묶음: 동그란 알약, 숫자만 */
+html[data-kk] .kk-grp, html[data-kk] .kk-pin.is-grp { --kk-bg: #fff; --kk-fg: #17191E; --kk-sub: #6E7480; border-radius: 9px; min-width: 34px; height: auto; min-height: 28px; padding: 3px 9px 4px; }
+html[data-kk] .kk-pin.is-grp { height: auto; padding: 4px 10px; }
+html[data-kk] .kk-grp em { background: #fff; color: #0B8A4C; box-shadow: 0 1px 3px rgb(16 18 22 / .18); font-weight: 700; }
+html[data-kk] .kk-pin.is-dim { --kk-bg: rgb(255 255 255 / .92); --kk-fg: #8A909B; --kk-sub: #8A909B; --kk-stem: #C3C8D0; --kk-dot: #C3C8D0; }
+/* 주차장: 면은 같은 색, 요금 구분은 P 배지 색으로만 */
+html[data-kk] .kk-p { padding: 3px 9px 3px 3px; }
+html[data-kk] .kk-bdg { width: 19px; height: 19px; border-radius: 5px; font-size: 11px; font-weight: 800; background: var(--kk-badge, #fff); color: var(--kk-badge-fg, #17191E); }
+html[data-kk] .kk-p.kk-free { --kk-badge: #12A15E; --kk-badge-fg: #fff; }
+html[data-kk] .kk-p.kk-mixed { --kk-badge: #2A9D8F; --kk-badge-fg: #fff; }
+html[data-kk] .kk-p.kk-unknown { --kk-badge: #C3C8D0; --kk-badge-fg: #fff; }
+html[data-kk] .map-hit.is-active .kk-p { padding: 5px 11px 5px 5px; }
+html[data-kk] .mv-bpin-wrap:hover .kk-pin:not(.is-on), html[data-kk] .map-hit-tag:hover .kk-pin { box-shadow: 0 2px 4px rgb(16 18 22 / .18), 0 8px 20px rgb(16 18 22 / .16); }
+html[data-kk] .mv-bpin-wrap:hover .kk-grp, html[data-kk] .map-hit:hover .kk-grp, html[data-kk] .map-hit.is-hover .kk-grp { background: var(--kk-on); color: #fff; }
+/* 1안 '모노 잉크': 지점은 잉크 면·흰 숫자, 고른 것만 자두 */
+html[data-kk="1"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .62); --kk-stem: #1D2026; }
+html[data-kk="1"] { --kk-dot: #F59A4E; --kk-on: #6B1F57; }
+html[data-kk="1"] .kk-p.kk-paid { --kk-badge: #fff; --kk-badge-fg: #1D2026; }
+/* 2안 '화이트 카드': 모든 표시 흰 면·잉크 숫자, 자리 점만 자두. 고른 것은 잉크 면 */
+html[data-kk="2"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #fff; --kk-fg: #17191E; --kk-sub: #6E7480; --kk-stem: #17191E; }
+html[data-kk="2"] { --kk-dot: #6B1F57; --kk-on: #17191E; }
+html[data-kk="2"] .kk-p.kk-paid { --kk-badge: #17191E; --kk-badge-fg: #fff; }
+/* 3안 '자두 포인트': 지점은 차분한 자두 면(채도 낮춤), 구역은 흰 카드, 고른 것은 잉크 */
+html[data-kk="3"] .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: #5C2A4F; --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .66); --kk-stem: #5C2A4F; }
+html[data-kk="3"] { --kk-dot: #F2A66A; --kk-on: #17191E; }
+html[data-kk="3"] .kk-p.kk-paid { --kk-badge: #fff; --kk-badge-fg: #5C2A4F; }
+html[data-kk] .map-hit.is-active .kk-pin { background: var(--kk-bg); color: var(--kk-fg); }
+html[data-kk] .map-hit.is-active .kk-p.kk-paid .kk-bdg { background: #fff; color: var(--kk-on); }
+/* 묶음도 낱개와 같은 두 줄(위 'N곳', 아래 가격·요금 범위) */
+.kk-grp { flex-direction: column; height: auto; min-height: 30px; padding: 3px 9px 4px; line-height: 1.12; }
+.kk-grp s { display: block; text-decoration: none; font-size: calc(10.5px * var(--fs, 1)); font-weight: 600; opacity: .84; }
+.kk-grp em { top: calc(100% - 4px); }
+html[data-kk] .kk-grp s { font-weight: 500; color: var(--kk-sub); opacity: 1; }
+html[data-kk] .mv-bpin-wrap:hover .kk-grp s, html[data-kk] .map-hit:hover .kk-grp s, html[data-kk] .kk-grp.is-on s { color: rgb(255 255 255 / .7); }
+html[data-kk] .mv-bpin-wrap:hover .kk-grp small, html[data-kk] .map-hit:hover .kk-grp small { color: rgb(255 255 255 / .7); }
+html[data-kk] .kk-pin.is-on:not(.is-grp):not(.is-dim), html[data-kk] .map-hit.is-active .kk-pin:not(.is-grp):not(.is-dim) { --kk-bg: var(--kk-on); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .7); --kk-stem: var(--kk-on); background: var(--kk-on); color: #fff; }
+html[data-kk] .map-hit.is-active .kk-p .kk-bdg { background: #fff; color: var(--kk-on); }
