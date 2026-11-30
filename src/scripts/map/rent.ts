@@ -1,5 +1,8 @@
 // 전월세 지도 v2(2026-11-26 '지도도 처음부터, 가장 편하게').
-// 초점(focus)에 따라 무엇을 칠할지 정한다. 확대·축소로 범위가 저절로 바뀌지 않는다.
+// 2026-11-30 사용자 '클릭은 너무 불편, 줌에 따라 자연스럽게 접히고 펼쳐져야': 무엇을 보여 줄지는 확대 단계가 정한다(vl).
+//   멀리 = 시·군·구 가격, 가까이(Z_DONG~) = 화면 안 모든 동 가격, 더 가까이(Z_BLD~) = 건물 가격. 고른 지역 바깥도 다 보인다.
+//   칸을 누르면 그 가운데로 다음 단계만큼 확대. 지도를 옮겨 멈추면 가운데 동네의 페이지로 주소·시트가 따라간다(quiet soft-nav).
+// 아래는 예전(초점이 단계를 정하던 때) 설명: 초점은 이제 '페이지(시트·주소)'와 처음 화면 위치만 정한다.
 // - 처음(/, /rent/): 수도권 시·군·구 전부를 중위값 색 + '마포구 2.1억' 라벨
 // - 시·도(/rent/seoul/): 그 시·도의 시·군·구만 색·라벨, 바깥은 흐린 회색(눌러서 이동 가능)
 // - 시·군·구(/rent/seoul/mapo/): 그 시·군·구의 동만 색·라벨, 이웃 시·군·구는 흐린 회색
@@ -28,9 +31,8 @@ const FAR = new Set(['incheon__ongjin-gun']);
 // 검정·흰 선 없이도 칸 사이가 또렷하고, 색 단계와 어울린다. 고른 곳은 자두색
 const LINE = { opacity: 0.9, weight: 1 };
 const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.62 + t * 0.38); return `#${((m(n >> 16, 0x6B) << 16) | (m((n >> 8) & 255, 0x1F) << 8) | m(n & 255, 0x57)).toString(16).padStart(6, '0')}`; };
-const line = (fill: string): Leaflet.PathOptions => ({ ...LINE, color: deep(fill) });
-// 지금 보는 곳 밖(이웃): 회색 막 대신 옅은 흰 막(2026-11-27 사용자 '배경이 회색이라 어두움')
-const DIM = { fillColor: '#FFFFFF', fillOpacity: 0.32, color: '#A9B1BB', weight: 1, opacity: 0.5 };
+// 모바일은 경계선을 가늘고 옅게(작은 화면에 동 경계가 거미줄처럼 보이지 않게, 2026-11-30)
+const line = (fill: string): Leaflet.PathOptions => (LG.matches ? { ...LINE, color: deep(fill) } : { ...LINE, color: deep(fill), weight: 0.8, opacity: 0.45 });
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
 const fmt = (v: number, k: 'j' | 'w') => (k === 'j' ? short(v) : `월 ${v}만`);
 
@@ -83,28 +85,29 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const sidoOf = (f: string) => f.split('__')[0];
   /** 목록 줄의 data-key와 같은 값: 처음 화면은 '시도__시군구', 시·도 화면은 시·군·구 slug */
   const sggKey = (f: string) => (level() === 'home' ? f : f.split('__')[1]);
-  /** 이 시·군·구가 지금 색칠 대상인가(아니면 흐린 이웃) */
-  const sggActive = (f: string) => level() === 'home' || (level() === 'sido' && sidoOf(f) === focus.sido);
 
+  const Z_DONG = 12, Z_BLD = 15;
+  const vl = () => { const z = map.getZoom(); return z >= Z_BLD ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
+  const dongLayers = new Map<string, Leaflet.GeoJSON>();
+  const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
+  // 모바일은 칸 색을 절반으로 옅게, 건물 단계에선 색 없이(2026-11-30 '모바일 깔끔하게': 작은 화면에선 가격 글자가 답, 색은 거들기만)
+  const mf = () => (LG.matches ? 1 : 0.5);
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
-    if (!sggActive(p.f)) {
-      // 지금 시·군·구(동 단계)는 채우지 않고 바깥 테두리만(동 칸이 위에 깔림)
-      if (p.f === fileOf()) return { fillOpacity: 0, color: '#6B1F57', weight: 2, opacity: 0.75, className: 'rm-edge' }; // 검정 테두리 없음(2026-11-26 사용자)
-      return DIM;
-    }
-    if (budget && level() === 'home') {
+    // 동이 깔린 시·군·구는 채우지 않고 테두리만(동 칸이 위에 깔림)
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: '#6B1F57', weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
+    if (budget && level() === 'home' && vl() === 'sgg') {
       const c = counts?.get(p.f) ?? 0;
-      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: c ? 0.5 : 0.28, ...line(fc) }; }
+      { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
     }
     const v = valueOf(p);
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : 0.5, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: (v === null ? 0.16 : 0.24) * mf(), ...line(colorOf(v)) };
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     const v = valueOf(p);
     const sel = focus.dong === p.k;
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
-    if (level() === 'dong') return { fillColor: colorOf(v), fillOpacity: sel ? 0.25 : 0.3, ...line(colorOf(v)) };
-    return { fillColor: colorOf(v), fillOpacity: v === null ? 0.28 : sel ? 0.75 : 0.5, ...line(colorOf(v)) };
+    if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
+    return { fillColor: colorOf(v), fillOpacity: (v === null ? 0.16 : sel ? 0.42 : 0.24) * mf(), ...line(colorOf(v)) };
   };
 
   // 강조선(마우스·고른 동): 맨 위 칸에 흰 3px + 그림자. 누를 수 없음
@@ -115,17 +118,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     style: { color: '#6B1F57', weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
+  // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
+  const unit = (t: string) => esc(t).replace(/(억|만|곳|건)/g, '<small>$1</small>');
   // ---- 라벨 ----
   const labels = L.layerGroup().addTo(map);
   let labelItems: { m: Leaflet.Marker; pri: number; w: number; h: number }[] = [];
   // 라벨 v3(2026-11-26 '지도 더 편하게·예쁘게'): 이름(작은 회색) + 값 배지(그 칸의 단계 색, 진한 두 단계는 흰 글자). 칸 채움은 옅게 → 숫자가 주인공
   const DARK = new Set(['#B23A5B', '#6B1F57']);
-  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false) => {
+  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false, bg = false) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
     const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
-      html: `<span class="mv-lbl${muted ? ' is-muted' : ''}${sel ? ' is-sel' : ''}"><b>${esc(name)}</b>${val ? `<i style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}">${esc(val)}</i>` : ''}</span>` }) });
+      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}" style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
     m.addTo(labels);
-    labelItems.push({ m, pri, w, h: val ? 46 : 24 });
+    labelItems.push({ m, pri, w, h: val && !bg ? 46 : 24 });
   };
   const layoutLabels = () => {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
@@ -136,20 +141,25 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const drawLabels = () => {
     labels.clearLayers(); labelItems = [];
     const k = mode().k;
-    if (level() === 'home' || level() === 'sido') {
+    const view = map.getBounds().pad(0.1);
+    const inView = (ll: [number, number]) => view.contains([ll[0], ll[1]]);
+    if (vl() === 'sgg') {
       for (const f of sgg.features) {
         const p = f.properties;
-        if (!sggActive(p.f)) continue;
+        if (!inView(p.l)) continue;
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, c ? ROOM_COLORS[countStep(c)] : undefined); continue; }
         const v = valueOf(p);
         addLabel(p.l, p.nm, v === null ? null : fmt(v, k), p.n, v === null, colorOf(v));
       }
-    } else if (dongLayer) {
-      for (const [, lyr] of dongByK) {
+    } else {
+      const bld = vl() === 'bld';
+      for (const [key, lyr] of dongAll) {
         const p = lyr.feature.properties;
-        if (level() === 'dong' && focus.dong === p.k) continue; // 고른 동 이름은 위치 줄에 있고, 이름표가 건물 알약을 가린다
+        if (!inView(p.l)) continue;
+        const mine = key === `${fileOf()}|${focus.dong}`;
         const v = valueOf(p);
-        addLabel(p.l, p.k, v === null ? null : fmt(v, k), (focus.dong === p.k ? 1e9 : 0) + p.n, v === null, colorOf(v), focus.dong === p.k);
+        // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
+        addLabel(p.l, p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld);
       }
     }
     requestAnimationFrame(layoutLabels);
@@ -191,18 +201,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (LG.matches) lyr.bindTooltip(() => tip(pickOf(f.properties, isDong)), TIP); // 모바일은 툴팁 없이 카드 한 장
     lyr.on('mouseover', () => {
       const p = f.properties;
-      const active = isDong || sggActive((p as SggP).f);
       if (!LG.matches) { lyr.closeTooltip(); return; }
-      if (active || (p as SggP).f !== fileOf()) showGhost(f.geometry);
+      if (isDong || vl() === 'sgg' || !dongLayers.has((p as SggP).f)) showGhost(f.geometry);
       ctx.hovered(isDong ? (p as DongP).k : sggKey((p as SggP).f));
     });
     lyr.on('mouseout', () => { showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (!LG.matches) lyr.closeTooltip(); // 모바일은 카드 한 장만
-      const p = f.properties;
-      if (!isDong && (p as SggP).f === fileOf()) return; // 지금 시·군·구 테두리(속은 동 칸)
-      ctx.pick(pickOf(p, isDong), (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
+      // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
+      const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
+      const z = Math.min(map.getMaxZoom(), Math.max(isDong ? Z_BLD : Z_DONG, map.getBoundsZoom(bb, false, L.point(48, 48))));
+      touched = true;
+      map.flyTo(bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
     });
   };
 
@@ -210,15 +221,25 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     onEachFeature: (f, lyr) => { sggByF.set((f as Feat<SggP>).properties.f, lyr as never); bind(lyr as Leaflet.Path, false); } }).addTo(map);
 
   // ---- 동 칸(시·군·구·동 단계) ----
+  /** 화면(조금 넓게) 안에 걸친 시·군·구 파일들 */
+  const filesInView = (pad = 0.15) => { const v = map.getBounds().pad(pad); return [...sggByF].filter(([, l]) => v.intersects((l as unknown as Leaflet.Polygon).getBounds())).map(([f]) => f); };
   const drawDongs = async () => {
-    const file = level() === 'sgg' || level() === 'dong' ? fileOf() : null;
-    if (file === dongFile) { dongLayer?.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); return; }
-    dongLayer?.remove(); dongLayer = null; dongByK.clear(); dongFile = file;
-    if (!file) return;
-    const fc = await loadEmd(file);
-    if (!fc || dongFile !== file) return;
-    dongLayer = L.geoJSON(fc as unknown as GeoJSON.GeoJsonObject, { pane: fill, style: (f) => dongStyle((f as Feat<DongP>).properties),
-      onEachFeature: (f, lyr) => { dongByK.set((f as Feat<DongP>).properties.k, lyr as never); bind(lyr as Leaflet.Path, true); } }).addTo(map);
+    const want = new Set(vl() === 'sgg' ? [] : filesInView());
+    const cur = fileOf();
+    if (cur && (level() === 'sgg' || level() === 'dong')) want.add(cur); // 목록 줄 마우스·고른 동 테두리용
+    for (const [f, lyr] of dongLayers) if (!want.has(f) || vl() === 'sgg') { lyr.remove(); dongLayers.delete(f); for (const k of [...dongAll.keys()]) if (k.startsWith(`${f}|`)) dongAll.delete(k); }
+    if (vl() === 'sgg') { dongByK.clear(); dongLayer = null; dongFile = null; return; }
+    await Promise.all([...want].filter((f) => !dongLayers.has(f)).map(async (file) => {
+      const fc = await loadEmd(file);
+      if (!fc || dongLayers.has(file) || vl() === 'sgg') return;
+      const lyr = L.geoJSON(fc as unknown as GeoJSON.GeoJsonObject, { pane: fill, style: (f) => dongStyle((f as Feat<DongP>).properties),
+        onEachFeature: (f, l) => { dongAll.set(`${file}|${(f as Feat<DongP>).properties.k}`, l as never); bind(l as Leaflet.Path, true); } }).addTo(map);
+      dongLayers.set(file, lyr);
+    }));
+    for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties));
+    // 지금 페이지 시·군·구의 동(목록 줄 key = 동 이름)
+    dongByK.clear(); dongFile = cur; dongLayer = cur ? dongLayers.get(cur) ?? null : null;
+    if (cur) for (const [k, l] of dongAll) if (k.startsWith(`${cur}|`)) dongByK.set(k.slice(cur.length + 1), l);
   };
 
   // ---- 범례 ----
@@ -245,13 +266,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
 
   // ---- 화면 맞추기 ----
-  const fit = (animate: boolean) => {
+  const fit = async (animate: boolean) => {
     let b: Leaflet.LatLngBounds | null = null;
     if (level() === 'dong') {
-      const d = dongByK.get(focus.dong!);
-      if (d) { map.fitBounds((d as unknown as Leaflet.Polygon).getBounds(), { padding: [64, 64], maxZoom: 14, animate }); return; }
+      const fc = await loadEmd(fileOf()!);
+      const ft = fc?.features.find((x) => x.properties.k === focus.dong);
+      const d = ft ? (L.geoJSON(ft as unknown as GeoJSON.GeoJsonObject) as unknown as Leaflet.Polygon) : null;
+      if (d) { const bb = (d as unknown as Leaflet.Polygon).getBounds(); map.setView(bb.getCenter(), Math.max(Z_BLD, Math.min(16, map.getBoundsZoom(bb, false, L.point(64, 64)))), { animate }); return; }
     }
-    if (level() === 'sgg' || level() === 'dong') { const s = sggByF.get(fileOf()!); if (s) b = (s as unknown as Leaflet.Polygon).getBounds(); }
+    if (level() === 'sgg' || level() === 'dong') {
+      const s = sggByF.get(fileOf()!);
+      if (s) { const bb = (s as unknown as Leaflet.Polygon).getBounds(); map.setView(bb.getCenter(), Math.max(Z_DONG, map.getBoundsZoom(bb, false, L.point(24, 24))), { animate }); return; }
+    }
     else {
       // 수도권·시도 첫 화면: 먼 섬(옹진군: 백령·연평 등)은 범위 계산에서 뺀다. 넣으면 서해로 치우쳐 서울·경기가 오른쪽에 작게 보인다(2026-11-27 사용자)
       for (const [f, lyr] of sggByF) {
@@ -283,86 +309,90 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const bldMarkers = new Map<string, Leaflet.Marker>();
   let bldList: B[] = [];
   let activeBld: string | null = null;
-  const BLD_CAP = 20;
+  // 화면 넓이에 비례(PC 1280×760 기준 32개, 폰은 10개 안팎): 작은 화면에 알약이 빽빽하지 않게
+  const bldCap = () => { const z = map.getSize(); return Math.max(10, Math.round((32 * z.x * z.y) / (1280 * 760))); };
   let bldSpan = 36;
   type Fns = typeof import('../rent-bld.ts');
   let fns: Fns | null = null;
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
-  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
-  const estW = (t: string) => t.length * 8 + 22;
+  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repPrice(b, k, bldSpan); return r ? { label: r.text, sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, say: `${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, sub: '', dim: true, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
+  const estW = (t: string) => t.length * 8.5 + 20;
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
-  const unit = (t: string) => esc(t);
   const layoutBld = () => {
     bldGroup.clearLayers(); bldMarkers.clear();
-    if (!bldList.length || level() !== 'dong') return;
+    if (!bldList.length || vl() !== 'bld') return;
     const view = map.getBounds().pad(0.05);
-    // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 BLD_CAP개).
+    // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 bldCap()개).
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
     type G = { pt: Leaflet.Point; w: number; items: B[]; up?: boolean };
     // 한 건물 알약은 점 위로 서고(말풍선), 묶음은 점 가운데에 놓인다 → 겹침 판정은 실제 그려지는 가운데로(2026-11-30 겹침 수정)
-    const cy = (g: G) => g.pt.y - (g.up ? 21 : 0);
+    const cy = (g: G) => g.pt.y - (g.up ? 25 : 0);
     const boxes: G[] = [];
-    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 21 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 4 && Math.abs(cy(x) - y) < (one && x.up ? 34 : 38)); };
+    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 25 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 18 && Math.abs(cy(x) - y) < 38); }; // +N 배지 자리까지
     const rest: { b: B; pt: Leaflet.Point }[] = [];
-    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]));
+    // 고른 종류(전세/월세) 거래가 없는 건물은 찍지 않는다: 알약은 늘 '가격' 한 형식(2026-11-30 사용자 '어떤 건 돈, 어떤 건 건수')
+    const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]) && (b.id === activeBld || !pillOf(b).dim));
     const act = activeBld ? vis.find((b) => b.id === activeBld) : undefined;
     for (const b of act ? [act, ...vis.filter((x) => x !== act)] : vis) { // 이미 요즘 거래 많은 순
       const pt = map.latLngToContainerPoint([b.lat!, b.lng!]);
       const w = estW(pillOf(b).label);
-      if (boxes.length < BLD_CAP && !hit(pt, w)) boxes.push({ pt, w, items: [b], up: true }); else rest.push({ b, pt });
+      if (boxes.length < bldCap() && !hit(pt, w)) boxes.push({ pt, w, items: [b], up: true }); else rest.push({ b, pt });
     }
-    // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 'N곳'으로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
-    const rest2 = rest.filter((r) => { const g = boxes.find((x) => x.items.length === 1 && map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 52); return false; });
-    const left: G[] = [];
-    for (const r of rest2) { const g = left.find((x) => x.pt.distanceTo(r.pt) < 60); if (g) g.items.push(r.b); else left.push({ pt: r.pt, w: 52, items: [r.b] }); }
-    left.sort((x, y) => y.items.length - x.items.length);
-    let ng = 0;
-    for (const g of left) {
-      if (g.items.length < 2 || ng >= 8) continue;
-      const c = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
-      const pt = map.latLngToContainerPoint(c);
-      if (hit(pt, g.w, false)) continue;
-      boxes.push({ pt, w: g.w, items: g.items }); ng++;
+    // 실제로 거의 같은 자리(15m 안, 같은 필지·붙은 건물)에 있는 건물은 그 알약에 합쳐 가격 범위로(가격 하나가 여러 건물을 대표하는 것처럼 보이지 않게)
+    const rest2 = rest.filter((r) => { const g = boxes.find((x) => map.distance([x.items[0].lat!, x.items[0].lng!], [r.b.lat!, r.b.lng!]) < 15); if (!g) return true; g.items.push(r.b); g.w = Math.max(g.w, 92); return false; });
+    // 자리를 못 얻은 건물(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 따로 'N곳'을 띄우지 않고 가장 가까운 알약에 '+N'으로 붙인다. 자리마다 작은 점은 그대로 찍어 어디 있는지 보이게
+    const extra = new Map<G, B[]>();
+    for (const r of rest2) {
+      let best: G | null = null, bd = 64;
+      for (const x of boxes) { const d = Math.hypot(x.pt.x - r.pt.x, x.pt.y - r.pt.y); if (d < bd) { bd = d; best = x; } }
+      if (best) extra.set(best, [...(extra.get(best) ?? []), r.b]);
+      else if (boxes.length < bldCap() + 8 && !hit(r.pt, estW(pillOf(r.b).label))) boxes.push({ pt: r.pt, w: estW(pillOf(r.b).label), items: [r.b], up: true });
     }
     const shown = boxes;
     shown.forEach((g, i) => {
       const one = g.items.length === 1, b = g.items[0];
+      const more = extra.get(g) ?? [];
       const on = g.items.some((x) => x.id === activeBld);
-      const pl = one ? pillOf(b) : null;
-      const label = one ? pl!.label : `${g.items.length}곳`;
-      const name = one ? `${b.name || '이름 없는 건물'}, ${pl!.say}, 최근 3년 ${b.n}건` : `건물 ${g.items.length}곳 묶음`;
-      const ll = one || g.up ? L.latLng(b.lat!, b.lng!) : L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number])).getCenter();
-      const m = L.marker(ll, { keyboard: true, title: one ? '' : name, zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="mv-bpin${one ? '' : ' is-grp'}${!one && g.up ? ' is-near' : ''}${pl?.dim ? ' is-dim' : ''}${on ? ' is-on' : ''}">${unit(label)}</span>` }) });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', name); });
+      const pl = pillOf(b);
+      const rng = one ? null : fns?.groupRange(g.items, mode().k, bldSpan) ?? null;
+      const label = one ? pl.label : rng ?? pl.label;
+      const name = one ? `${b.name || '이름 없는 건물'}, ${pl.say}, 최근 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳, ${rng ?? pl.label}`;
+      const ll = L.latLng(b.lat!, b.lng!);
+      const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin${on ? ' is-on' : ''}"><b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
+      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
+        // '+N' 배지를 누르면 근처 건물이 보이게 확대(최대로 확대했으면 목록). 알약을 누르면 그 건물(같은 자리 여러 곳이면 목록)
+        const oe = (e as Leaflet.LeafletMouseEvent).originalEvent;
+        if (more.length && oe?.target instanceof Element && oe.target.closest('.kk-more')) {
+          const all = [...g.items, ...more];
+          if (map.getZoom() >= map.getMaxZoom() - 0.5) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: all.map((x) => x.id) })); return; }
+          map.fitBounds(L.latLngBounds(all.map((x) => [x.lat!, x.lng!] as [number, number])), { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() }); return;
+        }
         if (one) { m.closeTooltip(); document.dispatchEvent(new CustomEvent('rent:bld-open', { detail: b.id })); return; }
-        const bb = L.latLngBounds(g.items.map((x) => [x.lat!, x.lng!] as [number, number]));
-        const same = bb.getNorthEast().distanceTo(bb.getSouthWest()) < 3;
-        // 같은 자리(15m 안) 묶음은 확대해도 안 풀린다 → 바로 목록(2026-11-30 사용자)
-        if (same || g.up || map.getZoom() >= map.getMaxZoom() - 0.5) { document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) })); return; }
-        map.fitBounds(bb, { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() });
+        document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.items.map((x) => x.id) }));
       });
       // PC: 마우스를 올리면 미니 카드(이름·지번·3년 흐름·면적별 중위). 누르면 왼쪽에 전체 이력
       if (LG.matches && one && fns) {
         const k = mode().k, sp = fns.sparkSvg(b, k, bldSpan), al = fns.areaLine(b, k);
-        m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -44], opacity: 1, className: 'rm-tip bld-mini-tip' });
+        m.bindTooltip(`<div class="bld-mini"><b>${esc(b.name || '이름 없는 건물')}</b><span>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</span>${sp ? `${sp}<small>3년 ${k === 'j' ? '전세' : '월세'} 흐름(분기 중위)</small>` : ''}${al ? `<em>${esc(al)}</em>` : ''}<i>눌러서 전체 거래 이력 보기</i></div>`, { direction: 'top', offset: [0, -46], opacity: 1, className: 'rm-tip bld-mini-tip' });
       }
       m.addTo(bldGroup);
       for (const x of g.items) bldMarkers.set(x.id, m);
     });
   };
-  map.on('moveend zoomend', () => { if (bldList.length) layoutBld(); });
+
+  // 건물 단계: 화면 안 시·군·구 파일의 건물을 모두(고른 동만이 아니라). 요즘 거래 많은 순
   const drawBld = async () => {
-    bldList = [];
-    if (level() !== 'dong' || !bsrc) { layoutBld(); return; }
+    if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }
     fns ??= await import('../rent-bld.ts');
-    const f = await fns.loadBld(bsrc, fileOf()!);
-    const bldType = fns.bldType;
-    if (!f || level() !== 'dong') return;
-    bldSpan = f.span;
-    bldList = f.list.filter((b) => b.dong === focus.dong && b.t === bldType() && b.lat !== null && b.lng !== null);
+    const fs = await Promise.all(filesInView(0.05).map((f) => fns!.loadBld(bsrc, f)));
+    if (vl() !== 'bld') return;
+    const t = fns.bldType();
+    const ok = fs.filter((x): x is NonNullable<typeof x> => !!x);
+    if (ok.length) bldSpan = ok[0].span;
+    bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
     layoutBld();
   };
   const ac = new AbortController();
@@ -378,16 +408,55 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     bldMarkers.get(id)?.openTooltip();
   }, sig);
 
+  // ---- 확대·이동하면 다시 그리기 + 가운데 동네로 페이지 따라가기 ----
+  let lastVl = '';
+  let syncing = false;
+  const inPoly = (pt: [number, number], g: GeoJSON.Geometry) => {
+    const ring = (r: number[][]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const poly = (p: number[][][]) => ring(p[0]) && !p.slice(1).some(ring);
+    return g.type === 'Polygon' ? poly(g.coordinates as number[][][]) : g.type === 'MultiPolygon' ? (g.coordinates as number[][][][]).some(poly) : false;
+  };
+  const sync = async () => {
+    if (!touched || budget) return;
+    const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
+    const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
+    let href: string | null = null;
+    if (vl() === 'sgg') href = map.getZoom() < 10 || !s?.h ? '/rent/' : s.h.split('/').slice(0, 3).join('/') + '/';
+    else if (s) {
+      href = s.h;
+      if (vl() === 'bld') { for (const [k, l] of dongAll) if (k.startsWith(`${s.f}|`) && inPoly(pt, l.feature.geometry)) { href = l.feature.properties.h ?? s.h; break; } }
+    }
+    if (!href || href === location.pathname) return;
+    syncing = true;
+    const { navigate } = await import('../soft-nav.ts');
+    await navigate(new URL(href + location.search, location.href), false, true);
+    syncing = false;
+  };
+  let tmr = 0;
+  map.on('moveend', () => {
+    clearTimeout(tmr);
+    tmr = window.setTimeout(async () => {
+      const v = vl();
+      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); }
+      await drawDongs();
+      sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
+      drawSel(); drawLabels(); void drawBld();
+      void sync();
+    }, 140);
+  });
+
   // ---- 다시 그리기 ----
   const restyle = () => { sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties)); dongLayer?.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); drawLabels(); drawLegend(); };
   const apply = async (animate: boolean) => {
     if (budget && level() === 'home' && !counts) await loadCounts();
-    sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
+    await fit(animate && !reduced());
+    lastVl = vl(); document.documentElement.dataset.vl = lastVl;
     await drawDongs();
-    drawSel(); drawLabels(); drawLegend(); fit(animate);
+    sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
+    drawSel(); drawLabels(); drawLegend();
     void drawBld();
   };
-  document.addEventListener('rent:mode', () => { restyle(); if (level() === 'dong') { activeBld = null; void drawBld(); } }, sig);
+  document.addEventListener('rent:mode', () => { restyle(); activeBld = null; void drawBld(); }, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도를 예산 안 동네 수로 칠했어요.'); });
@@ -401,7 +470,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   await apply(false);
 
   return {
-    focus(f) { focus = f; touched = false; showGhost(null); void apply(true); },
+    focus(f, quiet) {
+      focus = f; showGhost(null);
+      // 지도를 움직여 바뀐 페이지: 위치는 그대로, 테두리·이름표만 새 초점으로
+      if (quiet || syncing) { void drawDongs().then(() => { sggLayer.setStyle((x) => sggStyle((x as Feat<SggP>).properties)); drawSel(); drawLabels(); }); return; }
+      touched = false; void apply(true);
+    },
     hover(key) {
       if (!key) { showGhost(null); return; }
       const d = dongByK.get(key) ?? (focus.sido ? sggByF.get(`${focus.sido}__${key}`) : undefined) ?? sggByF.get(key);
@@ -412,7 +486,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       meMarker = L.marker([pt.lat, pt.lng], { icon: meIcon(L), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(map);
     },
     // 모바일은 지도 화면이 열리면서 크기가 바뀐다: 아직 손대지 않았으면 새 크기로 다시 맞춘다(첫 화면이 확대돼 잘려 보이던 문제)
-    resize() { map.invalidateSize(); if (!touched) fit(false); },
+    resize() { map.invalidateSize(); if (!touched) void fit(false); },
     reveal() {
       // 고른 건물 > 고른 동 순으로, 지금 보이는 칸(가장자리 12% 안쪽) 밖이면 그쪽으로 옮긴다
       const m = activeBld ? bldMarkers.get(activeBld) : null; // 묶음이어도 그 알약 자리

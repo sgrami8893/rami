@@ -8,7 +8,7 @@
 // - 받아 온 HTML은 같은 출처의 우리 정적 페이지뿐이다. 인라인 스크립트는 실행하지 않는다.
 import { announce } from './copy.ts';
 
-export type SwapDetail = { focus: Record<string, string | undefined> | null; url: string; remount: boolean };
+export type SwapDetail = { focus: Record<string, string | undefined> | null; url: string; remount: boolean; quiet?: boolean };
 const cache = new Map<string, string>();
 const keyOf = (u: URL) => u.pathname + u.search;
 let current = '';
@@ -56,7 +56,7 @@ function runScripts(root: ParentNode) {
   });
 }
 
-function swap(doc: Document, url: URL, push: boolean) {
+function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   const main = document.getElementById('main');
   const next = doc.getElementById('main');
   if (!main || !next) return false;
@@ -99,29 +99,34 @@ function swap(doc: Document, url: URL, push: boolean) {
     if (a && b) a.replaceWith(document.importNode(b, true)); else if (a) a.remove(); else if (b) document.head.append(document.importNode(b, true));
   }
   if (push) history.pushState({ soft: 1, depth }, '', url.href);
+  // 지도를 움직여 가운데 동네가 바뀐 경우(quiet): 주소만 바꿔 두고(뒤로 가기 기록은 쌓지 않음) 초점·스크롤·안내는 건드리지 않는다
+  if (quiet) history.replaceState(history.state, '', url.href);
   current = keyOf(url);
   main.scrollTop = 0;
-  if (!matchMedia('(min-width: 1024px)').matches) scrollTo({ top: 0 });
-  main.focus({ preventScroll: true });
-  announce(`${doc.querySelector('h1')?.textContent?.trim() ?? doc.title} 화면이에요.`);
+  if (!quiet) {
+    if (!matchMedia('(min-width: 1024px)').matches) scrollTo({ top: 0 });
+    main.focus({ preventScroll: true });
+    announce(`${doc.querySelector('h1')?.textContent?.trim() ?? doc.title} 화면이에요.`);
+  }
   const w = window as unknown as { adsbygoogle?: unknown[] };
   if (w.adsbygoogle) main.querySelectorAll('ins.adsbygoogle:not([data-adsbygoogle-status])').forEach(() => w.adsbygoogle!.push({}));
   const canvas = doc.querySelector('#map-pane .map-canvas') as HTMLElement | null;
   const focus = canvas?.dataset.focus ? JSON.parse(canvas.dataset.focus) : null;
-  document.dispatchEvent(new CustomEvent<SwapDetail>('dnkk:swap', { detail: { focus, url: url.href, remount } }));
+  document.dispatchEvent(new CustomEvent<SwapDetail>('dnkk:swap', { detail: { focus, url: url.href, remount, quiet } }));
   runScripts(doc);
   return true;
 }
 
 /** 지도 화면 안 이동. 지도 없는 페이지로 가면 보통 이동 */
-export async function navigate(url: URL, push = true) {
-  if (!started) { location.href = url.href; return; }
-  document.documentElement.classList.add('soft-loading');
+export async function navigate(url: URL, push = true, quiet = false) {
+  if (!started) { if (!quiet) location.href = url.href; return; }
+  if (!quiet) document.documentElement.classList.add('soft-loading');
   try {
     const doc = await load(url);
-    if (doc && kindOf(doc) && swap(doc, url, push)) return;
+    if (doc && kindOf(doc) && swap(doc, url, push && !quiet, quiet)) return;
+    if (quiet) return;
     location.href = url.href;
-  } catch { location.href = url.href; }
+  } catch { if (!quiet) location.href = url.href; }
   finally { document.documentElement.classList.remove('soft-loading'); }
 }
 

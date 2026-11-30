@@ -32,6 +32,8 @@ export const periodText = () => { const f = (ym: string) => `${ym.slice(0, 4)}�
 export const RENT_SOURCES = (['rentVilla', 'rentOffi', 'rentApt'] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
 
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */
+/** 아파트까지 합친 실거래 건수(a.n은 빌라·오피스텔만, 아파트는 byType.apt) */
+export const allN = (a: RentArea) => a.n + (a.byType.apt?.n ?? 0);
 export function rentDescription(place: string, a: RentArea) {
   const v = a.byType.villa, o = a.byType.officetel;
   const facts: string[] = [];
@@ -39,5 +41,5 @@ export function rentDescription(place: string, a: RentArea) {
   else if (o?.jeonse) facts.push(`오피스텔 전세 중위값 ${manwon(o.jeonse.median)}`);
   const w = (v?.wolse?.monthly ? v : o)?.wolse;
   if (w?.deposit && w.monthly) facts.push(`월세는 보증금 ${manwon(w.deposit.median)}에 월 ${manwon(w.monthly.median)}이 중간값`);
-  return `${place} 빌라·오피스텔 전월세 실거래 ${a.n.toLocaleString('ko-KR')}건(${periodText()})을 모았어요.${facts.length ? ` ${facts.join(', ')}이에요.` : ''} 중개보수·전월세 전환 계산기도 함께 있어요.`;
+  return `${place} 아파트·빌라·오피스텔 전월세 실거래 ${allN(a).toLocaleString('ko-KR')}건(${periodText()})을 모았어요. 빌라·오피스텔도 건물마다 실거래 가격을 보여 줘요.${facts.length ? ` ${facts.join(', ')}이에요.` : ''} 중개보수·전월세 전환 계산기도 함께 있어요.`;
 }

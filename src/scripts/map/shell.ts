@@ -13,7 +13,7 @@ export type Focus = Record<string, string | undefined>;
 export type Pick = { key: string; title: string; sub?: string; value?: string; note?: string; href?: string | null; linkLabel?: string };
 export interface Layer {
   /** 본문이 바뀌어 초점(지역)이 옮겨졌다 */
-  focus(f: Focus): void;
+  focus(f: Focus, quiet?: boolean): void;
   hover(key: string | null): void;
   /** 목록 필터와 같은 조건으로 거르기(null = 모두) */
   filter?(keys: Set<string> | null): void;
@@ -21,7 +21,7 @@ export interface Layer {
   /** 고른 동·건물·핀이 지금 보이는 칸 밖이면 옮겨 온다(모바일 시트 높이가 바뀐 뒤) */
   reveal?(): void;
   /** 핀 지도: 본문만 바뀐 이동에서 핀·고른 핀을 새 화면 것으로 */
-  repin?(): void;
+  repin?(quiet?: boolean): void;
   /** '내 주변': 내 위치 점(좌표는 지도 메모리에만) */
   me?(pt: { lat: number; lng: number }, lots?: { lat: number; lng: number; name: string; href: string; tag: string; tone: string }[]): void;
   destroy(): void;
@@ -129,7 +129,8 @@ function setup() {
   teardown = () => { ac.abort(); sheet?.destroy(); layer?.destroy(); document.documentElement.classList.remove('map-sheet-open', 'has-map', 'pill-tuck'); };
 
   const initial = (): SheetState => {
-    if (canvas.dataset.kind === 'rent') { try { return JSON.parse(canvas.dataset.focus || '{}').dong ? 'half' : 'peek'; } catch { return 'peek'; } }
+    // 모바일 깔끔 버전(2026-11-30): 동 화면도 처음엔 접힘(지도가 먼저, 답은 한 줄). 올리면 자세히
+    if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };
   sheet = mountSheet({ signal: ac.signal, initial, settle: (s) => { if (s === 'full' || s === 'card') return; ensure().then((l) => { l.resize(); l.reveal?.(); }).catch(() => {}); } });
@@ -253,6 +254,8 @@ function setup() {
   document.addEventListener('dnkk:swap', (ev) => {
     const d = (ev as CustomEvent<SwapDetail>).detail;
     if (d.remount) return;
+    // 지도를 움직여 가운데 동네가 바뀐 것(quiet): 지도·시트 단계는 그대로, 본문과 초점만 새 동네로
+    if (d.quiet) { if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); layer?.focus(d.focus, true); } } else layer?.repin?.(true); sheet?.swapped(true); syncFilter(); return; }
     closeSheet(true); closeCard(); showPills();
     hoverRow = null;
     if (canvas.dataset.kind === 'rent') { if (d.focus) { canvas.dataset.focus = JSON.stringify(d.focus); if (layer) layer.focus(d.focus); } }

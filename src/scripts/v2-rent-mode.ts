@@ -4,7 +4,7 @@ const KEY = 'dnkk:rm:v1';
 export type RentModeState = { t: 'v' | 'o' | 'a'; k: 'j' | 'w' };
 export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
-  return { t: d.rt === 'o' ? 'o' : d.rt === 'a' ? 'a' : 'v', k: d.rk === 'w' ? 'w' : 'j' };
+  return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : 'a', k: d.rk === 'w' ? 'w' : 'j' }; // 기본은 아파트(2026-11-30 사용자)
 };
 const paint = () => {
   const m = rentMode();
@@ -12,10 +12,10 @@ const paint = () => {
   document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmT === m.t)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
 };
-/** 아파트를 고르면 주소에 ?t=apt, 다른 유형이면 뺀다(쪽 이동 없이 replaceState) */
+/** 기본(아파트)이 아니면 주소에 ?t=villa|officetel, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
-  if (m.t === 'a') u.searchParams.set('t', 'apt'); else u.searchParams.delete('t');
+  if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', m.t === 'v' ? 'villa' : 'officetel');
   if (u.href === location.href) return;
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
@@ -32,7 +32,7 @@ export function initRentMode() {
     const d = document.documentElement.dataset;
     if (b.dataset.rmT) d.rt = b.dataset.rmT; else if (b.dataset.rmK) d.rk = b.dataset.rmK;
     const m = rentMode();
-    try { if (m.t === 'v' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
+    try { if (m.t === 'a' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
     paint();
     syncUrl(m);
     document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));

@@ -18,44 +18,85 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(canvas);
   await import('leaflet.markercluster');
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
-  const pinOf = (p: Pt) => L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
-    html: `<span class="map-tag map-tag-${esc(p.tone ?? 'info')}"><span class="nm">${esc(p.name)}</span>${esc(p.tag ?? '●')}</span>` });
+  // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
+  const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const bdg = t !== 'info' ? '<i class="kk-bdg" aria-hidden="true">P</i>' : '';
+    return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
+      html: `<span class="kk-pin kk-p kk-${esc(t)}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 60, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
+    showCoverageOnHover: false, maxClusterRadius: 90, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;
-      const free = c.getAllChildMarkers().filter((m) => (m.options as { tone?: string }).tone === 'free').length;
-      return L.divIcon({ className: 'map-hit', html: `<span class="map-cluster map-cluster-${sz}" aria-hidden="true"><b>${n.toLocaleString('ko-KR')}</b>곳${free ? `<em>무료 ${free}</em>` : ''}</span><span class="sr-only">${n}곳 묶음${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      const kids = c.getAllChildMarkers().map((m) => m.options as { tone?: string; tag?: string });
+      const free = kids.filter((o) => o.tone === 'free').length;
+      // 묶음도 가격이 기본(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 안에서 가장 싼 곳의 요금 + '+N'(나머지 개수). 무료가 있으면 '무료'
+      const fees = kids.flatMap((o) => { const m = /^([\d,]+)원\/(\d+)분/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) / Number(m[2]) }] : []; }).sort((x, y) => x.v - y.v);
+      // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(5분 기준).
+      // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
+      const mid = fees[Math.floor((fees.length - 1) / 2)];
+      const tn = new Set(kids.map((o) => o.tone));
+      const rep = free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+      const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">주차장 ${n}곳${rep ? `, 대표 요금 ${rep}` : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
+  // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):
+  // 주차장 화면이면 이 화면 핀 + 수도권 공영주차장 전체를 한 묶음 층에 올린다. 멀리서는 묶음(가장 싼 요금 +N), 확대하면 하나씩.
+  // 같은 주차장은 주소(href) 하나에 핀 하나. 화면이 바뀌어도 핀을 지우고 다시 만들지 않는다(깜빡임 없음).
+  const isParking = () => location.pathname.startsWith('/parking/');
+  const freeOnly = () => /\/free\/$/.test(location.pathname);
   let byId = new Map(points.map((p) => [p.id, p]));
-  const markers = new Map<string, Leaflet.Marker>();
-  let shown = new Set(points.map((p) => p.id));
-  let active: string | null = canvas.dataset.focusId ?? null;
+  const ptBy = new Map<string, Pt>(); // href → 최신 정보(이 화면 핀이 전체 목록 줄보다 우선)
+  const markers = new Map<string, Leaflet.Marker>(); // href → 핀
+  let others: Pt[] = [];
+  let filterIds: Set<string> | null = null;
+  let inLayer = new Set<string>();
+  const hrefOf = (id: string | null) => (id ? byId.get(id)?.href ?? null : null);
+  let active: string | null = hrefOf(canvas.dataset.focusId ?? null);
   let hoverEl: HTMLElement | null = null;
-  const paint = (id: string) => { const m = markers.get(id); m?.getElement()?.classList.toggle('is-active', id === active); m?.setZIndexOffset(id === active ? 5000 : 0); }; // 고른 핀(이름 붙은 큰 알약)은 이웃 핀 위로
+  const paint = (h: string) => { const m = markers.get(h); m?.getElement()?.classList.toggle('is-active', h === active); m?.setZIndexOffset(h === active ? 5000 : 0); }; // 고른 핀(이름 붙은 큰 알약)은 이웃 핀 위로
 
-  const build = () => { for (const p of points) {
-    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone } as Leaflet.MarkerOptions);
-    m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.id); });
-    m.on('mouseover', () => { if (LG.matches) ctx.hovered(p.id); });
+  const ensure = (p: Pt) => {
+    ptBy.set(p.href, p);
+    if (markers.has(p.href)) return;
+    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
+    m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.href); });
+    m.on('mouseover', () => { const q = ptBy.get(p.href)!; if (LG.matches && byId.get(q.id) === q) ctx.hovered(q.id); });
     m.on('mouseout', () => ctx.hovered(null));
     m.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
-      const prev = active; active = p.id; if (prev) paint(prev); paint(p.id);
+      const q = ptBy.get(p.href)!;
+      const prev = active; active = q.href; if (prev) paint(prev); paint(q.href);
       const c = map.getCenter(); lastView = { lat: c.lat, lng: c.lng, z: map.getZoom(), t: Date.now() };
-      ctx.pick({ key: p.id, title: p.name, sub: p.addr, value: p.meta, note: p.badge, href: p.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
+      ctx.pick({ key: q.id, title: q.name, sub: q.addr, value: q.meta ?? q.tag, note: q.badge, href: q.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
       // 모바일: 아래 요약 카드에 가리거나 화면 끝에 잘리지 않게 고른 핀을 보이는 곳으로 살짝 옮긴다
       if (!LG.matches) requestAnimationFrame(() => {
-        const c = document.querySelector<HTMLElement>('.mv-card:not([hidden])');
-        map.panInside(m.getLatLng(), { paddingTopLeft: [70, 110], paddingBottomRight: [70, (c?.offsetHeight ?? 0) + 110] });
+        const cd = document.querySelector<HTMLElement>('.mv-card:not([hidden])');
+        map.panInside(m.getLatLng(), { paddingTopLeft: [70, 110], paddingBottomRight: [70, (cd?.offsetHeight ?? 0) + 110] });
       });
     });
-    markers.set(p.id, m);
-  } };
-  build();
-  cluster.addLayers([...markers.values()]);
+    markers.set(p.href, m);
+  };
+  // 보일 핀: 목록 필터가 걸렸으면 그 핀만, 아니면 이 화면 핀 + (주차장이면) 다른 지역 전체(무료 화면이면 무료만)
+  const render = () => {
+    const want = new Set<string>();
+    for (const p of points) if (!filterIds || filterIds.has(p.id)) want.add(p.href);
+    if (!filterIds && isParking()) for (const p of others) if (!freeOnly() || p.tone === 'free') want.add(p.href);
+    const add: Leaflet.Marker[] = [], del: Leaflet.Marker[] = [];
+    for (const h of want) if (!inLayer.has(h)) { const m = markers.get(h); if (m) add.push(m); }
+    for (const h of inLayer) if (!want.has(h)) { const m = markers.get(h); if (m) del.push(m); }
+    const cl = cluster as unknown as { removeLayers(l: Leaflet.Layer[]): void };
+    if (del.length) cl.removeLayers(del);
+    if (add.length) cluster.addLayers(add);
+    inLayer = want;
+  };
+  points.forEach(ensure);
+  render();
   map.addLayer(cluster);
+  if (isParking()) void fetch('/geo/parking.json').then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string][]) => {
+    others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
+    for (const p of others) if (!ptBy.has(p.href)) ensure(p);
+    render();
+  }).catch(() => {});
   const clearHover = () => { hoverEl?.classList.remove('is-hover'); hoverEl = null; };
   map.on('zoomstart movestart', clearHover);
 
@@ -89,7 +130,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 바깥 옅게: 수도권을 넉넉히 덮는 사각형에 고른 지역을 구멍으로
     const rings = (g: GeoJSON.Geometry) => (g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : []);
     const world = [[118, 30], [136, 30], [136, 44], [118, 44], [118, 30]]; // 지도 범위보다 넉넉히(가장자리가 회색 판으로 보이지 않게)
-    L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
+    // 주차장은 다른 지역 주차장도 보이니 바깥 막 없이 경계선만(2026-11-30 사용자)
+    if (!isParking()) L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
     if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 1.5, opacity: 0.45, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
     const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 2.5, opacity: 1, fillColor: '#6B1F57', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
     // 목록 화면은 고른 지역 전체(경계 + 핀)가 보이게 맞춘다. 상세 화면(active)은 그 핀 자리 그대로
@@ -103,7 +145,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const land = (b: Leaflet.LatLngBounds) => (b.getWest() < 126.35 && b.getEast() > 126.6 ? L.latLngBounds([b.getSouth(), 126.35], [b.getNorth(), b.getEast()]) : b);
   let kept = false;
   const fit = () => {
-    const f = active ? byId.get(active) : null;
+    const f = active ? ptBy.get(active) : null;
     if (f) {
       // 방금 지도에서 핀을 눌러 왔으면 그 확대·위치 그대로(고른 핀이 화면 안일 때)
       const v = lastView && Date.now() - lastView.t < 15000 ? lastView : null;
@@ -122,26 +164,59 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   void drawArea();
   if (active) { const m = markers.get(active); if (m) { if (kept && cluster.getVisibleParent(m) === m) paint(active); else cluster.zoomToShowLayer(m, () => paint(active!)); } }
 
+  // 지도를 움직이면 가운데 지역 화면으로 주소·시트가 따라간다(전월세와 같은 방식, 뒤로 가기 기록은 안 쌓음).
+  // 사용자가 지도를 직접 움직였을 때만, 주차장 목록 화면에서만(상세·무료 모음은 그대로)
+  let touched = false, syncing = false, tmr = 0;
+  map.on('dragstart', () => { touched = true; });
+  for (const ev of ['wheel', 'touchstart', 'keydown']) map.getContainer().addEventListener(ev, () => { touched = true; }, { passive: true });
+  map.zoomControl?.getContainer()?.addEventListener('click', () => { touched = true; });
+  type FC2 = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
+  let sggFc: Promise<FC2 | null> | null = null;
+  const inPoly = (pt: [number, number], g: GeoJSON.Geometry) => {
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    const inRing = (r: number[][]) => { let o = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) o = !o; } return o; };
+    return polys.some((p) => inRing(p[0] as number[][]) && !p.slice(1).some((h) => inRing(h as number[][])));
+  };
+  const sync = async () => {
+    if (!touched || active || !isParking() || freeOnly()) return;
+    sggFc ??= fetch('/geo/area/sgg.json').then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => null);
+    const fc = await sggFc; if (!fc) return;
+    const c = map.getCenter(), z = map.getZoom();
+    const f = fc.features.find((x) => inPoly([c.lng, c.lat], x.geometry))?.properties.f;
+    let href = '/parking/';
+    if (f && z >= 10) { const [sd, sg] = f.split('__'); href = z >= 12 ? `/parking/${sd}/${sg}/` : `/parking/${sd}/`; }
+    if (href === location.pathname) return;
+    syncing = true;
+    try { const { navigate } = await import('../soft-nav.ts'); await navigate(new URL(href + location.search, location.href), false, true); } finally { syncing = false; }
+  };
+  map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
+
   let meMarker: Leaflet.Marker | null = null;
   return {
     focus() { /* 핀 화면은 repin으로 */ },
     // 주차장 화면끼리 이동(2026-11-27 사용자 '주차장 고를 때 꼭 화면이 깜빡여야 해?'): 지도를 새로 만들지 않고
     // 핀·지역 틀·고른 핀만 바꾼다. 확대·위치는 그대로, 고른 핀이 화면 밖이거나 묶음 속이면 그 핀만 보이게.
-    repin() {
+    repin(quiet = false) {
       const nextPts = JSON.parse(canvas.dataset.points || '[]') as Pt[];
       const nextArea = JSON.parse(canvas.dataset.area || 'null') as Area | null;
-      const prev = active; active = canvas.dataset.focusId ?? null;
+      const prev = active;
       const samePts = nextPts.length === points.length && nextPts.every((p) => byId.has(p.id));
       if (!samePts) {
-        cluster.clearLayers(); markers.clear(); meMarker?.remove(); meMarker = null;
-        points = nextPts; byId = new Map(points.map((p) => [p.id, p])); shown = new Set(points.map((p) => p.id));
-        build(); cluster.addLayers([...markers.values()]);
-      } else { if (prev) paint(prev); }
+        points = nextPts; byId = new Map(points.map((p) => [p.id, p]));
+        // 다른 지역 줄로 만든 핀은 이 화면 정보(주소·요금 설명)로 바꿔 둔다
+        for (const o of others) ptBy.set(o.href, o);
+        points.forEach(ensure);
+        filterIds = null; render();
+      }
+      active = hrefOf(canvas.dataset.focusId ?? null);
+      if (prev) paint(prev);
+      if (!quiet) touched = false;
       const areaChanged = JSON.stringify(nextArea) !== JSON.stringify(area);
       area = nextArea;
       if (areaChanged) void drawArea(false);
+      if (quiet || syncing) return; // 지도를 움직여 바뀐 화면: 확대·위치는 그대로
       if (active) {
-        const m = markers.get(active), f = byId.get(active);
+        const m = markers.get(active), f = ptBy.get(active);
         if (m && f) {
           if (!map.getBounds().contains([f.lat, f.lng])) map.setView([f.lat, f.lng], Math.max(map.getZoom(), 16), { animate: false });
           if (cluster.getVisibleParent(m) === m) paint(active); else cluster.zoomToShowLayer(m, () => paint(active!));
@@ -150,40 +225,36 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     },
     hover(id) {
       clearHover();
-      const m = id ? markers.get(id) : null;
-      if (!m || !shown.has(id!)) return;
+      const h = hrefOf(id);
+      const m = h ? markers.get(h) : null;
+      if (!m || !inLayer.has(h!)) return;
       const vis = cluster.getVisibleParent(m);
       hoverEl = (vis?.getElement() as HTMLElement | undefined) ?? null;
       hoverEl?.classList.add('is-hover');
     },
     filter(ids) {
-      const next = ids ?? new Set(points.map((p) => p.id));
       clearHover();
-      shown = new Set([...next].filter((x) => markers.has(x)));
-      cluster.clearLayers();
-      cluster.addLayers([...shown].map((x) => markers.get(x)!));
+      // 목록 전체(필터 없음)와 같으면 다른 지역 핀도 함께
+      filterIds = ids && ids.size < points.length ? ids : null;
+      render();
     },
     me(pt, near) {
       meMarker?.remove();
       // 이 화면 지역 밖의 가까운 주차장도 핀으로 더한다(내 주변은 지역 경계를 모름)
       const add: Leaflet.Marker[] = [];
       for (const l of near ?? []) {
-        const id = `near:${l.href}`;
-        if ([...byId.values()].some((p) => p.href === l.href) || markers.has(id)) continue;
-        const p: Pt = { id, name: l.name, lat: l.lat, lng: l.lng, href: l.href, tag: l.tag, tone: l.tone };
-        byId.set(id, p);
-        const m = L.marker([p.lat, p.lng], { icon: pinOf(p), title: p.name, keyboard: true, alt: p.name, tone: p.tone } as Leaflet.MarkerOptions);
-        m.on('click', (e) => { L.DomEvent.stopPropagation(e); ctx.pick({ key: id, title: p.name, value: p.tag, href: p.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
-        markers.set(id, m); shown.add(id); add.push(m);
+        if (markers.has(l.href) && inLayer.has(l.href)) continue;
+        ensure({ id: `near:${l.href}`, name: l.name, lat: l.lat, lng: l.lng, href: l.href, tag: l.tag, tone: l.tone });
+        if (!inLayer.has(l.href)) { inLayer.add(l.href); add.push(markers.get(l.href)!); }
       }
       if (add.length) { cluster.addLayers(add); canvas.parentElement?.querySelector('.mv-nopins')?.remove(); }
       meMarker = L.marker([pt.lat, pt.lng], { icon: meIcon(L), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(map);
       const pts: [number, number][] = [[pt.lat, pt.lng], ...(near ?? []).slice(0, 5).map((l) => [l.lat, l.lng] as [number, number])];
       if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 16 }); else map.setView([pt.lat, pt.lng], 15);
     },
-    resize() { map.invalidateSize(); },
+        resize() { map.invalidateSize(); },
     reveal() {
-      const p = active ? byId.get(active) : null;
+      const p = active ? ptBy.get(active) : null;
       if (p && !map.getBounds().pad(-0.12).contains([p.lat, p.lng])) map.panTo([p.lat, p.lng]);
     },
     destroy() { map.remove(); },

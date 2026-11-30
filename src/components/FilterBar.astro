@@ -6,7 +6,7 @@ const { dongs, subGu } = Astro.props;
 const chips = [
   ['open', '지금 운영시간 내'], ['24h', '24시간'], ['weekend', '주말·공휴일'], ['registry', '등기부등본'], ['family', '가족관계증명서'],
 ];
-const sel = 'h-9 min-w-0 rounded-xl bg-bg px-3 text-[length:calc(16px*var(--fs,1))] text-ink-2';
+const sel = 'h-11 min-w-0 rounded-xl border-0 bg-bg pl-3 pr-9 text-[length:calc(16px*var(--fs,1))] text-ink-2';
 ---
 <!-- 결과 내 검색: 기기명·상세위치·주소·동·일반구, 띄어쓰기 무시, 칩·구·동 필터와 AND -->
   <div class="mt-4 flex h-11 items-center gap-2 rounded-xl bg-bg px-3.5 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
