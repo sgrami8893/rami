@@ -9,3 +9,4 @@ scripts/fixtures/out/
 .dev.vars
 .cache/
 .wrangler/
+scripts/e2e/out/
