@@ -56,6 +56,10 @@ export async function createMap(canvas: HTMLElement) {
   // 색칠·선 칸: 도형(아래) < 강조선 < 라벨·핀(위)
   map.createPane('v2-fill').style.zIndex = '410';
   map.createPane('v2-line').style.zIndex = '420';
+  // 건물·주차장 낱개가 보이는 단계(15+)에선 행정구역 경계·칸 색·동 이름표를 숨긴다(2026-11-30 사용자 '이 정도 뎁스면 경계 안 보여도'). 두 지도 같은 기준
+  const Z_DETAIL = 15;
+  const detail = () => map.getContainer().classList.toggle('kk-detail', map.getZoom() >= Z_DETAIL);
+  map.on('zoomend', detail); detail();
   return { L, map };
 }
 
