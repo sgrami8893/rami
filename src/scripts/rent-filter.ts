@@ -173,25 +173,33 @@ const place = () => {
   pop.style.maxHeight = `${Math.max(200, window.innerHeight - r.bottom - 20)}px`;
 };
 
-function open(btn: HTMLButtonElement) {
-  const which = btn.dataset.rmF as 'p' | 'a';
-  close(false);
-  popFor = btn;
-  pop = h('div', 'rf-pop');
-  pop.id = 'rf-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', which === 'a' ? '면적 고르기' : '가격 고르기');
+/** 가격·면적 판 내용(구간 버튼 + 막대 + 안내 한 줄)을 box 안에 그린다. 지도 위 판 말고 다른 곳(예: 필터 시트)에서도 같은 판을 쓰도록 따로 뺐다.
+ *  돌려주는 paint()로 바깥에서 값이 바뀌었을 때 다시 칠한다 */
+export function mountFilterPanel(box: HTMLElement, which: 'p' | 'a') {
   const k = rentMode().k;
   const keys: Key[] = which === 'a' ? ['ar'] : k === 'j' ? ['pj'] : ['pd', 'pm'];
   const blocks = keys.map((x) => block(x, () => { paintChips(); fire(); }));
   const note = h('p', 'rf-note', which === 'a'
     ? '건물이 보일 만큼 확대하면 그 면적 거래로만 가격을 보여 줘요. 평은 ㎡를 3.3으로 나눈 어림값이에요.'
     : `동네는 최근 12개월 중위값, 건물은 최근 1년 대표 가격으로 걸러요. 범위 밖 동네는 회색이에요.`);
+  box.append(...blocks.map((b) => b.el), note);
+  return { keys, blocks, paint: () => blocks.forEach((b) => b.paint()) };
+}
+
+function open(btn: HTMLButtonElement) {
+  const which = btn.dataset.rmF as 'p' | 'a';
+  close(false);
+  popFor = btn;
+  pop = h('div', 'rf-pop');
+  pop.id = 'rf-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', which === 'a' ? '면적 고르기' : '가격 고르기');
+  const { keys, blocks } = mountFilterPanel(pop, which);
   const foot = h('div', 'rf-foot');
   const reset = h('button', 'rf-reset', '초기화'); reset.type = 'button';
   reset.addEventListener('click', () => { keys.forEach((x) => set(x, null)); blocks.forEach((b) => b.paint()); paintChips(); fire(); announce(`${which === 'a' ? '면적' : '가격'} 조건을 풀었어요.`); });
   const done = h('button', 'rf-done', '완료'); done.type = 'button';
   done.addEventListener('click', () => close());
   foot.append(reset, done);
-  pop.append(...blocks.map((b) => b.el), note, foot);
+  pop.append(foot);
   document.body.append(pop);
   btn.setAttribute('aria-expanded', 'true');
   place();
