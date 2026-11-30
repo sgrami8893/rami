@@ -10,7 +10,7 @@ import RentRow from '../../../components/v2/RentRow.astro';
 import VList from '../../../components/v2/VList.astro';
 import MapPill from '../../../components/v2/MapPill.astro';
 import MapView from '../../../components/v2/MapView.astro';
-import { RENT_MAP, RENT_SOURCES, IS_MOCK, SIDOS, sidoName, sidoShort, sigunguOf, rentPath, periodText } from '../../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, IS_MOCK, SIDOS, sidoName, sidoShort, sigunguOf, rentPath, periodText, allN } from '../../../lib/rent.ts';
 import { rentPlace } from '../../../lib/rent-view.ts';
 import type { SidoSlug } from '../../../../scripts/lib/regions.ts';
 export function getStaticPaths() { return SIDOS.map((sido) => ({ params: { sido } })); }
@@ -19,7 +19,7 @@ const list = sigunguOf(sido);
 const total = list.reduce((s, a) => s + a.n, 0);
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: sidoShort(sido), href: rentPath(sido) }];
 ---
-<BaseLayout title={`${sidoName(sido)} 빌라·오피스텔 전월세 실거래 시세 | 시·군·구별`} description={`${sidoName(sido)} ${list.length}개 시·군·구의 빌라·오피스텔 전월세 실거래 ${total.toLocaleString('ko-KR')}건(${periodText()})을 시·군·구별 전세·월세 중위값으로 비교해요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title={`${sidoName(sido)} 아파트·빌라·오피스텔 전월세 실거래 시세 | 시·군·구별`} description={`${sidoName(sido)} ${list.length}개 시·군·구의 아파트·빌라·오피스텔 전월세 실거래 ${list.reduce((s, x) => s + allN(x), 0).toLocaleString('ko-KR')}건(${periodText()})을 시·군·구별 전세·월세 중위값으로 비교해요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido)} />
   <h1 class="v-h1">{sidoName(sido)} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span>전월세</h1>

@@ -182,7 +182,7 @@ export function mountSheet(o: Opts) {
     /** 지도 핀 카드가 열리고 닫힐 때 */
     card(open: boolean) { if (!sheetOn()) return; if (open) set('card'); else if (state === 'card') set(before); },
     /** 본문이 바뀌었다(화면 이동) */
-    swapped() { if (!sheetWanted()) { off(); return; } html.classList.add('msheet'); decorate(); set(o.initial(), false); },
+    swapped(keep = false) { if (!sheetWanted()) { off(); return; } html.classList.add('msheet'); decorate(); if (keep) fillPeek(); else set(o.initial(), false); },
     refreshPeek: fillPeek,
     destroy: off,
   };

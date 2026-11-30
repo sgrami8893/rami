@@ -20,7 +20,7 @@ import Tabs from '../../../../../components/v2/Tabs.astro';
 import Fold from '../../../../../components/v2/Fold.astro';
 import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
-import { RENT_MAP, RENT_SOURCES, stats, DONG_PAGES, rentPath, dongIndexable, IS_MOCK, rentDescription, type RentArea } from '../../../../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, stats, DONG_PAGES, rentPath, dongIndexable, IS_MOCK, rentDescription, allN, type RentArea } from '../../../../../lib/rent.ts';
 import { rentPlace, amt } from '../../../../../lib/rent-view.ts';
 import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.ts';
 import { fileOf } from '../../../../../lib/rent-geo.ts';
@@ -55,7 +55,7 @@ const links = [
 ];
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: SIDO[sido].aliases[0], href: rentPath(sido) }, { name: a.sigunguName, href: rentPath(sido, a.sigungu) }, { name: dong, href: rentPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${a.sigunguName} ${dong} 빌라·오피스텔 전월세 실거래 시세 | 최근 12개월 ${a.n}건`} description={rentDescription(`${a.sigunguName} ${dong}`, a)} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
+<BaseLayout title={`${a.sigunguName} ${dong} 아파트·빌라·오피스텔 전월세 실거래 시세 | 최근 12개월 ${allN(a).toLocaleString('ko-KR')}건`} description={rentDescription(`${a.sigunguName} ${dong}`, a)} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido, a.sigungu, dong)} />
   <h1 class="v-h1">{a.sigunguName} {dong} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span>전월세</h1>

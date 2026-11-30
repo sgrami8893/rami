@@ -13,19 +13,20 @@ import RentRow from '../../components/v2/RentRow.astro';
 import VList from '../../components/v2/VList.astro';
 import MapPill from '../../components/v2/MapPill.astro';
 import MapView from '../../components/v2/MapView.astro';
-import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats } from '../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats, allN } from '../../lib/rent.ts';
 import { rentPlace } from '../../lib/rent-view.ts';
 import { sigunguAreas } from '../../../scripts/lib/rent.ts';
 export function getStaticPaths() { return HAS_PAGES ? [{ params: { index: undefined } }] : []; }
 const total = sigunguAreas(stats).reduce((s, a) => s + a.n, 0);
+const totalAll = sigunguAreas(stats).reduce((s, a) => s + allN(a), 0);
 const all = SIDOS.flatMap((s) => sigunguOf(s));
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }];
 ---
-<BaseLayout title="동네 빌라·오피스텔 전월세 실거래 시세 | 서울·경기·인천" description={`서울·경기·인천 빌라(연립·다세대)·오피스텔 전월세 실거래 ${total.toLocaleString('ko-KR')}건(${periodText()})을 시·군·구와 동네별로 정리했어요. 전세·월세 중위값, 내 예산으로 갈 수 있는 동네, 중개보수·전환 계산기를 볼 수 있어요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title="동네 아파트·빌라·오피스텔 전월세 실거래 시세 | 서울·경기·인천" description={`서울·경기·인천 아파트·빌라(연립·다세대)·오피스텔 전월세 실거래 ${totalAll.toLocaleString('ko-KR')}건(${periodText()})을 시·군·구와 동네별로 정리했어요. 빌라·오피스텔도 지도에서 건물마다 실거래 가격을 볼 수 있어요. 전세·월세 중위값, 내 예산으로 갈 수 있는 동네, 중개보수·전환 계산기를 볼 수 있어요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <h1 class="v-h1">어느 동네 전월세가 궁금해요?</h1>
   <Near class="mt-2" tool="rent" />
-  <p class="mt-1 text-cap text-ink-3">서울·경기·인천 빌라·오피스텔 실거래 {total.toLocaleString('ko-KR')}건 · {periodText()} · 아파트 제외</p>
+  <p class="mt-1 text-cap text-ink-3">서울·경기·인천 아파트·빌라·오피스텔 실거래 {totalAll.toLocaleString('ko-KR')}건 · {periodText()} · 빌라·오피스텔도 건물마다 가격</p>
   <div class="v-seg mt-4 flex w-full [&>button]:flex-1" role="group" aria-label="찾는 방법" data-entry hidden>
     <button type="button" data-entry-v="region" aria-pressed="true">지역으로 보기</button>
     <button type="button" data-entry-v="budget" aria-pressed="false">내 예산으로 찾기</button>

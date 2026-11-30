@@ -56,7 +56,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
   <head>
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음 -->
-    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voa][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}if(/[?&]t=apt(&|$)/.test(location.search))document.documentElement.dataset.rt='a'</script>
+    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voa][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':'o';if(!D.dataset.rt)D.dataset.rt='a'</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
@@ -74,7 +74,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <meta property="og:image" content={og} />
     <meta property="og:image:type" content={og.includes('.jpg') ? 'image/jpeg' : 'image/png'} />
     <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${SITE_NAME} ${tool === 'rent' ? '빌라·오피스텔 전월세 시세' : tool === 'parking' ? '공영주차장 요금 비교' : tool === 'muin' ? '무인민원발급기 위치' : '우리 동네 생활 정보'}`} />
+    <meta property="og:image:alt" content={`${SITE_NAME} ${tool === 'rent' ? '아파트·빌라·오피스텔 전월세 시세' : tool === 'parking' ? '공영주차장 요금 비교' : tool === 'muin' ? '무인민원발급기 위치' : '우리 동네 생활 정보'}`} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta name="twitter:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
