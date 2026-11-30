@@ -2,6 +2,7 @@
 // 전월세 보기 상태(2026-11-26 v2): [빌라|오피스텔|아파트] [전세|월세]. 아파트는 2026-11-27(제미나이 13:55 '세계 토글'을 한 줄 3칸으로 합침). 사이트 전체에서 기억(localStorage 'dnkk:rm:v1')하고
 // html[data-rt][data-rk]로 답 카드·목록 값·지도 색이 함께 바뀐다(CSS .rt-* .rk-* .rm-*, 지도는 'rent:mode' 이벤트).
 // JS가 없으면 기본(빌라·전세) 값이 보이고 버튼은 숨는다.
+import Icon from '../Icon.astro';
 interface Props { kind?: boolean; area?: boolean; cmp?: boolean; class?: string }
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---
@@ -17,7 +18,7 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
       <button type="button" data-rm-k="w" aria-pressed="false">월세</button>
     </div>
   )}
-  {cmp && <a class="v-chip rm-chg rm-cmp" href="/rent/compare/" hidden>비교 <b>0</b></a>}
+  {cmp && <a class="v-chip rm-chg rm-cmp" href="/rent/compare/"><Icon name="columns-2" size={16} />동네 비교</a>}
   {kind && <button type="button" class="v-chip rm-chg" data-rm-c aria-pressed="false" title="최근 12개월 중위를 그 전 12개월과 비교해 지도를 칠해요">1년 변화</button>}
   {kind && area && (
     <select data-rm-a aria-label="면적으로 거르기">{['면적 전체', '40㎡ 이하', '40~60㎡', '60~85㎡', '85㎡ 초과'].map((t, i) => <option value={String(i)}>{t}</option>)}</select>
@@ -26,6 +27,10 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 <script>
   import { initRentMode } from '../../scripts/v2-rent-mode.ts';
   initRentMode();
-  import { initCompareStore } from '../../scripts/compare-store.ts';
-  initCompareStore();
+  // '동네 비교' 칩: 동 화면이면 그 동을 ①에 넣고 연다(본문의 data-dong-code)
+  import { onPage } from '../../scripts/soft-nav.ts';
+  onPage(() => {
+    const c = document.querySelector<HTMLElement>('#main [data-dong-code]')?.dataset.dongCode;
+    document.querySelectorAll<HTMLAnchorElement>('.rm-cmp').forEach((a) => { a.href = `/rent/compare/${c ? `?d=${c}` : ''}`; });
+  });
 </script>
