@@ -21,6 +21,8 @@ for (const f of files) for (const r of f.b) {
   g.rows.push(r); bySgg.set(k, g);
 }
 export const HAS_BUILDINGS = bySgg.size > 0;
+/** 시·군·구 하나의 건물 원자료(시세 흐름 집계용, rent-trend.ts) */
+export const buildingRows = (file: string) => bySgg.get(file);
 export const buildingFiles = () => [...bySgg.keys()];
 /** 시·군·구·동별 건물 수(지도 요약에 '건물 N곳'을 먼저 보여 줄 때) */
 export const buildingCount = (file: string, dong?: string) => { const g = bySgg.get(file); return g ? (dong ? g.rows.filter((r) => r[1] === dong).length : g.rows.length) : 0; };

@@ -1,0 +1,137 @@
+---
+// 최근 3년 시세 흐름(2026-11-30). 답 카드 바로 아래 접힘 한 줄: 닫혀 있어도 '1년 전보다 ±N' + 작은 선이 보이고, 열면 그래프·숫자 표.
+// 지금 보는 유형×전세/월세(html[data-rt][data-rk], .rm-*) 하나만 보인다. 그래프는 빌드 때 SVG로 그려 JS 없이도 보이고,
+// JS는 칸을 누르거나 올리면 그 석 달 값을 위 글자 줄에 보여 주기만 한다(같은 값이 '숫자로 보기' 표에도 있다).
+// 사실만: 중위값·건수·차이. 오름/내림에 색·판정어를 붙이지 않는다(잉크 한 색, 비교선은 회색 점선).
+import Icon from '../Icon.astro';
+import { amt } from '../../lib/rent-view.ts';
+import { trendOf, drawable, delta, TREND_MIN, type Pt, type TKey } from '../../lib/rent-trend.ts';
+interface Props { sido: string; sigungu?: string; dong?: string | null; name: string; cmp?: { sigungu?: string; name: string } }
+const { sido, sigungu, dong = null, name, cmp } = Astro.props;
+const tr = trendOf(sido, sigungu, dong);
+const ct = cmp ? trendOf(sido, cmp.sigungu, null) : null;
+const MODES = [['v', 'j', '빌라'], ['v', 'w', '빌라'], ['o', 'j', '오피스텔'], ['o', 'w', '오피스텔'], ['a', 'j', '아파트'], ['a', 'w', '아파트']] as const;
+const fmt = (kk: 'j' | 'w', v: number) => (kk === 'j' ? amt(v) : `${v.toLocaleString('ko-KR')}만`);
+const short = (kk: 'j' | 'w', v: number) => (kk === 'j' ? (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`) : `${v}만`);
+const signed = (kk: 'j' | 'w', d: number) => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(kk, Math.abs(d))}`;
+const pctTxt = (p: number) => `${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p).toLocaleString('ko-KR')}%`;
+const W = 328, H = 176, L = 6, R = 268, T = 14, B = 140;
+const step = (span: number) => { const raw = span / 3, m = 10 ** Math.floor(Math.log10(raw || 1)); return [1, 2, 2.5, 5, 10].map((k) => k * m).find((s) => s >= raw)!; };
+function chart(s: Pt[], c: Pt[] | null) {
+  const vals = [...s, ...(c ?? [])].map((p) => p.v).filter((v): v is number => v !== null);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < hi * 0.06) { lo -= hi * 0.03; hi += hi * 0.03; }
+  const st = step(hi - lo); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const ticks: number[] = []; for (let v = lo; v <= hi + st / 2; v += st) ticks.push(v);
+  const x = (i: number) => L + ((R - L) * i) / (s.length - 1);
+  const y = (v: number) => B - ((B - T) * (v - lo)) / (hi - lo || 1);
+  const path = (pts: Pt[]) => { let d = '', pen = false; pts.forEach((p, i) => { if (p.v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`; pen = true; }); return d; };
+  const lone = (pts: Pt[]) => pts.map((p, i) => ({ p, i })).filter(({ p, i }) => p.v !== null && pts[i - 1]?.v == null && pts[i + 1]?.v == null);
+  const last = s.map((p, i) => ({ p, i })).filter(({ p }) => p.v !== null).at(-1)!;
+  const cl = c ? c.map((p, i) => ({ p, i })).filter(({ p }) => p.v !== null).at(-1) : undefined;
+  // 끝 이름표 두 개가 겹치면 위아래로 벌린다
+  let ly = y(last.p.v!), cy = cl ? y(cl.p.v!) : 0;
+  if (cl && Math.abs(ly - cy) < 16) { const mid = (ly + cy) / 2, up = ly <= cy; ly = mid + (up ? -8 : 8); cy = mid + (up ? 8 : -8); }
+  return { ticks, x, y, d: path(s), cd: c ? path(c) : '', lone: lone(s), clone: c ? lone(c) : [], last, cl, ly, cy };
+}
+const spark = (s: Pt[]) => {
+  const vs = s.map((p) => p.v).filter((v): v is number => v !== null); const lo = Math.min(...vs), hi = Math.max(...vs);
+  let d = '', pen = false;
+  s.forEach((p, i) => { if (p.v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${(2 + (60 * i) / (s.length - 1)).toFixed(1)} ${(22 - (18 * (p.v - lo)) / (hi - lo || 1)).toFixed(1)}`; pen = true; });
+  return d;
+};
+const modes = tr ? MODES.map(([k, kk, nm]) => {
+  const s = tr.byType[k as TKey]?.[kk], c = ct?.byType[k as TKey]?.[kk] ?? null;
+  const what = `${nm} ${kk === 'j' ? '전세 중위 보증금' : '월세 중위'}`;
+  if (!s || !drawable(s)) return { k, kk, what, ok: false as const };
+  const cOk = c && c.filter((p) => p.v !== null).length >= 2 ? c : null;
+  const g = chart(s, cOk);
+  const y1 = delta(s, 4), y2 = delta(s, 8);
+  const read = s.map((p, i) => [`${tr.ranges[i]} · ${p.v !== null ? `${fmt(kk, p.v)} · ${p.n.toLocaleString('ko-KR')}건` : `거래 ${p.n}건이라 감춤`}`, cOk ? `${cmp!.name} 전체 ${cOk[i].v !== null ? fmt(kk, cOk[i].v!) : '-'}` : '']);
+  const lastV = g.last.p.v!;
+  const alt = `${name} ${what} 최근 3년 흐름. ${tr.ranges[0]} ${s[0].v !== null ? fmt(kk, s[0].v) : '감춤'}에서 ${tr.ranges[g.last.i]} ${fmt(kk, lastV)}.${y1 ? ` 1년 전 같은 석 달보다 ${signed(kk, y1.d)}(${pctTxt(y1.pct)}).` : ''} 자세한 숫자는 아래 표에 있어요.`;
+  return { k, kk, what, ok: true as const, s, c: cOk, g, y1, y2, read, lastV, alt, sp: spark(s) };
+}) : [];
+const any = modes.some((m) => m.ok);
+const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].replace(/^(\d\d)\.(\d\d)~(\d\d)$/, '$1.$3') : tr.labels[i] })) : [];
+---
+{tr && any && (
+  <details class="v-trend">
+    <summary>
+      <span class="tt">
+        <b>최근 3년 시세 흐름</b>
+        {modes.map((m) => (
+          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.y1 ? <>{m.kk === 'j' ? '전세' : '월세'} 중위 1년 전보다 <span class="num">{signed(m.kk, m.y1.d)}</span></> : <>{m.kk === 'j' ? '전세' : '월세'} 중위 {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
+        ))}
+      </span>
+      {modes.map((m) => m.ok && <svg class={`spark rm-${m.k}${m.kk}`} viewBox="0 0 64 26" width="64" height="26" aria-hidden="true"><path d={m.sp} /></svg>)}
+      <Icon name="chevron-down" size={18} class="chev" />
+    </summary>
+    <div class="body">
+      {modes.map((m) => (
+        <div class={`rm-${m.k}${m.kk}`}>
+          {m.ok ? (
+            <div class="tr-box" data-tr data-read={JSON.stringify(m.read)} data-x={JSON.stringify(m.s.map((_, i) => +m.g.x(i).toFixed(1)))} data-y={JSON.stringify(m.s.map((p) => (p.v === null ? null : +m.g.y(p.v).toFixed(1))))}>
+              <div class="tr-legend" aria-hidden="true">
+                <span><i class="sw me"></i>{name}</span>
+                {m.c && <span><i class="sw cmp"></i>{cmp!.name} 전체</span>}
+                <span class="u">{m.what}</span>
+              </div>
+              <p class="tr-read num" data-tr-read><b>{m.read[m.g.last.i][0]}</b><span>{m.read[m.g.last.i][1]}</span></p>
+              <svg class="tr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={m.alt}>
+                {m.g.ticks.map((v) => <g class="grid"><line x1={L} x2={R} y1={m.g.y(v)} y2={m.g.y(v)} /><text x={L} y={m.g.y(v) - 4}>{short(m.kk, v)}</text></g>)}
+                {xl.map(({ i, t }) => <text class="xl" x={m.g.x(i)} y={H - 16} text-anchor={i === 0 ? 'start' : i === 11 ? 'end' : 'middle'}>{t}</text>)}
+                {m.c && <path class="ln cmp" d={m.g.cd} />}
+                {m.g.clone.map(({ p, i }) => <circle class="pt cmp" cx={m.g.x(i)} cy={m.g.y(p.v!)} r="2.5" />)}
+                <path class="ln me" d={m.g.d} />
+                {m.g.lone.map(({ p, i }) => <circle class="pt me" cx={m.g.x(i)} cy={m.g.y(p.v!)} r="3" />)}
+                <line class="guide" data-tr-guide x1={m.g.x(m.g.last.i)} x2={m.g.x(m.g.last.i)} y1={T - 4} y2={B} />
+                <circle class="hot" data-tr-hot cx={m.g.x(m.g.last.i)} cy={m.g.y(m.lastV)} r="5" />
+                <text class="end me" x={R + 8} y={m.g.ly + 4}>{name}</text>
+                {m.c && m.g.cl && <text class="end cmp" x={R + 8} y={m.g.cy + 4}>{cmp!.name}</text>}
+                {m.s.map((_, i) => <rect class="hit" data-i={i} x={m.g.x(i) - (R - L) / 22} y="0" width={(R - L) / 11} height={B + 4} aria-hidden="true" />)}
+              </svg>
+              {(m.y1 || m.y2) && (
+                <ul class="tr-delta">
+                  {m.y1 && <li><span>1년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y1.d)} <small>({pctTxt(m.y1.pct)})</small></b></li>}
+                  {m.y2 && <li><span>2년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y2.d)} <small>({pctTxt(m.y2.pct)})</small></b></li>}
+                </ul>
+              )}
+              <details class="tr-tbl">
+                <summary>숫자로 보기<Icon name="chevron-down" size={16} /></summary>
+                <table class="v-tbl">
+                  <caption class="sr-only">{name} {m.what} 석 달별 흐름</caption>
+                  <thead><tr><th scope="col">기간</th><th scope="col" class="r">건수</th><th scope="col" class="r">중위</th>{m.c && <th scope="col" class="r">{cmp!.name}</th>}</tr></thead>
+                  <tbody>{[...m.s.keys()].reverse().map((i) => <tr><th scope="row" class="num">{tr.ranges[i]}</th><td class="r m num">{m.s[i].n.toLocaleString('ko-KR')}</td><td class="r num">{m.s[i].v !== null ? fmt(m.kk, m.s[i].v!) : '-'}</td>{m.c && <td class="r m num">{m.c[i].v !== null ? fmt(m.kk, m.c[i].v!) : '-'}</td>}</tr>)}</tbody>
+                </table>
+              </details>
+            </div>
+          ) : <p class="tr-none">{m.what} 거래가 석 달에 {TREND_MIN}건 넘는 때가 적어 흐름을 그리지 않아요.</p>}
+        </div>
+      ))}
+      <p class="tr-note">석 달씩 묶은 실거래 중위값이에요. 그때 거래된 집의 면적·연식이 달라도 함께 섞여서, 오르내림이 모두 시세 변화는 아니에요. 거래가 {TREND_MIN}건 안 되는 석 달은 값을 감춰요(선이 끊겨요). 가장 최근 달은 신고 기한(30일) 때문에 덜 잡혀 있어요.</p>
+    </div>
+  </details>
+)}
+<script>
+  import { onPage } from '../../scripts/soft-nav.ts';
+  onPage(() => {
+    document.querySelectorAll<HTMLElement>('#main [data-tr]').forEach((box) => {
+      if (box.dataset.ready) return; box.dataset.ready = '1';
+      const read = JSON.parse(box.dataset.read!) as [string, string][], xs = JSON.parse(box.dataset.x!) as number[], ys = JSON.parse(box.dataset.y!) as (number | null)[];
+      const out = box.querySelector<HTMLElement>('[data-tr-read]')!, guide = box.querySelector<SVGLineElement>('[data-tr-guide]')!, hot = box.querySelector<SVGCircleElement>('[data-tr-hot]')!;
+      const last = ys.map((v, i) => (v === null ? -1 : i)).filter((i) => i >= 0).at(-1)!;
+      const show = (i: number) => {
+        out.children[0].textContent = read[i][0]; out.children[1].textContent = read[i][1];
+        guide.setAttribute('x1', String(xs[i])); guide.setAttribute('x2', String(xs[i]));
+        const y = ys[i]; hot.style.display = y === null ? 'none' : ''; if (y !== null) { hot.setAttribute('cx', String(xs[i])); hot.setAttribute('cy', String(y)); }
+      };
+      box.querySelectorAll<SVGRectElement>('rect.hit').forEach((r) => {
+        const i = Number(r.dataset.i);
+        r.addEventListener('pointerenter', () => show(i));
+        r.addEventListener('click', () => show(i));
+      });
+      box.querySelector('svg')!.addEventListener('pointerleave', (e) => { if ((e as PointerEvent).pointerType === 'mouse') show(last); });
+    });
+  });
+</script>
