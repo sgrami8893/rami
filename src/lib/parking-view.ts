@@ -4,7 +4,7 @@ import type { PlaceLevel } from '../components/v2/PlaceBar.astro';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 import { hdongOf } from './hdong.ts';
 export function parkingPlace(sido?: SidoSlug, sg?: string | null, dong?: string | null): PlaceLevel[] {
-  const out: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '시·도', items: SIDOS.map((s) => ({ label: sidoShort(s), href: parkingPath(s) })), all: { label: '주차장 처음', href: '/parking/' } }];
+  const out: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '수도권 전체', items: SIDOS.map((s) => ({ label: sidoShort(s), href: parkingPath(s) })), all: { label: '주차장 처음', href: '/parking/' } }];
   if (!sido) return out;
   const nav = parkingNav(sido, sg, dong);
   const [sAll, ...sggs] = nav.sggs;

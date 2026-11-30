@@ -233,3 +233,11 @@ export function initRentFilter() {
   document.addEventListener('dnkk:swap', () => { close(false); requestAnimationFrame(paintChips); });
   document.addEventListener('rent:mode', () => { if (pop && popFor && !document.contains(popFor)) close(false); paintChips(); });
 }
+
+/** 가격·면적 조건 모두 풀기(필터 시트 '초기화') */
+export function clearFilters() {
+  (['pj', 'pd', 'pm', 'ar'] as Key[]).forEach((k) => set(k, null));
+  paintChips(); fire();
+}
+/** 켠 가격·면적 조건 수(필터 버튼 배지) */
+export const filterCount = () => (priceRange() ? 1 : 0) + (isAll(get('ar')) ? 0 : 1);

@@ -16,7 +16,7 @@ const NAME = ['시·도', '시·군·구', '동'];
     <>
       {i > 0 && <span class="sep" aria-hidden="true">›</span>}
       <details class="v-pick" data-level={i}>
-        <summary aria-label={`${lv.label}, ${NAME[i] ?? '지역'} 고르기`}>{lv.label}<Icon name="chevron-down" size={16} /></summary>
+        <summary aria-label={`${lv.label}, ${NAME[i] ?? '지역'} 고르기`}><span class="pl">{lv.label}</span><Icon name="chevron-down" size={16} /></summary>
         <div class="pop" role="group" aria-label={`${NAME[i] ?? '지역'} 고르기`}>
           <div class="pop-head">
             <p class="pop-t">{NAME[i] ?? '지역'} 고르기 <small>{lv.items.length}곳</small></p>

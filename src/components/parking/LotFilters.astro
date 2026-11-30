@@ -4,13 +4,14 @@
 interface Props { total?: number; free?: boolean; sort?: boolean; mapOnly?: boolean }
 const { total = 0, free = true, sort = true, mapOnly = false } = Astro.props;
 const chip = 'v-chip';
+import FilterSheet from '../v2/FilterSheet.astro';
 ---
 <div class="v-filters mt-4 flex flex-wrap items-center gap-2" data-map-only={mapOnly ? '' : undefined}>
   <div role="group" aria-label="조건으로 거르기" class="v-mapf flex flex-wrap gap-2">
     {free && <button type="button" data-filter="free" aria-pressed="false" class={chip}>무료만</button>}
     <button type="button" data-filter="open" aria-pressed="false" class={chip}>지금 운영시간 내</button>
     <button type="button" data-filter="24h" aria-pressed="false" class={chip}>24시간</button>
-    <button type="button" data-filter="stay" aria-pressed="false" class={chip}>나올 때까지 운영</button>
+    <FilterSheet tool="parking" />
   </div>
   {sort && !mapOnly && (
     <p class="v-stay-k w-full" aria-hidden="true">머물 시간 <small>· 이 시간 기준 예상 요금(종일은 10시간 기준)</small></p>
