@@ -7,6 +7,7 @@ import { announce } from './copy.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
+import { kk } from './map/log.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
 export const bldType = () => (rentMode().t === 'o' ? 1 : rentMode().t === 'a' ? 2 : 0);
 
@@ -306,7 +307,8 @@ function mountTab() {
     root.querySelector<HTMLElement>('.bld-loading')?.remove();
     draw();
     const want = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '');
-    const hit = want && all.find((b) => b.id === want);
+    const hit = want && (all.find((b) => b.id === want) ?? x?.list.find((b) => b.id === want)); // 페이지 없는 옆 동 건물도(같은 시·군·구 파일)
+    if (want) kk(hit ? '주소의 건물 열기' : '주소의 건물을 이 파일에서 못 찾음', { id: want });
     if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit); }
     // 지도에서 다른 동의 같은 자리 묶음을 눌러 넘어온 경우(#bldg=id,id)
     const g = location.hash.match(/^#bldg=(.+)$/)?.[1];
@@ -319,10 +321,11 @@ function mountTab() {
     const id = typeof d === 'string' ? d : d.id;
     const show = (b: Bld, from?: BldFile) => { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(b, from); };
     const b = list.find((x) => x.id === id) ?? f?.list.find((x) => x.id === id);
-    if (b) { show(b); return; }
+    if (b) { kk('건물 이력 열기', { 건물: b.name, id }); show(b); return; }
     // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')
     const other = typeof d === 'string' ? undefined : d.file;
-    if (other) void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) show(ob, x); });
+    kk(other ? '다른 시·군·구 파일에서 찾는 중' : '이 화면 자료에 없는 건물', { id, 파일: other ?? '' });
+    if (other) void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else kk('그 파일에도 없음', { id }); });
   };
   document.addEventListener('rent:bld-open', onOpen);
   const onGroup = (e: Event) => {

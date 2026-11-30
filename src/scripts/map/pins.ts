@@ -3,6 +3,7 @@
 // 상세 화면(data-focus-id)은 그 핀을 크게 표시하고 그 자리로 맞춘다.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
+import { kk } from './log.ts';
 import { createMap, esc, LG, meIcon, placeLabels, reduced } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 
@@ -39,6 +40,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
       return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">주차장 ${n}곳${rep ? `, 대표 요금 ${rep}` : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
+  cluster.on('clusterclick', (e) => kk('주차장 묶음 누름 → 확대', { 개수: (e as unknown as { layer: { getChildCount(): number } }).layer.getChildCount() }));
   // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):
   // 주차장 화면이면 이 화면 핀 + 수도권 공영주차장 전체를 한 묶음 층에 올린다. 멀리서는 묶음(가장 싼 요금 +N), 확대하면 하나씩.
   // 같은 주차장은 주소(href) 하나에 핀 하나. 화면이 바뀌어도 핀을 지우고 다시 만들지 않는다(깜빡임 없음).
@@ -65,6 +67,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     m.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       const q = ptBy.get(p.href)!;
+      kk('주차장 핀 누름', { 이름: q.name, 주소: q.href });
       const prev = active; active = q.href; if (prev) paint(prev); paint(q.href);
       const c = map.getCenter(); lastView = { lat: c.lat, lng: c.lng, z: map.getZoom(), t: Date.now() };
       ctx.pick({ key: q.id, title: q.name, sub: q.addr, value: q.meta ?? q.tag, note: q.badge, href: q.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
@@ -220,7 +223,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     for (const n of [...names].sort((a, b) => b.n - a.n)) {
       if (!v.contains(n.l)) continue;
       const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-nm"><b>${esc(n.nm)}</b></span>` }) });
-      m.on('click', () => { touched = true; map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
+      m.on('click', () => { touched = true; kk('시·군·구 이름 누름 → 확대', { 이름: n.nm }); map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
       m.addTo(nameLayer);
       const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} 주차장 보기`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
