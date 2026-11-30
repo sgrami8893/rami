@@ -409,43 +409,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     const shown = boxes;
     for (const g of shown) { const ll = L.latLng(g.items[0].lat!, g.items[0].lng!); for (const x of [...g.items, ...(extra.get(g) ?? [])]) ownerLL.set(x.id, ll); }
-    // 단지 펼침(2026-11-30 사용자 승인): 아파트 단지를 충분히 확대하면(Z_FAN) 단지 알약 대신 면적별 알약이 단지 둘레에 둥글게 펼쳐진다.
-    // 어느 동(101동…) 건물인지는 자료에 없어서(국토부 전월세는 동·호 비공개) 특정 동 위가 아니라 단지 가운데를 둘러 놓는다. 가운데엔 단지 이름표
-    const Z_FAN = 17;
-    const fanned: Leaflet.Point[] = [];
-    const fan = (g: G, i: number) => {
-      const b = g.items[0];
-      if (g.items.length !== 1 || b.t !== 2 || map.getZoom() < Z_FAN || !fns || (extra.get(g)?.length ?? 0) > 0) return false;
-      const k = mode().k, as = fns.areasOf(b, k, bldSpan);
-      if (as.length < 2) return false;
-      const ll = L.latLng(b.lat!, b.lng!), c = map.latLngToContainerPoint(ll);
-      const on = b.id === activeBld;
-      const R = 58 + as.length * 6;
-      // 둘레에 자리가 있을 때만 펼친다(옆 알약·다른 단지 펼침과 겹치면 단지 알약 하나 그대로). 거래 많은 단지가 먼저 자리를 잡는다
-      if (boxes.some((x) => x !== g && Math.hypot(x.pt.x - c.x, x.pt.y - c.y) < R + 80)) return false;
-      if (fanned.some((f) => Math.hypot(f.x - c.x, f.y - c.y) < 2 * R + 90)) return false;
-      fanned.push(c);
-      const put = (key: string, at: Leaflet.LatLng, html: string, z: number, label: string, area?: number) => {
-        const old = prev.get(key);
-        if (old) { prev.delete(key); bldByKey.set(key, old); bldMarkers.set(b.id, old); return; }
-        const m = L.marker(at, { keyboard: area !== undefined, interactive: area !== undefined, title: '', zIndexOffset: z, icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html }) });
-        m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); if (area !== undefined) { el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', label); } else el?.setAttribute('aria-hidden', 'true'); });
-        if (area !== undefined) m.on('click', (e) => { L.DomEvent.stopPropagation(e); kk('단지 면적 알약 누름', { 건물: b.name, 면적: area }); sendBld([b], true, area); });
-        m.addTo(bldGroup); markerId.set(m, b.id); bldByKey.set(key, m); bldMarkers.set(b.id, m);
-        if (!reduced() && !at.equals(ll) && slide(m, ll, at, false)) m.getElement()?.classList.remove('kk-new');
-      };
-      put(`${b.id}|fan|name|${on ? 1 : 0}`, ll, `<span class="kk-fan-name${on ? ' is-on' : ''}">${esc(b.name || '이름 없는 단지')}</span>`, 900 - i, '');
-      as.forEach((a, j) => {
-        const ang = (-90 + (360 / as.length) * j) * Math.PI / 180;
-        const at = map.containerPointToLatLng(L.point(c.x + Math.cos(ang) * R, c.y + Math.sin(ang) * R));
-        put(`${b.id}|fan|${a.area}|${a.text}`, at, `<span class="kk-pin kk-b2 kk-fan"><s>${a.area}㎡</s><b>${unit(a.text)}</b><i class="kk-d"></i></span>`, 1000 - i,
-          `${b.name || '이름 없는 단지'} 전용 ${a.area}㎡ ${k === 'j' ? '전세' : '월세'} 중위 ${a.text}, ${a.n}건`, a.area);
-      });
-      kk('단지 펼침', { 건물: b.name, 면적수: as.length });
-      return true;
-    };
+    // 단지 면적별 펼침은 없앴다(2026-11-30 사용자 '같은 단지인데 면적별로 보여 줄 필요가 있어?'): 확대해도 단지 알약 하나(대표 면적·가격).
+    // 면적은 지도 위 '면적' 칩과 이력 화면의 면적 고르기로.
     shown.forEach((g, i) => {
-      if (fan(g, i)) return;
       const one = g.items.length === 1, b = g.items[0];
       const more = extra.get(g) ?? [];
       const on = g.items.some((x) => x.id === activeBld);
