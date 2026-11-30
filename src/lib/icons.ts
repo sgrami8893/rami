@@ -2,6 +2,7 @@
 // 필요한 것만 인라인 SVG로 포함. 라이선스 원문: public/licenses/tabler-icons-MIT.txt (사이트 /licenses/tabler-icons-MIT.txt)
 // 키 이름은 사이트 내부용이며 Tabler 원본 파일명과 다를 수 있음.
 export const ICONS = {
+ "adjustments-horizontal": "<path d=\"M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M4 6l8 0\" /><path d=\"M16 6l4 0\" /><path d=\"M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M4 12l2 0\" /><path d=\"M10 12l10 0\" /><path d=\"M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M4 18l11 0\" /><path d=\"M19 18l1 0\" />",
  "plus": "<path d=\"M12 5l0 14\" /><path d=\"M5 12l14 0\" />",
  "list-check": "<path d=\"M3.5 5.5l1.5 1.5l2.5 -2.5\" /><path d=\"M3.5 11.5l1.5 1.5l2.5 -2.5\" /><path d=\"M3.5 17.5l1.5 1.5l2.5 -2.5\" /><path d=\"M11 6l9 0\" /><path d=\"M11 12l9 0\" /><path d=\"M11 18l9 0\" />",
  "columns-2": "<path d=\"M4 4a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1z\" /><path d=\"M12 3v18\" />",

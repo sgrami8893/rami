@@ -1,0 +1,48 @@
+---
+// 지도 위 '필터' 버튼 + 필터 시트(2026-11-30 사용자 폰 캡처 '칩 줄이 오른쪽에서 잘림, UI/UX 다시').
+// 두 지도 같은 틀: 지도 위 둘째 줄 = 자주 쓰는 칩 + 이 버튼. 나머지 조건은 시트 하나에.
+// - 버튼: 켠 조건 수 배지(켜면 잉크 면). 폰은 아래에서 올라오는 시트, PC는 버튼 아래 판. 고르는 즉시 지도에 적용.
+// - 전월세: 가격·면적(rent-filter.ts mountFilterPanel) + '1년 변화로 칠하기'. 주차장: '나올 때까지 운영'.
+// - 시트는 #main 안에 둔다(주차장 목록·지도 코드가 '#main [data-filter]'로 조건을 읽는다).
+import Icon from '../Icon.astro';
+interface Props { tool: 'rent' | 'parking' }
+const { tool } = Astro.props;
+---
+<button type="button" class="v-fbtn" data-fs-open aria-haspopup="dialog" aria-expanded="false" aria-controls={`fs-${tool}`}>
+  <Icon name="adjustments-horizontal" size={18} /><span>필터</span><b class="fs-n" hidden></b>
+</button>
+<div class="fs-dim" data-fs-dim hidden></div>
+<div class="v-fsheet" id={`fs-${tool}`} role="dialog" aria-modal="true" aria-labelledby={`fs-${tool}-t`} data-fs={tool} hidden>
+  <div class="fs-grab" aria-hidden="true"></div>
+  <div class="fs-hd">
+    <h2 id={`fs-${tool}-t`}>필터</h2>
+    <button type="button" class="fs-x" data-fs-close aria-label="필터 닫기"><Icon name="x" size={22} /></button>
+  </div>
+  <div class="fs-body">
+    {tool === 'rent' ? (
+      <>
+        <div data-fs-p></div>
+        <div data-fs-a></div>
+        <div class="fs-blk">
+          <button type="button" class="fs-sw" data-rm-c aria-pressed="false">
+            <span><b>1년 변화로 칠하기</b><small>최근 12개월 중위를 그 전 12개월과 비교해 지도를 칠해요</small></span><i aria-hidden="true"></i>
+          </button>
+        </div>
+      </>
+    ) : (
+      <div class="fs-blk">
+        <button type="button" class="fs-sw" data-filter="stay" aria-pressed="false">
+          <span><b>나올 때까지 운영</b><small>지금 들어가 머무는 동안(기본 2시간, 목록의 '머물 시간') 운영시간이 끝나지 않는 곳만</small></span><i aria-hidden="true"></i>
+        </button>
+      </div>
+    )}
+  </div>
+  <div class="fs-ft">
+    <button type="button" class="fs-reset" data-fs-reset>초기화</button>
+    <button type="button" class="fs-go" data-fs-close>지도 보기</button>
+  </div>
+</div>
+<script>
+  import { initFilterSheet } from '../../scripts/filter-sheet.ts';
+  initFilterSheet();
+</script>

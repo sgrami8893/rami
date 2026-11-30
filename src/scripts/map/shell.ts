@@ -257,7 +257,7 @@ function setup() {
   // 지도를 움직여 위쪽 지역 고르기 줄이 바뀌면 화면 읽기 프로그램에 조용히(polite) 한 번 알린다.
   // 움직이는 동안 여러 번 바뀌어도 멈춘 뒤 마지막 것만, 같은 곳이면 다시 알리지 않는다
   let placeTmr = 0, lastPlace = '';
-  const PLACEHOLDER = new Set(['시·도', '시·군·구', '동']);
+  const PLACEHOLDER = new Set(['시·도', '수도권 전체', '시·군·구', '동']);
   const tellPlace = () => {
     clearTimeout(placeTmr);
     placeTmr = window.setTimeout(() => {
