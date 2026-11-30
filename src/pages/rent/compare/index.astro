@@ -1,0 +1,45 @@
+---
+// 동네 비교(2026-11-30 이사 동네 묶음): 담은 동 최대 3곳을 표 한 장으로. 주소 ?d=법정동코드,… 로 공유(로그인·저장 없음).
+// 숫자만 나란히(시세·1년 변화·거래 수·공영주차장·무인발급기). '더 싸요·좋아요'·순위·색 강조 없음. 검색엔진 색인 안 함(주소마다 내용이 달라짐).
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import MapView from '../../../components/v2/MapView.astro';
+import MapPill from '../../../components/v2/MapPill.astro';
+import RentMode from '../../../components/v2/RentMode.astro';
+import Icon from '../../../components/Icon.astro';
+import { RENT_MAP, RENT_SOURCES, HAS_PAGES } from '../../../lib/rent.ts';
+const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '동네 비교', href: '/rent/compare/' }];
+---
+<BaseLayout title="동네 비교 | 전월세 시세·1년 변화·주차장·발급기" description="고른 동네 최대 3곳의 전월세 실거래 중위값, 1년 변화, 거래 수, 공영주차장, 무인민원발급기 수를 한 표로 나란히 봐요. 주소로 공유해요." crumbs={crumbs} noindex tool="rent" sources={RENT_SOURCES}>
+  <h1 class="v-h1">동네 비교</h1>
+  <p class="mt-1 text-cap text-ink-3">최대 3곳 · 최근 12개월 실거래 중위값 · 숫자만 나란히 놓아요</p>
+  <RentMode class="mt-3" kind={false} cmp={false} />
+  {HAS_PAGES ? (
+    <div id="cmp" class="mt-4" data-sheet-start="full" data-src="/geo/rent/compare.json">
+      <div class="cmp-find">
+        <label class="v-input" style="min-height:48px"><Icon name="search" size={20} class="text-ink-3" /><span class="sr-only">비교할 동네 찾기</span><input id="cmp-q" type="search" autocomplete="off" placeholder="동네 이름으로 더하기 (예: 망원동)" style="font-size:calc(16px*var(--fs,1));font-weight:500" aria-controls="cmp-hits" /></label>
+        <div id="cmp-hits" class="cmp-hits" role="group" aria-label="찾은 동네" hidden></div>
+        <p class="cmp-full mt-2 text-cap text-ink-2" hidden>3곳을 모두 골랐어요. 다른 동네를 넣으려면 표에서 한 곳을 빼 주세요.</p>
+      </div>
+      <p class="cmp-loading v-cap" role="status">동네 숫자 불러오는 중</p>
+      <div class="cmp-empty mt-4 rounded-2xl bg-bg px-4 py-4 text-body text-ink-2" hidden>
+        <p class="font-bold text-ink">아직 고른 동네가 없어요.</p>
+        <p class="mt-1 text-cap">위에서 동네 이름을 찾거나, 동네 화면에서 '비교에 담기'를 눌러 주세요.</p>
+      </div>
+      <div class="cmp-wrap mt-4" hidden>
+        <div class="cmp-scroll" tabindex="0" role="region" aria-label="동네 비교 표(옆으로 밀어 볼 수 있어요)"><table class="cmp-t"></table></div>
+        <p class="mt-2 text-cap text-ink-3">금액 단위는 만 원이에요. <span class="cmp-period"></span> 실거래 신고 기준이고, 1년 변화는 최근 12개월과 그 전 12개월 중위값 차이예요(두 해 모두 30건 이상일 때만). 주차장·발급기는 그 동 주소인 곳의 수예요.</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" class="v-btn sec cmp-copy"><Icon name="copy" size={18} /><span>주소 복사</span></button>
+          <a href="/rent/move/" class="v-btn sec cmp-move"><Icon name="list-check" size={18} />이사 준비 체크리스트</a>
+        </div>
+        <p class="mt-2 text-cap text-ink-3">이 주소를 보내면 같은 비교가 열려요. 로그인·저장은 없어요.</p>
+      </div>
+    </div>
+  ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" title="수도권 전월세 지도" />}
+</BaseLayout>
+<script>
+  import { initComparePage } from '../../../scripts/compare-page.ts';
+  initComparePage();
+</script>
