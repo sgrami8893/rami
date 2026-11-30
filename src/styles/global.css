@@ -796,3 +796,8 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 
 #rent-bld .bld-hist h3:focus { outline: none; }
 #rent-bld .bld-hist h3:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+/* 건물 거래 표: [더 보기][접기] 한 줄 */
+.v-more-row { display: flex; gap: 8px; }
+.v-more-row[hidden] { display: none; }
+.v-more-row .v-fold { flex: 0 0 auto; width: auto; padding: 0 22px; }
+.v-more[hidden] + .v-fold { flex: 1 1 auto; }
