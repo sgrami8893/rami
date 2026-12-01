@@ -1,0 +1,44 @@
+---
+// 10걸음 한 칸: 해 보기 → 사실 몇 줄 → O/X 한 문제 → 콕 도장 → 다음 칸. 출처는 맨 아래.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/first.css';
+import FirstPlay from '../../../components/first/FirstPlay.astro';
+import { STEPS, GROUPS, FIRST_BASE, FIRST_TITLE, firstPath, type Step } from '../../../lib/first-steps.ts';
+import { LIFE_BASE } from '../../../lib/guides-life.ts';
+import { breadcrumb, article } from '../../../lib/jsonld.ts';
+import { SITE_NAME } from '../../../config.ts';
+export function getStaticPaths() { return STEPS.map((s, i) => ({ params: { step: s.slug }, props: { s, i } })); }
+const { s, i } = Astro.props as { s: Step; i: number };
+const next = STEPS[i + 1];
+const prev = STEPS[i - 1];
+const g = GROUPS.find((x) => x.key === s.group)!;
+const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }, { name: s.short, href: firstPath(s.slug) }];
+const abs = (p: string) => new URL(p, Astro.site).href;
+---
+<BaseLayout tool="rent" title={`${s.title} | ${FIRST_TITLE} ${i + 1}칸`} description={`${s.lead} ${s.facts[0].replace(/<[^>]+>/g, '')}`.slice(0, 155)} crumbs={crumbs}
+  jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), article({ headline: s.title, description: s.lead, url: abs(firstPath(s.slug)), published: '2026-12-01', modified: '2026-12-01', publisher: SITE_NAME, citations: s.sources.map((x) => x.url) })]}>
+  <article class="fs-step" data-first-step={s.slug}>
+    <p class="fs-top"><a href={FIRST_BASE}>‹ {FIRST_TITLE}</a><span>{i + 1} / {STEPS.length}</span></p>
+    <p class="fs-kick">{i + 1}칸 · {g.name}</p>
+    <h1 class="v-h1">{s.title}</h1>
+    <p class="mt-1 text-body text-ink-2">{s.lead}</p>
+    <FirstPlay step={s} />
+    <div class="fs-facts">{s.facts.map((t) => <p set:html={t} />)}</div>
+    <section class="fs-ox" aria-labelledby="fs-ox-q">
+      <p class="fs-ox-k">한 문제 · O / X</p>
+      <p id="fs-ox-q" class="fs-ox-q">{s.ox.q}</p>
+      <div class="fs-ox-b" data-a={s.ox.a ? 'o' : 'x'}><button type="button" data-v="o">O</button><button type="button" data-v="x">X</button></div>
+      <p class="fs-ox-why" aria-live="polite" data-why={s.ox.why}></p>
+    </section>
+    <div class="fs-stamp" hidden aria-live="polite"><span class="fs-stamp-i" aria-hidden="true">콕</span><b>{i + 1}칸 콕!</b><span>'{s.short}' 칸을 마쳤어요.</span></div>
+    {next ? <a class="fs-go" href={firstPath(next.slug)}>{i + 2}칸 · {next.short} ›</a> : <a class="fs-go" href={FIRST_BASE}>걸음판으로 돌아가기 ›</a>}
+    {prev && <a class="fs-back" href={firstPath(prev.slug)}>‹ {i}칸 · {prev.short}</a>}
+    {s.more && <ul class="fs-more">{s.more.map((m) => <li><a href={m.href}>더 읽기 · {m.label} ›</a></li>)}</ul>}
+    <section class="fs-src">
+      <h2>출처</h2>
+      <ul>{s.sources.map((x) => <li><a href={x.url} target="_blank" rel="noopener noreferrer">{x.name}<span class="sr-only">(새 창)</span></a></li>)}</ul>
+      <p>법 조문과 공식 안내를 쉬운 말로 옮긴 일반 정보이고 법률 자문이 아니에요. 법과 금리는 바뀔 수 있으니 최종 확인은 원문과 관계 기관에 해 주세요.</p>
+    </section>
+  </article>
+  <script>import { initFirstStep } from '../../../scripts/first-steps.ts'; initFirstStep();</script>
+</BaseLayout>

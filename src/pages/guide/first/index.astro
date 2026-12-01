@@ -1,0 +1,33 @@
+---
+// 처음 집 구하는 10걸음 걸음판(2026-12-01). 콕 도장은 이 기기(localStorage 'kk-first')에만 남고 서버로 가지 않는다.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/first.css';
+import { STEPS, GROUPS, FIRST_BASE, FIRST_TITLE, firstPath } from '../../../lib/first-steps.ts';
+import { LIFE_BASE } from '../../../lib/guides-life.ts';
+import { breadcrumb, itemList } from '../../../lib/jsonld.ts';
+const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }];
+const abs = (p: string) => new URL(p, Astro.site).href;
+const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
+---
+<BaseLayout tool="rent" title={`${FIRST_TITLE} | 시세·계약·전입신고·갱신을 눌러 보며 배우기`} description="처음 전월세 집을 구하는 사람을 위해 시세 읽기, 등기부 보기, 계약서·특약, 잔금 날 순서, 전입신고와 확정일자, 2년 뒤 갱신까지 한 칸에 1분씩 눌러 보며 알아 가요. 법 조문과 공식 안내를 바탕으로 했어요." crumbs={crumbs}
+  jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(STEPS.map((s) => ({ name: s.title, url: abs(firstPath(s.slug)) })))]}>
+  <div class="fs-board" data-first-board>
+    <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>생활 가이드</a></p>
+    <h1 class="v-h1">{FIRST_TITLE}</h1>
+    <p class="mt-1 text-body text-ink-2">한 칸에 1분, 눌러 보면서 알아 가요. 로그인 없이, 다 한 칸에는 콕 도장이 찍혀요.</p>
+    <div class="fs-prog"><span class="fs-bar"><i style="width:0%"></i></span><b class="fs-cnt" aria-live="polite">0 / {STEPS.length}칸 콕</b></div>
+    <a class="fs-next" href={firstPath(STEPS[0].slug)} hidden><span><small>이어서 · <span class="fs-next-n">1</span>칸</small><b class="fs-next-t">{STEPS[0].short}</b></span><em>시작</em></a>
+    {GROUPS.map((g) => (
+      <section class={`fs-grp fs-${g.key}`}>
+        <h2><b>{g.name}</b><span>{g.note}</span></h2>
+        <ol>
+          {STEPS.filter((s) => s.group === g.key).map((s) => (
+            <li><a href={firstPath(s.slug)} data-slug={s.slug}><span class="fs-no" aria-hidden="true">{no(s.slug)}</span><span class="fs-t">{s.short}</span><span class="fs-done sr-only">다 했어요</span></a></li>
+          ))}
+        </ol>
+      </section>
+    ))}
+    <p class="fs-note">법 조문과 공식 안내에 적힌 내용을 쉬운 말로 옮긴 일반 정보예요. 내 계약에 어떻게 적용되는지는 대한법률구조공단(132) 같은 공식 창구에 물어볼 수 있어요.</p>
+  </div>
+  <script>import { initFirstBoard } from '../../../scripts/first-steps.ts'; initFirstBoard();</script>
+</BaseLayout>

@@ -22,6 +22,7 @@ const play = k === 'median' && d ? playPoints(d) : null;
         <span class="tq-ax" aria-hidden="true"><span class="tq-lo"></span><span class="tq-hi"></span></span>
         <span class="tq-msg" aria-live="polite"></span>
         <button type="button" class="tq-add">비싼 거래 하나 더 넣어 보기</button>
+        <a class="tq-more" href="/guide/first/">처음 집 구하는 10걸음에서 더 해 보기 ›</a>
       </span>
     )}
     {!play && t.pic === 'median' && <span class="term-pic tp-med" aria-hidden="true">{[20, 28, 34, 40, 46, 52, 58, 66, 76, 100].map((h, i) => <i style={`height:${h}%`} class={i === 5 ? 'm' : undefined}></i>)}<em><span>싼 거래</span><b>가운데 = 보통</b><span>비싼 거래</span></em></span>}
