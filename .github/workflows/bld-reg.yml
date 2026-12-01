@@ -1,5 +1,5 @@
 # 건물 정보(건축물대장 표제부) 나눠 받기(2026-12-01). 하루 호출 한도 안에서 거래 많은 건물부터 이어 받아 main에 커밋한다.
-# 처음 다 받기까지 약 3주(지번 약 17만 곳, 하루 9천 회). 그 뒤로는 새 건물·90일 지난 '없음' 지번만 부른다.
+# 처음 다 받기까지 약 2~3주(지번 약 17만 곳). 하루 한도(코드 22)에 걸리면 받은 데까지 저장하고 성공으로 끝난다 → 상한은 넉넉히 1만 9천(표제부·총괄 기능별 한도). 그 뒤로는 새 건물·90일 지난 '없음' 지번만 부른다.
 # PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다.
 name: 건물 정보 받기
 on:
@@ -9,7 +9,7 @@ on:
     inputs:
       max_calls:
         description: 이번에 부를 최대 횟수
-        default: '9000'
+        default: '19000'
   pull_request:
     paths: ['scripts/fetch-bld.ts', '.github/workflows/bld-reg.yml']
 permissions:
@@ -37,7 +37,7 @@ jobs:
 
       - name: 받기
         if: github.event_name != 'pull_request'
-        run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '9000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
+        run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '19000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
 
       - name: main에 커밋
         if: github.event_name != 'pull_request'
