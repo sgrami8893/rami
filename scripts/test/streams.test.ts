@@ -1,0 +1,35 @@
+// 천 물길 계산(scripts/lib/streams.ts): 덮인 물길 빼기, 같은 이름 이어진 조각 묶기, 가까운 점, 지도용 잘라내기
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { keepWay, clusterWays, simplify, nearest, clipNear, meters, type LL } from '../lib/streams.ts';
+
+test('덮인 물길·이름이 천이 아닌 것은 뺀다', () => {
+  assert.equal(keepWay({ name: '안양천', waterway: 'river' }), true);
+  assert.equal(keepWay({ name: '욱천', tunnel: 'culvert' }), false);
+  assert.equal(keepWay({ name: '만초천', covered: 'yes' }), false);
+  assert.equal(keepWay({ name: '한강' }), false);
+  assert.equal(keepWay({ name: 'Anyangcheon', 'name:ko': '안양천' }), true);
+});
+
+test('같은 이름이고 끝이 닿으면 하나로, 멀면 따로', () => {
+  const a: LL[] = [[37.5, 126.9], [37.51, 126.9]], b: LL[] = [[37.51, 126.9], [37.52, 126.9]], far: LL[] = [[37.9, 127.2], [37.91, 127.2]];
+  const g = clusterWays([{ n: '신천', p: a }, { n: '신천', p: b }, { n: '신천', p: far }, { n: '탄천', p: b }]);
+  assert.equal(g.length, 3);
+  const big = g.find((x) => x.ways.length === 2)!;
+  assert.ok(Math.abs(big.km - 2.226) < 0.05);
+});
+
+test('줄이기는 곧은 선의 가운데 점을 없앤다', () => {
+  assert.equal(simplify([[37.5, 126.9], [37.505, 126.9], [37.51, 126.9]], 5).length, 2);
+});
+
+test('가까운 점과 지도용 조각', () => {
+  const row = { id: 'w1', n: '홍제천', km: 3, w: [[37.5, 126.9, 37.5, 126.95]] };
+  const c: LL = [37.503, 126.92];
+  const s = nearest(c, row);
+  assert.ok(Math.abs(s.d - 334) < 5);
+  assert.ok(Math.abs(s.q[1] - 126.92) < 1e-9);
+  const clip = clipNear(c, row, 1500);
+  assert.equal(clip.length, 1);
+  assert.ok(meters(clip[0][0], clip[0][1]) > 2000); // 한 선분이라 양 끝을 그대로(끊기지 않게)
+});
