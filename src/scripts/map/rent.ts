@@ -161,7 +161,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false, bg = false) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
     const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
-      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}" style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
+      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}${val && !muted && !bg ? ' kk-tl' : ''}" style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
     m.addTo(labels);
     labelItems.push({ m, pri, w, h: val && !bg ? 46 : 24 });
   };
@@ -169,7 +169,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
     // 크기는 실제 이름표에서 잰다(2026-12-01 이름표를 키우면서 글자 수 추정이 어긋나 겹쳤다)
     placeLabels(sorted.map((it) => { const pt = map.latLngToContainerPoint(it.m.getLatLng()); const el = it.m.getElement()!; const sp = el?.firstElementChild as HTMLElement | null;
-      return { el, x: pt.x, y: pt.y, w: sp?.offsetWidth || it.w, h: sp?.offsetHeight || it.h }; }).filter((x) => x.el));
+      const h = sp?.offsetHeight || it.h; const up = sp?.classList.contains('kk-tl') ? h / 2 + 7 : 0; // 말풍선은 꼬리 끝이 지역 가운데라 몸통이 위에 있다
+      return { el, x: pt.x, y: pt.y - up, w: sp?.offsetWidth || it.w, h }; }).filter((x) => x.el));
   };
   map.on('zoomend moveend', layoutLabels);
 
