@@ -44,10 +44,11 @@ const LOWC = '#E3E6EA';
 const FAR = new Set(['incheon__ongjin-gun']);
 // 경계선(2026-11-27 사용자 '흰 선 안 보임' → '검정 외곽 구려'): 칸 채움색과 같은 계열을 한 톤 진하게(자두 쪽으로 섞음) 가는 선.
 // 검정·흰 선 없이도 칸 사이가 또렷하고, 색 단계와 어울린다. 고른 곳은 자두색
-const LINE = { opacity: 0.9, weight: 1 };
-const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.62 + t * 0.38); return `#${((m(n >> 16, 0x6B) << 16) | (m((n >> 8) & 255, 0x1F) << 8) | m(n & 255, 0x57)).toString(16).padStart(6, '0')}`; };
+// 칸 경계(2026-12-01 사용자 '경계색 너무 진해, 투명도'): 칸 색을 포인트 유칼립투스 쪽으로 조금 섞고 옅게
+const LINE = { opacity: 0.45, weight: 1 };
+const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.7 + t * 0.3); return `#${((m(n >> 16, 0x3B) << 16) | (m((n >> 8) & 255, 0x73) << 8) | m(n & 255, 0x66)).toString(16).padStart(6, '0')}`; };
 // 모바일은 경계선을 가늘고 옅게(작은 화면에 동 경계가 거미줄처럼 보이지 않게, 2026-11-30)
-const line = (fill: string): Leaflet.PathOptions => (LG.matches ? { ...LINE, color: deep(fill) } : { ...LINE, color: deep(fill), weight: 0.8, opacity: 0.45 });
+const line = (fill: string): Leaflet.PathOptions => (LG.matches ? { ...LINE, color: deep(fill) } : { ...LINE, color: deep(fill), weight: 0.8, opacity: 0.3 });
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
 const fmt = (v: number, k: 'j' | 'w') => (chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
 
@@ -123,7 +124,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mf = () => (LG.matches ? 1 : 0.5);
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
     // 동이 깔린 시·군·구는 채우지 않고 테두리만(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: '#3B7366', weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: '#3B7366', weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.5 : 0.28, className: 'rm-edge' };
     if (budget && level() === 'home' && vl() === 'sgg') {
       const c = counts?.get(p.f) ?? 0;
       { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
@@ -148,7 +149,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ghost: Leaflet.Layer | null = null;
   let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
-    style: { color: '#3B7366', weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
+    style: { color: '#3B7366', weight: sel ? 2.5 : 2, opacity: sel ? 0.75 : 0.4, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
   // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
@@ -169,8 +170,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
     // 크기는 실제 이름표에서 잰다(2026-12-01 이름표를 키우면서 글자 수 추정이 어긋나 겹쳤다)
     placeLabels(sorted.map((it) => { const pt = map.latLngToContainerPoint(it.m.getLatLng()); const el = it.m.getElement()!; const sp = el?.firstElementChild as HTMLElement | null;
-      const h = sp?.offsetHeight || it.h; const up = sp?.classList.contains('kk-tl') ? h / 2 + 7 : 0; // 말풍선은 꼬리 끝이 지역 가운데라 몸통이 위에 있다
-      return { el, x: pt.x, y: pt.y - up, w: sp?.offsetWidth || it.w, h }; }).filter((x) => x.el));
+      // '모서리 콕' 카드는 왼쪽 아래 각진 모서리가 지역 가운데라 몸통이 오른쪽 위에 있다
+      const h = sp?.offsetHeight || it.h, w = sp?.offsetWidth || it.w; const kok = sp?.classList.contains('kk-tl');
+      return { el, x: pt.x + (kok ? w / 2 : 0), y: pt.y - (kok ? h / 2 : 0), w, h }; }).filter((x) => x.el));
   };
   map.on('zoomend moveend', layoutLabels);
 
@@ -487,7 +489,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const old = prev.get(key);
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin kk-b2${on ? ' is-on' : ''}"><span class="kk-x" aria-hidden="true"><b>${esc(one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${g.items.length}곳`)}</b>${one ? `<small>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</small>` : ''}</span>${one && pl.area ? `<s>${pl.area}</s>` : ''}<b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin kk-b2 kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-x" aria-hidden="true"><b>${esc(one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${g.items.length}곳`)}</b>${one ? `<small>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</small>` : ''}</span>${one && pl.area ? `<s>${pl.area}</s>` : ''}<b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
       m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
       m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
