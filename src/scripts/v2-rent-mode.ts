@@ -37,7 +37,7 @@ export function initRentMode() {
       if (h.rc === '1') delete h.rc; else h.rc = '1';
       paint();
       document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
-      announce(h.rc === '1' ? '지도를 1년 전보다 바뀐 정도로 칠했어요.' : '지도를 지금 시세로 칠했어요.');
+      announce(h.rc === '1' ? '지도 카드를 1년 전보다 바뀐 정도로 바꿨어요.' : '지도 카드를 지금 시세로 바꿨어요.');
       return;
     }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-rm-t], [data-rm-k]');

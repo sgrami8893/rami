@@ -56,7 +56,7 @@ export async function createMap(canvas: HTMLElement) {
   tiles.on('tileerror', () => {
     if (++failed !== 12) return;
     // 지도 위에 계속 떠 있던 안내 대신 잠깐 뜨는 공통 토스트(2026-12-01, 떠 있는 것이 지도를 가리지 않게)
-    const keep = canvas.dataset.kind === 'rent' ? '색칠과 목록은' : '핀과 목록은'; // 주차장·발급기 지도엔 색칠이 없다(2026-12-01 전체 점검)
+    const keep = canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
     toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도를 불러오지 못하고 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
   });
   const ro = new ResizeObserver(() => map.invalidateSize());

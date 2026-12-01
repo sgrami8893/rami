@@ -181,7 +181,7 @@ function setup() {
     }));
   }, sig);
   document.addEventListener('rent:mode', () => sheet?.refreshPeek(), sig);
-  // 모바일 '색 기준' 알약: 범례를 접어 두고 누르면 편다(펼친 범례가 동 이름표를 가리지 않게)
+  // 모바일 '색 기준' 알약(전월세 범례는 2026-12-01 칸 색칠과 함께 없앰, 버튼이 없으면 아무것도 안 함)
   const lgBtn = pane.querySelector<HTMLButtonElement>('.mv-legend-btn');
   lgBtn?.addEventListener('click', () => {
     const open = lgBtn.getAttribute('aria-expanded') !== 'true';
