@@ -1,0 +1,27 @@
+# PR 검사(2026-12-01 사용자 "이정도면 검사 꾸준히 해야겠는데"): PR마다 테스트(자료 정합성 포함)와 정합성 점검 표를 돌린다.
+# 매주 수요일에는 자료 신선도 점검(data-freshness.yml)이 같은 정합성 결과를 '자료 갱신할 때예요' 이슈에 함께 적는다.
+name: PR 검사
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: 테스트(자료 정합성 포함)
+        run: npm test
+      - name: 자료 정합성 점검 표
+        if: always()
+        run: npm run -s check-consistency -- --out consistency.md; s=$?; cat consistency.md >> "$GITHUB_STEP_SUMMARY"; exit $s
