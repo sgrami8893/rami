@@ -87,10 +87,8 @@ const jsonld = [
   <h1 class="v-h1 mt-2">세입자 편에서 보는<br class="sm:hidden" /> <span class="hl">동네 지도</span></h1>
   <p class="mt-1 text-cap text-ink-3">내놓은 값 말고 실제 계약된 값으로, 살고 싶은 동네를 찾아요.</p>
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네·주소·건물 이름으로 찾기' : '동네·지역 이름으로 찾기'}</button>
-  {/* 2026-12-01 사용자 '떠 있는 버튼이 내용을 가린다' → 폰 홈의 '전월세 지도' 알약을 떠 있지 않게 '내 주변 보기' 옆 칸으로(PC는 지도가 늘 옆에 있어 숨김) */}
   <div class="home-acts mt-3">
     <Near auto />
-    {rentMap && <button type="button" class="v-btn sec home-map lg:hidden" data-map-open hidden aria-haspopup="dialog" aria-controls="map-pane"><Icon name="map" size={18} />전월세 지도</button>}
   </div>
   {/* 다시 온 사람(2026-12-01 '정감'): 이 브라우저에 최근 본 곳이 있으면 한 줄로 이어 보기. 기록은 이 기기에만(PlaceBar 'dnkk:recent:v1') */}
   <a class="home-back mt-3" href="/" data-home-back hidden><Icon name="clock" size={18} /><span></span><Icon name="chevron-right" size={18} /></a>

@@ -24,6 +24,16 @@ const syncUrl = (m: RentModeState) => {
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
 };
+/** 건물을 열면 그 건물 유형으로 탭을 맞춘다(2026-12-01 사용자 '빌라 찾고 들어갔으면 탭이 빌라로 전환돼야지') */
+export function setRentType(t: RentModeState['t']) {
+  const d = document.documentElement.dataset;
+  if (rentMode().t === t) return;
+  d.rt = t;
+  const m = rentMode();
+  try { if (m.t === 'a' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
+  paint(); syncUrl(m);
+  document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
+}
 let started = false;
 export function initRentMode() {
   paint();
