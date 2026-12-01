@@ -1755,6 +1755,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
   .v-tab a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -4px; border-radius: 12px; }
   /* 지도 없는 화면: 본문 끝이 메뉴 줄에 가리지 않게 */
   html:not(.msheet) body { padding-bottom: var(--tb); }
+  html { scroll-padding-bottom: calc(var(--tb) + 8px); } /* 키보드 초점·찾아가기가 메뉴 줄 뒤로 숨지 않게(WCAG 2.4.11) */
   /* 상세 길찾기 바는 메뉴 줄 바로 위 */
   #v-bottom [data-bottom-bar] { bottom: var(--tb); }
   body:has([data-bottom-bar]) .v-pill:not(.mv-back) { bottom: calc(92px + var(--tb)); }
