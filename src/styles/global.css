@@ -369,11 +369,6 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 .mv-legend { position: absolute; z-index: 999; left: 12px; top: 12px; width: 196px; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / 0.96);
   box-shadow: 0 6px 20px rgb(25 31 40 / 0.10); font-size: calc(12px * var(--fs, 1)); color: #4E5968; }
 .mv-legend[hidden] { display: none; }
-.mv-legend-t { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #191F28; }
-.mv-legend-bar { display: flex; gap: 2px; height: 8px; margin-top: 6px; border-radius: 9999px; overflow: hidden; }
-.mv-legend-bar span { flex: 1; }
-.mv-legend-ends { display: flex; justify-content: space-between; margin-top: 3px; font-variant-numeric: tabular-nums; }
-.mv-legend-note { margin-top: 2px; }
 .mv-card { position: absolute; z-index: 1001; left: 12px; right: 12px; bottom: 84px; padding: 16px 16px 14px; border-radius: 18px; background: #fff; border: 1px solid #EEF0F3;
   box-shadow: 0 10px 30px rgb(25 31 40 / 0.16); }
 .mv-card[hidden] { display: none; }
