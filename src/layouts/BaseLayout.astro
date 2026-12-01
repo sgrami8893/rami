@@ -41,6 +41,8 @@ interface Props {
 const { title, description, noindex = false, jsonld = [], crumbs = [], wide = false, tool, ogImage } = Astro.props;
 const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=5`, Astro.site).href;
 const split = Astro.slots.has('map');
+// 폰 시트 화면 후보(map/sheet.ts sheetWanted와 같은 도구). 지도 칸이 실제로 없으면 본문 끝 스크립트가 시트 모양을 끈다
+const sheetTool = split && ['rent', 'parking', 'muin'].includes(tool ?? '');
 const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const muinDate = kiosks.map((k) => k.baseDate).filter(Boolean).sort().at(-1) ?? '미상';
@@ -58,11 +60,12 @@ const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === '
 const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
-<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE ? '1' : undefined}>
+<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE ? '1' : undefined} data-map={sheetTool ? '1' : undefined}>
   <head>
     <meta charset="utf-8" />
-    <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음 -->
-    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a'</script>
+    <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음.
+         폰 지도 화면은 시트 모양(msheet)도 여기서 먼저 켠다: 스크립트가 켤 때까지 목록 화면으로 그렸다가 통째로 바뀌면 화면이 크게 밀린다(2026-12-01 점검, CLS 0.7~1.2) -->
+    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a';if(D.dataset.map&&!matchMedia('(min-width: 1024px)').matches){D.classList.add('msheet','sh-pre');D.dataset.sheet='peek'}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
@@ -112,10 +115,13 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {split ? (
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <main id="main" tabindex="-1" class="split-main min-w-0 px-5 pb-6 pt-4 tabular-nums focus:outline-none lg:border-r lg:border-line lg:px-6 lg:pt-5">
+        {/* 폰 시트 손잡이·한 줄 답 자리(map/sheet.ts가 채운다. 순서: 손잡이 · 도구 탭 · 한 줄 답). 미리 두어야 스크립트가 넣을 때 본문이 밀리지 않는다. 시트가 아니면 숨김 */}
+        {sheetTool && <button type="button" class="sh-handle" aria-controls="main" aria-label="목록 펼치기" aria-expanded="false"><i aria-hidden="true"></i></button>}
         {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
         <nav class="v-stools" aria-label="도구">
           {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
         </nav>
+        {sheetTool && <div class="sh-peek" aria-hidden="true"></div>}
         <slot />
         <SiteFooter sources={sources} muin={tool === 'muin'} />
         <div class="v-pill-space" aria-hidden="true"></div>
@@ -135,5 +141,6 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <SearchSheet tool={tool} />
     {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
     <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();</script>
+    {sheetTool && <script is:inline>if(!document.getElementById('map-pane')){var D=document.documentElement;D.classList.remove('msheet','sh-pre');delete D.dataset.sheet}</script>}
   </body>
 </html>
