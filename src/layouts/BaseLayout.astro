@@ -119,5 +119,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     {/* 하단 고정 바 자리: 화면 이동(soft-nav) 때 본문과 함께 바꾼다(목록→상세로 와도 길찾기 바가 나오게) */}
     <div id="v-bottom"><slot name="bottom" /></div>
     <SearchSheet tool={tool} />
+    {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
+    <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();</script>
   </body>
 </html>

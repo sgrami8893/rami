@@ -1433,3 +1433,18 @@ html.fs-open #main .v-rentmode, html.fs-open #main .v-filters > .v-mapf { z-inde
 }
 /* 무인민원발급기 목록 '더 보기'(src/scripts/filters.ts): 주차장 .lot[data-clip]과 같은 방식 */
 .kiosk[data-clip] { display: none; }
+/* 공통 토스트(src/scripts/ui/toast.ts, 2026-12-01 사용자 '안 되는 이유를 토스트로, 모든 곳에').
+   아래 가운데, 떠 있는 바텀시트·하단 바·알약 바로 위(--tb). 누름을 막지 않고(pointer-events:none) 흐림 없음 */
+.kk-toast { position: fixed; z-index: 2000; left: var(--tx, 50%); bottom: calc(var(--tb, 0px) + 16px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px);
+  display: flex; align-items: flex-start; gap: 8px; width: max-content; max-width: min(400px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 14px;
+  background: var(--color-ink); color: #fff; box-shadow: 0 6px 20px rgb(25 31 40 / .22); pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+.kk-toast.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .18s ease, transform .18s ease, visibility 0s; }
+.kk-toast.no-mo { transition: none; transform: translate(-50%, 0); }
+.kk-toast svg { flex: none; margin-top: 2px; color: #F59A4E; }
+.kk-toast p { margin: 0; font-size: calc(15px * var(--fs, 1)); line-height: 1.45; font-weight: 600; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+.kk-toast p:empty { display: none; }
+@media (forced-colors: active) { .kk-toast { border: 1px solid CanvasText; } }
+/* 모바일 지도 화면: 오른쪽 아래 확대·내 주변 버튼을 가리지 않게 그 왼쪽까지만 */
+html.msheet .kk-toast { left: 16px; right: 72px; width: auto; max-width: none; transform: translateY(8px); }
+html.msheet .kk-toast.is-on, html.msheet .kk-toast.no-mo { transform: none; }

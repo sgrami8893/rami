@@ -4,6 +4,7 @@
 // - 수도권 밖으로 멀리 끌려가지 않게 범위를 묶는다(타일 요청 수도 줄어듦).
 import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
+import { toast } from '../ui/toast.ts';
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
 // 동쪽을 넉넉히(129.6): 넓은 PC 화면에서 지도 범위 제한 때문에 수도권이 오른쪽으로 밀리던 문제(2026-11-27)
@@ -43,7 +44,7 @@ export async function createMap(canvas: HTMLElement) {
     const b = L.DomUtil.create('button', 'mv-locate'); b.type = 'button'; b.setAttribute('aria-label', '내 주변 보기'); b.title = '내 주변 보기';
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.2"/></svg>';
     L.DomEvent.disableClickPropagation(b);
-    b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (t && !t.disabled) { b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); } });
+    b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); });
     const sync = () => { b.hidden = !document.querySelector('#main [data-near-root]'); };
     sync(); document.addEventListener('dnkk:swap', sync);
     return b;
@@ -54,10 +55,8 @@ export async function createMap(canvas: HTMLElement) {
   let failed = 0;
   tiles.on('tileerror', () => {
     if (++failed !== 12) return;
-    const note = document.createElement('p');
-    note.className = 'map-float absolute inset-x-3 top-3 z-[1000] px-3 py-2 text-cap text-ink-2';
-    note.textContent = '배경지도를 불러오지 못하고 있어요. 색칠과 목록은 그대로 볼 수 있어요.';
-    canvas.parentElement?.appendChild(note);
+    // 지도 위에 계속 떠 있던 안내 대신 잠깐 뜨는 공통 토스트(2026-12-01, 떠 있는 것이 지도를 가리지 않게)
+    toast(navigator.onLine === false ? '인터넷 연결이 끊겨 배경지도를 못 받고 있어요. 색칠과 목록은 그대로 볼 수 있어요.' : '배경지도를 불러오지 못하고 있어요. 색칠과 목록은 그대로 볼 수 있어요.', { key: 'tiles', gap: 60000 });
   });
   const ro = new ResizeObserver(() => map.invalidateSize());
   ro.observe(canvas);

@@ -87,8 +87,9 @@ export async function findNear(pt: Pt): Promise<Near | null> {
   sggP ??= fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   lotsP ??= fetch(dv('/geo/parking.json')).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   const sgg = await sggP;
+  if (!sgg) { sggP = null; throw new Error('net'); } // 자료를 못 받음(수도권 밖과 구분해 알린다)
   const s = sgg?.features.find((f) => inPoly(pt, f.geometry));
-  if (!sgg || !s) return null; // 수도권 밖
+  if (!s) return null; // 수도권 밖
   const [sido, slug] = s.properties.f.split('__');
   const emd = await fetch(dv(`/geo/rent/${encodeURIComponent(s.properties.f)}.json`)).then((r) => (r.ok ? r.json() as Promise<{ features: DongF[] }> : null)).catch(() => null);
   const d = emd?.features.find((f) => inPoly(pt, f.geometry));

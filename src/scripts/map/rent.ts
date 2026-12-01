@@ -17,6 +17,7 @@ import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, wa
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
+import { toast, netFail, josa } from '../ui/toast.ts';
 import { makeOutlines } from './outlines.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 import { priceOk, priceRange } from '../rent-filter.ts';
@@ -59,7 +60,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   if (!sgg) throw new Error('rent geo missing');
   const emd = new Map<string, Promise<{ features: Feat<DongP>[] } | null>>();
   const loadEmd = (file: string) => {
-    if (!emd.has(file)) emd.set(file, fetch(dv(`${src}${encodeURIComponent(file)}.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => { emd.delete(file); return null; }));
+    if (!emd.has(file)) emd.set(file, fetch(dv(`${src}${encodeURIComponent(file)}.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => { emd.delete(file); netFail(); return null; }));
     return emd.get(file)!;
   };
 
@@ -252,6 +253,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       L.DomEvent.stopPropagation(e);
       if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 칸 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
       kk('지역 칸 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
+      // 회색 칸을 눌렀을 때 왜 가격이 없는지(2026-12-01 사용자 '안 되는 이유를 토스트로'). 건물 단계는 알약 사이를 누르는 일이 잦아 알리지 않는다
+      if (vl() !== 'bld' && !budget) {
+        const p = f.properties;
+        const nm = isDong ? (p as DongP).k : (p as SggP).nm;
+        if (outOf(p)) toast(`${nm}${josa(nm, '은', '는')} ${kindLabel()} 중위가 정한 가격 범위 밖이에요. 필터에서 범위를 넓히면 색이 보여요.`, { key: `area:${nm}` });
+        else if (valueOf(p) === null) toast(chgOn() ? `${nm}${josa(nm, '은', '는')} 두 해 모두 ${kindLabel()} 거래가 30건을 넘지 않아 1년 변화를 보여 드리지 않아요.` : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 거래가 적어 가격을 보여 드리지 않아요.`, { key: `area:${nm}` });
+      }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
       const z = Math.min(map.getMaxZoom(), Math.max(isDong ? Z_BLD : Z_DONG, map.getBoundsZoom(bb, false, L.point(48, 48))));
@@ -511,6 +519,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     if (best) { go(best.h, `'${b.dong}'은 따로 페이지가 없어 가까운 동 화면에서 엶`); return; }
     kk('알약 → 열 곳 없음', { 건물: b.name, id: b.id, 동: b.dong, 파일: f ?? '(모름)' });
+    toast(`${b.name || '이 건물'} 이력을 열 화면을 찾지 못했어요. ${b.dong} 목록에서 찾아 주세요.`);
   };
   const drawBld = async () => {
     if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }

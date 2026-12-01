@@ -4,6 +4,7 @@
 // - 필지 경계는 그리지 않는다. 출처 '행정안전부 도로명주소 건물 도형', 참고용(지도 귀퉁이·/about/).
 import type * as Leaflet from 'leaflet';
 import { dv } from '../dv.ts';
+import { netFail } from '../ui/toast.ts';
 type Ring = number[];
 type Grp = { c: [number, number]; o: Ring[]; b: Ring[] };
 type OF = { o: Record<string, Ring[]>; g: Record<string, Grp>; og: Record<string, string> };
@@ -18,7 +19,7 @@ export function makeOutlines(L: typeof Leaflet, map: Leaflet.Map, src: string, o
   const cache = new Map<string, Promise<OF | null>>();
   const got = new Map<string, OF>();
   const load = (file: string) => {
-    if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<OF | null>) : null)).catch(() => null).then((x) => { if (x) got.set(file, x); return x; }));
+    if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<OF | null>) : null)).catch(() => { netFail(); return null; }).then((x) => { if (x) got.set(file, x); return x; }));
     return cache.get(file)!;
   };
   // 자기 층(동 칸 위, 알약 아래). 확대 상세 화면(kk-detail)에서 동 칸·경계 층은 숨겨지지만 이 층은 보여야 한다

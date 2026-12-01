@@ -3,6 +3,7 @@
 import { isOpenAt, kstNow, type Hours } from '../../scripts/lib/hours.ts';
 import holidaysJson from '../data/holidays.json';
 import { onPage } from './soft-nav.ts';
+import { toast } from './ui/toast.ts';
 
 const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
 
@@ -91,6 +92,8 @@ function bind() {
       if (!n) { const names = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => `'${c.textContent?.trim()}'`); empty.textContent = names.length ? `조건에 맞는 주차장이 없어요. ${names.join('·')} 중 하나를 꺼 보거나, 위 지역 줄에서 시·군·구 전체로 넓혀 보세요.` : '이 지역에는 공영주차장 자료가 없어요. 위 지역 줄에서 이웃 지역을 골라 보세요.'; }
     }
     if (announce && status) status.textContent = `조건에 맞는 주차장 ${n}곳`;
+    // 조건을 켰더니 하나도 안 남으면, 시트가 접혀 있어도 알 수 있게 토스트로도(2026-12-01)
+    if (announce && !n && chips.some((c) => c.getAttribute('aria-pressed') === 'true')) toast('이 지역엔 조건에 맞는 주차장이 없어요. 조건을 하나 꺼 보세요.', { key: 'lot-empty' });
     placeSep();
     document.dispatchEvent(new CustomEvent('list:filtered')); // 지도 핀도 같은 조건으로(map-panel.ts)
   };
