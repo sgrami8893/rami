@@ -1752,3 +1752,8 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 /* 핀 안 콕 라인 아이콘(2026-12-01 A안): 흰 판 안에 조금 크게, 방점(.kd)은 도구 색으로 채움 */
 html .kk-bdg svg { width: 17px; height: 17px; }
 html .kk-bdg .kd { fill: currentColor; stroke: none; }
+/* 건물 이력 안 전세 재계약 한 줄(2026-12-01): 매매 카드와 같은 옅은 바탕, 판정 색 없음 */
+.bld-renew { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--color-bg); }
+.bld-renew-t { font-size: calc(14.5px * var(--fs, 1)); color: var(--color-ink-2); }
+.bld-renew-t b { color: var(--color-ink); font-weight: 700; }
+.bld-renew-s { margin-top: 2px; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-3); }
