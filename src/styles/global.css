@@ -1576,3 +1576,7 @@ html .mv-lbl-wrap .kk-area.kk-tl::after, html .mv-lbl-wrap .kk-area.kk-tl s::bef
 html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
 html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.08); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }
+
+/* 콕 라인 아이콘 방점(src/lib/icons.ts class="kd"): 평소엔 유칼립투스, 바탕이 칠해진 눌린·활성 자리에선 글자색(흰색)으로 */
+svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
+.bg-brand svg .kd, .bg-ink svg .kd, [aria-pressed="true"] svg .kd, [aria-current] svg .kd, [aria-selected="true"] svg .kd, .is-on svg .kd { fill: currentColor; }
