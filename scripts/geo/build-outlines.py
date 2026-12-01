@@ -67,7 +67,7 @@ def kind(p, r):
     if BLD or GRP: return None
     if any(t in n for t in ('GROUP', 'GRP', 'GRUP', '건물군')): return 'grp'
     if any(t in n for t in ('ENTRC', 'ENT', 'LINK', '출입구', '연결')): return None
-    if any(t in n for t in ('BULD', 'BLD', 'BDNG', '건물')): return 'bld'
+    if any(t in n for t in ('RNADR_MST', 'BULD', 'BLD', 'BDNG', '건물')): return 'bld'
     return None
 
 if INSPECT:
@@ -105,8 +105,12 @@ def load(k):
 print('도형 읽는 중…')
 blds = load('bld'); grps = load('grp')
 if not blds: sys.exit('건물 도형 층을 못 찾았어요. --inspect 로 층 이름을 보고 --bld <이름 일부> 로 지정해 주세요.')
-if not grps: print('  (건물군 층이 없어요. 아파트는 단지 경계 없이 건물만 냅니다. 있으면 --grp <이름 일부>)')
-bt = STRtree(blds); gt = STRtree(grps) if grps else None
+if not grps: print('  (건물군 층이 따로 없어요: 건물 도형을 단지 경계로도 씁니다)')
+bt = STRtree(blds)
+# '도로명주소 건물 도형'(TL_SGCO_RNADR_MST)은 집합건물이면 건물군 형상 하나를 준다(활용가이드) → 건물 층을 단지 경계로도 쓴다.
+SAME = not grps
+if SAME: grps = blds
+gt = STRtree(grps)
 
 def find(tree, geoms, pt, near=NEAR_M):
     hit = [int(i) for i in tree.query(pt) if geoms[i].contains(pt)]
@@ -157,7 +161,7 @@ for sido, rows in by_sido.items():
                 gid = str(j)
                 if gid not in g:
                     area = grps[j].buffer(GRP_BUFFER_M) if GRP_BUFFER_M else grps[j]
-                    inside = [k for k in bt.query(area) if area.contains(blds[k].representative_point())]
+                    inside = [k for k in bt.query(area) if not (SAME and k == j) and area.contains(blds[k].representative_point())]
                     # 알약 자리: 단지 도형 안쪽에서 가장 깊은 점(오목한 단지도 안에 들어감, 사용자 요청 2026-11-30)
                     big = max(polys(area), key=lambda x: x.area)
                     cx, cy = to_deg(*polylabel(big, tolerance=1).coords[0])
