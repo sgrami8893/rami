@@ -92,18 +92,24 @@ async function fetchPop() {
   }
   if (!ym) throw new Error('최근 3개월 인구 자료가 없어요');
   const d: Record<string, [number, number]> = {};
+  const codes = new Set(Object.values(emdFiles).flat().map((f) => f.properties.c)); // 동은 8자리, 읍·면의 리는 10자리
   let n = 0;
   for (const s of sgg5) {
-    await sleep(DELAY);
-    const { items } = await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv: '3', regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20);
-    // 읍·면·동 줄만(리 줄·시군구 합계 줄 빼고). 같은 법정동이 여러 줄이면 더한다(행정동별로 나뉜 경우)
-    for (const it of items) {
-      const code = pick(it, 'stdgCd', 'admCd', 'lgdngCd');
-      if (!/^\d{10}$/.test(code) || code.slice(5, 8) === '000' || code.slice(8) !== '00') continue;
-      const p = num(pick(it, 'totNmprCnt', 'totPpltnCnt', 'tot_ppltn')), h = num(pick(it, 'hhCnt', 'totHhCnt', 'hh_cnt'));
-      if (!Number.isFinite(p)) continue;
-      const c = code.slice(0, 8), cur = d[c] ?? [0, 0];
-      cur[0] += p; cur[1] += Number.isFinite(h) ? h : 0; d[c] = cur; n++;
+    // 동은 lv 3(읍·면·동), 읍·면 아래 리는 lv 4. 리 경계가 있는 시·군만 lv 4를 더 부른다
+    const lvs = [...codes].some((c) => c.length === 10 && c.startsWith(s)) ? ['3', '4'] : ['3'];
+    for (const lv of lvs) {
+      await sleep(DELAY);
+      const { items } = await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20);
+      for (const it of items) {
+        const code = pick(it, 'stdgCd');
+        if (!/^\d{10}$/.test(code)) continue;
+        const c = codes.has(code.slice(0, 8)) && code.slice(8) === '00' ? code.slice(0, 8) : codes.has(code) ? code : '';
+        if (!c) continue; // 시·군·구 합계 줄, 리 경계가 따로 있는 읍·면의 합계 줄
+        const p = num(pick(it, 'totNmprCnt')), h = num(pick(it, 'hhCnt'));
+        if (!Number.isFinite(p)) continue;
+        const cur = d[c] ?? [0, 0];
+        cur[0] += p; cur[1] += Number.isFinite(h) ? h : 0; d[c] = cur; n++;
+      }
     }
   }
   return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n };

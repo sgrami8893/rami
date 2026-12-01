@@ -1,0 +1,52 @@
+// 동네 생활 자료(2026-12-01): 동네 콕보기 동 페이지 '생활' 칸 + 생활 지도(약국·공중화장실).
+// 원천: scripts/fetch-life.ts(인구·1인 세대·약국, GitHub에서 매달 자동), scripts/build-toilet.ts(공중화장실 CSV).
+// 키는 법정동 경계(src/data/geo/emd)의 c: 동은 8자리, 읍·면 아래 리는 10자리. move.ts dongCode()로 얻는다.
+// 사실 숫자만. 순위·좋다/나쁘다 판정 문구를 만들지 않는다. 비교는 수도권 가운데 값(중앙값)만.
+type Pop = { ym: string; d: Record<string, [number, number]> };
+type Rows = { at?: string; base?: string; rows: (string | number)[][] };
+const files = import.meta.glob<{ default: unknown }>('../data/life/*.json', { eager: true });
+const get = <T>(n: string) => (files[`../data/life/${n}.json`]?.default as T | undefined) ?? null;
+const pop = get<Pop>('pop'), hh = get<Pop>('hh'), pharm = get<Rows>('pharmacy'), toilet = get<Rows>('toilet');
+const toiletGeo = get<Record<string, [number, number]>>('toilet-geo') ?? {};
+
+const countBy = (rows: (string | number)[][] | undefined, col: number) => {
+  const m = new Map<string, number>();
+  for (const r of rows ?? []) { const c = String(r[col] ?? ''); if (c) m.set(c, (m.get(c) ?? 0) + 1); }
+  return m;
+};
+const pharmN = countBy(pharm?.rows, 4), toiletN = countBy(toilet?.rows, 4);
+
+export interface DongLife {
+  /** 주민등록 인구 */ pop: number | null;
+  /** 세대 수 */ hh: number | null;
+  /** 1인 세대 비율 %(행정동 자료를 넓이 비율로 나눈 어림값) */ one: number | null;
+  /** 약국 수 */ pharm: number | null;
+  /** 공중·개방화장실 수 */ toilet: number | null;
+}
+export function lifeOf(code: string | null | undefined): DongLife | null {
+  if (!code) return null;
+  const p = pop?.d[code], h = hh?.d[code];
+  const v: DongLife = {
+    pop: p ? p[0] : null, hh: p ? p[1] : null,
+    one: h && h[0] > 0 ? Math.round((h[1] / h[0]) * 1000) / 10 : null,
+    pharm: pharm ? pharmN.get(code) ?? 0 : null, toilet: toilet ? toiletN.get(code) ?? 0 : null,
+  };
+  return Object.values(v).some((x) => x != null) ? v : null;
+}
+
+/** 기준 시점(화면 '2026년 11월 말 기준' 등) */
+export const LIFE_BASIS = { pop: pop?.ym ?? null, hh: hh?.ym ?? null, pharm: pharm?.at ?? null, toilet: toilet?.base ?? null };
+
+const median = (xs: number[]) => { const a = xs.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+/** 수도권 동(인구 자료가 있는 법정동·리) 가운데 값. 비교 문장에만 쓴다('수도권 동 가운데 값 N명') */
+export const LIFE_MEDIAN = (() => {
+  const codes = Object.keys(pop?.d ?? {}).filter((c) => (pop!.d[c][0] ?? 0) > 0);
+  const all = codes.map((c) => lifeOf(c)!);
+  const m = (k: keyof DongLife) => median(all.map((x) => x?.[k]).filter((x): x is number => x != null));
+  return { pop: m('pop'), hh: m('hh'), one: m('one'), pharm: m('pharm'), toilet: m('toilet') };
+})();
+
+/** 지도용 약국: [id, 이름, 위도, 경도, 동코드, 주소, 전화, 요일별 시간(월…일, 공휴일 'HHMM-HHMM' '|' 8칸)] */
+export const pharmacies = () => (pharm?.rows ?? []) as [string, string, number, number, string, string, string, string][];
+/** 지도용 공중화장실(좌표가 있는 곳만): [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화, 위도, 경도] */
+export const toilets = () => ((toilet?.rows ?? []) as string[][]).flatMap((r) => { const ll = toiletGeo[r[3]]; return ll ? [[...r, ll[0], ll[1]] as [...string[], number, number]] : []; });
