@@ -22,7 +22,10 @@ for (const [code, dong, nv, no, base] of AREAS) {
       const jeonse = r() < (type === 'villa' ? 0.45 : 0.25);
       const deposit = jeonse ? Math.round((base * scale * (0.8 + r() * 0.4)) / 500) * 500 : Math.round((500 + r() * 4500) / 100) * 100;
       const monthly = jeonse ? 0 : Math.round((40 + scale * 50 * (0.8 + r() * 0.4)));
-      deals.push({ type, code, dong, ym: months[Math.floor(r() * 12)], deposit, monthly, area: Math.round(area * 100) / 100, buildYear: 1990 + Math.floor(r() * 34), renewal: r() < 0.7 ? 'new' : 'renew', usedRight: r() < 0.15 });
+      deals.push({ type, code, dong, ym: months[Math.floor(r() * 12)], deposit, monthly, area: Math.round(area * 100) / 100, buildYear: 1990 + Math.floor(r() * 34), renewal: 'new', usedRight: false });
+      // 가짜 재계약(2026-12-01): 30%는 갱신, 종전 금액은 지금 금액에서 0~10% 거꾸로(일부 그대로·내림)
+      const d = deals.at(-1)!;
+      if (r() < 0.3) { const x = r(); const pct = x < 0.2 ? 0 : x < 0.25 ? -3 : x < 0.8 ? 5 : 8 + Math.floor(r() * 8); d.renewal = 'renew'; d.usedRight = pct > 0 && pct <= 5 && r() < 0.5; d.preDeposit = jeonse ? Math.round(deposit / (1 + pct / 100) / 100) * 100 : deposit; d.preMonthly = jeonse ? 0 : Math.round(monthly / (1 + pct / 100)); }
     }
   }
 }
@@ -57,6 +60,8 @@ for (const [code, dong, nv, no, base] of AREAS) {
         const scale = area / 45;
         bdeals.push({ type, code, dong, ym: m36[Math.floor(r() * 36)], area, buildYear: by, renewal: null, usedRight: null, jibun, bname: `가짜${type === 'villa' ? '빌라' : '오피스텔'} ${b + 1}`,
           deposit: jeonse ? Math.round((base * scale * (0.8 + r() * 0.4)) / 500) * 500 : Math.round((500 + r() * 4500) / 100) * 100, monthly: jeonse ? 0 : Math.round(40 + scale * 50 * (0.8 + r() * 0.4)) });
+        const bd = bdeals.at(-1)!;
+        if (jeonse && r() < 0.5) { const x = r(); const pct = x < 0.3 ? 0 : x < 0.85 ? 5 : 10; bd.renewal = 'renew'; bd.preDeposit = Math.round(bd.deposit / (1 + pct / 100) / 100) * 100; bd.preMonthly = 0; }
       }
     }
   }

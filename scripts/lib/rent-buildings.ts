@@ -1,9 +1,10 @@
 // 건물별 전월세 이력(2026-11-26, kgeop.go.kr 같은 정부 공개 방식을 따름).
 // 저장하는 것: 시·군·구 slug, 법정동, 지번, 건물명, 유형, 건축년도, 건물 좌표(주소정보 DB), 전용면적별 [계약 연월, 보증금, 월세].
-// 저장하지 않는 것: 층·동·호, 계약일(일), 계약기간, 갱신 여부. 위험·안전 판정 없음.
+// 저장하지 않는 것: 층·동·호, 계약일(일), 계약기간, 건별 갱신 여부·종전 금액. 위험·안전 판정 없음.
+// 갱신 인상률(2026-12-01)은 건물 단위 요약만 맨 끝 칸에 붙인다(전세 갱신 RENEW_BLD_MIN건 이상인 건물만).
 // 파일: src/data/rent-buildings/{sido}.json (시·도별로 나눠 깃허브 웹 업로드 25MB 한도 안에 둔다)
 import { regionOfDeal } from './rent-lawd.ts';
-import { lastMonths, type Deal } from './rent.ts';
+import { lastMonths, renewChanges, changeDist, RENEW_BLD_MIN, type Deal } from './rent.ts';
 import { placeKey } from './juso-geo.ts';
 import type { SidoSlug } from './regions.ts';
 
@@ -13,7 +14,9 @@ export const BUILDING_MONTHS = 36;
 export type Unit = number[];
 /** 건물 한 곳: [시군구 slug, 법정동, 지번, 건물명, 유형(0 빌라·1 오피스텔), 건축년도(0=모름), 위도|null, 경도|null, 면적들] */
 /** 유형: 0 빌라, 1 오피스텔, 2 아파트 */
-export type BuildingRow = [string, string, string, string, 0 | 1 | 2, number, number | null, number | null, Unit[]];
+/** 맨 끝(선택, 2026-12-01) 전세 갱신 요약: [건수, 보증금 변화율 중위(%), 그대로 건수, 5% 넘게 오른 건수, 내린 건수] */
+export type RenewSummary = [number, number, number, number, number];
+export type BuildingRow = [string, string, string, string, 0 | 1 | 2, number, number | null, number | null, Unit[], RenewSummary?];
 export interface BuildingFile { v: 1; sido: SidoSlug; from: string; to: string; generatedAt: string; isMock: boolean; b: BuildingRow[] }
 
 export const monthIndex = (from: string, ym: string) => (Number(ym.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(ym.slice(5, 7)) - Number(from.slice(5, 7));
@@ -40,7 +43,7 @@ export function buildBuildings(all: Deal[], coord: (code: string, dong: string, 
     g.ds.push(d); groups.set(k, g);
   }
   const files = new Map<SidoSlug, BuildingFile>();
-  let located = 0;
+  let located = 0, renewBuildings = 0;
   for (const { sido, slug, ds } of groups.values()) {
     const d0 = ds[0];
     const name = mode(ds.map((d) => d.bname ?? '').filter(Boolean)) ?? '';
@@ -53,11 +56,14 @@ export function buildBuildings(all: Deal[], coord: (code: string, dong: string, 
     const u: Unit[] = [...units.entries()].sort((a, b) => a[0] - b[0]).map(([a, xs]) =>
       [a, ...xs.sort((x, y) => x.ym.localeCompare(y.ym) || x.deposit - y.deposit).flatMap((x) => [monthIndex(from, x.ym), x.deposit, x.monthly])]);
     const f = files.get(sido) ?? { v: 1, sido, from, to, generatedAt: new Date().toISOString(), isMock, b: [] };
-    f.b.push([slug, d0.dong, d0.jibun!, name, d0.type === 'villa' ? 0 : d0.type === 'officetel' ? 1 : 2, by, lat, lng, u]);
+    const row: BuildingRow = [slug, d0.dong, d0.jibun!, name, d0.type === 'villa' ? 0 : d0.type === 'officetel' ? 1 : 2, by, lat, lng, u];
+    const rj = changeDist(renewChanges(ds).j, RENEW_BLD_MIN);
+    if (rj) { row.push([rj.n, rj.median, rj.same, rj.over5, rj.down]); renewBuildings++; }
+    f.b.push(row);
     files.set(sido, f);
   }
   for (const f of files.values()) f.b.sort((a, b) => `${a[0]}/${a[1]}/${a[2]}`.localeCompare(`${b[0]}/${b[1]}/${b[2]}`, 'ko'));
-  return { from, to, files: [...files.values()], buildings: groups.size, located, deals: deals.length - noJibun - unknown - house, noJibun, unknown };
+  return { from, to, files: [...files.values()], buildings: groups.size, located, deals: deals.length - noJibun - unknown - house, noJibun, unknown, renewBuildings };
 }
 
 /** 지난번 건물 파일의 좌표로 찾기(2026-11-27, 자동 갱신용). 주소정보 DB가 없는 곳(GitHub Actions)에서도
