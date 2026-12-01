@@ -8,7 +8,6 @@ import MapPill from '../../../../../components/v2/MapPill.astro';
 import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import { parkingPlace } from '../../../../../lib/parking-view.ts';
 import { mapOn } from '../../../../../lib/map.ts';
-import { MAP as MAP_CFG } from '../../../../../config.ts';
 import FeeCalculator from '../../../../../components/parking/FeeCalculator.astro';
 import { lots, toPoint, sidoShort, parkingPath, sigunguName, lotIndexable, lotTwin, FEE_LABEL, LOT_TYPE, dayText, won, IS_MOCK, type ParkingLot } from '../../../../../lib/parking.ts';
 export function getStaticPaths() { return lots.map((l) => ({ params: { sido: l.sido, sigungu: l.sigungu, id: l.id }, props: { l } })); }
@@ -79,9 +78,7 @@ const info: [string, string][] = [
     <p class="mt-2 text-cap text-ink-3">데이터 기준일 {l.baseDate ?? '미상'}</p>
   </section>
   <MapPill />
-  {/* 좌표 없는 곳(공공데이터에 좌표 없음)도 지도 칸은 둔다: PC 오른쪽이 하얀 빈 칸으로 남던 문제(2026-12-01 전체 점검). 같은 구 지도 + 안내 */}
-  {MAP_CFG.enabled && <MapView slot="map" kind="pins" points={near.map(toPoint)} focusId={l.lat !== null ? l.id : undefined} title={`${l.name} 주변 지도`} area={{ sido: l.sido, slug: l.sigungu, dong: l.dong }}
-    missNote={l.lat === null ? '이 주차장은 공공데이터에 위치 정보가 없어 지도에 표시하지 못했어요. 주소로 확인해 주세요.' : undefined} emptyNote="이 지역 주차장은 좌표가 없어 지도에 없어요. 목록의 주소로 확인해 주세요." />}
+  {mapOn(near) && l.lat !== null && <MapView slot="map" kind="pins" points={near.map(toPoint)} focusId={l.id} title={`${l.name} 주변 지도`} area={{ sido: l.sido, slug: l.sigungu, dong: l.dong }} />}
   <BottomActionBar slot="bottom" name={l.name} address={l.roadAddress || l.jibunAddress} lat={l.lat} lng={l.lng} label="길찾기·주소 복사" />
 </BaseLayout>
 

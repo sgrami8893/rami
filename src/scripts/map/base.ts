@@ -56,8 +56,7 @@ export async function createMap(canvas: HTMLElement) {
   tiles.on('tileerror', () => {
     if (++failed !== 12) return;
     // 지도 위에 계속 떠 있던 안내 대신 잠깐 뜨는 공통 토스트(2026-12-01, 떠 있는 것이 지도를 가리지 않게)
-    const keep = canvas.dataset.kind === 'rent' ? '색칠과 목록은' : '핀과 목록은'; // 주차장·발급기 지도엔 색칠이 없다(2026-12-01 전체 점검)
-    toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도를 불러오지 못하고 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+    toast(navigator.onLine === false ? '인터넷 연결이 끊겨 배경지도를 못 받고 있어요. 색칠과 목록은 그대로 볼 수 있어요.' : '배경지도를 불러오지 못하고 있어요. 색칠과 목록은 그대로 볼 수 있어요.', { key: 'tiles', gap: 60000 });
   });
   const ro = new ResizeObserver(() => map.invalidateSize());
   ro.observe(canvas);
@@ -88,7 +87,7 @@ export function placeLabels(items: { el: HTMLElement; x: number; y: number; w: n
 }
 
 /** 내 위치 표시 = 로고 '콕 핀'(2026-11-27 브랜드 B). 처음 찍힐 때 한 번만 퍼지는 고리(600ms, 움직임 줄이기면 없음). 꼬리 끝이 좌표 */
-export const ME_HTML = '<span class="me-pin" aria-hidden="true"><i class="kok-rip"></i><svg viewBox="0 0 24 24" width="34" height="34"><defs><linearGradient id="megr" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#6B1F57"/><stop offset="1" stop-color="#B23A5B"/></linearGradient></defs><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="url(#megr)" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="10.7" r="4" fill="#fff"/><circle cx="12" cy="10.7" r="1.7" fill="#F59A4E"/></svg><span class="sr-only">내 위치</span></span>';
+export const ME_HTML = '<span class="me-pin" aria-hidden="true"><i class="kok-rip"></i><svg viewBox="0 0 24 24" width="34" height="34"><defs><linearGradient id="megr" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#3F4A2B"/><stop offset="1" stop-color="#55613A"/></linearGradient></defs><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="url(#megr)" stroke="#FFFDF8" stroke-width="1.4"/><circle cx="12" cy="10.7" r="4" fill="#FFFDF8"/><circle cx="12" cy="10.7" r="1.7" fill="#D9663A"/></svg><span class="sr-only">내 위치</span></span>';
 export const meIcon = (L: typeof import('leaflet')) => L.divIcon({ className: 'me-wrap', html: ME_HTML, iconSize: [34, 34], iconAnchor: [17, 33] });
 
 // 지도 가운데 ↔ 위쪽 지역 고르기 줄(2026-11-30 사용자 '지도 행정구역도 내가 보는 위치에 따라 자동 세팅'):

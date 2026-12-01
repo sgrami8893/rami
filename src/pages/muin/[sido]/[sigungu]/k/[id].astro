@@ -1,7 +1,4 @@
 ---
-import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
-import Near from '../../../../../components/v2/Near.astro';
-import { muinPlace } from '../../../../../lib/muin-place.ts';
 import { dongPage, dongPath } from '../../../../../lib/dongs.ts';
 import MapView from '../../../../../components/v2/MapView.astro';
 import { mapOn, validPoints, kioskPoint } from '../../../../../lib/map.ts';
@@ -85,7 +82,6 @@ const kakaoHref = byCoords ? kakaoTo(k.name, k.lat!, k.lng!) : kakaoSearch(k.roa
 >
   <!-- 최상단 상태 블록: 들어오자마자 이용 가능 여부. JS가 한국 시간으로 "운영시간 내 · 오늘 18:00까지"로 채운다.
        기본 HTML은 원래 운영시간. 글자를 크게 하면 두 줄로 넘어갈 수 있어 말줄임 대신 줄바꿈(정보가 잘리지 않게). -->
-  <PlaceBar levels={muinPlace(k.sido, k.sigungu, dongPage(k.sido, k.sigungu, k.dong ?? '') ? k.dong : null)} />
   <div id="self" class="kiosk pb-7" data-id={k.id} data-hours={JSON.stringify(k.hours)} data-conf={k.hoursConfidence} data-f24h={k.is24h ? '1' : ''}>
     <p id="status" class="text-[length:calc(24px*var(--fs,1))] font-bold leading-[1.45] text-ink-2">
       <span id="status-label">운영시간</span><span> · </span><span class="rel-time" data-default={hoursText}>아래 표를 확인하세요</span>
@@ -108,7 +104,7 @@ const kakaoHref = byCoords ? kakaoTo(k.name, k.lat!, k.lng!) : kakaoSearch(k.roa
     <!-- 주소는 왼쪽에서 자유롭게 줄바꿈, 복사 버튼은 오른쪽 첫 줄에 고정 -->
     <div class="mt-1.5 flex items-start gap-3">
       <p class="min-w-0 flex-1 text-[length:calc(16px*var(--fs,1))] leading-6 text-ink-3">{k.roadAddress}</p>
-      <button type="button" data-copy={k.roadAddress} class="-my-2 hidden min-h-11 lg:flex shrink-0 items-center gap-1 rounded-xl bg-bg px-3 text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-2 hover:text-brand">
+      <button type="button" data-copy={k.roadAddress} class="-my-2 flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-bg px-3 text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-2 hover:text-brand">
         <Icon name="copy" size={13} /><span>주소 복사</span>
       </button>
     </div>
@@ -220,9 +216,7 @@ const kakaoHref = byCoords ? kakaoTo(k.name, k.lat!, k.lng!) : kakaoSearch(k.roa
   </div>
 
   <BottomActionBar slot="bottom" name={k.name} address={k.roadAddress} lat={k.lat} lng={k.lng} />
-  {/* 좌표 없는 기기도 지도 칸은 둔다(PC 오른쪽 빈 칸 방지, 2026-12-01 전체 점검): 같은 구 지도 + 안내 */}
-  {mapOn(kiosksIn(k.sido, k.sigungu)) && <MapView slot="map" kind="pins" points={validPoints(kiosksIn(k.sido, k.sigungu)).map(kioskPoint)} focusId={k.lat !== null && k.lng !== null ? k.id : undefined} title={`${k.name} 주변 지도`} area={{ sido: k.sido, slug: k.sigungu, dong: k.dong }}
-    missNote={k.lat === null || k.lng === null ? '이 발급기는 위치 정보를 찾지 못해 지도에 표시하지 못했어요. 주소로 확인해 주세요.' : undefined} />}
+  {mapOn([k]) && <MapView slot="map" kind="pins" points={validPoints(kiosksIn(k.sido, k.sigungu)).map(kioskPoint)} focusId={k.id} title={`${k.name} 주변 지도`} area={{ sido: k.sido, slug: k.sigungu, dong: k.dong }} />}
 </BaseLayout>
 
 <script>

@@ -13,12 +13,8 @@ export { freeHubIndexable, regionIndexable, lotIndexable, lotTwin };
 const real = Object.values(import.meta.glob('../data/parking.json', { eager: true, import: 'default' }))[0] as ParkingLot[] | undefined;
 const LIVE = TOOLS.find((t) => t.slug === 'parking')?.status === 'live';
 export const IS_MOCK = !real?.length;
-// 원천 자료에 좌표가 없는 곳(마포구 등): PC에서 주소정보 DB로 찾은 건물 중심 좌표(npm run geo-kiosks → parking-geo.json)를 도로명주소로 붙인다(2026-12-01)
-const pgeo = (Object.values(import.meta.glob('../data/parking-geo.json', { eager: true, import: 'default' }))[0] ?? {}) as Record<string, [number, number]>;
-export const PARKING_GEO_N = Object.keys(pgeo).length;
-const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null && l.roadAddress ? pgeo[l.roadAddress] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
 export const lots: ParkingLot[] = !IS_MOCK && (LIVE || PARKING_PREVIEW)
-  ? dedupeLots(real!.map(withGeo)).lots.map(withAmbiguousDays)
+  ? dedupeLots(real!).lots.map(withAmbiguousDays)
   : PARKING_PREVIEW ? (mock as unknown as ParkingLot[]) : [];
 const report = Object.values(import.meta.glob('../data/parking.report.json', { eager: true, import: 'default' }))[0] as { fetchedAt?: string } | undefined;
 /** 수집일(한국 시간, YYYY-MM-DD). 기관별 데이터 기준일은 상세 페이지에 따로 표시. 출처 표기에 쓴다 */

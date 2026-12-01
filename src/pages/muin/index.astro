@@ -1,12 +1,10 @@
 ---
-import PlaceBar from '../../components/v2/PlaceBar.astro';
-import Near from '../../components/v2/Near.astro';
-import { muinPlace } from '../../lib/muin-place.ts';
 import MapView from '../../components/v2/MapView.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SIDO_ORDER, regionsIn, sidoName, regionPath, kiosks, MUIN_CRUMBS } from '../../lib/data.ts';
 import { homeTitle, homeDescription } from '../../lib/copy.ts';
 import GuideList from '../../components/GuideList.astro';
+import SidoChips from '../../components/SidoChips.astro';
 import { breadcrumb } from '../../lib/jsonld.ts';
 import Icon from '../../components/Icon.astro';
 import { FAV_KEY } from '../../scripts/favorites.ts';
@@ -14,13 +12,12 @@ const cards = SIDO_ORDER.map((s) => ({ s, regions: regionsIn(s) })).filter((x) =
 ---
 <BaseLayout title={homeTitle(kiosks.length)} description={homeDescription(kiosks.length)} crumbs={MUIN_CRUMBS} tool="muin"
   jsonld={[breadcrumb(MUIN_CRUMBS.map((c) => ({ name: c.name, url: new URL(c.href, Astro.site).href })))]}>
-  <PlaceBar levels={muinPlace()} />
+  <SidoChips class="mb-4" />
   <section class="card mt-1 bg-brand text-white">
     <p class="text-cap font-semibold text-white">서울·경기·인천 {kiosks.length.toLocaleString('ko-KR')}곳</p>
     <h1 class="mt-1 text-title font-bold">수도권 무인민원발급기,<br />지금 운영시간 바로 확인</h1>
     <p class="mt-2 text-body text-white">24시간, 주말·공휴일, 등기부등본, 가족관계증명서 조건으로 바로 걸러 보세요.</p>
   </section>
-  <Near class="mt-2" tool="muin" />
 
   <!-- 즐겨찾는 발급기: 이 브라우저의 localStorage에서 바로 그린다(첫 화면 그리기 전에 실행되는 인라인 스크립트라 화면 밀림 없음) -->
   <section id="fav" class="mt-8" hidden aria-labelledby="fav-h">
