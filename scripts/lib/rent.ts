@@ -22,6 +22,8 @@ export interface Deal {
   type: HouseType; code: string; dong: string; ym: string; // 계약년월 YYYY-MM
   deposit: number; monthly: number; area: number; // 만원, 만원, ㎡
   buildYear: number | null; renewal: 'new' | 'renew' | null; usedRight: boolean | null;
+  /** 갱신 계약의 종전 계약 금액(2026-12-01, 갱신 인상률용). 신규·옛 캐시는 undefined/null */
+  preDeposit?: number | null; preMonthly?: number | null;
   /** 건물별 이력용(2026-11-26). 지번은 jibunKey()로 정규화, 이름은 단지·건물명. 층은 받지 않는다 */
   jibun?: string | null; bname?: string;
 }
@@ -33,6 +35,8 @@ export const RENT_FIELD = {
   deposit: ['deposit', '보증금액', '보증금'], monthly: ['monthlyRent', '월세금액', '월세'],
   area: ['excluUseAr', '전용면적', 'totalFloorAr', '계약면적'], buildYear: ['buildYear', '건축년도'],
   contractType: ['contractType', '계약구분'], usedRight: ['useRRRight', '갱신요구권사용'],
+  // 종전 계약 금액(2026-12-01): 갱신 계약이 이전에 얼마였는지. 집계(갱신 인상률)에만 쓰고 건물 파일에 건별로 저장하지 않는다
+  preDeposit: ['preDeposit', '종전계약보증금'], preMonthly: ['preMonthlyRent', '종전계약월세'],
   jibun: ['jibun', '지번'], bname: ['mhouseNm', 'offiNm', 'aptNm', '연립다세대', '단지', '단지명'],
 } as const;
 export const RENT_REQUIRED: (keyof typeof RENT_FIELD)[] = ['code', 'dong', 'y', 'm', 'deposit', 'monthly', 'area'];
@@ -64,10 +68,14 @@ export function normalizeDeal(item: Record<string, unknown>, type: HouseType, fa
   const ct = String(pick(item, 'contractType') ?? '').trim();
   const ur = String(pick(item, 'usedRight') ?? '').trim();
   const by = num(pick(item, 'buildYear'));
+  const pd = num(pick(item, 'preDeposit')), pm = num(pick(item, 'preMonthly'));
+  const renewal = ct === '신규' ? 'new' : ct === '갱신' ? 'renew' : null;
   return {
     type, code: intern(code), dong: intern(dong), ym: intern(`${y}-${String(m).padStart(2, '0')}`), deposit, monthly, area,
     buildYear: by > 1900 ? by : null,
-    renewal: ct === '신규' ? 'new' : ct === '갱신' ? 'renew' : null,
+    renewal,
+    // 갱신 계약만, 종전 보증금이 0보다 클 때만(빈칸·0은 '모름')
+    preDeposit: renewal === 'renew' && pd > 0 ? pd : null, preMonthly: renewal === 'renew' && pd > 0 ? (pm > 0 ? pm : 0) : null,
     usedRight: ur === '사용' ? true : ur ? false : null,
     // 원룸·다가구는 지번이 일부 가려져 와서 건물을 특정하지 않는다(건물 이력·좌표 없음)
     jibun: type === 'house' ? null : jibunKey(pick(item, 'jibun')), bname: String(pick(item, 'bname') ?? '').trim().slice(0, 60),
@@ -92,6 +100,8 @@ export interface TypeStats extends KindStats {
   bands: { key: string; label: string; n: number; jeonseMedian: number | null; wolseDepositMedian: number | null; wolseMonthlyMedian: number | null; jq?: number[]; wq?: number[] }[];
   quarters: { q: string; n: number; jeonseMedian: number | null; wolseMonthlyMedian: number | null }[];
   buildYearMedian: number | null;
+  /** 갱신 계약 인상률(2026-12-01). 종전 금액이 있는 갱신이 RENEW_MIN건 미만이면 없음 */
+  renew?: RenewStats | null;
 }
 export interface RentArea {
   sido: SidoSlug; sigungu: string; sigunguName: string; dong: string | null; // dong null = 시·군·구 전체
@@ -128,7 +138,71 @@ export function typeStats(ds: Deal[]): TypeStats {
     bands,
     quarters: qs.map((qq) => { const xs = ds.filter((d) => quarterOf(d.ym) === qq); return { q: qq, n: xs.length, jeonseMedian: med(xs.filter((d) => d.monthly === 0).map((d) => d.deposit)), wolseMonthlyMedian: med(xs.filter((d) => d.monthly > 0).map((d) => d.monthly)) }; }),
     buildYearMedian: med(ds.map((d) => d.buildYear).filter((x): x is number => x !== null)),
+    renew: renewStats(ds),
   };
+}
+
+// ===== 갱신 계약 인상률(2026-12-01, '대기업이 구조상 못 하는 것' 2번) =====
+// 국토부 전월세 실거래에는 계약구분(신규/갱신)과 종전 계약 보증금·월세가 있다. 같은 집의 앞뒤 금액이라 '재계약하면 보통 얼마나 올랐나'를 사실로 보여 줄 수 있다.
+// 판정 없이 숫자만(올랐다·그대로·내렸다 건수와 변화율 중위값). 5%는 계약갱신요구권 상한이라 기준으로 센다(법 조문 사실).
+/** 동·시군구 칸: 종전 금액이 있는 갱신 RENEW_MIN건 이상일 때만 */
+export const RENEW_MIN = 10;
+/** 건물: 같은 건물 전세 갱신 RENEW_BLD_MIN건 이상일 때만 */
+export const RENEW_BLD_MIN = 3;
+export interface ChangeDist { n: number; p25: number; median: number; p75: number; same: number; down: number; over5: number }
+export interface RenewStats {
+  /** 전세 → 전세 갱신: 보증금 변화율(%) */
+  jeonse: ChangeDist | null;
+  /** 월세 → 월세 갱신 중 보증금이 그대로인 계약: 월세 변화율(%) */
+  wolse: ChangeDist | null;
+  /** 계약갱신요구권을 쓴 전세 갱신의 변화율 중위값 */
+  usedRight: { n: number; median: number } | null;
+  /** 견줄 거리: 같은 동·같은 유형 '새 전세 계약' 중위값이 2년 전 같은 면적대보다 몇 % 달라졌나(같은 집이 아님) */
+  market2y?: { pct: number; n: number } | null;
+}
+const r1 = (x: number) => Math.round(x * 10) / 10;
+/** 변화율(%) 소수 1자리. 종전 금액이 0이면 null */
+export const changePct = (now: number, pre: number) => (pre > 0 ? r1(((now - pre) / pre) * 100) : null);
+/** 단위 오류 같은 이상값은 뺀다(갱신 계약이 절반 아래로 내리거나 2.5배 넘게 오르는 건 입력 오류일 가능성이 큼) */
+const PCT_OK = (x: number | null): x is number => x !== null && x >= -50 && x <= 150;
+const qf = (s: number[], p: number) => { const i = (s.length - 1) * p; const lo = Math.floor(i), hi = Math.ceil(i); return r1(s[lo] + (s[hi] - s[lo]) * (i - lo)); };
+export function changeDist(xs: number[], min = RENEW_MIN): ChangeDist | null {
+  if (xs.length < min) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return { n: s.length, p25: qf(s, 0.25), median: qf(s, 0.5), p75: qf(s, 0.75), same: s.filter((x) => x === 0).length, down: s.filter((x) => x < 0).length, over5: s.filter((x) => x > 5).length };
+}
+/** 갱신 계약 → 변화율 목록(전세→전세 보증금, 보증금 그대로인 월세→월세 월세, 갱신요구권 쓴 전세) */
+export function renewChanges(ds: Deal[]) {
+  const j: number[] = [], w: number[] = [], ju: number[] = [];
+  for (const d of ds) {
+    if (d.renewal !== 'renew' || !d.preDeposit) continue;
+    if (d.monthly === 0 && d.preMonthly === 0) {
+      const x = changePct(d.deposit, d.preDeposit);
+      if (PCT_OK(x)) { j.push(x); if (d.usedRight) ju.push(x); }
+    } else if (d.monthly > 0 && (d.preMonthly ?? 0) > 0 && d.deposit === d.preDeposit) {
+      const x = changePct(d.monthly, d.preMonthly!);
+      if (PCT_OK(x)) w.push(x);
+    }
+  }
+  return { j, w, ju };
+}
+export function renewStats(ds: Deal[], min = RENEW_MIN): RenewStats | null {
+  const { j, w, ju } = renewChanges(ds);
+  const out: RenewStats = { jeonse: changeDist(j, min), wolse: changeDist(w, min), usedRight: ju.length >= min ? { n: ju.length, median: changeDist(ju, min)!.median } : null };
+  return out.jeonse || out.wolse ? out : null;
+}
+/** 새 전세 계약 중위값의 2년 변화: 면적대마다 최근·2년 전 각 RENEW_MIN건 이상인 칸만, 최근 건수로 가중 평균 */
+export function market2y(recent: Deal[], old: Deal[]) {
+  let s = 0, n = 0;
+  const nj = (xs: Deal[], k: string) => xs.filter((d) => d.renewal === 'new' && d.monthly === 0 && bandOf(d.area) === k).map((d) => d.deposit);
+  for (const b of AREA_BANDS) {
+    const a = nj(recent, b.key), o = nj(old, b.key);
+    if (a.length < RENEW_MIN || o.length < RENEW_MIN) continue;
+    const x = changePct(med(a)!, med(o)!);
+    if (x === null) continue;
+    s += x * a.length; n += a.length;
+  }
+  return n ? { pct: r1(s / n), n } : null;
 }
 
 /** 이번 달(수집 시점, 한국 시간)은 신고가 덜 들어와 뺀다 */
@@ -168,10 +242,29 @@ export function aggregate(all: Deal[], { months = 12, isMock = false, now = new 
     if (!r) continue;
     for (const k of [`${r.sido}/${r.sigungu}/`, `${r.sido}/${r.sigungu}/${d.dong}`]) { const kk = `${d.type}|${k}`; const xs = side.get(kk) ?? []; xs.push(d); side.set(kk, xs); }
   }
+  // 2년 전 같은 12개월(새 전세 중위값 견줄 거리, 2026-12-01). 자료가 36개월 넘게 있어야 생긴다
+  const shift = (ym: string, k: number) => { const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + k; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; };
+  const old = new Map<string, Deal[]>(); // `${유형}|${시도}/${시군구}/${동}`
+  if (from) {
+    const of = shift(from, -24), ot = shift(to, -24);
+    for (const d of all) {
+      if (d.ym < of || d.ym > ot || d.renewal !== 'new' || d.monthly !== 0) continue;
+      const r = regionOfDeal(d.code, d.dong);
+      if (!r) continue;
+      for (const k of [`${r.sido}/${r.sigungu}/`, `${r.sido}/${r.sigungu}/${d.dong}`]) { const kk = `${d.type}|${k}`; const xs = old.get(kk) ?? []; xs.push(d); old.set(kk, xs); }
+    }
+  }
+  const withMarket = (t: HouseType, key: string, xs: Deal[]) => {
+    const st = typeStats(xs);
+    const o = old.get(`${t}|${key}`);
+    if (st.renew && o) st.renew.market2y = market2y(xs, o);
+    return st;
+  };
   const areas: RentArea[] = [...groups.values()].map(({ area, ds }) => {
     const byType: RentArea['byType'] = {};
-    for (const t of ['villa', 'officetel'] as HouseType[]) { const xs = ds.filter((d) => d.type === t); if (xs.length) byType[t] = typeStats(xs); }
-    for (const t of SIDE_TYPES) { const xs = side.get(`${t}|${area.sido}/${area.sigungu}/${area.dong ?? ''}`); if (xs?.length) byType[t] = typeStats(xs); }
+    const key = `${area.sido}/${area.sigungu}/${area.dong ?? ''}`;
+    for (const t of ['villa', 'officetel'] as HouseType[]) { const xs = ds.filter((d) => d.type === t); if (xs.length) byType[t] = withMarket(t, key, xs); }
+    for (const t of SIDE_TYPES) { const xs = side.get(`${t}|${key}`); if (xs?.length) byType[t] = withMarket(t, key, xs); }
     return { ...area, n: ds.length, byType };
   }).sort((a, b) => `${a.sido}/${a.sigungu}/${a.dong ?? ''}`.localeCompare(`${b.sido}/${b.sigungu}/${b.dong ?? ''}`, 'ko'));
   const stats: RentStats = { from, to, generatedAt: new Date().toISOString(), isMock, areas };

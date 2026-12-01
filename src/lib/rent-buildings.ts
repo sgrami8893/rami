@@ -31,7 +31,8 @@ export const buildingCount = (file: string, dong?: string) => { const g = bySgg.
 export function buildingCollection(file: string) {
   const g = bySgg.get(file);
   if (!g) return null;
-  return { from: g.from, to: g.to, b: g.rows.map((r) => r.slice(1)) };
+  // 전세 갱신 요약(원본 10번째 칸, 2026-12-01)은 빼서 따로 준다 → 엔드포인트가 매매·건축물대장 칸 뒤(11번째)에 붙인다
+  return { from: g.from, to: g.to, b: g.rows.map((r) => r.slice(1, 9)), rn: g.rows.map((r) => r[9] ?? 0) };
 }
 
 /** 동 상세 '건물별 거래' 탭 머리(2026-11-26 v2 합의): 최근 3년 3건 이상 거래된 건물만 금액 이력을 보여 주고, 1~2건 건물은 수만 센다 */

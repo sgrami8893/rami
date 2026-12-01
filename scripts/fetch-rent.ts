@@ -17,6 +17,8 @@
 // 옵션: --months 37  --delay 200  --refresh(캐시 무시)  --reprobe(개편 지역 새 코드 다시 찾기)  --force(안전장치 무시)
 //       --fresh 3(최근 몇 개월을 새로 받을지, 기본 2. 자동 갱신은 신고 기한 30일을 넉넉히 덮도록 3)
 //       --max-minutes 180(이 시간이 지나면 새 호출을 멈추고 실패로 끝냄. 받은 달은 캐시에 남음. 자동 갱신용)
+//       --upgrade 2500(2026-12-01: 종전 계약 금액이 없던 옛 캐시 달을 한 번에 몇 곳까지 다시 받을지. 최근 달부터.
+//         갱신 인상률용 필드가 캐시에 없던 때 받은 달을 몇 번의 자동 갱신에 걸쳐 나눠 다시 받는다. 0이면 안 함)
 //       --apt-auto(아파트 API를 한 번 시험해 활용신청이 승인돼 있으면 --apt처럼 아파트도 받음. 자동 갱신용)
 // 자동 갱신(.github/workflows/data-refresh.yml): GitHub Actions가 매주 이 스크립트를 --fresh 3 --apt-auto 로 돌린다.
 //   주소정보 DB가 없으므로 건물 좌표는 지난번 src/data/rent-buildings/ 파일에서 이어받는다(새 건물만 좌표 없음).
@@ -45,6 +47,7 @@ export const RENT_API: Record<HouseType, string> = {
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const opt = (n: string, d: number) => { const i = args.indexOf(n); return i >= 0 ? Number(args[i + 1]) : d; };
+const UPGRADE = opt('--upgrade', 2500);
 const MONTHS = opt('--months', BUILDING_MONTHS + 1), DELAY = opt('--delay', 200), ROWS = 1000, FRESH = Math.max(1, opt('--fresh', 2)), MAX_MIN = opt('--max-minutes', 0);
 const STARTED = Date.now();
 const HTREND = 'src/data/rent-house-trend.json', HHIST = 'src/data/rent-house-hist.json';
@@ -217,16 +220,36 @@ async function main() {
   const extra = await discoverCodes();
   const codes = [...LAWD.map((l) => l.code), ...extra];
   console.log(`지역코드 ${codes.length}개(개편 지역 새 코드 ${extra.length}개 포함) × ${months.length}개월 × ${TYPES.length}종류`);
+  // 캐시 형식 v2(2026-12-01): 종전 계약 보증금·월세까지 남긴 달의 목록. 여기 없는 옛 캐시 달은 최근 달부터 UPGRADE곳씩 다시 받는다
+  const V2 = `${CACHE}/schema-v2.json`;
+  const v2 = new Set<string>(existsSync(V2) ? JSON.parse(await readFile(V2, 'utf8')) : []);
+  const saveV2 = () => writeFile(V2, JSON.stringify([...v2]));
+  const staleV1: { name: string; ym: string }[] = [];
+  for (const t of TYPES) for (const code of codes) for (const ym of months) {
+    const name = `${t}-${code}-${ym}`;
+    if (!v2.has(name) && !fresh.has(ym) && existsSync(`${CACHE}/${name}.json`)) staleV1.push({ name, ym });
+  }
+  staleV1.sort((a, b) => b.ym.localeCompare(a.ym));
+  const upgrade = new Set(staleV1.slice(0, Math.max(0, UPGRADE)).map((x) => x.name));
+  if (staleV1.length) console.log(`  종전 계약 금액이 없는 옛 캐시 ${staleV1.length}곳 중 ${upgrade.size}곳을 이번에 다시 받아요(최근 달부터)`);
+  let upgraded = 0;
   for (const t of TYPES) for (const code of codes) for (const ym of months) {
     const l = { code };
-    const file = `${CACHE}/${t}-${l.code}-${ym}.json`;
+    const name = `${t}-${l.code}-${ym}`;
+    const file = `${CACHE}/${name}.json`;
     let items: Record<string, unknown>[];
-    if (existsSync(file) && !fresh.has(ym) && !flag('--refresh')) items = JSON.parse(await readFile(file, 'utf8'));
+    // 옛 캐시 다시 받기는 시간 제한의 80%를 넘으면 멈추고 옛 캐시를 쓴다(자동 갱신이 이 일 때문에 실패하지 않게)
+    const upg = upgrade.has(name) && !(MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000 * 0.8);
+    if (existsSync(file) && !fresh.has(ym) && !flag('--refresh') && !upg) items = JSON.parse(await readFile(file, 'utf8'));
     else {
       // 자동 갱신 시간 제한: 받은 달은 캐시에 남아 있으니 다음 실행이 이어서 받는다
-      if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) fail(`${MAX_MIN}분 안에 다 받지 못했어요(새 호출 ${calls}회). 받은 달은 저장돼 있어 다음 실행에서 이어 받아요`);
+      if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) { await saveV2(); fail(`${MAX_MIN}분 안에 다 받지 못했어요(새 호출 ${calls}회). 받은 달은 저장돼 있어 다음 실행에서 이어 받아요`); }
       tries++;
-      try { items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; okCalls++; await writeFile(file, JSON.stringify(items)); }
+      try {
+        items = (await getMonth(t, l.code, ym)).map(slimItem); calls++; okCalls++; await writeFile(file, JSON.stringify(items));
+        v2.add(name); if (upg) upgraded++;
+        if (calls % 50 === 0) await saveV2();
+      }
       catch (e) {
         // 일시 오류인데 지난번에 받아 둔 달이면 그걸 쓰고 계속한다(전체가 멈추지 않게). 처음 받는 달이면 중단
         if (!(e instanceof TempError) || !existsSync(file)) throw e;
@@ -240,10 +263,14 @@ async function main() {
     process.stdout.write(`\r  ${t} ${l.code} ${ym} · 누적 ${raw.toLocaleString('ko-KR')}건 · 새 호출 ${calls}`);
   }
   console.log('');
+  await saveV2();
+  if (upgraded) console.log(`  옛 캐시 ${upgraded}곳을 종전 계약 금액까지 다시 받았어요(남은 곳 ${Math.max(0, staleV1.length - upgraded)}곳은 다음 자동 갱신에서)`);
   if (stale.length) {
     console.log(`  일시 오류로 지난번 자료를 쓴 달 ${stale.length}곳(새로 받으려던 ${tries}곳 중): ${stale.slice(0, 8).join(', ')}${stale.length > 8 ? ' …' : ''}`);
     if (stale.length > tries * 0.3 && !flag('--force')) fail(`새로 받으려던 달의 30% 넘게(${stale.length}/${tries}) 공공데이터포털 일시 오류가 났어요. 다음 실행에서 다시 받아요`);
   }
+  // 필드 이름 확인(2026-12-01): 새로 받은 달에 갱신 계약이 있는데 종전 금액이 하나도 안 읽히면 이름이 다른 것 → --sample로 확인
+  { const fr = deals.filter((d) => fresh.has(d.ym.replace('-', '')) && d.renewal === 'renew'); if (fr.length > 100 && !fr.some((d) => d.preDeposit)) console.log(`  ⚠ 최근 갱신 계약 ${fr.length}건에서 종전 계약 금액을 못 읽었어요. npm run fetch-rent -- --sample 로 필드 이름을 확인해 주세요`); }
   if (bad / Math.max(raw, 1) > 0.05 && !flag('--force')) fail(`정규화 실패 ${bad}건(${((bad / raw) * 100).toFixed(1)}%)`);
 
   // 동 통계: 칸·건수는 빌라·오피스텔, 아파트는 byType.apt로 따로 붙는다(aggregate)
@@ -257,6 +284,8 @@ async function main() {
     fetchedAt: stats.generatedAt, period: [stats.from, stats.to], rawItems: raw, normalized: deals.length, dropped: bad, unknownRegion: unknown, discoveredCodes: extra,
     bySigungu: Object.fromEntries(stats.areas.filter((a) => a.dong === null).map((a) => [`${a.sido}/${a.sigunguName}`, a.n])),
     byType: Object.fromEntries(TYPES.map((t) => [t, deals.filter((d) => d.type === t).length])),
+    // 갱신 인상률 준비 상태(2026-12-01): 종전 금액이 있는 갱신 계약 수, 아직 다시 받지 못한 옛 캐시 달
+    renewal: { renewDeals: deals.filter((d) => d.renewal === 'renew').length, withPrevAmount: deals.filter((d) => d.preDeposit).length, staleCacheMonths: Math.max(0, staleV1.length - upgraded), upgradedNow: upgraded },
     sigungu: stats.areas.filter((a) => a.dong === null).length, dongs: stats.areas.filter((a) => a.dong !== null).length,
     dongsOver10: stats.areas.filter((a) => a.dong !== null && a.n >= 10).length, dongsOver30: stats.areas.filter((a) => a.dong !== null && a.n >= 30).length,
   };
@@ -279,20 +308,22 @@ async function main() {
   const LIMIT = 22 * 1024 * 1024;
   for (const f of bld.files) {
     const whole = JSON.stringify(f);
-    bsizes[f.sido] = Math.round(whole.length / 1024);
-    if (whole.length <= LIMIT) { await writeFile(`${BOUT}/${f.sido}.json`, whole); continue; }
+    // 한도는 바이트로 잰다(한글 이름이 많아 글자 수보다 커서 2026-12-01 seoul-1.json이 24MB였음)
+    const bytes = Buffer.byteLength(whole);
+    bsizes[f.sido] = Math.round(bytes / 1024);
+    if (bytes <= LIMIT) { await writeFile(`${BOUT}/${f.sido}.json`, whole); continue; }
     const bySgg = new Map<string, typeof f.b>();
     for (const r of f.b) { const xs = bySgg.get(r[0]); if (xs) xs.push(r); else bySgg.set(r[0], [r]); }
     const parts: (typeof f.b)[] = [[]]; let size = 0;
     for (const rows of bySgg.values()) {
-      const n = JSON.stringify(rows).length;
+      const n = Buffer.byteLength(JSON.stringify(rows));
       if (size + n > LIMIT && parts.at(-1)!.length) { parts.push([]); size = 0; }
       parts.at(-1)!.push(...rows); size += n;
     }
     for (const [i, b] of parts.entries()) await writeFile(`${BOUT}/${f.sido}-${i + 1}.json`, JSON.stringify({ ...f, b }));
     console.log(`  ${f.sido}: ${Math.round(whole.length / 1024 / 1024)}MB라 ${parts.length}개 파일로 나눴어요(${f.sido}-1.json …). 모두 올려 주세요.`);
   }
-  const bReport = { period: [bld.from, bld.to], buildings: bld.buildings, located: bld.located, deals: bld.deals, noJibun: bld.noJibun, jusoFiles: geo.files.length, jusoRows: geo.rows, coordLookupsFromPrevious: fromPrev, fileKB: bsizes };
+  const bReport = { period: [bld.from, bld.to], renewBuildings: bld.renewBuildings, buildings: bld.buildings, located: bld.located, deals: bld.deals, noJibun: bld.noJibun, jusoFiles: geo.files.length, jusoRows: geo.rows, coordLookupsFromPrevious: fromPrev, fileKB: bsizes };
 
   await writeFile(OUT, JSON.stringify(stats));
   // 원룸·다가구 3년 흐름·1년 변화(건물 이력이 없어 미리 계산, 2026-12-01). 원룸 자료가 없으면 파일을 만들지 않는다
