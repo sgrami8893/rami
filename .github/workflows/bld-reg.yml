@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('bld-pr-{0}', github.ref) || 'data-refresh' }} # 커밋하는 실행만 자동 갱신과 차례를 맞춘다
+  group: ${{ github.event_name == 'pull_request' && format('bld-pr-{0}', github.ref) || 'bld-reg' }} # 자동 갱신(최대 200분)을 기다리지 않는다. 다른 파일만 커밋하고 push 전에 rebase
   cancel-in-progress: false
 jobs:
   bld:
