@@ -1,0 +1,115 @@
+---
+// 동네 찾기 본문(2026-12-01 사용자 A안: 첫 화면 = 동네 찾기). 첫 화면(/)이 이것을 쓴다. 지도(slot="map")는 BaseLayout 바로 아래에 둬야 해서 페이지 쪽에.
+import Icon from '../Icon.astro';
+import { HAS_PAGES, periodText } from '../../lib/rent.ts';
+const QUICK = ['강남역', '여의도역', '시청역', '광화문역', '판교역', '가산디지털단지역'];
+const J = [10000, 15000, 20000, 25000, 30000];
+const WD = [500, 1000, 2000, 3000, 5000];
+const WM = [40, 50, 60, 80, 100];
+const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000) / 1000}천` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+---
+  {HAS_PAGES ? (
+  <div id="kok" data-step="to" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
+    <!-- 처음 온 사람에게 '무엇을 하고 무엇을 받는지'를 한 줄 + 결과 예시 한 줄로(2026-12-01 사용자 '대뜸 이렇게 나오면 이게 뭔지 어케 앎' → 시안 B).
+         폰 반쯤 올라온 시트에서 검색 칸이 그대로 보이게 두 줄까지만. 첫 단계에서만 보이고, 다음 단계부터는 숨는다(#kok[data-step]). -->
+    <div class="kok-intro">
+      <p class="kok-lead">출퇴근 시간과 집값으로 이사 갈 동네를 찾아요.</p>
+      <p class="kok-ex"><span class="kok-ex-tag">예시</span><span class="sr-only">결과는 이렇게 나와요:</span><b>망원동</b> 지하철 약 25분 · <strong>예산 안 14건</strong></p>
+    </div>
+
+    <!-- ① 출퇴근 -->
+    <section class="kok-step" data-step="to" aria-labelledby="kok-to-h">
+      <h1 class="v-h1" id="kok-to-h">회사나 학교는 어디예요?</h1>
+      <div class="kok-seg mt-3" role="group" aria-label="출퇴근 방법">
+        <button type="button" data-by="s" aria-pressed="true">지하철</button>
+        <button type="button" data-by="c" aria-pressed="false">자차</button>
+      </div>
+      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 테헤란로 152, 강남역)" aria-controls="kok-hits" /></label>
+      <div id="kok-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
+      <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
+      <button type="button" class="kok-cur mt-2" data-keep hidden></button>
+      <!-- 글자 없이 한 번에: 지하철 이용이 많은 업무 지역 역(특정 동네를 꼽는 게 아니라 '회사 있는 곳' 바로 고르기) -->
+      <div class="kok-quick mt-3" role="group" aria-label="바로 고르기">
+        <p class="kok-lab">바로 고르기</p>
+        <div class="kok-chips mt-1">{QUICK.map((n) => <button type="button" data-quick={n}>{n}</button>)}</div>
+      </div>
+      <p class="kok-note mt-2">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p>
+      <button type="button" class="kok-skip mt-3" data-skip-to>출퇴근 없이 집값만으로 보기</button>
+    </section>
+
+    <!-- ② 집값 -->
+    <section class="kok-step" data-step="price" aria-labelledby="kok-pr-h" hidden>
+      <button type="button" class="kok-back" data-go="to"><Icon name="chevron-left" size={18} /><span class="kok-back-t">출퇴근</span></button>
+      <h2 class="v-h1" id="kok-pr-h">집값은 얼마까지요?</h2>
+      <!-- 집 종류를 결과 아래 '집 종류' 접힘에 숨겨 두면 처음 온 사람은 빌라 기준인 줄 모른다 → 집값과 함께 고른다(기본 빌라, 누르는 횟수 그대로) -->
+      <div class="kok-seg mt-3" role="group" aria-label="집 종류">
+        <button type="button" data-t="v" aria-pressed="true">빌라</button>
+        <button type="button" data-t="o" aria-pressed="false">오피스텔</button>
+        <button type="button" data-t="a" aria-pressed="false">아파트</button>
+      </div>
+      <div class="kok-seg mt-2" role="group" aria-label="전세·월세">
+        <button type="button" data-k="j" aria-pressed="true">전세</button>
+        <button type="button" data-k="w" aria-pressed="false">월세</button>
+      </div>
+      <div class="kok-j mt-3">
+        <p class="kok-lab">보증금</p>
+        <div class="kok-grid">{J.map((v) => <button type="button" class="kok-big" data-dep={v}>{won(v)}</button>)}<button type="button" class="kok-big kok-more" data-dep-more>직접</button></div>
+      </div>
+      <div class="kok-w mt-3" hidden>
+        <p class="kok-lab">보증금</p>
+        <div class="kok-grid">{WD.map((v) => <button type="button" class="kok-big" data-wdep={v}>{won(v)}</button>)}</div>
+        <p class="kok-lab mt-3">월세</p>
+        <div class="kok-grid">{WM.map((v) => <button type="button" class="kok-big" data-mon={v}>{v}만</button>)}</div>
+        <button type="button" class="v-btn pri mt-4 w-full" data-w-go>이 조건으로 보기</button>
+      </div>
+      <div class="kok-custom mt-3" hidden>
+        <label class="kok-q"><span class="sr-only">보증금(만 원)</span><input id="kok-dep" type="number" inputmode="numeric" min="0" step="1000" placeholder="보증금 만 원 (예: 18000)" /></label>
+        <button type="button" class="v-btn pri mt-2 w-full" data-custom-go>이 금액으로 보기</button>
+      </div>
+      <p class="kok-ref mt-3" hidden></p>
+    </section>
+
+    <!-- 결과 -->
+    <section class="kok-step" data-step="list" aria-label="결과" hidden>
+      <!-- 조건은 두 칸: 누른 칸만 바로 고친다(출퇴근 곳을 다시 찾지 않아도 집값만 바꿀 수 있게) -->
+      <div class="kok-sum" role="group" aria-label="고른 조건(누르면 바꿔요)">
+        <button type="button" class="kok-sum-c" data-go="to"><span class="kok-sum-k">출퇴근</span><span class="kok-sum-to"></span></button>
+        <button type="button" class="kok-sum-c" data-go="price"><span class="kok-sum-k">집값</span><span class="kok-sum-pr"></span></button>
+      </div>
+      <section class="kok-top mt-4" aria-labelledby="kok-ls-h" hidden>
+        <div class="kok-top-hd"><h2 id="kok-ls-h" class="kok-top-h">조건에 맞는 동네 3곳</h2><button type="button" class="kok-cand-btn" data-go="cand" hidden></button></div>
+        <p class="kok-top-why"></p>
+        <ol class="kok-top-l mt-2"></ol>
+      </section>
+      <div class="kok-tools mt-5">
+        <h2 class="kok-rest-h">다른 동네도 보기</h2>
+        <div class="kok-seg sm mt-2" role="group" aria-label="정렬" data-sorts>
+          <button type="button" data-sort="near" aria-pressed="true">출퇴근 짧은 순</button>
+          <button type="button" data-sort="wide" aria-pressed="false">넓은 순</button>
+          <button type="button" data-sort="many" aria-pressed="false">예산 안 많은 순</button>
+        </div>
+      </div>
+      <p class="kok-sort-why kok-note mt-2"></p>
+      <p class="kok-scope sr-only" aria-live="polite"></p>
+      <ol class="kok-list mt-1"></ol>
+      <button type="button" class="v-btn sec mt-2 w-full kok-morebtn" hidden>더 보기</button>
+      <p class="kok-note mt-3">'10건 중 N건'은 {periodText() ? `최근 12개월` : ''} 국토교통부 실거래(같은 동·같은 집 종류) 가운데 예산 안 거래의 몫이에요. 출퇴근 시간은 어림값이라 실제와 다를 수 있어요. 좋고 나쁨이 아니라 숫자예요.</p>
+    </section>
+
+    <!-- 담은 후보 -->
+    <section class="kok-step" data-step="cand" aria-labelledby="kok-cd-h" hidden>
+      <!-- 폰: 전체 화면 공용 머리(.bld-top, html.m-full일 때만 보임). PC·넓은 화면은 아래 '목록으로' -->
+      <div class="bld-top"><button type="button" class="bld-top-b" data-cand-back aria-label="동네 찾기 결과로 돌아가기"><Icon name="chevron-left" size={24} /></button><span class="bld-top-c"><span class="bld-top-t">담은 동네 나란히</span><span class="bld-top-s kok-cand-top-s"></span></span></div>
+      <button type="button" class="kok-back kok-cand-back" data-cand-back><Icon name="chevron-left" size={18} />목록으로</button>
+      <h2 class="v-h1 kok-cand-h" id="kok-cd-h">담은 동네 나란히</h2>
+      <p class="kok-cand-sub mt-1 text-cap text-ink-2"></p>
+      <div class="kok-cand mt-3" role="region" aria-label="담은 동네 나란히 보기"></div>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" class="v-btn sec kok-copy"><Icon name="copy" size={18} />링크 복사</button>
+        <button type="button" class="v-btn sec" data-cand-back><Icon name="plus" size={18} />후보 더 담기</button>
+      </div>
+    </section>
+
+    <p class="kok-loading v-cap" role="status">동네 숫자를 모으고 있어요</p>
+  </div>
+  ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}

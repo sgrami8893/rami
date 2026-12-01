@@ -11,7 +11,7 @@ export interface D1Like {
 }
 
 /** 동네 한 표 질문(화면 src/lib/participate.ts VOTE_QS와 같은 키). 안전·치안·사람에 대한 질문은 넣지 않는다(법적 선: 판정 금지). */
-export const VOTE_KEYS = ['quiet', 'hill', 'shop'] as const;
+export const VOTE_KEYS = ['quiet', 'hill', 'shop', 'alone', 'deliv', 'kids'] as const;
 /** 정보 확인 답 */
 export const CHECK_KEYS = ['ok', 'closed', 'moved', 'gone'] as const;
 /** 결과를 보여 주는 최소 인원(적으면 한두 사람 느낌이 동네 전체처럼 보임) */

@@ -14,7 +14,7 @@ import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -581,7 +581,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (flashAt) { const pt: [number, number] = [flashAt[1], flashAt[0]]; flashAt = null; for (const l of dongAll.values()) if (inPoly(pt, l.feature.geometry)) { flashArea(L, flashes, l.feature.geometry, 'v2-line'); break; } }
       tellBounds();
       void sync();
-    }, 140);
+    }, 60); // 140 → 60: 확대가 멈춘 뒤 이름표가 늦게 바뀌던 것(2026-12-01)
   });
 
   const tellBounds = () => { if (!kokOn()) return; const b = map.getBounds(); document.dispatchEvent(new CustomEvent('kok:bounds', { detail: { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast(), z: map.getZoom() } })); };
@@ -677,6 +677,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
       if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
     },
-    destroy() { ac.abort(); map.remove(); },
+    destroy() { ac.abort(); releaseMap(map); },
   };
 }
