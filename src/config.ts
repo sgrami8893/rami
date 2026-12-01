@@ -48,9 +48,10 @@ export const PRIVACY_OFFICER = '동네콕콕 운영자';
 /** 실제 주소를 넣기 전에는 화면에 자리표시 글자를 드러내지 않는다(2026-11-27) */
 export const CONTACT_READY = /^[^\s@\[]+@[^\s@]+\.[^\s@]+$/.test(CONTACT_EMAIL);
 
-/** 도구별 데이터 출처(푸터·소개에 표기). TODO: 실제 내려받은 페이지 URL과 이용허락 유형 확인 후 확정. */
+/** 도구별 데이터 출처(푸터·소개에 표기). 2026-12-01 법적 점검: 이용허락 유형(공공누리 등)은 각 포털 화면에서 사용자가 확인해 about에 적는다. */
 export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
-  muin: { name: '행정안전부 무인민원발급기 정보', url: 'https://www.localdata.go.kr' },
+  // 지방행정 인허가데이터(LOCALDATA) '무인민원발급기정보' 설치정보·발급제증명 파일(file.localdata.go.kr, 2026-11-25 확인)
+  muin: { name: '행정안전부 지방행정 인허가데이터(LOCALDATA) 무인민원발급기 정보', url: 'https://www.localdata.go.kr' },
   // 공공데이터포털 '전국주차장정보표준데이터'(API tn_pubr_prkplce_info_api). 이용허락범위는 포털 화면에서 확인 후 about에 기록
   parking: { name: '공공데이터포털 전국주차장정보표준데이터', url: 'https://www.data.go.kr/data/15012896/standard.do' },
   // 국토교통부 실거래가 공개 API(이용허락 제한 없음). /rent/ 는 출처가 2개라 BaseLayout이 RENT_SOURCES로 펼친다
@@ -64,6 +65,8 @@ export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
   saleApt: { name: '국토교통부 아파트 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126469/openapi.do' },
   /** 건물 위치(지번 → 건물 중심 좌표). 사용자 PC에서 내려받은 파일로만 쓴다(2026-11-26) */
   juso: { name: '행정안전부 주소정보(내비게이션용DB)', url: 'https://business.juso.go.kr' },
+  /** 건물 정보(사용승인·세대·주차 등, 2026-12-01). scripts/fetch-bld.ts */
+  bldReg: { name: '국토교통부 건축HUB 건축물대장정보 서비스', url: 'https://www.data.go.kr/data/15134735/openapi.do' },
 };
 
 /**
