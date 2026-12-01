@@ -54,8 +54,8 @@ function breaks(i: number) {
 
 /** 목록 줄 색 칸(지도와 같은 색): BREAKS[지표]로 6단계 */
 export const BREAKS: Record<string, number[]> = Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)]));
-export const MAP_COLORS = ['#F1E9CF', '#E2D3A0', '#CDB476', '#A9925A', '#76733F', '#3F4A2B'] // B 골목 종이(2026-12-01): 모래 → 이끼;
-export const colorOf = (key: string, v: number | null) => { if (v === null) return '#E4DED2'; const b = BREAKS[key] ?? []; let i = 0; while (i < b.length && v >= b[i]) i++; return MAP_COLORS[Math.min(i, 5)]; };
+export const MAP_COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4F', '#E4634A', '#B23A5C', '#6B1F58'];
+export const colorOf = (key: string, v: number | null) => { if (v === null) return '#DDE1E6'; const b = BREAKS[key] ?? []; let i = 0; while (i < b.length && v >= b[i]) i++; return MAP_COLORS[Math.min(i, 5)]; };
 
 export async function sggCollection() {
   const load = Object.values(sggFile)[0];

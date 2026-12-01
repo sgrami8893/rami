@@ -27,7 +27,7 @@ import { lc } from '../../lib/look.ts';
 type M = (number | null)[];
 // '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
 // 색은 판정 없는 두 색(내림 = 모래색, 오름 = 자두색) + 가운데 회색(±2% 안쪽). 빨강·초록·파랑 쓰지 않음.
-const CHG_COLORS = [lc('#3A6A5C'), lc('#BCD0C4'), lc('#DCD5C6'), lc('#EBC6A8'), lc('#C0794F'), lc('#8A4423')]; // B: 내림 청록 · 오름 감빛 갈색
+const CHG_COLORS = ['#A88A3E', '#E2D3A4', '#CDD2D8', '#E3C3D6', '#A8558A', '#6B1F58'];
 const chgOn = () => document.documentElement.dataset.rc === '1';
 // 동네 비교(2026-11-30 사용자 '더 직관적이어야'): /rent/compare/ 화면에선 동 칸을 누르면 확대 대신 비교에 더하고(rent:cmp-pick), 고른 동은 번호 표시.
 // 지도를 움직여도 동 화면으로 바뀌지 않는다(sync 멈춤). html[data-cmp="1"], 고른 코드는 html[data-cmp-pick="코드,코드"]
@@ -39,15 +39,14 @@ type DongP = { k: string; c: string; l: [number, number]; n: number; h: string |
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
-const COLORS = [lc('#F1E9CF'), lc('#E2D3A0'), lc('#CDB476'), lc('#A9925A'), lc('#76733F'), lc('#3F4A2B')]; // B 골목 종이: 모래 → 이끼(lib/rent-geo.ts MAP_COLORS와 같은 값)
-const LOWC = lc('#E4DED2');
+const COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4F', '#E4634A', '#B23A5C', '#6B1F58'];
+const LOWC = '#E3E6EA';
 /** 첫 화면 범위에서 뺄 먼 섬 지역 */
 const FAR = new Set(['incheon__ongjin-gun']);
-// 경계선(2026-11-27 사용자 '흰 선 안 보임' → '검정 외곽 구려'): 칸 채움색과 같은 계열을 한 톤 진하게(이끼 쪽으로 섞음) 가는 선.
-// 검정·흰 선 없이도 칸 사이가 또렷하고, 색 단계와 어울린다. 고른 곳은 이끼색
+// 경계선(2026-11-27 사용자 '흰 선 안 보임' → '검정 외곽 구려'): 칸 채움색과 같은 계열을 한 톤 진하게(자두 쪽으로 섞음) 가는 선.
+// 검정·흰 선 없이도 칸 사이가 또렷하고, 색 단계와 어울린다. 고른 곳은 자두색
 const LINE = { opacity: 0.9, weight: 1 };
-const DT = parseInt(lc('#3F4A2B').slice(1), 16);
-const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.62 + t * 0.38); return `#${((m(n >> 16, DT >> 16) << 16) | (m((n >> 8) & 255, (DT >> 8) & 255) << 8) | m(n & 255, DT & 255)).toString(16).padStart(6, '0')}`; };
+const deep = (hex: string) => { const n = parseInt(hex.slice(1), 16); const m = (c: number, t: number) => Math.round(c * 0.62 + t * 0.38); return `#${((m(n >> 16, 0x6B) << 16) | (m((n >> 8) & 255, 0x1F) << 8) | m(n & 255, 0x57)).toString(16).padStart(6, '0')}`; };
 // 모바일은 경계선을 가늘고 옅게(작은 화면에 동 경계가 거미줄처럼 보이지 않게, 2026-11-30)
 const line = (fill: string): Leaflet.PathOptions => (LG.matches ? { ...LINE, color: deep(fill) } : { ...LINE, color: deep(fill), weight: 0.8, opacity: 0.45 });
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
@@ -125,7 +124,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mf = () => (LG.matches ? 1 : 0.5);
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
     // 동이 깔린 시·군·구는 채우지 않고 테두리만(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: lc('#3F4A2B'), weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: lc('#6B1F57'), weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
     if (budget && level() === 'home' && vl() === 'sgg') {
       const c = counts?.get(p.f) ?? 0;
       { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
@@ -138,7 +137,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const out = outOf(p);
     const v = out ? null : valueOf(p);
     const sel = focus.dong === p.k;
-    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? lc('#3F4A2B') : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? lc('#3F4A2B') : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
+    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? lc('#6B1F57') : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? lc('#6B1F57') : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     if (out && vl() !== 'bld') return { fillColor: OVER, fillOpacity: (sel ? 0.42 : 0.3) * mf(), ...line(OVER) };
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
@@ -150,7 +149,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ghost: Leaflet.Layer | null = null;
   let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
-    style: { color: lc('#3F4A2B'), weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
+    style: { color: lc('#6B1F57'), weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
   // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
@@ -159,11 +158,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const labels = L.layerGroup().addTo(map);
   let labelItems: { m: Leaflet.Marker; pri: number; w: number; h: number }[] = [];
   // 라벨 v3(2026-11-26 '지도 더 편하게·예쁘게'): 이름(작은 회색) + 값 배지(그 칸의 단계 색, 진한 두 단계는 흰 글자). 칸 채움은 옅게 → 숫자가 주인공
-  const DARK = new Set([lc('#55613A'), lc('#3F4A2B')]);
+  const DARK = new Set(['#B23A5C', '#6B1F58']);
   const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false, bg = false) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
     const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
-      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}" style="--c:${color ?? lc('#FFFDF8')};--t:${color && DARK.has(color) ? lc('#FFFDF8') : lc('#2A2722')}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
+      html: `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}" style="--c:${color ?? '#fff'};--t:${color && DARK.has(color) ? '#fff' : '#191F28'}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>` }) });
     m.addTo(labels);
     labelItems.push({ m, pri, w, h: val && !bg ? 46 : 24 });
   };
