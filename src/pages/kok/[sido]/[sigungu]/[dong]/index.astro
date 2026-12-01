@@ -13,6 +13,7 @@ import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
+import { tourOf } from '../../../../../lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -29,6 +30,7 @@ const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong
 const k24 = ks.list.filter((k) => k.is24h).length;
 // 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 1인 세대(행정동 자료를 넓이 비율로 나눈 어림값), 약국·공중화장실 수
 const life = lifeOf(code);
+const tour = tourOf(code); // 동네 둘러보기(시장·공원·볼거리·축제)와 이름 아래 소개 한 줄
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
@@ -41,7 +43,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
     <h1 class="v-h1">{dong}</h1>
-    <p class="kokd-intro">망원시장과 망원한강공원이 있는 동네예요.</p>
+    {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
 
     <!-- ① 내 조건으로(주소에 조건이 있을 때만 채움) -->
     <section class="kokd-me mt-3" aria-label="내 조건으로 본 숫자" hidden>
@@ -90,8 +92,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </section>
     )}
 
-    <DongTour dong={dong} places={[{ k: 'market', kind: '전통시장', name: '망원시장', sub: '점포 80여 곳' }, { k: 'park', kind: '공원', name: '망원한강공원', sub: '한강 따라 걷는 길' }, { k: 'sight', kind: '볼거리', name: '망원정', sub: '조선 시대 정자' }, { k: 'fest', kind: '축제 · 12월', name: '예시 축제 이름', sub: '날짜·장소 안내' }]} />
-    <DongVote qs={[{ q: '밤에 조용한 편이에요?', state: 'done', yes: 72, n: 46, mine: 'y' }, { q: '걸어 다닐 때 언덕이 많아요?', state: 'open' }, { q: '장보기 편해요?', state: 'few', n: 6 }]} />
+    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} />
+    <DongVote code={code} />
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">
       <h2 id="kokd-life" class="kokd-h">생활</h2>

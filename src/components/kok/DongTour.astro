@@ -1,40 +1,64 @@
 ---
-// [시안] 동네 둘러보기: 전통시장·도시공원 표준데이터 + 한국관광공사 TourAPI(관광지·문화시설·축제). 자료 들어오기 전 예시 값.
-interface Place { k: 'market' | 'park' | 'sight' | 'fest'; kind: string; name: string; sub: string }
-interface Props { dong: string; places: Place[] }
-const { dong, places } = Astro.props;
+// 동네 둘러보기(2026-12-01 사용자 "동네 홍보나 소개"): 전통시장·공원·볼거리·축제 카드를 옆으로 밀어 본다. 자료 src/lib/tour.ts.
+// 누르면 카카오맵에서 그 자리(새 창). 사진은 한국관광공사 공공누리 1유형만. 좋다·나쁘다 말 없이 이름과 사실만.
+import { festDays, type TourRow } from '../../lib/tour.ts';
+interface Props { cards: TourRow[]; hasTourApi: boolean }
+const { cards, hasTourApi } = Astro.props;
 const ICON: Record<string, string> = {
   market: '<path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M3 10l2-6h14l2 6Z"/><path d="M10 20v-5h4v5"/>',
   park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
   sight: '<path d="M3 20h18M5 20V11M19 20V11M9 20v-6h6v6"/><path d="M3 11l9-6 9 6Z"/>',
   fest: '<path d="M5 21V4"/><path d="M5 4l14 4-14 5"/>',
 };
+const label = (r: TourRow) => (r.k === 'market' ? '전통시장' : r.k === 'park' ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
+const sub = (r: TourRow) => (r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
+const map = (r: TourRow) => `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`;
+const has = (k: string) => cards.some((r) => r.k === k);
+const src = [has('market') && '전통시장은 전국전통시장표준데이터', has('park') && '공원은 전국도시공원정보표준데이터', hasTourApi && '볼거리·축제·사진은 한국관광공사', cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && '지자체 축제는 전국문화축제표준데이터'].filter(Boolean);
 ---
-<section class="mt-5" aria-labelledby="kokd-tour">
+{cards.length > 0 && (
+<section class="mt-5" aria-labelledby="kokd-tour" data-tour>
   <h2 id="kokd-tour" class="kokd-h">동네 둘러보기</h2>
-  <ul class="dt-list mt-2">
-    {places.map((p) => (
-      <li><a href="#" class={`dt dt-${p.k}`}>
-        <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICON[p.k]} /></span>
-        <span class="dt-k">{p.kind}</span>
-        <b class="dt-n">{p.name}</b>
-        <span class="dt-s">{p.sub}</span>
+  <ul class="dt-list mt-2" tabindex="0" aria-label="동네 둘러보기(옆으로 밀어 볼 수 있어요)">
+    {cards.map((r) => (
+      <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`}>
+        {r.img
+          ? <img class="dt-img" src={r.img} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="160" height="100" />
+          : <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICON[r.k]} /></span>}
+        <span class="dt-k">{label(r)}</span>
+        <b class="dt-n">{r.n}</b>
+        {sub(r) && <span class="dt-s">{sub(r)}</span>}
+        <span class="sr-only">(카카오맵, 새 창)</span>
       </a></li>
     ))}
   </ul>
-  <p class="kok-note mt-2">전통시장·공원은 행정안전부 표준데이터, 볼거리·축제는 한국관광공사 자료예요. 축제는 날짜가 다가올 때만 보여요.</p>
+  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
 </section>
+)}
 <style is:global>
   .kokd-intro { margin-top: 4px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
 </style>
 <style>
   .dt-list { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; scrollbar-width: none; }
+  .dt-list::-webkit-scrollbar { display: none; }
+  .dt-list:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; border-radius: 16px; }
   @media (min-width: 1024px) { .dt-list { grid-auto-columns: 40%; } }
   .dt-list li { scroll-snap-align: start; }
   .dt { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 14px; border-radius: 16px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
-  .dt-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: #fff; color: #3B7366; }
+  .dt:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+  .dt-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: #fff; color: var(--kk-act); }
+  .dt-img { width: 100%; height: 84px; margin-bottom: 8px; border-radius: 10px; object-fit: cover; background: #E6ECEA; }
   .dt-fest .dt-ic { color: #8A5A12; }
-  .dt-k { font-size: 13px; font-weight: 600; color: var(--color-ink-3); }
-  .dt-n { font-size: 16px; font-weight: 800; line-height: 1.3; }
-  .dt-s { font-size: 13px; color: var(--color-ink-2); }
+  .dt-k { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+  .dt-n { font-size: calc(16px * var(--fs, 1)); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+  .dt-s { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
 </style>
+<script>
+  // 빌드 뒤 끝난 축제는 숨긴다(다음 빌드까지 며칠 걸릴 수 있어서)
+  import { onPage } from '../../scripts/soft-nav.ts';
+  onPage(() => {
+    const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    document.querySelectorAll<HTMLElement>('[data-tour] li[data-end]').forEach((li) => { if ((li.dataset.end ?? '') < t) li.remove(); });
+    document.querySelectorAll<HTMLElement>('[data-tour]').forEach((s) => { if (!s.querySelector('li')) s.remove(); });
+  });
+</script>

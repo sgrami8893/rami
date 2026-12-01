@@ -107,6 +107,22 @@ export const SOURCES: Source[] = [
     },
   },
   {
+    id: 'tour', name: '동네 둘러보기(전통시장·공원·축제·볼거리)',
+    files: ['src/data/life/tour.json', 'src/data/tour.report.json'],
+    origin: '전국전통시장표준데이터, 전국도시공원정보표준데이터(15012890), 전국문화축제표준데이터(15013104), 한국관광공사 국문 관광정보 TourAPI(15101578)', cycle: '수시(축제는 계속 바뀜)',
+    mode: 'auto', how: 'tour-data.yml 매주 월 05:23', maxAgeDays: 10,
+    asOf: (c) => d10(c.json('src/data/life/tour.json')?.at),
+    extra: (c) => {
+      const r = c.json('src/data/tour.report.json'); const out: string[] = [];
+      if (!c.exists('src/data/life/tour.json')) return ['동네 둘러보기 자료가 아직 없어요 → 공공데이터포털에서 4가지 활용신청 뒤 tour-data.yml 실행'];
+      for (const [k, n] of [['market', '전통시장'], ['park', '도시공원'], ['fest', '축제'], ['sight', '관광공사 볼거리']] as const) {
+        const e = r?.[`${k}Error`];
+        if (e && (!r?.[k]?.at || d10(e.at)! >= r[k].at)) out.push(`${n} 자료를 마지막으로 받을 때 오류: ${e.msg}`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
