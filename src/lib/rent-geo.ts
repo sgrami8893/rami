@@ -3,7 +3,7 @@
 // 경계 출처: 도로명주소 기반 법정동 경계(행정안전부 주소정보, /about/#licenses). 좌표는 소수 5자리(약 1m)로 줄였다.
 // 표시 원칙: 사실 숫자(중위값·건수)만. 위험·안전 판정 없음. b = 건물별 이력이 있는 건물 수(이력은 /geo/rent-b/, rent-buildings.ts).
 import { stats, rentPath, hasDongPage, sidoShort, periodText, RENT_RULE, type RentArea } from './rent.ts';
-import { buildingCount, HAS_BUILDINGS } from './rent-buildings.ts';
+import { buildingCount } from './rent-buildings.ts';
 import { trendOf } from './rent-trend.ts';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 
@@ -20,14 +20,23 @@ const metrics = (a: RentArea | undefined) => {
 };
 /** 칸 색·숫자를 보여 줄지 판단하는 거래 수: 빌라·오피스텔은 칸의 n, 아파트·원룸은 그 유형 거래 수(지표 번호 i로) */
 const nOf = (a: RentArea, i: number) => (i >= 9 ? a.byType.house?.n ?? 0 : i >= 6 ? a.byType.apt?.n ?? 0 : a.n);
+/** 원룸·다가구 크기별 값(2026-12-01 '이게 끝임?' → 확대하면 동 알약이 크기별 카드로 펼쳐짐).
+ *  [평 글자, 건수, 전세 중위, 월세 보증금 중위, 월세 중위] × 원룸(20㎡↓)·1.5~투룸(20~40㎡)·그 이상(40~60㎡). 칸 K_MIN건 이상만 */
+const HB = [['a20', '6평 이하'], ['a40', '6~12평'], ['a60', '12~18평']] as const;
+const houseBands = (a: RentArea | undefined) => {
+  const bs = a?.byType.house?.bands;
+  if (!bs?.length) return undefined;
+  const out = HB.flatMap(([k, lb]) => { const b = bs.find((x) => x.key === k); return b ? [[lb, b.n, b.jeonseMedian, b.wolseDepositMedian, b.wolseMonthlyMedian] as const] : []; });
+  return out.length ? out : undefined;
+};
 /** 거래 적음(회색): 동 페이지 색인 기준과 같은 최근 12개월 INDEX_MIN건 미만 */
 export const LOW_N = RENT_RULE.INDEX_MIN;
 export const fileOf = (sido: string, slug: string) => `${sido}__${slug}`;
 /** 지도 '1년 변화' 보기(2026-11-30): [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%). 건물 이력에서 계산(rent-trend.ts) */
 const changes = (sido: string, slug: string, dong: string | null) => {
-  const y = HAS_BUILDINGS ? trendOf(sido, slug, dong)?.yoy : undefined;
-  // 원룸·다가구는 건물 이력이 없어 1년 변화를 계산하지 않는다(뒤 두 칸은 늘 null)
-  return [...(['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]), null, null];
+  const y = trendOf(sido, slug, dong)?.yoy;
+  // 원룸·다가구(h)는 수집 때 계산한 흐름 파일에서(rent-trend.ts)
+  return (['v', 'o', 'a', 'h'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]);
 };
 
 /** 색 구간 경계 5개(6단계): 색칠되는 동(거래 LOW_N건 이상)의 분위수. 전세 1,000만·월세 5만 단위로 반올림 */
@@ -45,7 +54,7 @@ function breaks(i: number) {
 
 /** 목록 줄 색 칸(지도와 같은 색): BREAKS[지표]로 6단계 */
 export const BREAKS: Record<string, number[]> = Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)]));
-export const MAP_COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4E', '#E4634A', '#B23A5B', '#6B1F57'];
+export const MAP_COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4F', '#E4634A', '#B23A5C', '#6B1F58'];
 export const colorOf = (key: string, v: number | null) => { if (v === null) return '#DDE1E6'; const b = BREAKS[key] ?? []; let i = 0; while (i < b.length && v >= b[i]) i++; return MAP_COLORS[Math.min(i, 5)]; };
 
 export async function sggCollection() {
@@ -70,7 +79,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k), hb: houseBands(a) } };
   });
   return { type: 'FeatureCollection', features };
 }
@@ -79,11 +88,11 @@ export async function emdCollection(file: string) {
  *  경계 없이 숫자만이라 작다(약 1,400행). 판정은 브라우저에서 예산과 비교만 한다 */
 export function dongIndex() {
   const sgg: Record<string, [string, string, string | null]> = {};
-  const d: [string, string, number, ReturnType<typeof metrics>, string | null][] = [];
+  const d: [string, string, number, ReturnType<typeof metrics>, string | null, number][] = [];
   for (const a of stats.areas) {
     const f = fileOf(a.sido, a.sigungu);
     if (a.dong === null) { sgg[f] = [sidoShort(a.sido), a.sigunguName, rentPath(a.sido, a.sigungu)]; continue; }
-    d.push([f, a.dong, a.n, metrics(a), hasDongPage(a) ? rentPath(a.sido, a.sigungu, a.dong) : null]);
+    d.push([f, a.dong, a.n, metrics(a), hasDongPage(a) ? rentPath(a.sido, a.sigungu, a.dong) : null, a.byType.house?.n ?? 0]);
   }
   return { low: LOW_N, sgg, d };
 }

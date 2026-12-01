@@ -22,11 +22,12 @@ import { makeOutlines } from './outlines.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 import { priceOk, priceRange } from '../rent-filter.ts';
 import { m2py, m2pySay } from '../../lib/pyeong.ts';
+import { lc } from '../../lib/look.ts';
 
 type M = (number | null)[];
 // '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
 // 색은 판정 없는 두 색(내림 = 모래색, 오름 = 자두색) + 가운데 회색(±2% 안쪽). 빨강·초록·파랑 쓰지 않음.
-const CHG_COLORS = ['#A88A3E', '#E2D3A4', '#CDD2D8', '#E3C3D6', '#A8558A', '#6B1F57'];
+const CHG_COLORS = ['#A88A3E', '#E2D3A4', '#CDD2D8', '#E3C3D6', '#A8558A', '#6B1F58'];
 const chgOn = () => document.documentElement.dataset.rc === '1';
 // 동네 비교(2026-11-30 사용자 '더 직관적이어야'): /rent/compare/ 화면에선 동 칸을 누르면 확대 대신 비교에 더하고(rent:cmp-pick), 고른 동은 번호 표시.
 // 지도를 움직여도 동 화면으로 바뀌지 않는다(sync 멈춤). html[data-cmp="1"], 고른 코드는 html[data-cmp-pick="코드,코드"]
@@ -34,11 +35,11 @@ const cmpOn = () => document.documentElement.dataset.cmp === '1';
 const cmpPick = () => (document.documentElement.dataset.cmpPick ?? '').split(',').filter(Boolean);
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
-type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
+type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
-const COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4E', '#E4634A', '#B23A5B', '#6B1F57'];
+const COLORS = ['#FDF0C4', '#FBCB7A', '#F59A4F', '#E4634A', '#B23A5C', '#6B1F58'];
 const LOWC = '#E3E6EA';
 /** 첫 화면 범위에서 뺄 먼 섬 지역 */
 const FAR = new Set(['incheon__ongjin-gun']);
@@ -123,7 +124,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mf = () => (LG.matches ? 1 : 0.5);
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
     // 동이 깔린 시·군·구는 채우지 않고 테두리만(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: '#6B1F57', weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: lc('#6B1F57'), weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
     if (budget && level() === 'home' && vl() === 'sgg') {
       const c = counts?.get(p.f) ?? 0;
       { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
@@ -136,7 +137,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const out = outOf(p);
     const v = out ? null : valueOf(p);
     const sel = focus.dong === p.k;
-    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? '#6B1F57' : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? '#6B1F57' : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
+    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? lc('#6B1F57') : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? lc('#6B1F57') : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     if (out && vl() !== 'bld') return { fillColor: OVER, fillOpacity: (sel ? 0.42 : 0.3) * mf(), ...line(OVER) };
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
@@ -148,7 +149,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ghost: Leaflet.Layer | null = null;
   let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
-    style: { color: '#6B1F57', weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
+    style: { color: lc('#6B1F57'), weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
   // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
@@ -157,7 +158,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const labels = L.layerGroup().addTo(map);
   let labelItems: { m: Leaflet.Marker; pri: number; w: number; h: number }[] = [];
   // 라벨 v3(2026-11-26 '지도 더 편하게·예쁘게'): 이름(작은 회색) + 값 배지(그 칸의 단계 색, 진한 두 단계는 흰 글자). 칸 채움은 옅게 → 숫자가 주인공
-  const DARK = new Set(['#B23A5B', '#6B1F57']);
+  const DARK = new Set(['#B23A5C', '#6B1F58']);
   const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, color?: string, sel = false, bg = false) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
     const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
@@ -173,6 +174,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   map.on('zoomend moveend', layoutLabels);
 
+  // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
+  const dw = (dep: number | null | undefined, mon: number) => `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`;
+  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && k === 'w' && mode().t === 'h' ? dw(p.m[idx() + 1], v) : fmt(v, k));
+  // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
+  const addCard = (ll: [number, number], name: string, rows: [string, string][], pri: number, sel: boolean) => {
+    const w = 150, h = 30 + rows.length * 19;
+    const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
+      html: `<span class="kk-area kk-card${sel ? ' is-sel' : ''}"><s>${esc(name)} 원룸·다가구</s>${rows.map(([a, b]) => `<span class="r"><i>${esc(a)}</i><b>${unit(b)}</b></span>`).join('')}</span>` }) });
+    m.addTo(labels);
+    labelItems.push({ m, pri, w, h });
+  };
   const drawLabels = () => {
     labels.clearLayers(); labelItems = [];
     const k = mode().k;
@@ -185,19 +197,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, c ? ROOM_COLORS[countStep(c)] : undefined); continue; }
         const v = outOf(p) ? null : valueOf(p);
         if (v === null) continue; // 가격 조건 밖·거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
-        addLabel(p.l, p.nm, fmt(v, k), p.n, false, colorOf(v));
+        addLabel(p.l, p.nm, valTxt(p, v, k), p.n, false, colorOf(v));
       }
     } else {
       const bld = vl() === 'bld';
       for (const [key, lyr] of dongAll) {
         const p = lyr.feature.properties;
-        if (!inView(p.l)) continue;
+        if (!inView(p.l) && !(mode().t === 'h' && map.getZoom() >= Z_BLD && inPoly([map.getCenter().lng, map.getCenter().lat], lyr.feature.geometry))) continue;
         const pi = cmpOn() ? cmpPick().indexOf(p.c) : -1;
         const mine = cmpOn() ? pi >= 0 : key === `${fileOf()}|${focus.dong}`;
         const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
+        // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
+        if (mode().t === 'h' && !chgOn() && !cmpOn() && map.getZoom() >= Z_BLD && v !== null && p.hb?.length) {
+          const rows = p.hb.map(([lb, n, j, d, w]) => [lb, k === 'j' ? (j !== null ? short(j) : '') : (w !== null ? dw(d, w) : '')] as [string, string]).filter(([, t]) => t);
+          // 큰 동은 이름표 자리(p.l)가 화면 밖일 수 있어, 화면 가운데가 그 동 안이면 카드를 가운데에 둔다
+          const c = map.getCenter();
+          const at: [number, number] = inPoly([c.lng, c.lat], lyr.feature.geometry) ? [c.lat, c.lng] : p.l;
+          if (rows.length) { addCard(at, p.k, rows, (mine ? 1e9 : 0) + p.n + (at !== p.l ? 1e8 : 0), mine); continue; }
+        }
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld && !(pi >= 0));
+        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld && !(pi >= 0));
       }
     }
     requestAnimationFrame(layoutLabels);

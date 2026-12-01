@@ -18,7 +18,8 @@
     "geo-kiosks": "node --max-old-space-size=6144 scripts/geo-kiosks.ts",
     "mock-rent": "node scripts/mock-rent.ts",
     "check-data": "node scripts/check-data.ts",
-    "test": "node --test scripts/test/*.test.ts"
+    "test": "node --test scripts/test/*.test.ts",
+    "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

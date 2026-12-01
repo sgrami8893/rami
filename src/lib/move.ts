@@ -4,7 +4,6 @@
 import { DONG_PAGES, stats, allN, rentPath, sidoShort, periodText, type RentArea } from './rent.ts';
 import { fileOf } from './rent-geo.ts';
 import { trendOf } from './rent-trend.ts';
-import { HAS_BUILDINGS } from './rent-buildings.ts';
 import { lots as parkingLots, parkingPath, regionsOf as parkingRegionsOf } from './parking.ts';
 import { parkingDongs } from '../../scripts/lib/parking.ts';
 import { kiosks, regionsIn, regionPath } from './data.ts';
@@ -53,11 +52,11 @@ export function compareIndex() {
     if (a.dong === null || !allN(a)) continue;
     const c = dongCode(a.sido, a.sigungu, a.dong!);
     if (!c) continue;
-    const y = HAS_BUILDINGS ? trendOf(a.sido, a.sigungu, a.dong)?.yoy : undefined;
+    const y = trendOf(a.sido, a.sigungu, a.dong)?.yoy;
     const p = parkingOf(a.sido as SidoSlug, a.sigungu, a.dong!), k = kiosksOf(a.sido as SidoSlug, a.sigungu, a.dong!);
     rows.push([c, a.dong!, sidoShort(a.sido as SidoSlug), a.sigunguName, pages.has(`${a.sido}|${a.sigungu}|${a.dong}`) ? rentPath(a.sido, a.sigungu, a.dong) : rentPath(a.sido, a.sigungu),
       [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt'), med(a, 'house')], // 원룸·다가구는 2026-12-01(뒤에 붙임)
-      [...(['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]), null, null], // 원룸·다가구는 1년 변화 없음
+      (['v', 'o', 'a', 'h'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]), // 원룸·다가구는 수집 때 계산한 흐름 파일
       [p.lots.length, p.lots.reduce((s, l) => s + (l.spaces ?? 0), 0), p.href],
       [k.list.length, k.list.filter((x) => x.is24h).length, k.href],
       dongCenter(a.sido, a.sigungu, a.dong!)]);

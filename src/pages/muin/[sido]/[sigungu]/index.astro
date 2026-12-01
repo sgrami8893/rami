@@ -1,4 +1,8 @@
 ---
+import PlaceBar from '../../../../components/v2/PlaceBar.astro';
+import Near from '../../../../components/v2/Near.astro';
+import { muinPlace } from '../../../../lib/muin-place.ts';
+import { MAP as MAP_CFG } from '../../../../config.ts';
 import MapView from '../../../../components/v2/MapView.astro';
 import MapPill from '../../../../components/v2/MapPill.astro';
 import { mapOn, validPoints, kioskPoint } from '../../../../lib/map.ts';
@@ -73,12 +77,14 @@ const crumbs = [
     faqPage(faq),
   ]}
 >
+  <PlaceBar levels={muinPlace(sido, sigungu)} />
   <h1 class="text-title font-bold text-ink">{title}</h1>
   <p class="mt-1 text-cap text-ink-3">
     {sidoName(sido)} · 데이터 기준일 {st.latestBaseDate ?? '미상'}
   </p>
+  <Near class="mt-2" tool="muin" />
   <StatCards st={st} />
-  {mapOn(ks) && <MapPill />}
+  {MAP_CFG.enabled && <MapPill />}
 
   <FilterBar dongs={dongs} subGu={subGu} />
   {dongLinks.length > 1 && (
@@ -178,7 +184,7 @@ const crumbs = [
   {REPORT_FORM.formId && <p class="pb-6 px-1 text-cap text-ink-3">정보가 실제와 다르면 각 기기 상세 페이지의 '정보 오류 제보'로 알려 주세요.</p>}
   <div class="band -mx-5 lg:mx-0 lg:rounded-lg" aria-hidden="true"></div>
   <GuideList flat limit={4} />
-  {mapOn(ks) && <MapView slot="map" kind="pins" points={validPoints(ks).map(kioskPoint)} title={`${st.sigunguName} 무인민원발급기 지도`} area={{ sido, slug: sigungu }} />}
+  {MAP_CFG.enabled && <MapView slot="map" kind="pins" emptyNote="이 지역 발급기는 위치 정보를 찾지 못해 지도에 없어요. 목록의 주소로 확인해 주세요." points={validPoints(ks).map(kioskPoint)} title={`${st.sigunguName} 무인민원발급기 지도`} area={{ sido, slug: sigungu }} />}
 </BaseLayout>
 
 <script>

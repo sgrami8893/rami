@@ -5,13 +5,14 @@
 import type * as Leaflet from 'leaflet';
 import { dv } from '../dv.ts';
 import { netFail } from '../ui/toast.ts';
+import { lc } from '../../lib/look.ts';
 type Ring = number[];
 type Grp = { c: [number, number]; o: Ring[]; b: Ring[] };
 type OF = { o: Record<string, Ring[]>; g: Record<string, Grp>; og: Record<string, string> };
 type Bx = { id: string; file: string; dong: string; jibun: string; t: number; lat: number | null; lng: number | null };
 
 export const Z_OUTLINE = 16;
-const STYLE = { fill: '#F6B98A', line: '#6B1F57' };
+const STYLE = { fill: '#F6B98A', line: lc('#6B1F57') };
 
 const dec = (r: Ring): [number, number][] => { const out: [number, number][] = []; let x = 0, y = 0; for (let i = 0; i + 1 < r.length; i += 2) { x += r[i]; y += r[i + 1]; out.push([y / 1e6, x / 1e6]); } return out; };
 

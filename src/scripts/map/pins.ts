@@ -11,6 +11,7 @@ import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
 import holidaysJson from '../../data/holidays.json';
+import { lc } from '../../lib/look.ts';
 const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
 const STAY_MIN = [30, 60, 120, 180, 600]; // parking-list.ts 머물 시간과 같은 값
 type Meta = { tone?: string; hours: Hours; f24: boolean };
@@ -190,8 +191,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const world = [[118, 30], [136, 30], [136, 44], [118, 44], [118, 30]]; // 지도 범위보다 넉넉히(가장자리가 회색 판으로 보이지 않게)
     // 주차장은 다른 지역 주차장도 보이니 바깥 막 없이 경계선만(2026-11-30 사용자)
     if (!isParking()) L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
-    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 1.5, opacity: 0.45, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
-    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#6B1F57', weight: 2.5, opacity: 1, fillColor: '#6B1F57', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
+    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: lc('#6B1F57'), weight: 1.5, opacity: 0.45, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
+    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: lc('#6B1F57'), weight: 2.5, opacity: 1, fillColor: lc('#6B1F57'), fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
     // 목록 화면은 고른 지역 전체(경계 + 핀)가 보이게 맞춘다. 상세 화면(active)은 그 핀 자리 그대로
     if (!active && refit) {
       const b = sel.getBounds();

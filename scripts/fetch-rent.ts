@@ -27,6 +27,7 @@ import { parsePage, redact, type Page } from './lib/parking-api.ts';
 import { LAWD, PROBE_RANGES } from './lib/rent-lawd.ts';
 import { normalizeDeal, missingFields, aggregate, slimItem, type Deal, type HouseType } from './lib/rent.ts';
 import { buildBuildings, neededPlaces, prevCoords, BUILDING_MONTHS, type BuildingFile } from './lib/rent-buildings.ts';
+import { houseTrend } from './lib/rent-house-trend.ts';
 import { loadJusoGeo, parseJusoLine, utmkToWgs84 } from './lib/juso-geo.ts';
 
 /** 엔드포인트. 오피스텔은 포털 15126475 페이지에서 확인(2026-11-25). 연립다세대(RH)는 같은 규칙으로 추정 → --sample로 확인 */
@@ -45,6 +46,7 @@ const flag = (n: string) => args.includes(n);
 const opt = (n: string, d: number) => { const i = args.indexOf(n); return i >= 0 ? Number(args[i + 1]) : d; };
 const MONTHS = opt('--months', BUILDING_MONTHS + 1), DELAY = opt('--delay', 200), ROWS = 1000, FRESH = Math.max(1, opt('--fresh', 2)), MAX_MIN = opt('--max-minutes', 0);
 const STARTED = Date.now();
+const HTREND = 'src/data/rent-house-trend.json';
 const CACHE = '.cache/rent', JUSO = '.cache/juso', BOUT = 'src/data/rent-buildings', OUT = 'src/data/rent-stats.json', REPORT = 'src/data/rent.report.json', DEBUG_DIR = 'scripts/fixtures/out';
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 // process.exit()는 윈도우에서 fetch 연결이 닫히는 중에 libuv 오류(UV_HANDLE_CLOSING)를 낼 수 있어 쓰지 않는다.
@@ -292,6 +294,8 @@ async function main() {
   const bReport = { period: [bld.from, bld.to], buildings: bld.buildings, located: bld.located, deals: bld.deals, noJibun: bld.noJibun, jusoFiles: geo.files.length, jusoRows: geo.rows, coordLookupsFromPrevious: fromPrev, fileKB: bsizes };
 
   await writeFile(OUT, JSON.stringify(stats));
+  // 원룸·다가구 3년 흐름·1년 변화(건물 이력이 없어 미리 계산, 2026-12-01). 원룸 자료가 없으면 파일을 만들지 않는다
+  if (deals.some((d) => d.type === 'house')) { const ht = houseTrend(deals); await writeFile(HTREND, JSON.stringify(ht)); console.log(`  원룸·다가구 흐름: 지역 ${Object.keys(ht.a).length}곳 (${ht.from}~${ht.to}) → ${HTREND}`); }
   await writeFile(REPORT, JSON.stringify({ ...report, buildings: bReport }, null, 1));
   console.log(`✓ 건물 ${bld.buildings.toLocaleString('ko-KR')}곳(좌표 ${bld.located.toLocaleString('ko-KR')}곳) · ${bld.from}~${bld.to} 거래 ${bld.deals.toLocaleString('ko-KR')}건 → ${BOUT}/ (${Object.entries(bsizes).map(([k, v]) => `${k} ${Math.round(v / 1024 * 10) / 10}MB`).join(', ')})`);
   console.log(`\n✓ ${stats.from}~${stats.to} 거래 ${deals.length.toLocaleString('ko-KR')}건 → 시·군·구 ${report.sigungu}곳, 동 ${report.dongs}곳(10건+ ${report.dongsOver10}, 30건+ ${report.dongsOver30})`);
