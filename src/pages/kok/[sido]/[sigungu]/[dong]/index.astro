@@ -7,14 +7,16 @@ import MapView from '../../../../../components/v2/MapView.astro';
 import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
 import DongTour from '../../../../../components/kok/DongTour.astro';
+import DongArt from '../../../../../components/kok/DongArt.astro';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
-import { KOK_PAGES, kokPath, capitalMid, neighbors } from '../../../../../lib/kok.ts';
+import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
-import { tourOf, tourSources } from '../../../../../lib/tour.ts';
+import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
+import { walkIntro, josa } from '../../../../../../scripts/lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -31,7 +33,13 @@ const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong
 const k24 = ks.list.filter((k) => k.is24h).length;
 // 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 1인 세대(행정동 자료를 넓이 비율로 나눈 어림값), 약국·공중화장실 수
 const life = lifeOf(code);
-const tour = tourOf(code); // 동네 둘러보기(시장·공원·볼거리·축제)와 이름 아래 소개 한 줄
+// 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
+const center = (cmpRow(code)?.[9] ?? null) as [number, number] | null;
+const tour = walkView(code, center);
+// 지도 핀(집값 ↔ 걸어서 둘러보기 전환, map/tour.ts): 근처 전부(가까운 순 20곳까지)
+const tourPts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
+const nf0 = (v: number) => v.toLocaleString('ko-KR');
+const near = { market: tour.list.filter((r) => r.k === 'market').length, green: tour.list.filter((r) => r.k === 'park' || r.k === 'sight').length };
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
@@ -49,7 +57,21 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
     <h1 class="v-h1">{dong}</h1>
+    <DongArt rows={tour.walk ? tour.list : tour.cards} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
+    {(life?.pop != null || tour.walk) && (
+      <ul class="kokd-facts" aria-label="이 동네 한눈에">
+        {life?.pop != null && <li>{nf0(life.pop)}명이 살아요</li>}
+        {near.market > 0 && <li>걸어서 시장 {near.market}곳</li>}
+        {near.green > 0 && <li>공원·볼거리 {near.green}곳</li>}
+      </ul>
+    )}
+    {tourPts.length > 0 && (
+      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-center={JSON.stringify(center)}>
+        <button type="button" aria-pressed="true" data-seg="price">집값</button>
+        <button type="button" aria-pressed="false" data-seg="tour">걸어서 둘러보기</button>
+      </div>
+    )}
 
     <!-- ① 내 조건으로(주소에 조건이 있을 때만 채움) -->
     <section class="kokd-me mt-3" aria-label="내 조건으로 본 숫자" hidden>
@@ -61,6 +83,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </div>
     </section>
     <a class="kokd-ask mt-3" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
+    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
 
     <!-- ② 집값 -->
     {main && (
@@ -86,19 +109,6 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </section>
     )}
 
-    <!-- ③ 옆 동네 -->
-    {nb.length > 0 && (
-      <section class="mt-5" aria-labelledby="kokd-nb">
-        <h2 id="kokd-nb" class="kokd-h">옆 동네 <small>{main ? `${main.name} 전세 가운데값` : ''}</small></h2>
-        <ul class="kokd-nb mt-2">
-          {nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0]; return (
-            <li><a href={href} data-keep-q><b>{r[1]}</b><span>{d.toFixed(1)}km</span><em>{amt(m?.[0] ?? null)}</em></a></li>
-          ); })}
-        </ul>
-      </section>
-    )}
-
-    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} />
     <DongVote code={code} />
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">
@@ -113,6 +123,24 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </ul>
       {life && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료'].filter(Boolean).join(', ')}이에요.</p>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
+    </section>
+    <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
+    {nb.length > 0 && (
+      <section class="mt-5" aria-labelledby="kokd-nb">
+        <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? ` · ${main.name} 전세 시세` : ''}</small></h2>
+        <ul class="kokd-next mt-2">
+          {nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0]; const intro = walkIntro(walkOf(r[9] as [number, number] | null)); return (
+            <li><a href={href} data-keep-q><b>{r[1]}<small>{d.toFixed(1)}km</small></b>{intro && <span>{intro}</span>}<em>{amt(m?.[0] ?? null)}</em></a></li>
+          ); })}
+        </ul>
+      </section>
+    )}
+    <section class="kokd-end mt-5" aria-label="다 본 뒤">
+      <svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="#6B7684" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 40h32"/><path d="M12 40V24l12-10 12 10v16"/><path d="M20 40v-8h8v8"/><circle cx="33" cy="12" r="2.6" fill="#3B7366" stroke="none"/></svg>
+      <div>
+        <p><b>{dong}</b>{josa(dong, '을', '를')} 끝까지 봤어요. 마음에 들면 담아 두고, 나중에 담은 곳에서 나란히 볼 수 있어요.</p>
+        <button type="button" class="kok-add mt-2" data-add={code ?? ''} aria-pressed="false">후보에 담기</button>
+      </div>
     </section>
     <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>
   </div>

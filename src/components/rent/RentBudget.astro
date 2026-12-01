@@ -67,7 +67,7 @@ import EmptyState from '../ui/EmptyState.astro';
       </select>
     </label>
   </div>
-  <div class="rb-loading py-4 text-cap text-ink-3">동네 목록 불러오는 중</div>
+  <div class="rb-loading py-4 text-cap text-ink-3">동네 목록을 펼치고 있어요</div>
   <div class="rb-list v-list" aria-labelledby="rb-h"></div>
   <EmptyState class="rb-empty" hidden art="filter" title="조건에 맞는 동네가 없어요" desc="금액을 올리거나 유형·지역을 넓혀 보세요." />
   <button type="button" class="rb-more v-more" hidden>더 보기</button>
@@ -182,7 +182,7 @@ import EmptyState from '../ui/EmptyState.astro';
       setBudget(on ? b : null);
       if (on && !index) {
         const get = () => loadIndex().then((x) => { index = x; $<HTMLElement>('.rb-loading').hidden = true; render(); })
-          .catch(() => { const el = $<HTMLElement>('.rb-loading'); el.replaceChildren(failBox('동네 목록을 불러오지 못했어요', () => { el.textContent = '동네 목록 불러오는 중'; get(); })); });
+          .catch(() => { const el = $<HTMLElement>('.rb-loading'); el.replaceChildren(failBox('동네 목록을 불러오지 못했어요', () => { el.textContent = '동네 목록을 펼치고 있어요'; get(); })); });
         get();
       }
       render();

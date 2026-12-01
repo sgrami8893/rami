@@ -1,0 +1,69 @@
+// 지도 위 '둘러보기 핀'(2026-12-01 사용자 '지도로 보여 줄 수 있으면 지도로, 읽는 것보다 눈이 빠르니').
+// 동 페이지 '걸어서 둘러보기'(시장·공원·볼거리·축제 + 걸어서 약 N분)와 첫 화면 '이번 달 축제'가 같이 쓴다.
+// 켜면 html[data-tour="1"]: 가격 카드는 숨기고(CSS), 지도를 움직여도 다른 동 화면으로 따라가지 않는다(rent.ts sync).
+// 핀은 링크(<a>)라 키보드·화면 읽기로도 누를 수 있다. 바깥 요청 없음(자료는 페이지에 실려 옴).
+import type Leaflet from 'leaflet';
+import { esc, LG, reduced } from './base.ts';
+
+export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest'; lat: number; lng: number; t: string; href: string; ext?: boolean };
+export type TourView = { pts: TourPt[]; center?: [number, number]; label: string };
+
+let cur: TourView | null = null;
+export const tourNow = () => cur;
+/** 둘러보기 핀 켜기(null이면 끄기). 지도가 아직 없으면 붙을 때 그린다 */
+export function setTour(v: TourView | null) {
+  cur = v && v.pts.length ? v : null;
+  const h = document.documentElement;
+  if (cur) h.dataset.tour = '1'; else delete h.dataset.tour;
+  document.dispatchEvent(new CustomEvent('map:tour'));
+}
+// 다른 화면으로 가면 끈다(그 화면이 원하면 onPage에서 다시 켠다. 이 듣기는 먼저 붙어서 먼저 돈다)
+document.addEventListener('dnkk:swap', () => { if (cur) setTour(null); });
+
+export const TOUR_IC: Record<TourPt['k'], string> = {
+  market: '<path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M3 10l2-6h14l2 6Z"/><path d="M10 20v-5h4v5"/>',
+  park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
+  sight: '<path d="M3 20h18M5 20V11M19 20V11M9 20v-6h6v6"/><path d="M3 11l9-6 9 6Z"/>',
+  fest: '<path d="M5 21V4"/><path d="M5 4l14 4-14 5"/>',
+};
+
+/** rent.ts가 부른다: 지도·L을 받아 둘러보기 핀 층을 붙이고, 지우는 함수를 돌려준다 */
+export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal: AbortSignal) {
+  const group = L.layerGroup().addTo(map);
+  let shown: TourView | null = null;
+  const place = () => {
+    // 겹치면 앞(가까운 것·이른 날짜)부터 남기고, 가려진 수는 남은 핀에 '+N'(확대하면 나뉜다)
+    const kept: { b: DOMRect; el: HTMLElement; n: number }[] = [];
+    group.eachLayer((l) => {
+      const el = (l as Leaflet.Marker).getElement()?.firstElementChild as HTMLElement | null;
+      if (!el) return;
+      el.style.visibility = '';
+      const b = el.getBoundingClientRect();
+      const hit = kept.find((p) => b.left < p.b.right + 2 && b.right > p.b.left - 2 && b.top < p.b.bottom + 2 && b.bottom > p.b.top - 2);
+      if (hit) { el.style.visibility = 'hidden'; hit.n++; } else kept.push({ b, el, n: 0 });
+    });
+    for (const k of kept) { const s = k.el.querySelector<HTMLElement>('.tp-n'); if (s) { s.hidden = !k.n; s.textContent = `+${k.n}`; } }
+  };
+  const draw = () => {
+    const v = tourNow();
+    if (v === shown) return;
+    shown = v;
+    group.clearLayers();
+    if (!v) return;
+    v.pts.forEach((p, i) => {
+      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TOUR_IC[p.k]}</svg></i><b>${esc(p.n)}</b><em>${esc(p.t)}</em><s class="tp-n" hidden></s>${p.ext ? '<span class="sr-only">(카카오맵, 새 창)</span>' : ''}</a>`;
+      const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html }) }).addTo(group);
+      const el = m.getElement(); if (el) L.DomEvent.disableClickPropagation(el);
+    });
+    const ll = v.pts.map((p) => L.latLng(p.lat, p.lng));
+    if (v.center) ll.push(L.latLng(v.center[0], v.center[1]));
+    // 지도 칸은 시트 위까지라 시트 높이는 빼지 않는다. 폰 위는 검색칸 자리, 오른쪽은 이름표가 뻗는 자리
+    map.invalidateSize();
+    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 40 : 84], paddingBottomRight: [LG.matches ? 160 : 120, 24], maxZoom: 16, animate: !reduced() });
+    requestAnimationFrame(place);
+  };
+  map.on('zoomend', () => requestAnimationFrame(place));
+  document.addEventListener('map:tour', draw, { signal });
+  draw();
+  return () => group.remove();
+}

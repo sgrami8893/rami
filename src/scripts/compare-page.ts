@@ -182,7 +182,7 @@ function mount(root: HTMLElement) {
       const [, , sido, slug] = first[4].split('/');
       document.dispatchEvent(new CustomEvent('dnkk:swap', { detail: { focus: { sido, slug }, url: location.href, remount: false, quiet: false } }));
     }
-  }).catch(() => { const el = $<HTMLElement>('.cmp-loading'); el.replaceChildren(failBox('동네 숫자를 불러오지 못했어요', () => { el.textContent = '동네 숫자 불러오는 중'; void get(); })); });
+  }).catch(() => { const el = $<HTMLElement>('.cmp-loading'); el.replaceChildren(failBox('동네 숫자를 불러오지 못했어요', () => { el.textContent = '동네 숫자를 모으고 있어요'; void get(); })); });
   void get();
 }
 

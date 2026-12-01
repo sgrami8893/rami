@@ -13,6 +13,7 @@
 import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
+import { mountTour } from './tour.ts';
 import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
@@ -535,7 +536,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let lastVl = '';
   let syncing = false;
   const sync = async () => {
-    if (!touched || budget || cmpOn() || kokOn()) return;
+    if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return; // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
@@ -610,6 +611,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   watchTouch(map, () => { touched = true; }, ac.signal);
   await apply(false);
   tellBounds();
+  mountTour(L, map, ac.signal); // 둘러보기·축제 핀(켜져 있을 때만 그린다, 처음 맞춤 뒤에)
 
   return {
     focus(f, quiet) {
