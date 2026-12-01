@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
 const PIN = 'M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z';
-const logo = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#3B7366"/><stop offset="1" stop-color="#4A8273"/></linearGradient></defs><path d="${PIN}" fill="url(#g)"/><circle cx="12" cy="10.7" r="4" fill="#fff"/><circle cx="12" cy="10.7" r="1.7" fill="#F59A4E"/></svg>`;
+const logo = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${PIN}" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F59A4E"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>`;
 const pill = (x, y, a, b, on) => `<div class="pl${on ? ' on' : ''}" style="left:${x}px;top:${y}px">${a ? `<s>${a}</s>` : ''}<b>${b}</b><i></i></div>`;
 const SC = {
   rent: pill(40, 70, '59㎡', '2.3<small>억</small>') + pill(250, 46, '33㎡', '1.6<small>억</small>') + pill(150, 190, '46㎡', '2.0<small>억</small>', 1) + pill(36, 330, '26㎡', '1.2<small>억</small>') + pill(270, 300, '84㎡', '5.1<small>억</small>'),
