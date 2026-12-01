@@ -568,6 +568,18 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 @media (min-width:1024px){.v-dongjump-more:not([hidden]){display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:4px;padding:0 4px;font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--color-brand)}}
 .v-s-addr-h{font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-3)}
 .v-s-addr-src{margin-top:6px;font-size:calc(12px*var(--fs,1));color:var(--color-ink-3)}
+/* 건물·주소 검색 결과(2026-12-01): 왼쪽 건물 아이콘, 가운데 이름·주소, 오른쪽 할 일. 이력 있음 = 유칼립투스 글자, 없음 = 회색 '지도에서 보기' */
+.v-sb{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--color-line);color:var(--color-ink)}
+.v-sb:hover{background:#FAFAFB}
+.v-sb-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#F2F4F3;color:var(--color-ink-3)}
+.v-sb-hist .v-sb-ic{background:color-mix(in srgb,var(--kk-act) 12%,#fff);color:var(--kk-act)}
+.v-sb-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.v-sb-tx b{font-size:calc(16px*var(--fs,1));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-sb-tx small{margin-top:1px;font-size:calc(13px*var(--fs,1));color:var(--color-ink-3);line-height:1.4}
+.v-sb-go{flex:none;font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-2);white-space:nowrap}
+.v-sb-go::after{content:'';display:inline-block;width:6px;height:6px;margin-left:5px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-1px) rotate(45deg)}
+.v-sb-hist .v-sb-go{color:var(--kk-act)}
+#v-s-addr .v-s-addr-h{margin-bottom:2px}
 
 /* 모바일 지도: 요약 카드가 열리면 확대·축소 버튼은 숨긴다(두 손가락으로 확대 가능, 카드와 겹치지 않게). '목록' 알약은 늘 카드 아래 줄. */
 @media (max-width:1023px){.map-pane:has(.mv-card:not([hidden])) .leaflet-control-zoom{display:none}
@@ -894,7 +906,7 @@ html .mv-lbl-wrap .kk-area.kk-nm b { font-size: calc(13px * var(--fs, 1)); }
 html .mv-lbl-wrap.leaflet-interactive .kk-area.kk-nm:hover { --kk-bg: #1D2026; --kk-fg: #fff; }
 .pk-far .leaflet-marker-pane .map-hit { visibility: hidden; pointer-events: none; }
 /* 건물 알약 크게 + 면적(2026-11-30 사용자 '알약 너무 작아', '평수 정도는'): 위 작은 줄 = 가장 많이 거래된 전용면적(㎡), 아래 큰 줄 = 그 면적 대표 가격 */
-html .mv-bpin-wrap .kk-pin.kk-b2 { min-width: 56px; padding: 5px 11px 6px; border-radius: 10px; line-height: 1.12; }
+html .mv-bpin-wrap .kk-pin.kk-b2 { min-width: 56px; padding: 5px 11px 6px; line-height: 1.12; }
 html .mv-bpin-wrap .kk-pin.kk-b2 b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
 html .mv-bpin-wrap .kk-pin.kk-b2 s { display: block; text-decoration: none; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; }
 html .mv-bpin-wrap .kk-pin.kk-b2::before { content: ''; position: absolute; inset: -4px -2px; } /* 누르는 영역 조금 더 */
@@ -922,7 +934,7 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .mv-bpin-wrap .kk-pin.kk-b2.is-on:h
 .v-row-hit { cursor: pointer; transition: background-color .12s ease; }
 @media (hover: hover) { .v-row-hit:hover { background: #F7F8FA; } .v-row-hit:hover .n { color: #3B7366; } }
 /* 두 지도 같은 잣대(2026-11-30 사용자 '같은 사이트는 일관성'): 전월세 건물 알약과 주차장 핀이 같은 글자 크기·모서리·올림 크기·움직임 시간 */
-html .map-hit-tag .kk-pin.kk-p { border-radius: 10px; padding: 5px 11px 6px 6px; min-height: 0; transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1), box-shadow .16s ease; }
+html .map-hit-tag .kk-pin.kk-p { padding: 5px 11px 6px 6px; min-height: 0; transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1), box-shadow .16s ease; }
 html .map-hit-tag .kk-pin.kk-p b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
 html .map-hit-tag .kk-pin.kk-p .kk-bdg { width: 22px; height: 22px; font-size: 12.5px; }
 html .map-hit-tag .kk-pin.kk-p .nm { font-size: calc(12px * var(--fs, 1)); }
@@ -1373,7 +1385,7 @@ html .mv-lbl-wrap .kk-area.kk-card.is-sel s, html .mv-lbl-wrap .kk-area.kk-card.
 html { --kk-ta: #24483F; --kk-tv: #6B5A86; --kk-to: #475467; --kk-th: #9A5A3E; --kk-sel: var(--kk-act, #3B7366); --kk-pk: #3F5452;
   --kk-psh: inset 0 1px 0 rgb(255 255 255 / .12), 0 1px 2px rgb(10 14 20 / .22), 0 4px 10px rgb(10 14 20 / .16);
   --kk-psh-on: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 6px rgb(10 14 20 / .26), 0 12px 28px rgb(10 14 20 / .26); }
-html .kk-pin { --kk-s: 1; border-radius: 11px 11px 11px 0; transform: translate(0, -100%) scale(var(--kk-s)) !important; transform-origin: 0 100% !important; box-shadow: var(--kk-psh) !important; }
+html .kk-pin { --kk-s: 1; border-radius: var(--kk-corner); transform: translate(0, -100%) scale(var(--kk-s)) !important; transform-origin: 0 100% !important; box-shadow: var(--kk-psh) !important; }
 html .kk-pin .kk-d { display: none; }
 html .kk-pin.kk-b2 { align-items: flex-start; }
 html .kk-pin.kk-p:not(.is-dim):not(.kk-free) { --kk-bg: var(--kk-pk); --kk-stem: var(--kk-pk); background: var(--kk-pk); }
@@ -1387,8 +1399,8 @@ html .kk-pin.is-on .kk-x { border-bottom-color: rgb(255 255 255 / .16); }
 html .kk-pin .kk-x { align-items: flex-start !important; }
 html .kk-pin .kk-more { top: -12px; left: auto; right: -12px; }
 /* 묶음(주차장·발급기·같은 자리 건물): 같은 모양, 묶음 자리 가운데에 */
-html .kk-pin.kk-p, html .kk-grp.kk-gp { border-radius: 11px 11px 11px 0; }
-html .kk-grp { border-radius: 11px 11px 11px 0; box-shadow: var(--kk-psh) !important; }
+html .kk-pin.kk-p, html .kk-grp.kk-gp { border-radius: var(--kk-corner); }
+html .kk-grp { border-radius: var(--kk-corner); box-shadow: var(--kk-psh) !important; }
 /* 주차장·발급기: 유칼립투스 회색 면(--kk-pk) + 흰 배지(P는 초록 글자, 서류는 잉크), 무료는 초록 면 + 흰 배지 초록 P */
 html .kk-bdg, html .kk-grp.kk-gp .kk-bdg, html .map-hit.is-active .kk-p .kk-bdg { width: 22px; height: 22px; border-radius: 7px; background: #fff !important; color: var(--pp-free) !important; }
 html .kk-p.kk-muin .kk-bdg, html .kk-grp.kk-gp.kk-gm .kk-bdg { color: var(--kk-sel) !important; }
@@ -1396,7 +1408,7 @@ html .kk-p.kk-unknown .kk-bdg { color: #5B6370 !important; }
 html .kk-p.kk-mixed .kk-bdg { color: #2A8F82 !important; }
 /* 지역 카드: 포인트 색 면, 꼬리·점 없이 모서리 콕 */
 html .mv-lbl-wrap .kk-area.kk-tl:not(.is-sel) { --kk-bg: #2E5C51; }
-html .mv-lbl-wrap .kk-area.kk-tl { border-radius: 14px 14px 14px 0; transform: translate(0, -100%); transform-origin: 0 100%; box-shadow: var(--kk-psh); }
+html .mv-lbl-wrap .kk-area.kk-tl { border-radius: var(--kk-corner); transform: translate(0, -100%); transform-origin: 0 100%; box-shadow: var(--kk-psh); }
 html .mv-lbl-wrap .kk-area.kk-tl::after, html .mv-lbl-wrap .kk-area.kk-tl s::before { display: none; }
 html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
@@ -1718,3 +1730,25 @@ html .kk-p.kk-t-toilet .kk-bdg, html .kk-grp.kk-gp.kk-t-toilet .kk-bdg { color: 
 html .mv-lbl-wrap.leaflet-interactive .kk-area { pointer-events: auto; cursor: pointer; }
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-tl:not(.is-sel) { --kk-bg: #24493F; }
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-bg:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-muted:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-card:not(.is-sel) { --kk-bg: #EAF2EF; background: #EAF2EF; }
+
+/* 모든 지도 표시 공통 '모서리 콕'(2026-12-01 사용자 '모서리 콕 핀으로 가지 않았었나', '지도 공통들은 다 통일'):
+   건물 가격 알약·생활 지도 핀·묶음·지역 가격 카드가 같은 모양 — 왼쪽 아래만 뾰족(그 끝이 위치), 나머지 세 모서리는 같은 둥글기.
+   예전 건물 알약(.kk-b2)·핀(.kk-p) 규칙이 더 구체적인 선택자로 네 모서리를 다 둥글게 덮어쓰던 것을 없앴다 */
+html { --kk-corner: 12px 12px 12px 0; }
+html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { border-radius: var(--kk-corner); }
+
+/* 주소 검색으로 찾은 곳(2026-12-01): 다른 지도 표시와 같은 '모서리 콕'(왼쪽 아래 끝이 위치) + 이름. 진한 잉크색, 누를 수 없고 지도 조작을 막지 않는다 */
+.at-wrap{pointer-events:none}
+.at-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:var(--kk-corner);background:#2B3433;color:#fff;white-space:nowrap;font-size:calc(13px*var(--fs,1));font-weight:700;transform:translate(0,-100%);box-shadow:var(--kk-psh,0 2px 6px rgb(0 0 0/.25))}
+.at-pin svg{flex:none}
+
+/* 홈 폰: '내 주변 보기'와 '전월세 지도'를 한 줄 두 칸으로(떠 있는 알약 대신, 2026-12-01). 내 주변 결과·안내는 그 아래 한 줄 전체 */
+.home-acts{display:flex;flex-wrap:wrap;gap:8px}
+.home-acts .near-wrap{display:contents}
+.home-acts [data-near-btn]{order:0;flex:1 1 0;min-width:0;margin-top:0}
+.home-acts .home-map{order:1;flex:1 1 0;min-width:0}
+.home-acts .home-map[hidden]{display:none}
+.home-acts .near-wrap>:not([data-near-btn]){order:2;flex:1 0 100%}
+/* 핀 안 콕 라인 아이콘(2026-12-01 A안): 흰 판 안에 조금 크게, 방점(.kd)은 도구 색으로 채움 */
+html .kk-bdg svg { width: 17px; height: 17px; }
+html .kk-bdg .kd { fill: currentColor; stroke: none; }

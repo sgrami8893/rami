@@ -27,7 +27,7 @@ import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
 import { RENT_MAP, RENT_SOURCES, stats, DONG_PAGES, rentPath, dongIndexable, IS_MOCK, rentDescription, allN, KINDS, type RentArea } from '../../../../../lib/rent.ts';
 import { rentPlace, amt } from '../../../../../lib/rent-view.ts';
-import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.ts';
+import { HAS_BUILDINGS, buildingSplit, buildingListSsr } from '../../../../../lib/rent-buildings.ts';
 import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
@@ -43,6 +43,8 @@ const cmp = (t: 'villa' | 'officetel' | 'apt' | 'house') => {
 };
 const file = fileOf(sido, a.sigungu);
 const bs = HAS_BUILDINGS ? buildingSplit(file, dong) : { many: 0, few: 0 };
+// 건물 목록 첫 화면을 HTML에 미리(검색엔진이 건물 이름을 보게, 2026-12-01). 고른 유형만 보이게 rt-v/rt-o/rt-a
+const ssr = bs.many ? buildingListSsr(file, dong) : [];
 // '건물별 거래'가 첫 탭(2026-11-30 사용자: 빌라·오피스텔도 건물별 가격이 우리 강점)
 const tabs = [...(bs.many ? [{ key: 'bld', label: '건물별 거래', noh: true }] : []), { key: 'sise', label: '시세' }, { key: 'calc', label: '계산' }];
 const v = a.byType.villa, o = a.byType.officetel;
@@ -86,7 +88,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
           <label class="v-input" style="min-height:48px"><Icon name="search" size={20} class="text-ink-3" /><span class="sr-only">건물 이름·지번으로 찾기</span><input type="search" class="bld-q" autocomplete="off" placeholder="건물 이름·지번으로 찾기" style="font-size:calc(16px*var(--fs,1));font-weight:500" /></label>
           <p class="bld-count v-count mt-3">최근 3년 3건 이상 거래된 건물 {bs.many.toLocaleString('ko-KR')}곳 · 요즘 거래 많은 순</p>
           <p class="bld-loading v-cap">건물 목록 불러오는 중</p>
-          <div class="bld-rows v-list"></div>
+          <div class="bld-rows v-list">{ssr.map((b) => (
+            <div class="v-row v-row-hit" data-t={b.t} data-bid={b.id}><div class="t"><button type="button" class="n text-left">{b.name}</button><span class="s">{b.sub}</span></div><div class="val">{b.deal}<small>{b.ym}</small></div></div>
+          ))}</div>
           <p class="bld-msg v-cap" hidden></p>
           <button type="button" class="bld-more v-more" hidden></button>
           {bs.few > 0 && <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">거래가 1~2건인 건물 {bs.few.toLocaleString('ko-KR')}곳은 건물별 금액을 보여 주지 않아요. 위 동네 보통 금액에는 포함돼요.</p>}
@@ -110,6 +114,11 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 전월세 지도`} />}
 </BaseLayout>
+<style is:global>
+  /* 미리 넣은 건물 목록(data-t)은 고른 유형만. 자료를 불러오면 rent-bld.ts가 data-t 없는 줄로 다시 그린다 */
+  .bld-rows > .v-row[data-t] { display: none; }
+  html:not([data-rt]) .bld-rows > .v-row[data-t="0"], html[data-rt="v"] .bld-rows > .v-row[data-t="0"], html[data-rt="o"] .bld-rows > .v-row[data-t="1"], html[data-rt="a"] .bld-rows > .v-row[data-t="2"] { display: flex; }
+</style>
 <script>
   import { initBldTab } from '../../../../../scripts/rent-bld.ts';
   initBldTab();

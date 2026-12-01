@@ -69,10 +69,44 @@ export async function createMap(canvas: HTMLElement) {
   const Z_DETAIL = 15;
   const detail = () => map.getContainer().classList.toggle('kk-detail', map.getZoom() >= Z_DETAIL);
   map.on('zoomend', detail); detail();
+  // 주소·건물 검색의 '지도에서 보기'(2026-12-01, #at=위도,경도,이름): 첫 화면 맞추기가 끝난 뒤 그 자리로 옮기고 '찾은 곳' 표시 하나.
+  // 좌표는 주소창 해시에만 있고 어디에도 보내거나 저장하지 않는다. 같은 화면에서 다시 찾으면 hashchange로 다시 옮긴다
+  let atMk: Leaflet.Marker | null = null, settle = 0;
+  const goAt = () => {
+    const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
+    if (!m) return;
+    const ll: [number, number] = [Number(m[1]), Number(m[2])];
+    if (!area.contains(ll)) return;
+    const nm = decodeURIComponent(m[3] ?? '');
+    atMk?.remove();
+    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'at-wrap', iconSize: [0, 0], html: `<span class="at-pin"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>${esc(nm || '찾은 곳')}</span>` }) }).addTo(map);
+    map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+    kk('찾은 곳으로 이동', { 이름: nm });
+  };
+  if (/^#at=/.test(location.hash)) { const later = () => { clearTimeout(settle); settle = window.setTimeout(() => { map.off('moveend', later); goAt(); }, 450); }; map.on('moveend', later); later(); }
+  addEventListener('hashchange', goAt);
+  map.on('unload', () => removeEventListener('hashchange', goAt));
   return { L, map };
 }
 
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ── 모든 지도 공통 값(2026-12-01 사용자 '지도 공통들은 다 통일해 모든 지도에서') ──
+// 전월세·콕보기·생활 지도(주차장·발급기·약국·화장실)가 경계선·고른 지역·카드 눌러 확대를 이 한 곳에서 가져다 쓴다.
+export const KK = '#3B7366';
+/** 행정구역 경계: 칸 색칠 없이 옅은 선만(2026-12-01 사용자 '색칠 없애고') */
+export const edgeStyle = (): Leaflet.PathOptions => ({ color: KK, weight: LG.matches ? 1 : 0.8, opacity: LG.matches ? 0.3 : 0.24, fillColor: KK, fillOpacity: 0, className: 'rm-edge' });
+/** 고른 지역을 품은 바깥 지역(동을 고르면 그 시·군·구) 테두리 */
+export const parentStyle = (): Leaflet.PathOptions => ({ ...edgeStyle(), weight: LG.matches ? 2 : 1.4, opacity: 0.5 });
+/** 고른 지역 테두리(sel)·마우스 올린 지역 테두리 */
+export const lineStyle = (sel: boolean): Leaflet.PathOptions => ({ color: KK, weight: sel ? 2.5 : 2, opacity: sel ? 0.75 : 0.4, fill: false, className: sel ? 'rm-sel' : 'rm-hov' });
+/** 고른 지역 안쪽 옅은 칠: 건물·핀이 낱개로 보이는 동 단계부터는 더 옅게 */
+export const selTint = (z: number) => (z >= SYNC_Z.dong ? 0.05 : 0.12);
+/** 지역 카드를 누르면: 그 지역 가운데로, 다음 단계(minZ) 이상이면서 지역 전체가 들어오게 확대 */
+export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leaflet.LatLngBounds, minZ: number) {
+  const z = Math.min(map.getMaxZoom(), Math.max(minZ, map.getBoundsZoom(bb, false, L.point(48, 48))));
+  map.flyTo(bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
+}
 export const LG = matchMedia('(min-width: 1024px)');
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

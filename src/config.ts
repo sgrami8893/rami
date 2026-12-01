@@ -91,6 +91,8 @@ const DEFAULT_MAP = { provider: 'vworld', key: '382E903F-B63C-43C4-AC23-5811EBF7
 const mapProvider = (env('MAP_PROVIDER') || DEFAULT_MAP.provider) as MapProviderKey | 'none' | '';
 const mapKey = env('PUBLIC_MAP_KEY') || (mapProvider === DEFAULT_MAP.provider ? DEFAULT_MAP.key : '');
 const preset = mapProvider && mapProvider in MAP_PROVIDERS ? MAP_PROVIDERS[mapProvider] : null;
+/** 주소 검색에서 '지도에서 보기'를 누를 때만 브라우저가 부르는 브이월드 주소→좌표 변환 키(지도와 같은 공개 키, 결과 저장 안 함) */
+export const VWORLD_KEY = mapProvider === 'vworld' ? mapKey : '';
 /** 실제로 쓸 지도 설정. 테스트용으로 MAP_TILE_URL(키 포함 전체 주소)을 직접 줄 수도 있다. */
 export const MAP = env('MAP_TILE_URL')
   ? { enabled: true, url: env('MAP_TILE_URL'), attribution: env('MAP_ATTRIBUTION') || '배경지도 테스트', maxZoom: 19, name: '테스트 타일', policyUrl: '' }

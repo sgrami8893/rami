@@ -2,23 +2,23 @@
 // 머리말 검색 시트(2026-11-26 v2): 동네·시·군·구 이름으로 찾기 + 글자 크기. 색인은 /search.json(빌드 때 생성, 약 1,500줄)을 처음 열 때만 받는다.
 // 결과 주소는 지금 보는 도구가 먼저(전월세 화면이면 전월세 페이지). 대화상자: Esc·바깥 누르기로 닫고, 연 버튼으로 포커스를 돌려준다.
 import Icon from '../Icon.astro';
-import { JUSO } from '../../config.ts';
+import { JUSO, VWORLD_KEY } from '../../config.ts';
 interface Props { tool?: string }
 const { tool } = Astro.props;
 const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', px: 18 }, { v: 'xl', label: '아주 크게', px: 20 }];
 ---
-<div id="v-sheet" class="v-sheet" hidden data-tool={tool ?? ''} data-juso={JUSO.enabled ? JUSO.key : undefined}>
+<div id="v-sheet" class="v-sheet" hidden data-tool={tool ?? ''} data-juso={JUSO.enabled ? JUSO.key : undefined} data-vw={JUSO.enabled && VWORLD_KEY ? VWORLD_KEY : undefined}>
   <div class="v-sheet-box" role="dialog" aria-modal="true" aria-labelledby="v-sheet-h">
     <h2 id="v-sheet-h" class="sr-only">검색과 글자 크기</h2>
     <div class="v-sheet-top">
-      <label class="v-input"><Icon name="search" size={20} class="text-ink-3" /><span class="sr-only">{JUSO.enabled ? '동네 이름이나 주소' : '동네·지역 이름'}</span>
-        <input id="v-q" type="search" autocomplete="off" placeholder={JUSO.enabled ? '동네 이름·초성·도로명 주소 (예: 망원동, 월드컵로 10)' : '동네·지역 이름 또는 초성 (예: 망원동, ㅁㅇ)'} /></label>
+      <label class="v-input"><Icon name="search" size={20} class="text-ink-3" /><span class="sr-only">{JUSO.enabled ? '동네 이름, 주소나 건물 이름' : '동네·지역 이름'}</span>
+        <input id="v-q" type="search" autocomplete="off" placeholder={JUSO.enabled ? '동네, 도로명·지번, 건물 이름' : '동네·지역 이름 또는 초성 (예: 망원동, ㅁㅇ)'} /></label>
       <button type="button" class="v-hbtn" data-sheet-close aria-label="닫기"><Icon name="x" size={22} /></button>
     </div>
-    <p id="v-s-msg" class="mt-4 text-cap text-ink-3" aria-live="polite">{JUSO.enabled ? '시·군·구나 동 이름, 도로명·지번 주소(예: 월드컵로 10)를 넣어 보세요. 초성(ㅁㅇ)도 돼요. 지금은 서울·경기·인천만 있어요.' : '시·군·구나 동 이름을 넣어 보세요. 초성(ㅁㅇ)도 돼요. 지금은 서울·경기·인천만 있어요.'}</p>
+    <p id="v-s-msg" class="mt-4 text-cap text-ink-3" aria-live="polite">{JUSO.enabled ? '동 이름, 도로명·지번 주소, 건물 이름으로 찾아요(예: 망원동, 월드컵로 10, 서교동 395-166). 지금은 서울·경기·인천만 있어요.' : '시·군·구나 동 이름을 넣어 보세요. 초성(ㅁㅇ)도 돼요. 지금은 서울·경기·인천만 있어요.'}</p>
     <div id="v-s-recent" class="mt-3" hidden><p class="text-[length:calc(13px*var(--fs,1))] font-bold text-ink-3">최근 본 곳</p><div class="v-s-rchips mt-1.5 flex flex-wrap gap-1.5"></div></div>
+    {JUSO.enabled && <div id="v-s-addr" class="v-sres mt-2" hidden><p class="v-s-addr-h">건물·주소</p><div class="v-s-addr-list"></div><p class="v-s-addr-src">주소 검색: 행정안전부 도로명주소 검색 API</p></div>}
     <div id="v-s-res" class="v-sres mt-1"></div>
-    {JUSO.enabled && <div id="v-s-addr" class="v-sres mt-3" hidden><p class="v-s-addr-h">주소로 찾은 동네</p><div class="v-s-addr-list"></div><p class="v-s-addr-src">주소 검색: 행정안전부 도로명주소 검색 API</p></div>}
     <div class="mt-5 border-t border-line pt-4 flex flex-wrap items-center gap-2" role="group" aria-labelledby="v-fs-h" id="v-fs">
       <span id="v-fs-h" class="mr-1 text-[length:calc(14px*var(--fs,1))] font-semibold text-ink-3">글자 크기</span>
       {SIZES.map((s) => <button type="button" class="v-chip" data-fs-v={s.v} aria-pressed="false" style={`font-size:${s.px}px`}>{s.label}</button>)}
@@ -66,9 +66,9 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
     const pref = TOOL_KEY[root.dataset.tool || ''] ?? 'r';
     const hits = rows.filter(([n, c, k]) => (ch ? cho(norm(n)).includes(v) : norm(`${n}${c}${k}`).includes(v)))
       .sort((a, b) => Number(!norm(a[0]).startsWith(v)) - Number(!norm(b[0]).startsWith(v)) || a[0].length - b[0].length).slice(0, 30);
-    if (sheet.dataset.juso) void import('../../scripts/addr-search.ts').then((m) => m.addrSearch(q.value, rows!, pref, LABEL));
+    if (sheet.dataset.juso) void import('../../scripts/addr-search.ts').then((m) => m.addrSearch(q.value, rows!, pref, LABEL, hits.length));
     msg.hidden = hits.length > 0;
-    if (!hits.length) msg.textContent = sheet.dataset.juso && /\d/.test(v) ? '주소로 찾는 중이에요. 결과가 아래에 나와요.' : '찾는 지역이 없어요. 시·군·구 이름(예: 분당 → 성남시)이나 동 이름으로 찾아 보세요.';
+    if (!hits.length) msg.textContent = sheet.dataset.juso && v.length > 1 ? '주소·건물로 찾는 중이에요…' : '찾는 지역이 없어요. 시·군·구 이름(예: 분당 → 성남시)이나 동 이름으로 찾아 보세요.';
     res.replaceChildren(...hits.map(([n, c, k5, h, isD]) => {
       const row5 = (nm: string, k: string) => (isD && !ch && !norm(nm).includes(v) ? k.split(' ').find((x) => norm(x).includes(v)) : undefined);
       const key = h[pref] ? pref : (['r', 'p', 'm'] as const).find((x) => h[x])!;
@@ -110,8 +110,15 @@ const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', p
       else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
     }
   });
+  // 결과를 누르면 창을 닫는다(화면 바꾸기가 본문만 바꾸면 창이 남아 새 화면을 가렸다, 2026-12-01 점검)
+  sheet.addEventListener('click', (e) => { const a = (e.target as Element).closest('a[href]'); if (a && !e.defaultPrevented) { sheet.hidden = true; root.classList.remove('map-sheet-open'); } });
   q.addEventListener('input', draw);
-  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = res.querySelector<HTMLAnchorElement>('a'); if (f) { e.preventDefault(); f.click(); } } });
-  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) location.href = a.href; } });
+  // Enter = 맨 위 결과(건물·주소가 보이면 그 첫 줄, 아니면 동네 첫 줄). 예전엔 처리기가 둘이라 두 번 이동했다
+  q.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const ab = document.getElementById('v-s-addr');
+    const f = (ab && !ab.hidden ? ab.querySelector<HTMLAnchorElement>('a') : null) ?? res.querySelector<HTMLAnchorElement>('a');
+    if (f) { e.preventDefault(); f.click(); }
+  });
   if (location.hash === '#search') open();
 </script>

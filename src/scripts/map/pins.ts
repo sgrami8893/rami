@@ -6,7 +6,8 @@ import { netFail } from '../ui/toast.ts';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
+import { ICONS } from '../../lib/icons.ts';
+import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, KK, parentStyle, lineStyle, selTint, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -35,14 +36,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
   initParkingChips();
-  const DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h4"/></svg>';
-  // 2026-12-01 사용자 '주차장·발급기 밋밋해': 도구 배지(주차장 초록 P · 발급기 살구 서류 아이콘, Tabler file-text MIT)로 한눈에 구분
-  // 2026-12-01 생활 지도: 약국(알약)·공중화장실(사람 둘)도 같은 핀. 운영시간이 핵심인 도구(발급기·약국·화장실)는 핀 글자가 '~22시'·'24시간'
-  const PILL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 18.4a4 4 0 0 1 0-5.6l7.2-7.2a4 4 0 0 1 5.6 5.6l-7.2 7.2a4 4 0 0 1-5.6 0Z"/><path d="M9.2 9.2l5.6 5.6"/></svg>';
-  const WC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="1.6"/><path d="M8 9v9M5.5 11.5h5"/><circle cx="16" cy="5.5" r="1.6"/><path d="M16 9l-3 6.5h6Z"/><path d="M16 15.5V18"/></svg>';
-  const BADGE: Record<string, string> = { muin: DOC, pharmacy: PILL, toilet: WC };
+  // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
+  const SVG = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+  const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), toilet: SVG('toilet') };
   const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
-    const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? '<i class="kk-bdg" aria-hidden="true">P</i>' : '';
+    const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? `<i class="kk-bdg" aria-hidden="true">${BADGE.parking}</i>` : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pin kk-p kk-${esc(t)}${mu ? ` kk-muin kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
@@ -64,7 +62,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
       const rep = HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
-      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? 'P'}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? BADGE.parking}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   cluster.on('clusterclick', (e) => kk('주차장 묶음 누름 → 확대', { 개수: (e as unknown as { layer: { getChildCount(): number } }).layer.getChildCount() }));
   // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):
@@ -170,8 +168,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   type Area = { sido: string; slug?: string; dong?: string | null };
   let area = JSON.parse(canvas.dataset.area || 'null') as Area | null;
   const areaLayer = L.layerGroup().addTo(map);
+  let selArea: Leaflet.GeoJSON | null = null;
+  map.on('zoomend', () => selArea?.setStyle({ fillOpacity: selTint(map.getZoom()) }));
   const drawArea = async (refit = true) => {
-    areaLayer.clearLayers();
+    areaLayer.clearLayers(); selArea = null;
     const a = area;
     if (!a) return;
     const want = JSON.stringify(a);
@@ -195,10 +195,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 바깥 옅게: 수도권을 넉넉히 덮는 사각형에 고른 지역을 구멍으로
     const rings = (g: GeoJSON.Geometry) => (g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : []);
     const world = [[118, 30], [136, 30], [136, 44], [118, 44], [118, 30]]; // 지도 범위보다 넉넉히(가장자리가 회색 판으로 보이지 않게)
-    // 주차장은 다른 지역 주차장도 보이니 바깥 막 없이 경계선만(2026-11-30 사용자)
-    if (!isParking()) L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
-    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#3B7366', weight: 1.5, opacity: 0.28, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
-    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#3B7366', weight: 2.5, opacity: 0.7, fillColor: '#3B7366', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
+    // 바깥 막 없이 경계선만(2026-11-30 사용자, 주차장에서 정한 것을 2026-12-01 모든 지도로). 선·칠 값은 전월세 지도와 같은 것(base.ts)
+    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: parentStyle() }).addTo(areaLayer);
+    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { ...lineStyle(true), fill: true, fillColor: KK, fillOpacity: selTint(map.getZoom()) } }).addTo(areaLayer);
+    selArea = sel;
     // 목록 화면은 고른 지역 전체(경계 + 핀)가 보이게 맞춘다. 상세 화면(active)은 그 핀 자리 그대로
     if (!active && refit) {
       const b = sel.getBounds();
@@ -266,8 +266,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
   const nameLayer = L.layerGroup();
-  let names: { l: [number, number]; nm: string; n: number }[] | null = null;
-  let namesP: Promise<{ l: [number, number]; nm: string; n: number }[]> | null = null;
+  type Nm = { l: [number, number]; nm: string; n: number; f: string; g: GeoJSON.Geometry };
+  let names: Nm[] | null = null;
+  let namesP: Promise<Nm[]> | null = null;
   drawNames = async () => {
     if (!isParking()) return;
     const far = map.getZoom() < Z_PIN && !active && !(isLot() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
@@ -276,19 +277,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!far) { nameLayer.remove(); return; }
     // 처음 그릴 때 이동·확대 이벤트가 겹쳐 두 번 불려도 한 번만 받는다(약속을 먼저 잡아 둔다)
     namesP ??= fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : { features: [] }))
-      .then((d: { features: { properties: { l: [number, number]; nm: string; n: number } }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n })))
+      .then((d: { features: { properties: { l: [number, number]; nm: string; n: number; f: string }; geometry: GeoJSON.Geometry }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n, f: f.properties.f, g: f.geometry })))
       .catch(() => { netFail(); return []; });
     names ??= await namesP;
     if (map.getZoom() >= Z_PIN) return;
     nameLayer.addTo(map);
     const v = map.getBounds().pad(0.1);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
-    for (const n of [...names].sort((a, b) => b.n - a.n)) {
+    // 시·군·구마다 이 도구 개수(주소 /도구/시도/시군구/…로 센다). 카드 모양은 전월세 지도 가격 카드와 같은 것(2026-12-01 '지도 공통 통일')
+    const cnt = new Map<string, number>();
+    for (const p of others) { const [, , sd, sg] = p.href.split('/'); if (sd && sg) cnt.set(`${sd}__${sg}`, (cnt.get(`${sd}__${sg}`) ?? 0) + 1); }
+    for (const n of [...names].sort((a, b) => (cnt.get(b.f) ?? 0) - (cnt.get(a.f) ?? 0) || b.n - a.n)) {
       if (!v.contains(n.l)) continue;
-      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-nm"><b>${esc(n.nm)}</b></span>` }) });
-      m.on('click', () => { touched = true; kk('시·군·구 이름 누름 → 확대', { 이름: n.nm }); map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
+      const c = cnt.get(n.f) ?? 0;
+      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: c ? `<span class="kk-area kk-tl"><s>${esc(n.nm)}</s><b>${c.toLocaleString('ko-KR')}<small>곳</small></b></span>` : `<span class="kk-area is-muted"><s>${esc(n.nm)}</s></span>` }) });
+      m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN); });
       m.addTo(nameLayer);
-      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN} 보기`);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN}${c ? ` ${c.toLocaleString('ko-KR')}곳` : ''}, 눌러서 확대`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
       if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
     }

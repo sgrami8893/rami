@@ -22,6 +22,7 @@
     "test": "node --test scripts/test/*.test.ts",
     "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts",
     "fetch-life": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-life.ts",
+    "fetch-tour": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-tour.ts",
     "build-toilet": "node scripts/build-toilet.ts",
     "geo-toilets": "node --max-old-space-size=6144 scripts/geo-toilets.ts",
     "data-freshness": "node scripts/data-freshness.ts",
