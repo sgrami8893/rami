@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: data-refresh
+  group: ${{ github.event_name == 'pull_request' && format('bld-pr-{0}', github.ref) || 'data-refresh' }} # 커밋하는 실행만 자동 갱신과 차례를 맞춘다
   cancel-in-progress: false
 jobs:
   bld:
