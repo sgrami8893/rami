@@ -13,6 +13,7 @@ import { areaOk as inBand } from './rent-filter.ts';
 import { m2py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
+import { ICONS } from '../lib/icons.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
 // 원룸·다가구(3)는 건물별 자료가 없다(지번 일부 비공개, 2026-12-01) → 목록이 비고 안내만
 export const bldType = () => ({ v: 0, o: 1, a: 2, h: 3 } as const)[rentMode().t];
@@ -234,6 +235,12 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const al = areaLine(b, k0);
   const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 ${k0 === 'j' ? '전세' : '월세'} 시세(3년): ${al}` : '');
   sum.hidden = !al;
+  // 폰 전체 화면은 위를 짧게(2026-12-01 사용자 '상단도 더 깔끔하게'): 머리 두 줄 → 답 하나(고른 넓이 시세) → 고르기 한 줄 → 그래프·표. 건물 정보·매매·재계약은 아래로
+  const full = document.documentElement.classList.contains('msheet');
+  const ans = h('div', 'bld-ans');
+  const ansL = h('p', 'l'), ansV = h('p', 'v num'), ansS = h('p', 's');
+  const ansHd = h('div', 'hd'); ansHd.append(ansL);
+  ans.append(ansHd, ansV, ansS);
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');
   const kb = (['j', 'w'] as const).map((k) => { const x = h('button', '', k === 'j' ? '전세' : '월세'); x.type = 'button'; x.addEventListener('click', () => { kind = k; draw(); }); seg.append(x); return x; });
@@ -250,8 +257,9 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   let yrs = 1, picked = false;
   per.addEventListener('change', () => { yrs = Number(per.value); picked = true; draw(); });
   const ddP = enhanceSelect(per);
-  const row1 = h('div', 'flex w-full items-center gap-2'); row1.append(seg, ddP.el);
-  ctl.append(row1, selWrap);
+  const row1 = h('div', 'flex w-full items-center gap-2');
+  if (full) { ansHd.append(ddP.el); row1.append(seg, selWrap); ctl.append(row1); ctl.classList.add('bld-ctl1'); }
+  else { row1.append(seg, ddP.el); ctl.append(row1, selWrap); }
   let band: number | null = null;
   const bandRow = h('div', 'bld-bands'); bandRow.setAttribute('role', 'group'); bandRow.setAttribute('aria-label', '월세 보증금 구간');
   const autoNote = h('p', 'bld-auto');
@@ -286,6 +294,9 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
       return x;
     }));
     const ds = band === null ? inPer : inPer.filter((d) => bandOf(d.dep) === band);
+    ansL.textContent = `${m2py(area)} ${kind === 'j' ? '전세' : '월세'} 시세`;
+    ansV.textContent = !ds.length ? '-' : kind === 'j' ? amt(med(ds.map((d) => d.dep))) : `${short(med(ds.map((d) => d.dep)))} / 월 ${med(ds.map((d) => d.mon))}만`;
+    ansS.textContent = ds.length ? `최근 ${y}년 실제 계약 가운데 값${ds.length < 5 ? ' · 거래가 적어 참고만' : ''}` : '';
     if (!ds.length) { { const e = emptyBox({ art: 'nodata', size: 'inline', title: `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요`, desc: kind === 'j' ? '월세로 바꿔 보거나 다른 면적을 골라 보세요.' : '전세로 바꿔 보거나 다른 면적을 골라 보세요.' }); e.classList.add('mt-3'); body.replaceChildren(e); } return; }
     const table = h('table', 'v-tbl mt-3');
     table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
@@ -315,7 +326,19 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   // 전세 재계약(2026-12-01): 같은 건물 갱신 계약이 종전 계약보다 얼마나 달라졌는지. 사실 숫자만
   const renew = b.rn ? renewBox(b.rn) : null;
   const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
-  box.replaceChildren(btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
+  // 폰은 건물 화면이 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 맨 위 고정 머리 [‹] + 건물 이름
+  const top = h('div', 'bld-top');
+  const tb = h('button', 'bld-top-b'); tb.type = 'button'; tb.setAttribute('aria-label', backLabel.replace(/^← /, '') + '로 돌아가기');
+  tb.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS['chevron-left']}</svg>`;
+  tb.addEventListener('click', back);
+  top.append(tb, h('span', 'bld-top-t', b.name || '이름 없는 건물'));
+  if (full) {
+    const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
+    const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
+    const more = h('h4', 'bld-more-h', '이 건물 더 보기');
+    const hasMore = !!(facts || renew || b.sales.length);
+    box.replaceChildren(top, btn, title, ans, ctl, autoNote, bandRow, body, sum, ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, note);
+  } else box.replaceChildren(top, btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
@@ -375,12 +398,20 @@ function mountTab() {
   // 지도가 아직 없거나(폰은 지도를 늦게 붙임) 처음 맞춤이 끝나기 전에 연 건물도 지도가 그 건물로 가게 자리를 남겨 둔다(map/rent.ts goBld)
   const bldOn = (on: boolean, b?: Bld) => { document.documentElement.classList.toggle('bld-on', on); (window as unknown as { kkBldAt: unknown }).kkBldAt = on && b && b.lat != null && b.lng != null ? { id: b.id, lat: b.lat, lng: b.lng } : null; };
   document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
-  const back = () => {
+  // 폰 전체 화면 건물: 열 때 주소에 한 칸 쌓아 휴대폰 '뒤로'가 지도로 돌아오게(같은 쪽이라 soft-nav는 그냥 둔다)
+  let pushed = false;
+  const close = () => {
     bldOn(false);
     hist.hidden = true; hist.replaceChildren(); listBox.hidden = false;
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
   };
+  const back = () => { if (pushed) { pushed = false; history.back(); } else close(); };
+  const onPop = () => {
+    if (!document.contains(root)) { removeEventListener('popstate', onPop); return; }
+    if (!hist.hidden && !/^#bld=/.test(location.hash)) { pushed = false; close(); }
+  };
+  addEventListener('popstate', onPop);
   const open = (b: Bld, from?: BldFile, initArea?: number) => {
     const ff = from ?? f;
     if (!ff) return;
@@ -389,6 +420,10 @@ function mountTab() {
     if (b.t <= 2 && b.t !== bldType()) setRentType((['v', 'o', 'a'] as const)[b.t]);
     listBox.hidden = true; hist.hidden = false;
     bldOn(true, b);
+    if (document.documentElement.classList.contains('msheet')) {
+      const u = `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`;
+      if (pushed || location.hash.startsWith('#bld=')) history.replaceState(history.state, '', u); else { history.pushState(history.state, '', u); pushed = true; }
+    }
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea);
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
