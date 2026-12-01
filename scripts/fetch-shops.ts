@@ -28,6 +28,10 @@ if (process.argv.includes('--probe')) {
   const r = await call('storeListInDong', { divId: 'adongCd', key: '11440690', numOfRows: '3', pageNo: '1' });
   console.log(`\n## storeListInDong(망원1동) → HTTP ${r.status} ${r.j?.header?.resultCode ?? ''} ${r.j?.header?.resultMsg ?? ''} 전체 ${r.j?.body?.totalCount ?? '?'}`);
   for (const it of r.j?.body?.items ?? []) console.log(JSON.stringify(it));
+  // 소아과: 건강보험심사평가원 병원정보서비스(진료과목 11 = 소아청소년과), 서울
+  const h = await fetch(`https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?ServiceKey=${encodeURIComponent(KEY)}&_type=json&dgsbjtCd=11&sidoCd=110000&numOfRows=3&pageNo=1`, { signal: AbortSignal.timeout(60_000) });
+  console.log(`\n## 병원정보(소아청소년과, 서울) → HTTP ${h.status}`);
+  console.log((await h.text()).slice(0, 1500));
   process.exit(0);
 }
 writeFileSync('/dev/null', '');
