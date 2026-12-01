@@ -168,7 +168,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const layoutLabels = () => {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
-    placeLabels(sorted.map((it) => { const pt = map.latLngToContainerPoint(it.m.getLatLng()); return { el: it.m.getElement()!, x: pt.x, y: pt.y, w: it.w, h: it.h }; }).filter((x) => x.el));
+    // 크기는 실제 이름표에서 잰다(2026-12-01 이름표를 키우면서 글자 수 추정이 어긋나 겹쳤다)
+    placeLabels(sorted.map((it) => { const pt = map.latLngToContainerPoint(it.m.getLatLng()); const el = it.m.getElement()!; const sp = el?.firstElementChild as HTMLElement | null;
+      return { el, x: pt.x, y: pt.y, w: sp?.offsetWidth || it.w, h: sp?.offsetHeight || it.h }; }).filter((x) => x.el));
   };
   map.on('zoomend moveend', layoutLabels);
 

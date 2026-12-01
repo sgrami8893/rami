@@ -1477,6 +1477,51 @@ html.msheet .kk-toast.is-on, html.msheet .kk-toast.no-mo { transform: none; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp.is-on { background: var(--kk-bg, #1D2026); color: #fff; }
 }
 
+/* ── 지역 이름표·주차장·발급기 표시 크게·또렷하게(2026-12-01 사용자 '시·시군구 카드 쪼그맣고 가독성 떨어져', '주차장·발급기 밋밋해') ──
+   색은 --pp-* 변수로만(원래 색: 흰 면 · 잉크 · 고른 것 = --kk-on 자두 · 점 = --kk-dot 살구). 포인트 색을 바꾸면 따라간다.
+   모양: 흰 카드 + 이름 앞 단계 색 점(2026-12-01 사용자 b안 선택) */
+html { --pp-paper: #fff; --pp-ink: #1D2026; --pp-sub: #4E5968; --pp-moss: var(--kk-on, #6B1F57); --pp-free: #0E7C4A; --pp-persimmon: var(--kk-dot, #F59A4E); --pp-on: #fff;
+  --pp-sh: 0 1px 2px rgb(16 18 22 / .12), 0 6px 16px rgb(16 18 22 / .14); --pp-tag: 12px; }
+html .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card) { padding: 6px 12px 7px; border-radius: var(--pp-tag); line-height: 1.12; gap: 1px; }
+html .mv-lbl-wrap .kk-area:not(.is-bg) s { font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; letter-spacing: -.02em; }
+html .mv-lbl-wrap .kk-area:not(.is-bg) b { font-size: calc(18.5px * var(--fs, 1)); font-weight: 800; letter-spacing: -.04em; }
+html .mv-lbl-wrap .kk-area b small { font-size: .72em; margin-left: 1px; }
+html .mv-lbl-wrap .kk-area.is-muted { padding: 4px 10px; border-radius: 10px; }
+html .mv-lbl-wrap .kk-area.is-muted s { font-size: calc(12.5px * var(--fs, 1)); }
+html .mv-lbl-wrap .kk-area.is-bg { padding: 4px 10px; gap: 5px; --kk-bg: var(--pp-paper); --kk-fg: var(--pp-ink); --kk-sub: var(--pp-sub); box-shadow: var(--pp-sh); }
+html .mv-lbl-wrap .kk-area.is-bg s { font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; }
+html .mv-lbl-wrap .kk-area.is-bg b { font-size: calc(14px * var(--fs, 1)); font-weight: 800; }
+html .mv-lbl-wrap .kk-area.kk-nm { padding: 7px 13px; border-radius: var(--pp-tag); --kk-bg: var(--pp-paper); --kk-fg: var(--pp-ink); box-shadow: var(--pp-sh); }
+html .mv-lbl-wrap .kk-area.kk-nm b { font-size: calc(15px * var(--fs, 1)); font-weight: 800; letter-spacing: -.03em; }
+html .mv-lbl-wrap.leaflet-interactive .kk-area.kk-nm:hover { --kk-bg: var(--pp-moss); --kk-fg: var(--pp-on); }
+/* 고른 지역: 포인트 색 면(--kk-on) + 흰 글자 + 점 색(--kk-dot) 고리 */
+html .mv-lbl-wrap .kk-area.is-sel { --kk-bg: var(--pp-moss); --kk-fg: var(--pp-on); --kk-sub: rgb(255 255 255 / .75); box-shadow: 0 0 0 2px var(--pp-paper), 0 0 0 4.5px var(--pp-persimmon), 0 6px 16px rgb(16 18 22 / .25); }
+/* 흰 카드 + 이름 앞 단계 색 점(지도 칸 색과 이어짐) */
+html .mv-lbl-wrap .kk-area:not(.is-sel):not(.is-muted):not(.is-bg):not(.kk-nm):not(.kk-card) { --kk-bg: var(--pp-paper); --kk-fg: var(--pp-ink); --kk-sub: var(--pp-sub);
+  box-shadow: 0 0 0 1px rgb(16 18 22 / .10), var(--pp-sh); }
+html .mv-lbl-wrap .kk-area:not(.is-muted):not(.is-bg):not(.kk-nm):not(.kk-card) s { display: flex; align-items: center; gap: 5px; }
+html .mv-lbl-wrap .kk-area:not(.is-muted):not(.is-bg):not(.kk-nm):not(.kk-card) s::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(16 18 22 / .15); }
+/* 주차장·발급기 핀: 잉크 알약 + 도구 배지(주차장 초록 P · 무료는 초록 면 / 발급기 살구 서류 아이콘) + 큰 요금·운영시간 글자 */
+html .kk-pin.kk-p { --kk-bg: var(--pp-ink); --kk-stem: var(--pp-ink); --kk-sub: rgb(255 255 255 / .7); color: var(--pp-on); gap: 6px; padding: 4px 11px 4px 4px; border-radius: var(--pp-tag); min-height: 32px; }
+html .kk-p b { font-size: calc(15px * var(--fs, 1)); font-weight: 800; letter-spacing: -.035em; }
+html .kk-p b small { font-size: .74em; font-weight: 600; color: var(--kk-sub); }
+html .kk-bdg { width: 24px; height: 24px; border-radius: 5px; font-size: 13.5px; font-weight: 900; }
+html .kk-p.kk-paid { --kk-badge: #0E7C4A; --kk-badge-fg: #fff; }
+html .kk-p.kk-mixed { --kk-badge: #2A8F82; --kk-badge-fg: #fff; }
+html .kk-p.kk-unknown { --kk-badge: #5B6370; --kk-badge-fg: #fff; }
+html .kk-pin.kk-p.kk-free:not(.is-on), html .map-hit.is-active .kk-pin.kk-p.kk-free { --kk-bg: var(--pp-free); --kk-stem: var(--pp-free); background: var(--pp-free); --kk-badge: var(--pp-on); --kk-badge-fg: var(--pp-free); }
+html .kk-p.kk-muin { --kk-badge: #E0773A; --kk-badge-fg: #fff; }
+html .kk-bdg svg { width: 15px; height: 15px; display: block; }
+html .map-hit.is-active .kk-p .kk-bdg { background: var(--kk-badge); color: var(--kk-badge-fg); }
+html .map-hit.is-active .kk-pin.kk-p:not(.is-grp):not(.is-dim):not(.kk-free) { --kk-bg: var(--pp-ink); background: var(--pp-ink); box-shadow: 0 0 0 2px var(--pp-paper), 0 0 0 4.5px var(--pp-persimmon), 0 6px 16px rgb(16 18 22 / .25); }
+/* 묶음도 같은 배지 + 대표 글자 */
+html .kk-grp.kk-gp { --kk-bg: var(--pp-ink); --kk-fg: var(--pp-on); flex-direction: row; gap: 6px; padding: 4px 11px 4px 4px; border-radius: var(--pp-tag); min-height: 32px; }
+html .kk-grp.kk-gp.has-free { --kk-bg: var(--pp-free); }
+html .kk-grp.kk-gp b { font-size: calc(15px * var(--fs, 1)); font-weight: 800; }
+html .kk-grp.kk-gp .kk-bdg { --kk-badge: #0E7C4A; --kk-badge-fg: #fff; }
+html .kk-grp.kk-gp.has-free .kk-bdg { --kk-badge: var(--pp-on); --kk-badge-fg: var(--pp-moss); }
+html .kk-grp.kk-gp.kk-gm .kk-bdg { --kk-badge: #E0773A; --kk-badge-fg: #fff; }
+html .map-hit:hover .kk-grp.kk-gp, html .map-hit.is-hover .kk-grp.kk-gp { background: var(--pp-moss); color: var(--pp-on); }
 /* 원룸·다가구 크기별 카드(2026-12-01): 건물 단계 거리에서 동 알약이 펼쳐짐. 흰 판 + 줄마다 '평 | 보증금/월세' */
 html .mv-lbl-wrap .kk-area.kk-card { align-items: stretch; gap: 2px; min-width: 132px; padding: 6px 10px 7px; border-radius: 12px; background: #fff; color: #17191E; box-shadow: var(--sh); }
 html .mv-lbl-wrap .kk-area.kk-card s { margin-bottom: 2px; font-size: calc(11px * var(--fs, 1)); font-weight: 700; color: #4E5968; }
