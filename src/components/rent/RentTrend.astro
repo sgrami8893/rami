@@ -42,7 +42,7 @@ const spark = (s: Pt[]) => {
 };
 const modes = tr ? MODES.map(([k, kk, nm]) => {
   const s = tr.byType[k as TKey]?.[kk], c = ct?.byType[k as TKey]?.[kk] ?? null;
-  const what = `${nm} 보통 ${kk === 'j' ? '전세 보증금' : '월세'}`;
+  const what = `${nm} ${kk === 'j' ? '전세' : '월세'} 시세`;
   if (!s || !drawable(s)) return { k, kk, what, ok: false as const };
   const cOk = c && c.filter((p) => p.v !== null).length >= 2 ? c : null;
   const g = chart(s, cOk);
@@ -64,7 +64,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
       <span class="tt">
         <b>최근 3년 시세 흐름</b>
         {modes.map((m) => (
-          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.yy !== null ? <>보통 {m.kk === 'j' ? '전세' : '월세'}, 1년 전보다 <span class="num">{Math.abs(m.yy) < 0.05 ? '그대로예요' : `${Math.abs(m.yy).toLocaleString('ko-KR')}% ${m.yy > 0 ? '올랐어요' : '내렸어요'}`}</span></> : <>보통 {m.kk === 'j' ? '전세' : '월세'} {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
+          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.yy !== null ? <>{m.kk === 'j' ? '전세' : '월세'} 시세, 1년 전보다 <span class="num">{Math.abs(m.yy) < 0.05 ? '그대로예요' : `${Math.abs(m.yy).toLocaleString('ko-KR')}% ${m.yy > 0 ? '올랐어요' : '내렸어요'}`}</span></> : <>{m.kk === 'j' ? '전세' : '월세'} 시세 {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
         ))}
       </span>
       {modes.map((m) => m.ok && <svg class={`spark rm-${m.k}${m.kk}`} viewBox="0 0 64 26" width="64" height="26" aria-hidden="true"><path d={m.sp} /></svg>)}
@@ -105,7 +105,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
                 <summary>숫자로 보기<Icon name="chevron-down" size={16} /></summary>
                 <table class="v-tbl">
                   <caption class="sr-only">{name} {m.what} 3개월씩 흐름</caption>
-                  <thead><tr><th scope="col">기간</th><th scope="col" class="r">건수</th><th scope="col" class="r">보통</th>{m.c && <th scope="col" class="r">{cmp!.name}</th>}</tr></thead>
+                  <thead><tr><th scope="col">기간</th><th scope="col" class="r">건수</th><th scope="col" class="r">시세</th>{m.c && <th scope="col" class="r">{cmp!.name}</th>}</tr></thead>
                   <tbody>{[...m.s.keys()].reverse().map((i) => <tr><th scope="row" class="num">{rg(tr.ranges[i])}</th><td class="r m num">{m.s[i].n.toLocaleString('ko-KR')}</td><td class="r num">{m.s[i].v !== null ? fmt(m.kk, m.s[i].v!) : '-'}</td>{m.c && <td class="r m num">{m.c[i].v !== null ? fmt(m.kk, m.c[i].v!) : '-'}</td>}</tr>)}</tbody>
                 </table>
               </details>

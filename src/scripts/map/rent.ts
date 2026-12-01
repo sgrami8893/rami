@@ -77,7 +77,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return mode().k === 'j' ? !priceOk(v, null) : !priceOk(p.m[idx() + 1] ?? 0, v);
   };
   const kindLabel = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'}`; };
-  const plainK = () => { const m = mode(); return `${T_NAME[m.t]} 보통 ${m.k === 'j' ? '전세' : '월세'}`; }; // 2026-12-01 쉬운 말: '아파트 전세 중위' → '아파트 보통 전세'
+  const plainK = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'} 시세`; }; // 2026-12-01 쉬운 말: '아파트 전세 중위' → '아파트 전세 시세'
 
   // ---- 내 예산(처음 화면만) ----
   let budget: Budget | null = currentBudget();
@@ -236,7 +236,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
       value: v === null ? undefined : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (chgOn() ? '최근 12개월과 그 전 12개월 보통 금액 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN,
+      sub: (chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN,
       note: v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
