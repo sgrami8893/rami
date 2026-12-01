@@ -1414,6 +1414,9 @@ html .kk-p.kk-mixed .kk-bdg { color: #2A8F82 !important; }
 html .mv-lbl-wrap .kk-area.kk-tl:not(.is-sel) { --kk-bg: #2E5C51; }
 html .mv-lbl-wrap .kk-area.kk-tl { border-radius: var(--kk-corner); transform: translate(0, -100%); transform-origin: 0 100%; box-shadow: var(--kk-psh); }
 html .mv-lbl-wrap .kk-area.kk-tl::after, html .mv-lbl-wrap .kk-area.kk-tl s::before { display: none; }
+/* 0곳 시·군·구(생활 지도): 같은 카드 모양·크기, 흰 바탕 회색 글자(2026-12-01 이름표 통일 시안 B) */
+html .mv-lbl-wrap .kk-area.kk-tl.is-zero:not(.is-sel) { --kk-bg: rgb(255 255 255 / .97); --kk-fg: #8A909B; --kk-sub: #8A909B; }
+html .mv-lbl-wrap .kk-area.kk-tl.is-zero b small { color: #8A909B; }
 html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
 html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.08); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }

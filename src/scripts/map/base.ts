@@ -140,6 +140,8 @@ export const meIcon = (L: typeof import('leaflet')) => L.divIcon({ className: 'm
 // 전월세·주차장이 같은 확대 단계 값을 쓴다(사이트 일관성): 10 미만 수도권, 10~12 시·도, 12~15 시·군·구, 15 이상 동.
 // 15는 전월세 건물 알약이 보이는 단계이자 동 화면을 열 때 맞추는 최소 확대. GPS가 아니라 화면 가운데 좌표만 쓰고, 좌표는 어디에도 남기지 않는다.
 export const SYNC_Z = { sido: 10, sgg: 12, dong: 15 } as const;
+/** 전월세·동네 찾기 지도에서 동 카드가 나오는 확대(2026-12-01 사용자 '동 나오는 지도 레벨이 너무 빠름' → 12에서 13, 시안 B). 그보다 멀면 시·군·구 카드 */
+export const DONG_CARD_Z = 13;
 export const syncLevel = (z: number) => (z >= SYNC_Z.dong ? 'dong' : z >= SYNC_Z.sgg ? 'sgg' : z >= SYNC_Z.sido ? 'sido' : 'home');
 /** 사용자가 지도를 직접 움직였는지(끌기·휠·두 번 누르기·핀치·키보드·확대 버튼). 처음 맞춘 화면에서는 따라가지 않는다 */
 export function watchTouch(map: Leaflet.Map, on: () => void, signal?: AbortSignal) {

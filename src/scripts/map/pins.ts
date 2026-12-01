@@ -79,6 +79,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ptBy = new Map<string, Pt>(); // href → 최신 정보(이 화면 핀이 전체 목록 줄보다 우선)
   const markers = new Map<string, Leaflet.Marker>(); // href → 핀
   let others: Pt[] = [];
+  let othersReady = false; // 개수 자료가 오기 전엔 시·군·구 이름표를 그리지 않는다(받는 동안 흰 이름 칩만 잠깐 보이던 것, 2026-12-01)
   let filterIds: Set<string> | null = null;
   let inLayer = new Set<string>();
   const hrefOf = (id: string | null) => (id ? byId.get(id)?.href ?? null : null);
@@ -145,6 +146,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.addLayer(cluster);
   if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?][]) => {
     others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
+    othersReady = true;
     for (const [, , , href, , tone, h, f24] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1 });
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);
     render();
@@ -280,7 +282,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       .then((d: { features: { properties: { l: [number, number]; nm: string; n: number; f: string }; geometry: GeoJSON.Geometry }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n, f: f.properties.f, g: f.geometry })))
       .catch(() => { netFail(); return []; });
     names ??= await namesP;
-    if (map.getZoom() >= Z_PIN) return;
+    if (map.getZoom() >= Z_PIN || !othersReady) return;
     nameLayer.addTo(map);
     const v = map.getBounds().pad(0.1);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
@@ -290,10 +292,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     for (const n of [...names].sort((a, b) => (cnt.get(b.f) ?? 0) - (cnt.get(a.f) ?? 0) || b.n - a.n)) {
       if (!v.contains(n.l)) continue;
       const c = cnt.get(n.f) ?? 0;
-      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: c ? `<span class="kk-area kk-tl"><s>${esc(n.nm)}</s><b>${c.toLocaleString('ko-KR')}<small>곳</small></b></span>` : `<span class="kk-area is-muted"><s>${esc(n.nm)}</s></span>` }) });
+      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-tl${c ? '' : ' is-zero'}"><s>${esc(n.nm)}</s><b>${c.toLocaleString('ko-KR')}<small>곳</small></b></span>` }) }); // 0곳도 같은 카드(흰 바탕), 2026-12-01 사용자 '크기·라벨 통일감' 시안 B
       m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flashArea(L, areaLayer, n.g as GeoJSON.Geometry); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN); });
       m.addTo(nameLayer);
-      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN}${c ? ` ${c.toLocaleString('ko-KR')}곳` : ''}, 눌러서 확대`);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN} ${c.toLocaleString('ko-KR')}곳, 눌러서 확대`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
       if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
     }
