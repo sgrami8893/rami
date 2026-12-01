@@ -163,7 +163,11 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     </nav>
     <SearchSheet tool={tool} />
     {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
-    <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();</script>
+    <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();
+      // 마우스·손가락으로 누른 뒤엔 지도 둘레 초점 선을 숨긴다(2026-12-01 사용자 '지도 주변 검정 포커스 선 없애줘'). 키보드(Tab 등)를 쓰면 다시 보인다
+      const H = document.documentElement;
+      addEventListener('pointerdown', () => H.classList.add('kk-ptr'), { capture: true, passive: true });
+      addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) H.classList.remove('kk-ptr'); }, { capture: true });</script>
     {sheetTool && <script is:inline>if(!document.getElementById('map-pane')){var D=document.documentElement;D.classList.remove('msheet','sh-pre');delete D.dataset.sheet}</script>}
   </body>
 </html>
