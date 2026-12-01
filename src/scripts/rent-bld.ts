@@ -125,7 +125,7 @@ export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44):
   const x = (i: number) => 4 + (i / Math.max(1, q - 1)) * (w - 8), y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (hgt - 12);
   const line = pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const [li, lv] = pts[pts.length - 1];
-  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#3B7366" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F59A4E" stroke="#fff" stroke-width="1.5"/></svg>`;
+  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#3B7366" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F2867A" stroke="#fff" stroke-width="1.5"/></svg>`;
 }
 
 /** 월세 보증금 구간(고정, 2026-11-30 제미나이 합의): 5천만 미만 / 5천만~1억 / 1억 이상. 점 색은 살구 → 베리 → 자두 */
