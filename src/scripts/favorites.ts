@@ -1,5 +1,6 @@
 // 즐겨찾는 발급기: 이 브라우저의 localStorage에만 저장(서버 전송·로그인 없음). 최대 20곳.
 // 저장 항목은 화면 표시에 필요한 공개 정보뿐(기기 ID·이름·주소 일부·운영시간). 개인정보 없음.
+import { toast } from './ui/toast.ts';
 export const FAV_KEY = 'dnkk:fav:v1';
 export const FAV_MAX = 20;
 export interface Fav { id: string; name: string; path: string; sub: string; hours: unknown; conf: string; f24h: string }
@@ -27,7 +28,7 @@ export function initFavButton() {
     const on = list.some((f) => f.id === me.id);
     const next = on ? list.filter((f) => f.id !== me.id) : [me, ...list];
     if (!on && list.length >= FAV_MAX) next.length = FAV_MAX;
-    if (writeFavs(next)) paint(!on);
-    else label.textContent = '저장 불가';
+    if (writeFavs(next)) { paint(!on); if (!on && list.length >= FAV_MAX) toast(`즐겨찾기는 ${FAV_MAX}곳까지예요. 가장 오래된 곳을 빼고 저장했어요.`); }
+    else { label.textContent = '저장 불가'; toast('이 브라우저는 저장을 막고 있어요(사생활 보호 모드 등). 일반 창에서 다시 눌러 주세요.'); }
   });
 }

@@ -5,6 +5,7 @@
 import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
+import { toast } from './ui/toast.ts';
 import { rentMode } from './v2-rent-mode.ts';
 
 const MAX = 3;
@@ -71,13 +72,8 @@ function mount(root: HTMLElement) {
       .sort((a, b) => a.d - b.d).slice(0, 4).map((x) => x.r);
   };
 
-  // 담을 수 없을 때 이유를 칸 아래 안내 줄에 잠깐 보인다(소리로만 알리면 눌러도 '안 눌리는' 것처럼 보였다, 2026-12-01 사용자)
-  let warnT = 0;
-  const warn = (msg: string) => {
-    announce(msg);
-    hint.hidden = false; hint.textContent = msg; hint.classList.add('is-warn');
-    clearTimeout(warnT); warnT = window.setTimeout(() => { hint.classList.remove('is-warn'); render(); }, 3500);
-  };
+  // 담을 수 없을 때 이유를 공통 토스트로(2026-12-01 사용자 '안 되는 이유를 토스트로, 모든 곳에'). 화면 읽기에도 role=status로 읽힌다
+  const warn = (msg: string) => toast(msg);
   // 끝내기: 이 탭에서 다른 화면을 거쳐 왔으면 그 화면으로 되돌아가고, 아니면 첫 동(없으면 전월세 첫 화면)으로
   const exitHref = () => byCode.get(codes[0] ?? '')?.[4] ?? '/rent/';
   const onExit = (e: Event) => {
@@ -100,10 +96,8 @@ function mount(root: HTMLElement) {
       const x = el.querySelector<HTMLButtonElement>('.x')!;
       x.hidden = !r; if (r) { x.dataset.c = r[0]; x.setAttribute('aria-label', `${r[1]} 빼기`); }
     });
-    if (hint.classList.contains('is-warn')) { /* 이유 안내 중 */ } else {
     hint.hidden = picked.length >= MAX;
     hint.textContent = picked.length === 0 ? '구·시를 누르면 동이 보이고, 동을 누르면 여기에 들어와요.' : picked.length < MAX ? '지도에서 다른 동을 누르거나 아래에서 바로 넣어요. 같은 동을 다시 누르면 빠져요.' : '';
-    }
     // 가까운 동네
     const nb = picked.length >= MAX ? [] : picked.length ? nearest() : recent();
     near.hidden = nb.length === 0;

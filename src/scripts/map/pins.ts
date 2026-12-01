@@ -2,6 +2,7 @@
 // 지도에서 핀을 누르는 것 = 목록 줄을 누르는 것(PC는 상세로 이동, 모바일은 카드). 목록 필터(list:filtered)와 같은 핀만 보인다.
 // 상세 화면(data-focus-id)은 그 핀을 크게 표시하고 그 자리로 맞춘다.
 import { dv } from '../dv.ts';
+import { netFail } from '../ui/toast.ts';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
@@ -141,7 +142,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const b = land(L.latLngBounds(others.map((p) => [p.lat, p.lng] as [number, number])));
       map.setView(b.getCenter(), Math.min(16, map.getBoundsZoom(b, false, L.point(88, 104))));
     }
-  }).catch(() => {});
+  }).catch(() => netFail());
   const clearHover = () => { hoverEl?.classList.remove('is-hover'); hoverEl = null; };
   map.on('zoomstart movestart', clearHover);
 
@@ -162,7 +163,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!a) return;
     const want = JSON.stringify(a);
     type FC = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
-    const get = (u: string) => fetch(dv(u)).then((r) => (r.ok ? (r.json() as Promise<FC>) : null)).catch(() => null);
+    const get = (u: string) => fetch(dv(u)).then((r) => (r.ok ? (r.json() as Promise<FC>) : null)).catch(() => { netFail(); return null; });
     let target: GeoJSON.Geometry | null = null, parent: GeoJSON.Geometry | null = null;
     if (a.slug) {
       const sgg = await get('/geo/area/sgg.json');
@@ -222,7 +223,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let touched = false, syncing = false, tmr = 0;
   watchTouch(map, () => { touched = true; });
   type FC2 = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
-  const getFc = (u: string) => fetch(dv(u)).then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => null);
+  const getFc = (u: string) => fetch(dv(u)).then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => { netFail(); return null; });
   let sggFc: Promise<FC2 | null> | null = null;
   const emdFc = new Map<string, Promise<FC2 | null>>();
   // 이 시·군·구에 따로 화면이 있는 동(주차장이 여럿인 동만 있다): 위쪽 고르기 줄의 동 목록에서 읽는다
@@ -261,7 +262,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!far) { nameLayer.remove(); return; }
     names ??= await fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : { features: [] }))
       .then((d: { features: { properties: { l: [number, number]; nm: string; n: number } }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n })))
-      .catch(() => []);
+      .catch(() => { netFail(); return []; });
     if (map.getZoom() >= Z_PIN) return;
     nameLayer.addTo(map);
     const v = map.getBounds().pad(0.1);

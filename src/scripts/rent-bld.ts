@@ -5,6 +5,7 @@
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
 import { dv } from './dv.ts';
 import { announce } from './copy.ts';
+import { toast, netFail } from './ui/toast.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
 import { areaOk as inBand } from './rent-filter.ts';
@@ -41,7 +42,7 @@ export function loadBld(src: string, file: string): Promise<BldFile | null> {
     for (const b of list) { b.recent = b._all.filter((d) => d.m > span - 3).length; delete (b as Partial<typeof b>)._all; }
     list.sort((a, b) => b.recent - a.recent || b.last - a.last || b.n - a.n);
     return { from: raw.from, span: Math.max(1, span), list };
-  }).catch(() => { cache.delete(file); return null; }));
+  }).catch(() => { cache.delete(file); netFail(); return null; }));
   return cache.get(file)!;
 }
 
@@ -368,7 +369,9 @@ function mountTab() {
     // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')
     const other = typeof d === 'string' ? undefined : d.file;
     kk(other ? '다른 시·군·구 파일에서 찾는 중' : '이 화면 자료에 없는 건물', { id, 파일: other ?? '' });
-    if (other) void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else kk('그 파일에도 없음', { id }); });
+    const miss = () => toast('이 건물의 거래 이력을 이 화면에서 찾지 못했어요. 지도를 조금 더 확대해 다시 눌러 주세요.');
+    if (!other) { miss(); return; }
+    void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else { kk('그 파일에도 없음', { id }); if (x) miss(); } });
   };
   document.addEventListener('rent:bld-open', onOpen);
   const onGroup = (e: Event) => {

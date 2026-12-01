@@ -13,6 +13,7 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
 </div>
 <script>
   import { onPage } from '../../scripts/soft-nav.ts';
+  import { toast, netFail } from '../../scripts/ui/toast.ts';
   import { locate, findNear, renderNear, tellMap, geoHelp, lastGeoErr, type Near, type NearTool } from '../../scripts/near.ts';
   let last: Near | null = null; // 이 탭 메모리에만
   onPage(() => {
@@ -48,10 +49,12 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
         btn.disabled = true; help.hidden = true; say('내 위치를 확인하고 있어요.');
         const pt = await locate();
         btn.disabled = false;
-        if (!pt) { say(''); if (fromClick) showHelp(); btn.hidden = false; return; }
+        // 안 되는 이유는 공통 토스트로도(2026-12-01 사용자). 모바일 지도 위 버튼으로 누르면 아래 안내가 시트 안에 가려 있을 수 있어서
+        if (!pt) { say(''); if (fromClick) { showHelp(); toast(`${geoHelp(lastGeoErr ?? 'denied').title}. 목록 위 안내를 따라 켜 주세요.`, { key: 'near' }); } btn.hidden = false; return; }
         say('가까운 동네를 찾고 있어요.');
-        const r = await findNear(pt);
-        if (!r) { say('지금 위치는 서울·경기·인천 밖이라 보여 드릴 동네 정보가 없어요.'); btn.hidden = false; return; }
+        let r: Near | null;
+        try { r = await findNear(pt); } catch { say(''); netFail(); btn.hidden = false; return; }
+        if (!r) { const t = '지금 위치는 서울·경기·인천 밖이라 보여 드릴 동네 정보가 없어요.'; say(t); toast(t, { key: 'near' }); btn.hidden = false; return; }
         last = r; show(r);
       };
       btn.addEventListener('click', () => { void run(true); });
