@@ -8,7 +8,7 @@ import { announce } from './copy.ts';
 import { toast, netFail } from './ui/toast.ts';
 import { emptyBox } from './ui/empty.ts';
 import { onPage } from './soft-nav.ts';
-import { rentMode } from './v2-rent-mode.ts';
+import { rentMode, setRentType } from './v2-rent-mode.ts';
 import { areaOk as inBand } from './rent-filter.ts';
 import { m2py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
@@ -372,7 +372,8 @@ function mountTab() {
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
   // 건물을 고르면 위 동 요약(답 카드·흐름·전세가율·재계약)을 접어 건물 이력이 맨 위에 오게(2026-12-01 사용자). 목록으로 돌아가면 다시 보임
-  const bldOn = (on: boolean) => document.documentElement.classList.toggle('bld-on', on);
+  // 지도가 아직 없거나(폰은 지도를 늦게 붙임) 처음 맞춤이 끝나기 전에 연 건물도 지도가 그 건물로 가게 자리를 남겨 둔다(map/rent.ts goBld)
+  const bldOn = (on: boolean, b?: Bld) => { document.documentElement.classList.toggle('bld-on', on); (window as unknown as { kkBldAt: unknown }).kkBldAt = on && b && b.lat != null && b.lng != null ? { id: b.id, lat: b.lat, lng: b.lng } : null; };
   document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
   const back = () => {
     bldOn(false);
@@ -384,8 +385,10 @@ function mountTab() {
     const ff = from ?? f;
     if (!ff) return;
     lastId = b.id;
+    // 찾기로 고른 건물이 지금 탭과 다른 유형이면 탭을 그 유형으로(2026-12-01 사용자 '빌라 찾고 들어갔으면 탭이 빌라로')
+    if (b.t <= 2 && b.t !== bldType()) setRentType((['v', 'o', 'a'] as const)[b.t]);
     listBox.hidden = true; hist.hidden = false;
-    bldOn(true);
+    bldOn(true, b);
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea);
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };

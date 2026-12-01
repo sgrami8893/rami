@@ -627,7 +627,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   {
     const last = (window as unknown as { __kok?: { hit: Record<string, number> | null; info: KokInfo | null } }).__kok; if (kokOn() && last) { kokHit = last.hit; document.dispatchEvent(new CustomEvent('kok:info', { detail: last.info })); if ((map as unknown as { _loaded?: boolean })._loaded) restyle(); } }
   watchTouch(map, () => { touched = true; }, ac.signal);
+  // 찾기·#bld=로 연 건물이 있으면 그 건물로(2026-12-01 사용자 '위치는 건물 포커스 시켜 줘'). 동 맞춤이 끝난 뒤에 덮어쓴다
+  const goBld = () => {
+    const p = (window as unknown as { kkBldAt?: { id: string; lat: number; lng: number } | null }).kkBldAt;
+    if (!p) return false;
+    activeBld = p.id; touched = true;
+    map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17), { animate: false });
+    layoutBld();
+    return true;
+  };
   await apply(false);
+  goBld();
   // 처음 맞춤(fit)이 끝난 뒤에 남겨 둔 출퇴근 곳 자리로(맞춤이 날아가던 자리를 덮어썼다)
   { const h = document.documentElement.dataset; const at = h.kokAt?.split(',').map(Number); delete h.kokAt; if (kokOn() && at?.length === 3 && at.every(Number.isFinite)) { touched = true; map.setView([at[0], at[1]], at[2], { animate: false }); } }
   tellBounds();
@@ -638,7 +648,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       focus = f; showGhost(null);
       // 지도를 움직여 바뀐 페이지: 위치는 그대로, 테두리·이름표만 새 초점으로
       if (quiet || syncing) { void drawDongs().then(() => { sggLayer.setStyle((x) => sggStyle((x as Feat<SggP>).properties)); drawSel(); drawLabels(); }); return; }
-      touched = false; wantFlash = true; void apply(true);
+      touched = false; wantFlash = true; void apply(true).then(goBld);
     },
     hover(key) {
       if (!key) { showGhost(null); return; }
@@ -650,7 +660,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       meMarker = L.marker([pt.lat, pt.lng], { icon: meIcon(L), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(map);
     },
     // 모바일은 지도 화면이 열리면서 크기가 바뀐다: 아직 손대지 않았으면 새 크기로 다시 맞춘다(첫 화면이 확대돼 잘려 보이던 문제)
-    resize() { map.invalidateSize(); if (!touched) void fit(false); },
+    resize() { map.invalidateSize(); if (!touched) void fit(false).then(goBld); },
     reveal() {
       // 고른 건물 > 고른 동 순으로, 지금 보이는 칸(가장자리 12% 안쪽) 밖이면 그쪽으로 옮긴다
       const m = activeBld ? bldMarkers.get(activeBld) : null; // 묶음이어도 그 알약 자리

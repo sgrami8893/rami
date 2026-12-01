@@ -58,21 +58,22 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
     </div>
   )}
 </section>
-<style>
+<style is:global>
+  /* 전역(.v-sum 아래로 한정): 화면 이동(soft-nav)으로 동 화면에 들어오면 부품의 범위 스타일이 안 실려 줄이 세로로 흩어지던 문제(2026-12-01) */
   .v-sum { margin-top: 28px; padding: 16px 18px 6px; border-radius: 16px; background: var(--color-bg); }
   .v-sum h2 small { margin-left: 6px; font-weight: 500; color: var(--color-ink-3); }
-  .sg { padding: 10px 0; }
-  .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
-  .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
-  .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
-  dl { margin-top: 4px; }
-  dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
-  dt { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
-  dd { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  dd b { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
-  dd small { display: block; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
-  .sg-top { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
-  .sg-top li { display: flex; align-items: baseline; gap: 4px; }
-  .sg-top span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: #E4EEEA; color: #2F5F54; font-size: 11px; font-weight: 800; }
-  .sg-top small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+  .v-sum .sg { padding: 10px 0; }
+  .v-sum .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
+  .v-sum .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+  .v-sum .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  .v-sum dl { margin-top: 4px; }
+  .v-sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
+  .v-sum dt { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  .v-sum dd { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .v-sum dd b { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .v-sum dd small { display: block; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+  .v-sum .sg-top { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .v-sum .sg-top li { display: flex; align-items: baseline; gap: 4px; }
+  .v-sum .sg-top span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: #E4EEEA; color: #2F5F54; font-size: 11px; font-weight: 800; }
+  .v-sum .sg-top small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
 </style>
