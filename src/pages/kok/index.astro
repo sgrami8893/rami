@@ -18,12 +18,16 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
 ---
 <BaseLayout title="동네 콕보기 | 출퇴근 시간과 집값으로 이사 갈 동네 찾기" description="회사·학교까지 출퇴근 시간과 내 예산을 넣으면, 서울·경기·인천에서 예산 안 전월세 실거래가 있는 동네를 지도와 목록으로 보여 줘요. 담은 동네는 나란히 비교해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
   {HAS_PAGES ? (
-  <div id="kok" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
-    <p class="kok-eye">동네 콕보기</p>
+  <div id="kok" data-step="to" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
+    <!-- 처음 온 사람에게 '무엇을 하고 무엇을 받는지'를 한 줄 + 결과 예시 한 줄로(2026-12-01 사용자 '대뜸 이렇게 나오면 이게 뭔지 어케 앎' → 시안 B).
+         폰 반쯤 올라온 시트에서 검색 칸이 그대로 보이게 두 줄까지만. 첫 단계에서만 보이고, 다음 단계부터는 숨는다(#kok[data-step]). -->
+    <div class="kok-intro">
+      <p class="kok-lead">출퇴근 시간과 집값으로 이사 갈 동네를 찾아요.</p>
+      <p class="kok-ex"><span class="kok-ex-tag">예시</span><span class="sr-only">결과는 이렇게 나와요:</span><b>망원동</b> 지하철 약 25분 · <strong>예산 안 14건</strong></p>
+    </div>
 
     <!-- ① 출퇴근 -->
     <section class="kok-step" data-step="to" aria-labelledby="kok-to-h">
-      <p class="kok-no">1 / 2</p>
       <h1 class="v-h1" id="kok-to-h">회사나 학교는 어디예요?</h1>
       <div class="kok-seg mt-3" role="group" aria-label="출퇴근 방법">
         <button type="button" data-by="s" aria-pressed="true">지하철</button>
@@ -38,7 +42,6 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
     <!-- ② 집값 -->
     <section class="kok-step" data-step="price" aria-labelledby="kok-pr-h" hidden>
       <button type="button" class="kok-back" data-go="to"><Icon name="chevron-left" size={18} /><span class="kok-back-t">출퇴근</span></button>
-      <p class="kok-no">2 / 2</p>
       <h2 class="v-h1" id="kok-pr-h">집값은 얼마까지요?</h2>
       <div class="kok-seg mt-3" role="group" aria-label="전세·월세">
         <button type="button" data-k="j" aria-pressed="true">전세</button>
