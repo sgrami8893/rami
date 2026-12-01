@@ -19,7 +19,9 @@ export const validPoints = <T extends { lat: number | null; lng: number | null }
 export const mapOn = (ps: { lat: number | null; lng: number | null }[]) => MAP.enabled && validPoints(ps).length > 0;
 
 const hh = (t: string) => { const [h, m] = t.split(':'); return `${Number(h)}${m && m !== '00' ? `:${m}` : ''}`; };
-const hhRange = (r: [string, string]) => (r[1].startsWith('24') ? `${hh(r[0])}시~자정` : `${hh(r[0])}~${hh(r[1])}시`);
+// '8:30~18:30시'처럼 분 뒤에 '시'가 붙지 않게: 정각이면 '9~18시', 분이 있으면 '8:30~18:30'
+const hs = (t: string) => (hh(t).includes(':') ? hh(t) : `${hh(t)}시`);
+const hhRange = (r: [string, string]) => (r[1].startsWith('24') ? `${hs(r[0])}~자정` : hh(r[1]).includes(':') ? `${hh(r[0])}~${hh(r[1])}` : `${hh(r[0])}~${hh(r[1])}시`);
 /** 무인민원발급기 → 지도 핀 */
 export const kioskPoint = (k: Kiosk): MapPoint => ({
   id: k.id, name: k.name, lat: k.lat as number, lng: k.lng as number, href: kioskPath(k),

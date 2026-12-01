@@ -6,6 +6,7 @@ import { netFail } from '../ui/toast.ts';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
+import { ICONS } from '../../lib/icons.ts';
 import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, KK, parentStyle, lineStyle, selTint, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
@@ -35,14 +36,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
   initParkingChips();
-  const DOC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h4"/></svg>';
-  // 2026-12-01 사용자 '주차장·발급기 밋밋해': 도구 배지(주차장 초록 P · 발급기 살구 서류 아이콘, Tabler file-text MIT)로 한눈에 구분
-  // 2026-12-01 생활 지도: 약국(알약)·공중화장실(사람 둘)도 같은 핀. 운영시간이 핵심인 도구(발급기·약국·화장실)는 핀 글자가 '~22시'·'24시간'
-  const PILL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 18.4a4 4 0 0 1 0-5.6l7.2-7.2a4 4 0 0 1 5.6 5.6l-7.2 7.2a4 4 0 0 1-5.6 0Z"/><path d="M9.2 9.2l5.6 5.6"/></svg>';
-  const WC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="1.6"/><path d="M8 9v9M5.5 11.5h5"/><circle cx="16" cy="5.5" r="1.6"/><path d="M16 9l-3 6.5h6Z"/><path d="M16 15.5V18"/></svg>';
-  const BADGE: Record<string, string> = { muin: DOC, pharmacy: PILL, toilet: WC };
+  // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
+  const SVG = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+  const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), toilet: SVG('toilet') };
   const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
-    const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? '<i class="kk-bdg" aria-hidden="true">P</i>' : '';
+    const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? `<i class="kk-bdg" aria-hidden="true">${BADGE.parking}</i>` : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pin kk-p kk-${esc(t)}${mu ? ` kk-muin kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
@@ -64,7 +62,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
       const rep = HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
-      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? 'P'}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? BADGE.parking}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   cluster.on('clusterclick', (e) => kk('주차장 묶음 누름 → 확대', { 개수: (e as unknown as { layer: { getChildCount(): number } }).layer.getChildCount() }));
   // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):
