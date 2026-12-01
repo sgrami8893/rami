@@ -1,12 +1,15 @@
 ---
-// 동네콕콕 심볼 '콕 핀' 1안 다듬기(2026-12-01 사용자 확정): 평평한 유칼립투스 #3B7366, 흰 원·살구 점 조금 크게, 오른쪽 위 '콕콕' 두 획(24px 미만에선 뺌).
-// 비율 고정(모서리 반지름 = 한 변의 22%, 꼬리 폭 = 33%, 흰 원 지름 40%, 살구 점 17%). 자체 제작 기하 도형.
-// 피할 것: 물방울 핀 실루엣, 렌즈형 사각 아이콘(네모+고리+모서리 점), 한쪽으로 치우친 말풍선 꼬리.
+// 동네콕콕 로고(2026-12-01 사용자 확정 'A1'): 유칼립투스 정사각형 판에 흰 글자 '동네 / 콕콕' 2×2, 콕콕 위 흰 방점 두 개.
+// 비율 고정: 모서리 반지름 = 한 변의 24%, 글자 크기 29%, 줄 사이 12%, 굵기 760, 방점 지름 0.13em(글자 위 0.22em).
+// 16px 파비콘은 글자가 안 읽혀서 방점 두 점만(public/favicon.svg). 머리말은 이름이 두 번 나오지 않게 가로 글자 + 방점(BaseLayout .wm).
+// 피할 것: ㅋ 한 글자 로고(타사와 겹침), 얼굴·말풍선·집 모양.
 interface Props { size?: number; class?: string }
-const { size = 24, class: cls = '' } = Astro.props;
+const { size = 48, class: cls = '' } = Astro.props;
 ---
-<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" class={`shrink-0 ${cls}`}>
-  <path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="#3B7366" />
-  <circle cx="12" cy="10.7" r="4.3" fill="#fff" /><circle cx="12" cy="10.7" r="1.9" fill="#F2867A" />
-  {size >= 24 && <path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none" />}
-</svg>
+<span class={`kk-tile ${cls}`} aria-hidden="true" style={`--s:${size}px`}><span><b>동</b><b>네</b><b class="d">콕</b><b class="d">콕</b></span></span>
+<style>
+  .kk-tile { display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .24); background: #3B7366; }
+  .kk-tile > span { display: grid; grid-template-columns: 1fr 1fr; row-gap: calc(var(--s) * .12); font-size: calc(var(--s) * .29); font-weight: 760; line-height: 1; letter-spacing: -0.01em; color: #fff; text-align: center; }
+  .kk-tile b { position: relative; display: block; font-weight: inherit; }
+  .kk-tile b.d::before { content: ''; position: absolute; left: 50%; top: -.22em; width: .13em; height: .13em; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+</style>
