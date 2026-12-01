@@ -1,0 +1,14 @@
+---
+// 생활 지도 안의 도구 칩(2026-12-01 사용자 '메뉴가 너무 많아질 수 있으니 묶을 수 있는 건 묶으면서').
+// 메뉴에는 '생활 지도' 한 칸, 그 안에서 주차장·발급기·약국·화장실을 칩으로 고른다. 지금 보는 시·도·시·군·구를 그대로 이어 간다.
+import Icon from '../Icon.astro';
+import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolTables, type ToolKey } from '../../lib/map-tools.ts';
+interface Props { tool: string }
+const { tool } = Astro.props;
+const [, , sido, sg] = Astro.url.pathname.split('/');
+const ICON: Record<string, string> = { parking: 'square-parking', muin: 'file-text', pharmacy: 'pill', toilet: 'toilet' };
+const tabs = LIFE_TOOLS.filter((k) => toolTables()[k]).map((k) => ({ k, href: toolHref(k as ToolKey, sido || null, sg || null)! }));
+---
+<nav class="v-lchips" aria-label="생활 지도에서 볼 것">
+  {tabs.map((t) => <a href={t.href} aria-current={tool === t.k ? 'page' : undefined}><Icon name={ICON[t.k]} size={18} />{TOOL_LABEL[t.k]}</a>)}
+</nav>

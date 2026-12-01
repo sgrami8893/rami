@@ -9,6 +9,8 @@ import { RENT_MAP, RENT_SOURCES, rentPath, dongIndexable, stats, IS_MOCK, period
 import { KOK_PAGES, kokPath, capitalMid, neighbors } from '../../../../../lib/kok.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
+import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
+import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -23,6 +25,12 @@ const main = rows[0];
 const nb = neighbors(code);
 const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
 const k24 = ks.list.filter((k) => k.is24h).length;
+// 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 1인 세대(행정동 자료를 넓이 비율로 나눈 어림값), 약국·공중화장실 수
+const life = lifeOf(code);
+const nf = (v: number) => v.toLocaleString('ko-KR');
+const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
+const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
+const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath);
 const year = Number((stats.to || '2026').slice(0, 4));
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 콕보기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
 ---
@@ -85,7 +93,12 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 콕보기', href: '/
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
         <li><Icon name="file-text" size={20} /><span>무인민원발급기</span><b>{ks.list.length ? `${ks.list.length}곳${k24 ? ` · 24시간 ${k24}` : ''}` : '없음'}</b>{ks.href && <a href={ks.href}>보기</a>}</li>
+        {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
+        {life?.one != null && <li><Icon name="info" size={20} /><span>1인 세대</span><b>약 {life.one}%{LIFE_MEDIAN.one != null && <small> · 수도권 동 가운데 {LIFE_MEDIAN.one}%</small>}</b></li>}
+        {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
+        {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
+      {life && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료'].filter(Boolean).join(', ')}이에요.</p>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>

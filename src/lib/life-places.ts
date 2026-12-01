@@ -1,0 +1,87 @@
+// 생활 지도의 약국·공중화장실(2026-12-01 사용자 '약국 공중화장실처럼 지도로 만들 수 있는 애들은 지도로', '메뉴는 묶을 수 있는 건 묶으면서').
+// 주차장·발급기와 같은 지도(map/pins.ts, '모서리 콕' 핀)와 같은 주소 모양: /pharmacy/{시도}/{시군구}/, /toilet/{시도}/{시군구}/.
+// 동은 법정동 경계(emd)의 코드로 붙어 있다(scripts/fetch-life.ts·build-toilet.ts). 사실만, 순위·판정 없음.
+import { pharmacies, toilets } from './life.ts';
+import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
+
+type Geo = { features: { properties: { k: string; c: string } }[] };
+const emd = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
+/** 동 코드 → [시도, 시군구 slug, 동 이름] */
+const where = new Map<string, [SidoSlug, string, string]>();
+for (const [p, g] of Object.entries(emd)) {
+  const [sido, sg] = p.split('/').pop()!.replace(/\.json$/, '').split('__') as [SidoSlug, string];
+  for (const f of g.features) where.set(f.properties.c, [sido, sg, f.properties.k]);
+}
+export const sidoShort = (s: SidoSlug) => SIDO[s].aliases[0];
+export const sggName = (s: SidoSlug, sg: string) => SIGUNGU[s].find((x) => x.slug === sg)?.name ?? sg;
+export const LIFE_SIDOS: SidoSlug[] = ['seoul', 'gyeonggi', 'incheon'];
+
+// ───────── 약국 ─────────
+const DAYS = ['월', '화', '수', '목', '금', '토', '일', '공휴일'];
+const t = (s: string) => `${s.slice(0, 2)}:${s.slice(2)}`;
+/** 'HHMM-HHMM|…' → 요일별 [시작, 끝] (없으면 null) */
+const days = (h: string) => Array.from({ length: 8 }, (_, i) => { const x = (h || '').split('|')[i]; return x ? (x.split('-') as [string, string]) : null; });
+const end = (r: [string, string] | null) => (r ? Number(r[1]) : 0);
+export interface Pharmacy { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; days: ([string, string] | null)[] }
+export const PHARM: Pharmacy[] = pharmacies().flatMap(([id, name, lat, lng, code, addr, tel, h]) => {
+  const w = where.get(code); if (!w) return [];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h) }];
+});
+/** 평일(월~금) 가장 흔한 시간 */
+const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };
+const range = (r: [string, string] | null) => (r ? `${t(r[0])}~${Number(r[1]) > 2400 ? `새벽 ${t(String(Number(r[1]) - 2400).padStart(4, '0'))}` : t(r[1])}` : '쉼');
+export const pharmFacts = (p: Pharmacy) => ({
+  weekday: weekday(p), sat: p.days[5], sun: p.days[6], hol: p.days[7],
+  /** 평일 밤 9시 넘어서까지 */ late: p.days.slice(0, 5).some((d) => end(d) >= 2100),
+});
+export const pharmHoursText = (p: Pharmacy) => { const f = pharmFacts(p); return `평일 ${range(f.weekday)} · 토 ${range(f.sat)} · 일 ${range(f.sun)}${f.hol ? ` · 공휴일 ${range(f.hol)}` : ''}`; };
+/** 핀 글자: 평일 문 닫는 시각(~22시), 자정 넘으면 '~자정' */
+export const pharmTag = (p: Pharmacy) => {
+  const w = pharmFacts(p).weekday; if (!w) return '시간 확인';
+  const e = Number(w[1]), h = Math.floor(e / 100), m = e % 100;
+  if (e === 0 || e === 2400) return '~자정';
+  if (e > 2400) return `~새벽 ${h - 24}시${m ? `${m}분` : ''}`;
+  return m ? `~${h}:${String(m).padStart(2, '0')}` : `~${h}시`;
+};
+/** 지도 운영시간('평일|토요일|공휴일|일요일', 발급기와 같은 모양) */
+export const pharmHours = (p: Pharmacy) => { const f = pharmFacts(p); return [f.weekday, f.sat, f.hol, f.sun].map((r) => (r ? r.join('-') : '')).join('|'); };
+export const DAY_NAMES = DAYS;
+
+// ───────── 공중화장실 ─────────
+/** 개방시간 글자 다듬기(원본이 자유 글자라 흔한 모양만): '00~24'·'00:00-24:00'·'00:00~00:00' → '24시간', '09시~18시'·'9~18시' → '09:00~18:00',
+ *  '11시간'처럼 길이만 적힌 것은 시각을 알 수 없어 빈칸(목록에 안 씀). 나머지(미개방·불규칙·요일별 글자)는 그대로 */
+export function normOpen(o: string) {
+  const s = (o || '').replace(/\s+/g, '').replace(/-/g, '~').replace(/(\d)시(?=~|$)/g, '$1');
+  if (/^0{1,2}(:00)?~(24|0{1,2})(:00)?$/.test(s) || /^24시간/.test(s)) return '24시간';
+  if (/^\d+시간$/.test(s)) return '';
+  const m = /^(?:\(평일\)|월~금)?(\d{1,2})(?::(\d{2}))?~(\d{1,2})(?::(\d{2}))?$/.exec(s);
+  return m ? `${/^\(평일\)|^월~금/.test(s) ? '평일 ' : ''}${m[1].padStart(2, '0')}:${m[2] ?? '00'}~${m[3].padStart(2, '0')}:${m[4] ?? '00'}` : o;
+}
+/** 화장실 핀 글자: 24시간 / 닫는 시각(~18시) / '화장실' */
+export function toiletTag(open: string) {
+  if (open === '24시간') return '24시간';
+  const m = /~(\d{2}):(\d{2})$/.exec(open);
+  if (!m) return '화장실';
+  const h = Number(m[1]);
+  return h >= 24 ? '~자정' : m[2] === '00' ? `~${h}시` : `~${h}:${m[2]}`;
+}
+export interface Toilet { id: string; name: string; kind: string; addr: string; code: string; sido: SidoSlug; sg: string; dong: string; open: string; flags: string; tel: string; lat: number | null; lng: number | null }
+const tRows = toilets.all;
+export const TOILET: Toilet[] = tRows.flatMap((r) => {
+  const [id, name, kind, addr, code, open, flags, tel] = r as string[];
+  const w = where.get(code) ?? null;
+  // 동 코드가 없으면(도로명만 있는 주소) 주소 앞머리로 시·군·구만
+  if (!w) return [];
+  const ll = toilets.geo[addr];
+  return [{ id, name, kind, addr, code, sido: w[0], sg: w[1], dong: w[2], open: normOpen(open), flags, tel, lat: ll?.[0] ?? null, lng: ll?.[1] ?? null }];
+});
+export const TOILET_FLAG: Record<string, string> = { b: '비상벨', d: '기저귀 교환대', a: '장애인용 칸', c: '입구 CCTV' };
+
+// ───────── 지역 묶음 ─────────
+export function regions<T extends { sido: SidoSlug; sg: string }>(list: T[], sido: SidoSlug) {
+  const by = new Map<string, T[]>();
+  for (const x of list) if (x.sido === sido) by.set(x.sg, [...(by.get(x.sg) ?? []), x]);
+  return [...by].map(([sg, xs]) => ({ sg, name: sggName(sido, sg), list: xs })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+}
+export const pharmPath = (s?: SidoSlug, sg?: string) => `/pharmacy/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
+export const toiletPath = (s?: SidoSlug, sg?: string) => `/toilet/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;

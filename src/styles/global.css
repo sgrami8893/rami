@@ -1856,3 +1856,18 @@ details.term > summary::after { content: ''; position: absolute; inset: -8px; } 
 .v-empty-pin { gap: 0; padding: 24px 8px; color: var(--color-ink-2); line-height: 1.55; word-break: keep-all; }
 .v-empty-pin::before { width: 72px; height: 72px; margin-bottom: 12px; border-radius: 22px 22px 22px 7px; background: #EFF4F3 no-repeat center/44px var(--es-img); --es-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%233E4A57' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='20' cy='21' r='11'/%3E%3Cpath d='M28.2 29.2 37 38'/%3E%3Ccircle cx='20' cy='21' r='4.6' stroke-dasharray='1.6 3' opacity='.55'/%3E%3Ccircle cx='38.5' cy='10' r='2.4' fill='%233B7366' stroke='none'/%3E%3C/svg%3E"); }
 .v-empty-pin[data-art="filter"]::before { --es-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%233E4A57' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 13h8M22 13h19M7 24h21M35 24h6M7 35h4M18 35h23'/%3E%3Ccircle cx='18.5' cy='13' r='3.4'/%3E%3Ccircle cx='31.5' cy='24' r='3.6' fill='%233B7366' stroke='none'/%3E%3Ccircle cx='14.5' cy='35' r='3.4'/%3E%3C/svg%3E"); }
+
+/* 생활 지도 칩(2026-12-01): 메뉴 '생활 지도' 한 칸 안에서 주차장·발급기·약국·화장실 고르기. 도구 탭(.v-stools)과 같은 글자·높이, 한 줄에 다 들어감(옆으로 밀지 않음) */
+.v-lchips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 12px; }
+.v-lchips a { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 6px; border-radius: 12px; border: 1px solid #E3E8E6;
+  background: #fff; font-size: calc(14.5px * var(--fs, 1)); font-weight: 650; color: #4E5968; white-space: nowrap; }
+.v-lchips a svg { flex: none; color: #8A96A3; }
+.v-lchips a:hover { background: #F3F7F5; }
+.v-lchips a[aria-current] { background: var(--kk-on, #3B7366); border-color: var(--kk-on, #3B7366); color: #fff; font-weight: 800; }
+.v-lchips a[aria-current] svg { color: #fff; }
+.v-lchips a[aria-current] svg .kd { fill: #fff; stroke: #fff; }
+html.msheet .v-lchips { margin: 0 0 10px; }
+/* 약국·화장실 핀 배지 색(발급기 살구와 구분): 약국 초록빛 청록, 화장실 하늘빛 슬레이트 */
+html .kk-p.kk-t-pharmacy, html .kk-grp.kk-gp.kk-t-pharmacy { --kk-badge: #fff; }
+html .kk-p.kk-t-pharmacy .kk-bdg, html .kk-grp.kk-gp.kk-t-pharmacy .kk-bdg { color: #C2410C !important; }
+html .kk-p.kk-t-toilet .kk-bdg, html .kk-grp.kk-gp.kk-t-toilet .kk-bdg { color: #2563A6 !important; }

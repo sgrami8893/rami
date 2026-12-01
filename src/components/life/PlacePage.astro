@@ -1,0 +1,80 @@
+---
+// 생활 지도의 약국·공중화장실 화면(2026-12-01). 주차장 화면과 같은 틀: 위치 줄 · 제목 · 한 줄 답(숫자) · 목록(동별) · 지도(같은 핀).
+// 수도권 전체·시·도 화면은 핀을 /geo/{tool}.json 으로 받고(쪽 크기), 시·군·구 화면은 그 지역 핀을 같이 싣는다.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PlaceBar, { type PlaceLevel } from '../v2/PlaceBar.astro';
+import MapView from '../v2/MapView.astro';
+import MapPill from '../v2/MapPill.astro';
+import Icon from '../Icon.astro';
+import { MAP as MAP_CFG } from '../../config.ts';
+import { PHARM, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Toilet } from '../../lib/life-places.ts';
+import { LIFE_BASIS } from '../../lib/life.ts';
+import { SIDO, type SidoSlug } from '../../../scripts/lib/regions.ts';
+interface Props { tool: 'pharmacy' | 'toilet'; sido?: SidoSlug; sg?: string }
+const { tool, sido, sg } = Astro.props;
+const P = tool === 'pharmacy';
+const NOUN = P ? '약국' : '공중화장실';
+const path = P ? pharmPath : toiletPath;
+const all = (P ? PHARM : TOILET) as (Pharmacy | Toilet)[];
+const inSido = sido ? all.filter((x) => x.sido === sido) : all;
+const list = sg ? inSido.filter((x) => x.sg === sg) : inSido;
+const n = (x: number) => x.toLocaleString('ko-KR');
+const place = sido ? (sg ? `${sidoShort(sido)} ${sggName(sido, sg)}` : SIDO[sido].name) : '서울·경기·인천';
+// 위치 줄: 시·도 › 시·군·구
+const levels: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '수도권 전체', items: LIFE_SIDOS.filter((s) => regions(all, s).length).map((s) => ({ label: sidoShort(s), href: path(s) })), all: { label: `${NOUN} 처음`, href: path() } }];
+if (sido) levels.push({ label: sg ? sggName(sido, sg) : '시·군·구', items: regions(all, sido).map((r) => ({ label: r.name, href: path(sido, r.sg), meta: `${r.list.length}곳` })), all: { label: `${sidoShort(sido)} 전체`, href: path(sido) } });
+// 한 줄 답(사실 숫자만)
+const ph = list as Pharmacy[], wc = list as Toilet[];
+const facts = P
+  ? [['전체', ph.length], ['일요일 여는 곳', ph.filter((p) => pharmFacts(p).sun).length], ['평일 밤 9시 넘어', ph.filter((p) => pharmFacts(p).late).length]]
+  : [['전체', wc.length], ['24시간 개방', wc.filter((t) => t.open === '24시간').length], ['기저귀 교환대', wc.filter((t) => t.flags.includes('d')).length]];
+// 시·군·구 화면: 동별 목록 + 핀
+const groups = sg ? [...list.reduce((m, x) => m.set(x.dong, [...(m.get(x.dong) ?? []), x]), new Map<string, (Pharmacy | Toilet)[]>())].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko')) : [];
+const here = path(sido, sg);
+const pts = sg ? list.filter((x) => x.lat != null && x.lng != null).map((x) => P
+  ? { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: pharmHoursText(x as Pharmacy), tag: pharmTag(x as Pharmacy), tone: 'info' }
+  : { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: [(x as Toilet).kind, (x as Toilet).open].filter(Boolean).join(' · '), tag: toiletTag((x as Toilet).open), tone: 'info' }) : [];
+const noXY = sg && !pts.length;
+const rs = sido && !sg ? regions(all, sido) : [];
+const crumbs = [{ name: '홈', href: '/' }, { name: NOUN, href: path() }, ...(sido ? [{ name: sidoShort(sido), href: path(sido) }] : []), ...(sido && sg ? [{ name: sggName(sido, sg), href: here }] : [])];
+const sources = P
+  ? [{ name: '국립중앙의료원 전국 약국 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15000576/openapi.do', label: '수집일', date: LIFE_BASIS.pharm ?? '미상' }]
+  : [{ name: '행정안전부 공중화장실 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15012892/standard.do', label: '기준일', date: LIFE_BASIS.toilet ?? '미상' }];
+const title = P ? `${place} 약국 ${n(list.length)}곳 | 운영시간·일요일·밤늦게 여는 약국` : `${place} 공중화장실 ${n(list.length)}곳 | 개방시간·위치`;
+const desc = P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 운영시간. 일요일·공휴일에 여는 약국, 평일 밤 9시 넘어서까지 여는 약국을 지도와 목록으로 찾아보세요.`
+  : `${place} 공중화장실·개방화장실 ${n(list.length)}곳의 위치와 개방시간, 비상벨·기저귀 교환대 여부를 확인하세요.`;
+---
+<BaseLayout tool={tool} title={title} description={desc} crumbs={crumbs} sources={sources} ogImage="/og.png?v=6">
+  <PlaceBar levels={levels} />
+  <h1 class="v-h1">{place} {NOUN} {n(list.length)}곳</h1>
+  <div class="v-ans"><div class="v-ans-row">
+    {facts.map(([k, v]) => <div><p class="k">{k}</p><p class="v">{n(v as number)}<small>곳</small></p></div>)}
+  </div>{P && <p class="note">운영시간은 약국이 신고한 정보예요. 가기 전에 전화로 한 번 확인해 주세요.</p>}</div>
+  {sg && pts.length > 0 && <MapPill />}
+  {rs.length > 0 && (<>
+    <h2 class="v-cap">시·군·구 {rs.length}곳</h2>
+    <div class="v-list">{rs.map((r) => (
+      <div class="v-row"><div class="t"><a class="n" href={path(sido, r.sg)}>{r.name}</a></div><div class="val">{n(r.list.length)}<small>곳</small></div><Icon name="chevron-right" size={18} class="chev" /></div>
+    ))}</div>
+  </>)}
+  {!sido && (<>
+    <h2 class="v-cap">시·도</h2>
+    <div class="v-list">{LIFE_SIDOS.map((s) => { const k = all.filter((x) => x.sido === s).length; return k ? (
+      <div class="v-row"><div class="t"><a class="n" href={path(s)}>{SIDO[s].name}</a></div><div class="val">{n(k)}<small>곳</small></div><Icon name="chevron-right" size={18} class="chev" /></div>) : null; })}</div>
+  </>)}
+  {groups.map(([d, g]) => (
+    <section class="lot-group scroll-mt-20 mt-5" id={d}>
+      <h2 class="v-cap !m-0">{d} {NOUN} <span class="font-medium text-ink-3">{g.length}곳</span></h2>
+      <div>{g.map((x) => P ? (
+        <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
+          <div class="t"><span class="n">{x.name}</span><span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s truncate">{x.addr}</span></div>
+          {(x as Pharmacy).tel && <a class="val text-cap underline" href={`tel:${(x as Pharmacy).tel}`}>전화</a>}
+        </article>) : (
+        <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
+          <div class="t"><span class="n">{x.name}</span><span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s truncate">{x.addr}</span></div>
+        </article>))}</div>
+    </section>
+  ))}
+  {MAP_CFG.enabled && <MapView slot="map" kind="pins" points={pts} all={!sg} emptyNote={noXY ? (P ? '이 지역 약국은 좌표가 없어 지도에 없어요.' : '공중화장실 위치는 준비 중이에요. 목록의 주소로 확인해 주세요.') : undefined}
+    note={P ? '위치: 국립중앙의료원 약국 정보 좌표' : '위치: 주소로 찾은 건물 가운데(행정안전부 주소정보)'} title={`${place} ${NOUN} 지도`} area={sido ? { sido, slug: sg } : undefined} />}
+</BaseLayout>
