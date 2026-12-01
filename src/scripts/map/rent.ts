@@ -34,7 +34,7 @@ const cmpOn = () => document.documentElement.dataset.cmp === '1';
 const cmpPick = () => (document.documentElement.dataset.cmpPick ?? '').split(',').filter(Boolean);
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
-type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
+type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
@@ -171,6 +171,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   map.on('zoomend moveend', layoutLabels);
 
+  // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
+  const dw = (dep: number | null | undefined, mon: number) => `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`;
+  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && k === 'w' && mode().t === 'h' ? dw(p.m[idx() + 1], v) : fmt(v, k));
+  // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
+  const addCard = (ll: [number, number], name: string, rows: [string, string][], pri: number, sel: boolean) => {
+    const w = 150, h = 30 + rows.length * 19;
+    const m = L.marker([ll[0], ll[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0],
+      html: `<span class="kk-area kk-card${sel ? ' is-sel' : ''}"><s>${esc(name)} 원룸·다가구</s>${rows.map(([a, b]) => `<span class="r"><i>${esc(a)}</i><b>${unit(b)}</b></span>`).join('')}</span>` }) });
+    m.addTo(labels);
+    labelItems.push({ m, pri, w, h });
+  };
   const drawLabels = () => {
     labels.clearLayers(); labelItems = [];
     const k = mode().k;
@@ -183,19 +194,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, c ? ROOM_COLORS[countStep(c)] : undefined); continue; }
         const v = outOf(p) ? null : valueOf(p);
         if (v === null) continue; // 가격 조건 밖·거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
-        addLabel(p.l, p.nm, fmt(v, k), p.n, false, colorOf(v));
+        addLabel(p.l, p.nm, valTxt(p, v, k), p.n, false, colorOf(v));
       }
     } else {
       const bld = vl() === 'bld';
       for (const [key, lyr] of dongAll) {
         const p = lyr.feature.properties;
-        if (!inView(p.l)) continue;
+        if (!inView(p.l) && !(mode().t === 'h' && map.getZoom() >= Z_BLD && inPoly([map.getCenter().lng, map.getCenter().lat], lyr.feature.geometry))) continue;
         const pi = cmpOn() ? cmpPick().indexOf(p.c) : -1;
         const mine = cmpOn() ? pi >= 0 : key === `${fileOf()}|${focus.dong}`;
         const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
+        // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
+        if (mode().t === 'h' && !chgOn() && !cmpOn() && map.getZoom() >= Z_BLD && v !== null && p.hb?.length) {
+          const rows = p.hb.map(([lb, n, j, d, w]) => [lb, k === 'j' ? (j !== null ? short(j) : '') : (w !== null ? dw(d, w) : '')] as [string, string]).filter(([, t]) => t);
+          // 큰 동은 이름표 자리(p.l)가 화면 밖일 수 있어, 화면 가운데가 그 동 안이면 카드를 가운데에 둔다
+          const c = map.getCenter();
+          const at: [number, number] = inPoly([c.lng, c.lat], lyr.feature.geometry) ? [c.lat, c.lng] : p.l;
+          if (rows.length) { addCard(at, p.k, rows, (mine ? 1e9 : 0) + p.n + (at !== p.l ? 1e8 : 0), mine); continue; }
+        }
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : fmt(v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld && !(pi >= 0));
+        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, colorOf(v), mine && !bld, bld && !(pi >= 0));
       }
     }
     requestAnimationFrame(layoutLabels);

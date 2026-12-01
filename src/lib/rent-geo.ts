@@ -20,6 +20,15 @@ const metrics = (a: RentArea | undefined) => {
 };
 /** 칸 색·숫자를 보여 줄지 판단하는 거래 수: 빌라·오피스텔은 칸의 n, 아파트·원룸은 그 유형 거래 수(지표 번호 i로) */
 const nOf = (a: RentArea, i: number) => (i >= 9 ? a.byType.house?.n ?? 0 : i >= 6 ? a.byType.apt?.n ?? 0 : a.n);
+/** 원룸·다가구 크기별 값(2026-12-01 '이게 끝임?' → 확대하면 동 알약이 크기별 카드로 펼쳐짐).
+ *  [평 글자, 건수, 전세 중위, 월세 보증금 중위, 월세 중위] × 원룸(20㎡↓)·1.5~투룸(20~40㎡)·그 이상(40~60㎡). 칸 K_MIN건 이상만 */
+const HB = [['a20', '6평 이하'], ['a40', '6~12평'], ['a60', '12~18평']] as const;
+const houseBands = (a: RentArea | undefined) => {
+  const bs = a?.byType.house?.bands;
+  if (!bs?.length) return undefined;
+  const out = HB.flatMap(([k, lb]) => { const b = bs.find((x) => x.key === k); return b ? [[lb, b.n, b.jeonseMedian, b.wolseDepositMedian, b.wolseMonthlyMedian] as const] : []; });
+  return out.length ? out : undefined;
+};
 /** 거래 적음(회색): 동 페이지 색인 기준과 같은 최근 12개월 INDEX_MIN건 미만 */
 export const LOW_N = RENT_RULE.INDEX_MIN;
 export const fileOf = (sido: string, slug: string) => `${sido}__${slug}`;
@@ -70,7 +79,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k), hb: houseBands(a) } };
   });
   return { type: 'FeatureCollection', features };
 }
