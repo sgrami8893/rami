@@ -5,6 +5,7 @@ import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { ICONS } from '../lib/icons.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
@@ -23,6 +24,14 @@ const won = (v: number | null) => {
   return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`;
 };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
+const star = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.star}</svg>`;
+// 예산 안 거래의 몫을 '10건 중 N건'으로(2026-12-01 '그저 데이터' 빼기: 큰 동일수록 커지는 건수 대신 동끼리 견줄 수 있는 몫)
+const share = (h: number, all: number) => {
+  if (!all || !h) return '예산 안 거래 없음';
+  if (all < 5) return `거래 ${all}건 중 <b>${h}건</b> 예산 안`;
+  const n = Math.round((h / all) * 10);
+  return n < 1 ? '예산 안 집이 <b>드물어요</b>' : `10건 중 <b>${n}건</b> 예산 안`;
+};
 const kokHref = (r: Row) => { const p = r[4].split('/').filter(Boolean); return p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : null; };
 
 let rowsP: Promise<{ period: string; d: Row[] }> | null = null;
@@ -30,14 +39,17 @@ let histP: Promise<Hist | null> | null = null;
 const getJSON = <T,>(u: string) => fetch(dv(u)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; });
 
 const html = document.documentElement.dataset;
+// 지도가 나중에 뜰 때(공유 링크) 읽어 가는 마지막 상태
+const last = () => ((window as unknown as { __kok?: { hit: Record<string, number> | null; info: unknown } }).__kok ??= { hit: null, info: null });
 const setMap = (hit: Record<string, number> | null, pick: string[]) => {
-  html.kok = '1'; html.kokPick = pick.join(',');
+  html.kok = '1'; html.kokPick = pick.join(','); last().hit = hit;
   document.dispatchEvent(new CustomEvent('kok:counts', { detail: hit }));
 };
 let prevMode: { rt?: string; rk?: string } | null = null; // 콕보기에 들어오기 전 전월세 보기(나가면 되돌림)
 const clearMap = () => {
   if (html.kok !== '1') return;
-  delete html.kok; delete html.kokPick;
+  delete html.kok; delete html.kokPick; delete html.kokAt;
+  last().hit = null; last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null }));
   if (prevMode) { for (const k of ['rt', 'rk'] as const) { if (prevMode[k] === undefined) delete html[k]; else html[k] = prevMode[k]; } prevMode = null; document.dispatchEvent(new CustomEvent('rent:mode')); }
   document.dispatchEvent(new CustomEvent('kok:counts', { detail: null }));
 };
@@ -89,11 +101,14 @@ function mount(root: HTMLElement) {
     if (step === 'list') {
       paintMap(); renderList();
       // 처음 목록을 열면 지도를 출퇴근 곳 둘레(동이 보이는 단계)로: 목록은 지도 범위를 따라온다
-      if (place && flownTo !== place.id) { flownTo = place.id; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
+      // 지도가 아직 안 떠 있으면(공유 링크로 바로 결과를 열 때) 지도가 뜨면서 html[data-kok-at]을 읽어 간다
+      if (place && flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
     else if (step === 'cand') renderCand();
-    else setMap(null, cand);
+    else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
+    if (step === 'to') showKeep();
+    if (step === 'price') { press('[data-t]', (b) => b.dataset.t === st.t); setK(st.k); press('[data-dep]', (b) => st.k === 'j' && Number(b.dataset.dep) === st.dep); }
     setUrl();
     const h = $(`.kok-step[data-step="${step}"]`).querySelector<HTMLElement>('h1, h2:not(.sr-only), .kok-sum-t');
     h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true });
@@ -106,7 +121,7 @@ function mount(root: HTMLElement) {
   press('[data-by]', (b) => b.dataset.by === st.by);
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-by]');
-    if (b) { st.by = b.dataset.by as 's' | 'c'; press('[data-by]', (x) => x === b); if (place) setCommute(); }
+    if (b) { st.by = b.dataset.by as 's' | 'c'; press('[data-by]', (x) => x === b); if (place) { setCommute(); showKeep(); } }
   });
   const find = () => {
     const s = q.value.trim().replace(/\s+/g, '').replace(/역$/, '');
@@ -124,9 +139,25 @@ function mount(root: HTMLElement) {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
     const p = b && places.find((x) => x.id === b.dataset.id);
     if (!p) return;
+    choose(p);
+  });
+  // 바로 고르기(업무 지역 역)·지금 고른 곳 그대로
+  const choose = (p: Place) => {
     place = p; st.to = p.id; q.value = ''; find(); setCommute();
     announce(`${eun(p.n)} 출퇴근하는 곳으로 정했어요.`);
     go(st.dep ? 'list' : 'price');
+  };
+  const showKeep = () => {
+    const b = $<HTMLButtonElement>('[data-keep]');
+    b.hidden = !place;
+    if (place) b.innerHTML = `<span><b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '지하철'}</span><span class="kok-cur-go">이대로 다음</span>`;
+  };
+  $('[data-keep]').addEventListener('click', () => { if (place) choose(place); });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-quick]');
+    if (!b) return;
+    const p = places.find((x) => x.n === b.dataset.quick);
+    if (p) choose(p); else toast('역 자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');
   });
   $('[data-skip-to]').addEventListener('click', () => { place = null; st.to = ''; setCommute(); go(st.dep ? 'list' : 'price'); });
 
@@ -212,43 +243,33 @@ function mount(root: HTMLElement) {
     const rest = ok.filter((r) => !enough.includes(r)).sort((a, b) => t(a) - t(b));
     return { why: `예산 안 거래가 있는 동네 중 출퇴근이 짧은 ${TOP}곳이에요.`, top: [...enough, ...rest].slice(0, TOP) };
   };
-  const topCard = (r: Row) => {
-    const [h] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
-    const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
-    return `<li class="kok-top-i">
-      <button type="button" class="kok-top-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기"><b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
-      <p class="kok-top-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n"><b>${h.toLocaleString('ko-KR')}건</b> 예산 안</span></p>
-      <div class="kok-top-a">
-        ${href ? `<a class="kok-top-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
-        <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}">${on ? '담음' : '담기'}</button>
-      </div>
-    </li>`;
-  };
-  const item = (r: Row) => {
+  // 3곳과 나머지 목록이 같은 모양(2026-12-01 다듬기: 버튼 순서·이름이 달라 헷갈렸다). 이름 누르면 지도, '동네 보기'는 동 페이지, ☆는 담기
+  const item = (r: Row, rank = 0) => {
     const [h, all] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
     const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
-    return `<li class="kok-it${st.focus === r[0] ? ' is-focus' : ''}" data-c="${r[0]}">
-      <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기"><b>${esc(r[1])}</b><span>${esc(r[2])} ${esc(r[3])}</span></button>
-      <p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n"><b>${h.toLocaleString('ko-KR')}건</b> 예산 안<small> · 전체 ${all.toLocaleString('ko-KR')}건</small></span></p>
+    return `<li class="kok-it${rank ? ' kok-it-top' : ''}${st.focus === r[0] ? ' is-focus' : ''}" data-c="${r[0]}">
+      <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기">${rank ? `<i class="kok-rk" aria-hidden="true">${rank}</i>` : ''}<b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
+      <p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n">${share(h, all)}</span></p>
       <div class="kok-it-a">
-        <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}">${on ? '담음' : '후보에 담기'}</button>
         ${href ? `<a class="kok-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
+        <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}" aria-label="${esc(r[1])} 후보에 담기">${star}</button>
       </div>
     </li>`;
   };
   const renderList = () => {
     if (!rows.length || !hist) return;
-    $('.kok-sum-txt').innerHTML = `${place ? `<b>${esc(place.n)}</b>까지 ${st.by === 'c' ? '자차' : '지하철'} · ` : ''}<b>${esc(budgetTxt())}</b> · ${TN[st.t]}`;
+    $('.kok-sum-to').innerHTML = place ? `<b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '지하철'}` : '<b>넣지 않음</b>';
+    $('.kok-sum-pr').innerHTML = `<b>${esc(budgetTxt())}</b> ${TN[st.t]}`;
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
     press('[data-t]', (b) => b.dataset.t === st.t);
-    const sortBtn = $<HTMLButtonElement>('[data-sort="near"]');
-    sortBtn.disabled = !place; if (!place && st.sort === 'near') st.sort = 'many';
+    // 출퇴근 곳이 없으면 정렬은 하나뿐 → 고르는 칸을 숨긴다(눌리지 않는 회색 버튼 대신)
+    $('[data-sorts]').hidden = !place; if (!place && st.sort === 'near') st.sort = 'many';
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
     const okAll = rows.filter((r) => (hit[r[0]] ?? 0) > 0);
     const { why, top } = topOf(okAll);
     $('.kok-top').hidden = !top.length;
     $('.kok-top-why').textContent = why;
-    $('.kok-top-l').innerHTML = top.map(topCard).join('');
+    $('.kok-top-l').innerHTML = top.map((r, i) => item(r, i + 1)).join('');
     const ok = okAll.filter((r) => !top.includes(r));
     const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : (r: Row) => -(hit[r[0]] ?? 0);
     ok.sort((a, b) => key(a) - key(b) || (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0));
@@ -256,18 +277,24 @@ function mount(root: HTMLElement) {
     $('.kok-scope').textContent = okAll.length
       ? `서울·경기·인천에서 예산 안 거래가 있는 동네 ${okAll.length.toLocaleString('ko-KR')}곳`
       : '';
-    $('.kok-list').innerHTML = ok.slice(0, st.shown).map(item).join('')
+    $('.kok-list').innerHTML = ok.slice(0, st.shown).map((r) => item(r)).join('')
       || (okAll.length ? '' : `<li class="kok-empty">서울·경기·인천에 ${esc(budgetTxt())} ${TN[st.t]} 거래가 최근 12개월에 없어요. 예산이나 집 종류를 바꿔 보세요.</li>`);
     const more = $<HTMLButtonElement>('.kok-morebtn');
-    more.hidden = ok.length <= st.shown; more.textContent = `더 보기 (${(ok.length - st.shown).toLocaleString('ko-KR')}곳)`;
+    more.hidden = ok.length <= st.shown; more.textContent = '더 보기';
+    $('.kok-rest-h').hidden = !ok.length;
+    // 지도: 3곳에 번호, 동 카드엔 출퇴근 시간(출퇴근 곳이 없으면 그대로 가격), 출퇴근 곳 핀
+    const lab: Record<string, string> = {};
+    if (place) for (const r of okAll) { const c = commuteOf(r); if (c) lab[r[0]] = c.txt.replace(/^지하철 /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''); }
+    last().info = { lab: place ? lab : null, top: top.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null };
+    document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
     const cb = $<HTMLButtonElement>('.kok-cand-btn');
-    cb.hidden = !cand.length; cb.textContent = `담은 후보 ${cand.length}`;
+    cb.hidden = !cand.length; cb.innerHTML = `${star}담은 후보 ${cand.length}`;
   };
   $('.kok-morebtn').addEventListener('click', () => { st.shown += PAGE; renderList(); });
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
     const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many'; st.shown = PAGE; setUrl(); renderList(); return; }
-    const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; setUrl(); paintMap(); renderList(); announce(`${TN[st.t]}로 바꿨어요.`); return; }
+    const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; press('[data-t]', (b) => b.dataset.t === st.t); setUrl(); if (st.step === 'list') { paintMap(); renderList(); } announce(`${TN[st.t]}로 바꿨어요.`); return; }
     const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); } return; }
     const a = t.closest<HTMLButtonElement>('[data-add]'); if (a) { toggle(a.dataset.add!); return; }
     const x = t.closest<HTMLButtonElement>('[data-del]'); if (x) { toggle(x.dataset.del!); renderCand(); return; }
@@ -304,11 +331,11 @@ function mount(root: HTMLElement) {
       <thead><tr><td></td>${picked.map((r) => `<th scope="col"><b>${esc(r[1])}</b><small>${esc(r[3])}</small><button type="button" class="kok-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></th>`).join('')}</tr></thead>
       <tbody>
         ${place ? row(`${esc(place.n)}까지`, (r) => esc(commuteOf(r)?.txt ?? '–')) : ''}
-        ${row('예산 안 거래', (r) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return `<b>${h}건</b><small> / ${a}건</small>`; })}
-        ${row(`${TN[st.t]} 전세 중위`, (r) => won(r[5][ti]?.[0] ?? null))}
-        ${row(`${TN[st.t]} 월세 중위`, (r) => { const m = r[5][ti]; return m?.[2] == null ? '–' : `${won(m[2])} / ${m[3]}만`; })}
+        ${row('예산 안 거래', (r) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return share(h, a); })}
+        ${row(`${TN[st.t]} 전세 시세`, (r) => won(r[5][ti]?.[0] ?? null))}
+        ${row(`${TN[st.t]} 월세 시세`, (r) => { const m = r[5][ti]; return m?.[2] == null ? '–' : `${won(m[2])} / ${m[3]}만`; })}
         ${row('전세 1년 변화', (r) => pct(r[6][ti * 2]))}
-        ${row('공영주차장', (r) => (r[7][0] ? `${r[7][0]}곳<small> · ${r[7][1].toLocaleString('ko-KR')}면</small>` : '없음'))}
+        ${row('공영주차장', (r) => (r[7][0] ? `${r[7][0]}곳<small> · ${r[7][1].toLocaleString('ko-KR')}칸</small>` : '없음'))}
         ${row('무인발급기', (r) => (r[8][0] ? `${r[8][0]}곳` : '없음'))}
         ${place ? row('길 찾기', (r) => `<a href="${esc(routeLinks(`${r[3]} ${r[1]}`, place!.n).kakao)}" target="_blank" rel="noopener">카카오맵<span class="sr-only">(새 창)</span></a>`) : ''}
       </tbody></table>`;
