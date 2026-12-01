@@ -235,6 +235,12 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const al = areaLine(b, k0);
   const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 ${k0 === 'j' ? '전세' : '월세'} 시세(3년): ${al}` : '');
   sum.hidden = !al;
+  // 폰 전체 화면은 위를 짧게(2026-12-01 사용자 '상단도 더 깔끔하게'): 머리 두 줄 → 답 하나(고른 넓이 시세) → 고르기 한 줄 → 그래프·표. 건물 정보·매매·재계약은 아래로
+  const full = document.documentElement.classList.contains('msheet');
+  const ans = h('div', 'bld-ans');
+  const ansL = h('p', 'l'), ansV = h('p', 'v num'), ansS = h('p', 's');
+  const ansHd = h('div', 'hd'); ansHd.append(ansL);
+  ans.append(ansHd, ansV, ansS);
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');
   const kb = (['j', 'w'] as const).map((k) => { const x = h('button', '', k === 'j' ? '전세' : '월세'); x.type = 'button'; x.addEventListener('click', () => { kind = k; draw(); }); seg.append(x); return x; });
@@ -251,8 +257,9 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   let yrs = 1, picked = false;
   per.addEventListener('change', () => { yrs = Number(per.value); picked = true; draw(); });
   const ddP = enhanceSelect(per);
-  const row1 = h('div', 'flex w-full items-center gap-2'); row1.append(seg, ddP.el);
-  ctl.append(row1, selWrap);
+  const row1 = h('div', 'flex w-full items-center gap-2');
+  if (full) { ansHd.append(ddP.el); row1.append(seg, selWrap); ctl.append(row1); ctl.classList.add('bld-ctl1'); }
+  else { row1.append(seg, ddP.el); ctl.append(row1, selWrap); }
   let band: number | null = null;
   const bandRow = h('div', 'bld-bands'); bandRow.setAttribute('role', 'group'); bandRow.setAttribute('aria-label', '월세 보증금 구간');
   const autoNote = h('p', 'bld-auto');
@@ -287,6 +294,9 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
       return x;
     }));
     const ds = band === null ? inPer : inPer.filter((d) => bandOf(d.dep) === band);
+    ansL.textContent = `${m2py(area)} ${kind === 'j' ? '전세' : '월세'} 시세`;
+    ansV.textContent = !ds.length ? '-' : kind === 'j' ? amt(med(ds.map((d) => d.dep))) : `${short(med(ds.map((d) => d.dep)))} / 월 ${med(ds.map((d) => d.mon))}만`;
+    ansS.textContent = ds.length ? `최근 ${y}년 실제 계약 가운데 값${ds.length < 5 ? ' · 거래가 적어 참고만' : ''}` : '';
     if (!ds.length) { { const e = emptyBox({ art: 'nodata', size: 'inline', title: `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요`, desc: kind === 'j' ? '월세로 바꿔 보거나 다른 면적을 골라 보세요.' : '전세로 바꿔 보거나 다른 면적을 골라 보세요.' }); e.classList.add('mt-3'); body.replaceChildren(e); } return; }
     const table = h('table', 'v-tbl mt-3');
     table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
@@ -322,7 +332,13 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   tb.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS['chevron-left']}</svg>`;
   tb.addEventListener('click', back);
   top.append(tb, h('span', 'bld-top-t', b.name || '이름 없는 건물'));
-  box.replaceChildren(top, btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
+  if (full) {
+    const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
+    const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
+    const more = h('h4', 'bld-more-h', '이 건물 더 보기');
+    const hasMore = !!(facts || renew || b.sales.length);
+    box.replaceChildren(top, btn, title, ans, ctl, autoNote, bandRow, body, sum, ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, note);
+  } else box.replaceChildren(top, btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }

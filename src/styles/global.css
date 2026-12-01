@@ -2006,3 +2006,21 @@ html.msheet .ex-chips { top: 76px; }
   .bld-top-b:focus-visible { outline: 2px solid var(--kk-act, #3B7366); outline-offset: -2px; }
   .bld-top-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 }
+
+/* 폰 건물 전체 화면 위쪽 정리(2026-12-01 사용자 '상단도 더 깔끔하게'): 머리 두 줄(이름 / 동 지번 · 유형 · 연도) → 답 하나 → 고르기 한 줄 */
+.bld-ans { display: none; }
+@media (max-width: 1023px) {
+  html.msheet.bld-card .bld-top { height: 60px; }
+  .bld-top-c { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
+  .bld-top-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+  html.msheet.bld-card .bld-ans { display: block; margin-top: 12px; }
+  .bld-ans .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .bld-ans .l { font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+  .bld-ans .v { margin-top: 2px; font-size: calc(30px * var(--fs, 1)); font-weight: 800; letter-spacing: -.02em; color: var(--color-ink); }
+  .bld-ans .s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+  .bld-ans .hd .kk-dd, .bld-ans .hd > * + * { flex: none; }
+  html.msheet.bld-card .bld-ctl1 { margin-top: 14px; }
+  html.msheet.bld-card .bld-ctl1 > div { flex-wrap: nowrap; }
+  html.msheet.bld-card .bld-ctl1 .bld-area { min-width: 0; flex: 1; }
+  .bld-more-h { margin-top: 28px; padding-top: 20px; border-top: 8px solid var(--color-bg); margin-left: -20px; margin-right: -20px; padding-left: 20px; font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+}
