@@ -79,7 +79,18 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   }
   if (remount) {
     const pane = document.getElementById('map-pane'), np = doc.getElementById('map-pane');
-    if (pane && np) { document.dispatchEvent(new CustomEvent('dnkk:unmount')); pane.replaceWith(document.importNode(np, true)); }
+    if (pane && np) {
+      document.dispatchEvent(new CustomEvent('dnkk:unmount'));
+      const fresh = document.importNode(np, true) as HTMLElement;
+      // 지도 칸은 옮겨 와서 다시 쓴다(배경 타일·확대 버튼이 그대로라 흰 화면으로 깜빡이지 않음, 2026-12-01 사용자 '메뉴 전환할 때 무조건 깜빡여야 하나')
+      const nc = fresh.querySelector<HTMLElement>('.map-canvas');
+      if (cv && nc && (cv as unknown as { __kk?: unknown }).__kk) {
+        for (const k of Object.keys(cv.dataset)) delete cv.dataset[k];
+        Object.assign(cv.dataset, nc.dataset);
+        nc.replaceWith(cv);
+      }
+      pane.replaceWith(fresh);
+    }
   }
   // 하단 고정 바(상세의 카카오맵·네이버 지도·주소 복사)도 새 화면 것으로. 예전엔 본문만 바뀌어 바가 빠지거나 남았다(2026-11-27 사용자 제보)
   const bot = document.getElementById('v-bottom'), nbot = doc.getElementById('v-bottom');

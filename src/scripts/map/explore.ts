@@ -4,7 +4,7 @@
 // 위 칩(전체·축제·시장·공원·볼거리)으로 핀 종류를 고른다. 순위·판정 없이 모든 동네 같은 방식. 바깥 요청 없음(자료는 /geo/explore*.json).
 import type Leaflet from 'leaflet';
 import type { Ctx, Layer, Focus } from './shell.ts';
-import { createMap, esc, placeLabels, meIcon, reduced } from './base.ts';
+import { createMap, releaseMap, esc, placeLabels, meIcon, reduced } from './base.ts';
 import { TOUR_IC, tourNow } from './tour.ts';
 import { netFail } from '../ui/toast.ts';
 import { dv } from '../dv.ts';
@@ -120,6 +120,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     hover() {},
     resize() { map.invalidateSize(); },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], Z_PIN, { animate: !reduced() }); },
-    destroy() { document.removeEventListener('map:tour', onTour); chips.remove(); map.remove(); },
+    destroy() { document.removeEventListener('map:tour', onTour); chips.remove(); releaseMap(map); },
   };
 }

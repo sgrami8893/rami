@@ -7,7 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
-import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
+import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -400,6 +400,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const p = active ? ptBy.get(active) : null;
       if (p && !map.getBounds().pad(-0.12).contains([p.lat, p.lng])) map.panTo([p.lat, p.lng]);
     },
-    destroy() { map.remove(); },
+    destroy() { releaseMap(map); },
   };
 }

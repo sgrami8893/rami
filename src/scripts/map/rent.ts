@@ -14,7 +14,7 @@ import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -668,6 +668,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
       if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
     },
-    destroy() { ac.abort(); map.remove(); },
+    destroy() { ac.abort(); releaseMap(map); },
   };
 }

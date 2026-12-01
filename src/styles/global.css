@@ -2046,3 +2046,8 @@ html.msheet .ex-chips { top: 76px; }
   html.msheet .map-pane .leaflet-top .leaflet-control, html.msheet[data-tool] .map-pane .leaflet-top .leaflet-control, html.msheet[data-tool="rent"] .map-pane .leaflet-top .leaflet-control { margin-top: 118px; }
   html.msheet[data-tool] .mv-nopins { top: 118px; }
 }
+
+/* 지도 없는 화면·동네 찾기처럼 새로 불러오는 이동도 흰 화면 깜빡임 대신 짧게 겹쳐 바뀐다(지원하는 브라우저만, 2026-12-01 사용자 '메뉴 전환할 때 무조건 깜빡여야 하나') */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

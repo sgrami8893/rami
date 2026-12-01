@@ -20,7 +20,22 @@ export type { Leaflet };
 const TILE_OPTS = (cfg: Cfg, area: Leaflet.LatLngBounds): Leaflet.TileLayerOptions => ({ attribution: cfg.attribution, maxZoom: cfg.maxZoom, minZoom: 8, bounds: area.pad(0.05),
   keepBuffer: 8, updateWhenZooming: false, updateWhenIdle: false, updateInterval: 150 });
 
+// 메뉴를 바꿔도 지도는 하나(2026-12-01 사용자 '메뉴 전환할 때 무조건 깜빡여야 하나'): 지도 칸(.map-canvas)을 soft-nav가 새 화면으로 옮겨 오면
+// 그 칸에 붙은 Leaflet 지도·배경 타일·확대 버튼을 그대로 다시 쓴다. 각 지도(전월세·핀·둘러보기)는 자기 층과 자기가 단 이벤트만 떼고(releaseMap) 새로 올린다.
+type Kept = { L: typeof import('leaflet'); map: Leaflet.Map; tiles: Leaflet.Layer; track: [string, Leaflet.LeafletEventHandlerFn, unknown][] };
+const keptOf = (el: HTMLElement) => (el as unknown as { __kk?: Kept }).__kk;
+/** 지도 한 종류가 내려갈 때: 그 종류가 붙인 층·이벤트·표시만 떼고 지도와 배경 타일은 남긴다(다시 쓰지 않는 칸이면 지도를 없앤다) */
+export function releaseMap(map: Leaflet.Map) {
+  const c = map.getContainer(), k = keptOf(c);
+  if (!k) { map.remove(); return; }
+  map.stop();
+  for (const [t, fn, cx] of k.track.splice(0)) map.off(t, fn, cx as object);
+  map.eachLayer((l) => { if (l !== k.tiles) map.removeLayer(l); });
+  c.classList.remove('kk-keep', 'pk-far');
+}
 export async function createMap(canvas: HTMLElement) {
+  const had = keptOf(canvas);
+  if (had) { had.map.invalidateSize(); return { L: had.L, map: had.map }; }
   const cfg = JSON.parse(canvas.dataset.cfg || '{}') as Cfg;
   const { default: L } = await import('leaflet');
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
@@ -86,6 +101,13 @@ export async function createMap(canvas: HTMLElement) {
   if (/^#at=/.test(location.hash)) { const later = () => { clearTimeout(settle); settle = window.setTimeout(() => { map.off('moveend', later); goAt(); }, 450); }; map.on('moveend', later); later(); }
   addEventListener('hashchange', goAt);
   map.on('unload', () => removeEventListener('hashchange', goAt));
+  // 여기부터 붙는 이벤트는 지도 종류(전월세·핀·둘러보기)의 것: releaseMap이 뗄 수 있게 적어 둔다
+  const kept: Kept = { L, map, tiles, track: [] };
+  (canvas as unknown as { __kk?: Kept }).__kk = kept;
+  const on0 = map.on.bind(map), once0 = map.once.bind(map);
+  const rec = (t: unknown, fn: unknown, cx: unknown) => { if (typeof t === 'string' && typeof fn === 'function') kept.track.push([t, fn as Leaflet.LeafletEventHandlerFn, cx]); };
+  (map as unknown as { on: unknown }).on = (t: string, fn?: Leaflet.LeafletEventHandlerFn, cx?: unknown) => { rec(t, fn, cx); return on0(t as never, fn as never, cx as never); };
+  (map as unknown as { once: unknown }).once = (t: string, fn?: Leaflet.LeafletEventHandlerFn, cx?: unknown) => { rec(t, fn, cx); return once0(t as never, fn as never, cx as never); };
   return { L, map };
 }
 
