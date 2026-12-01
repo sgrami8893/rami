@@ -1,0 +1,28 @@
+{
+ "popError": {
+  "at": "2026-12-01",
+  "msg": "API 오류 3 NODATA_ERROR (HTTP 200)"
+ },
+ "hh": {
+  "ym": "2026-10",
+  "count": 2102,
+  "miss": [
+   "incheon__ganghwa-gun 서도면볼음출장소",
+   "incheon__ongjin-gun 북도면장봉출장소",
+   "incheon__ongjin-gun 대청면소청출장소",
+   "incheon__ongjin-gun 자월면이작출장소",
+   "gyeonggi__namyangju-si 화도읍동부출장소",
+   "gyeonggi__namyangju-si 화도읍남부출장소"
+  ],
+  "skipped": 0,
+  "at": "2026-12-01",
+  "sec": 5
+ },
+ "pharm": {
+  "count": 12944,
+  "noXY": 1,
+  "noDong": 2,
+  "at": "2026-12-01",
+  "sec": 19
+ }
+}
