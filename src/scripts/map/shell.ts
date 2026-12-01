@@ -12,7 +12,9 @@ import { emptyBox, ES_ICONS, type EmptyAction } from '../ui/empty.ts';
 import { mountSheet, sheetOn, type SheetState } from './sheet.ts';
 
 export type Focus = Record<string, string | undefined>;
-export type Pick = { key: string; title: string; sub?: string; value?: string; note?: string; href?: string | null; linkLabel?: string };
+export type Pick = { key: string; title: string; sub?: string; value?: string; note?: string; href?: string | null; linkLabel?: string;
+  /** 생활 지도 상세 카드(map/place-card.ts): PC에서도 넘어가지 않고 카드에 채운다. 카드가 열린 뒤 body를 받는다 */
+  detail?: (body: HTMLElement) => void };
 export interface Layer {
   /** 본문이 바뀌어 초점(지역)이 옮겨졌다 */
   focus(f: Focus, quiet?: boolean): void;
@@ -86,10 +88,14 @@ function setup() {
     if (!card) return;
     const set = (sel: string, t?: string | null) => { const el = card.querySelector<HTMLElement>(sel); if (el) { el.textContent = t ?? ''; el.hidden = !t; } };
     set('.mv-card-title', p.title); set('.mv-card-sub', p.sub); set('.mv-card-value', p.value); set('.mv-card-note', p.note);
+    const body = card.querySelector<HTMLElement>('.mv-card-body');
+    card.classList.toggle('is-detail', !!p.detail);
+    if (body) { body.replaceChildren(); body.hidden = !p.detail; }
     const a = card.querySelector<HTMLAnchorElement>('.mv-card-link');
-    if (a) { a.hidden = !p.href; if (p.href) a.href = p.href; const lb = p.linkLabel ?? '자세히 보기'; if (a.firstChild?.nodeType === 3) a.firstChild.textContent = lb; a.setAttribute('aria-label', p.linkLabel ? lb : `${p.title} 자세히 보기`); }
+    if (a) { a.hidden = !p.href || !!p.detail; if (p.href) a.href = p.href; const lb = p.linkLabel ?? '자세히 보기'; if (a.firstChild?.nodeType === 3) a.firstChild.textContent = lb; a.setAttribute('aria-label', p.linkLabel ? lb : `${p.title} 자세히 보기`); }
     card.hidden = false; cardKey = p.key;
     sheet?.card(true);
+    if (body && p.detail) p.detail(body);
     if (kb) card.focus();
   };
   card?.querySelector('.mv-card-close')?.addEventListener('click', closeCard);
@@ -99,7 +105,7 @@ function setup() {
   const ctx: Ctx = {
     pane, canvas,
     pick(p, kb) {
-      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && canvas.dataset.kind !== 'explore') { /* 첫 화면 둘러보기 지도는 PC도 카드(넘어가지 않게, 2026-12-01) */ void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
+      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail && canvas.dataset.kind !== 'explore') { /* 첫 화면 둘러보기 지도는 PC도 카드(넘어가지 않게, 2026-12-01) */ void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
     },

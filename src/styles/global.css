@@ -384,7 +384,7 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 .mv-card-link { margin-top: 12px; width: 100%; }
 .mv-card-link[hidden] { display: none; }
 .map-pane .v-pill.mv-back { position: absolute; z-index: 1002; display: inline-flex; }
-@media (min-width: 1024px) { .mv-card { display: none !important; } .map-canvas[data-kind="explore"] ~ .mv-card:not([hidden]), .map-pane:has([data-kind="explore"]) .mv-card:not([hidden]) { display: block !important; left: auto; right: 16px; bottom: 24px; width: 340px; } }
+@media (min-width: 1024px) { .mv-card { display: none !important; } .map-canvas[data-kind="explore"] ~ .mv-card:not([hidden]), .map-pane:has([data-kind="explore"]) .mv-card:not([hidden]), .mv-card.is-detail:not([hidden]) { display: block !important; left: auto; right: 16px; bottom: 24px; width: 340px; } }
 /* 홈 v2: 큰 찾기 버튼 · 도구 카드 */
 .v-search-big { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; border-radius: 16px; color: var(--color-ink-3);
   font-size: calc(17px * var(--fs, 1)); font-weight: 600; text-align: left; }
@@ -1920,3 +1920,30 @@ html.msheet .ex-chips { top: 76px; }
 .dong-more:empty { display: none; }
 .dong-more > .v-trend { margin-top: 0; border-radius: 0; background: none; }
 .dong-more > .v-trend + .v-trend { border-top: 1px solid rgb(25 31 40 / .06); }
+
+/* 생활 지도 상세 카드(2026-12-01 사용자 '약국이나 화장실은 상세보기할게 없어?'): 지금 상태 → 주소 → 요일별 시간·시설 → 길찾기·전화 → 정보 확인 */
+.mv-card.is-detail { max-height: min(78vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
+.mv-card-body[hidden] { display: none; }
+.pd-load { margin-top: 8px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-st { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.pd-st i { width: 8px; height: 8px; border-radius: 99px; background: #B0B8C1; flex: none; }
+.pd-st.on { color: #2E5C51; }
+.pd-st.on i { background: var(--kk-act, #3B7366); box-shadow: 0 0 0 4px rgb(59 115 102 / .15); }
+.pd-addr { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-addr > span { flex: 1; min-width: 0; }
+.pd-addr button { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 6px; margin: -10px -6px -10px 0; font-weight: 600; color: var(--kk-act, #3B7366); }
+.pd-wk { margin-top: 6px; border-radius: 14px; background: var(--card-fill, #F4F7F6); }
+.pd-wk summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); cursor: pointer; list-style: none; }
+.pd-wk summary::-webkit-details-marker { display: none; }
+.pd-wk[open] summary svg { transform: rotate(180deg); }
+.pd-wk dl { padding: 0 14px 12px; display: grid; gap: 4px; }
+.pd-wk dl > div { display: flex; justify-content: space-between; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.pd-wk dl > div.td { font-weight: 800; color: var(--color-ink); }
+.pd-wk dt small { margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: rgb(59 115 102 / .12); font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: #2E5C51; }
+.pd-kind { margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pd-fl li { padding: 4px 10px; border-radius: 99px; background: var(--card-fill, #F4F7F6); font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.pd-act { display: flex; gap: 8px; margin-top: 12px; }
+.pd-act .v-btn { flex: 1; gap: 6px; }
+.pd-chk .pc { margin-top: 12px; }
+.pd-note { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }

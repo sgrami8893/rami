@@ -78,11 +78,11 @@ const md = (day: string) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8,
 let chkBound = false, off = false, cur: HTMLElement | null = null;
 const tplOf = () => document.querySelector<HTMLTemplateElement>('template[data-check-tpl]');
 const closeChk = () => { cur?.querySelector('[data-check]')?.remove(); cur?.classList.remove('pc-on'); cur = null; };
-function openChk(row: HTMLElement) {
+function openChk(row: HTMLElement, pid?: string) {
   const tpl = tplOf();
   if (!tpl || off || row === cur) return;
   closeChk();
-  const kind = tpl.dataset.kind!, key = tpl.dataset.sitekey ?? '', id = row.id.slice(2);
+  const kind = tpl.dataset.kind!, key = tpl.dataset.sitekey ?? '', id = pid ?? row.id.slice(2);
   const el = (tpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
   el.hidden = true;
   row.append(el); row.classList.add('pc-on'); cur = row;
@@ -129,6 +129,9 @@ function initCheck() {
     if (r) { history.replaceState(history.state, '', `#${r.id}`); openChk(r); }
   });
 }
+
+/** 지도 상세 카드(map/place-card.ts) 안에 정보 확인을 붙인다. 목록 줄과 같은 틀·같은 서버 */
+export const openCheckIn = (host: HTMLElement, id: string) => openChk(host, id);
 
 let started = false;
 export function initParticipate() { if (started) return; started = true; onPage(() => { initVote(); initCheck(); }); }

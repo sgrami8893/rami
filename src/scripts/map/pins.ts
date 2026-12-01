@@ -109,7 +109,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       kk('주차장 핀 누름', { 이름: q.name, 주소: q.href });
       const prev = active; active = q.href; if (prev) paint(prev); paint(q.href);
       const c = map.getCenter(); lastView = { lat: c.lat, lng: c.lng, z: map.getZoom(), t: Date.now() };
-      ctx.pick({ key: q.id, title: q.name, sub: q.addr, value: q.meta ?? q.tag, note: q.badge, href: q.href }, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
+      const kb = (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent;
+      // 약국·화장실: 넘어가지 않고 카드 한 장에 자세히(2026-12-01 사용자 '상세보기할 게 없어?')
+      if (T === 'pharmacy' || T === 'toilet') ctx.pick({ key: q.href, title: q.name, href: q.href, detail: (body) => {
+        body.innerHTML = '<p class="pd-load">불러오고 있어요</p>';
+        void Promise.all([import('./place-card.ts'), import('../participate.ts')]).then(async ([pc, pa]) => {
+          const r = await pc.placeCardHtml(T, q);
+          if (!body.isConnected || body.closest('.mv-card')?.hasAttribute('hidden')) return;
+          body.innerHTML = r.html;
+          const host = body.querySelector<HTMLElement>('[data-chk-host]');
+          if (host && r.id) pa.openCheckIn(host, r.id);
+        });
+      } }, kb);
+      else ctx.pick({ key: q.id, title: q.name, sub: q.addr, value: q.meta ?? q.tag, note: q.badge, href: q.href }, kb);
       // 모바일: 아래 요약 카드에 가리거나 화면 끝에 잘리지 않게 고른 핀을 보이는 곳으로 살짝 옮긴다
       if (!LG.matches) requestAnimationFrame(() => {
         const cd = document.querySelector<HTMLElement>('.mv-card:not([hidden])');
