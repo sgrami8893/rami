@@ -1,27 +1,29 @@
 {
- "fetchedAt": "2026-12-01T03:53:25.690Z",
+ "fetchedAt": "2026-12-01T04:20:10.193Z",
  "period": [
   "2023-12",
   "2026-11"
  ],
  "types": [
+  "villa",
   "officetel",
   "apt"
  ],
- "rawItems": 906539,
- "canceled": 49246,
+ "rawItems": 1134305,
+ "canceled": 60904,
  "dropped": 0,
- "deals": 851341,
- "buildings": 22824,
- "noJibun": 5952,
+ "deals": 1067404,
+ "buildings": 114900,
+ "noJibun": 5997,
  "unknownRegion": 0,
  "byType": {
+  "villa": 216108,
   "officetel": 87498,
   "apt": 769795
  },
  "fileKB": {
-  "seoul": 2537,
-  "gyeonggi": 4826,
-  "incheon": 1173
+  "seoul": 5205,
+  "gyeonggi": 7073,
+  "incheon": 2011
  }
 }

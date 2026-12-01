@@ -5,13 +5,14 @@
 import type * as Leaflet from 'leaflet';
 import { dv } from '../dv.ts';
 import { netFail } from '../ui/toast.ts';
+import { lc } from '../../lib/look.ts';
 type Ring = number[];
 type Grp = { c: [number, number]; o: Ring[]; b: Ring[] };
 type OF = { o: Record<string, Ring[]>; g: Record<string, Grp>; og: Record<string, string> };
 type Bx = { id: string; file: string; dong: string; jibun: string; t: number; lat: number | null; lng: number | null };
 
 export const Z_OUTLINE = 16;
-const STYLE = { fill: '#F6B98A', line: '#6B1F57' };
+const STYLE = { fill: lc('#E9C7A4'), line: lc('#3F4A2B') };
 
 const dec = (r: Ring): [number, number][] => { const out: [number, number][] = []; let x = 0, y = 0; for (let i = 0; i + 1 < r.length; i += 2) { x += r[i]; y += r[i + 1]; out.push([y / 1e6, x / 1e6]); } return out; };
 
@@ -63,7 +64,7 @@ export function makeOutlines(L: typeof Leaflet, map: Leaflet.Map, src: string, o
           const g = f.g[gid]; if (!g) continue;
           const rings = g.o.map(dec); if (!rings.length || !view.intersects(L.latLngBounds(rings.flat()))) continue;
           const paint = () => {
-            if (sel) L.polygon(rings, { renderer: rend, interactive: false, color: '#fff', weight: 6, opacity: 0.95, fill: false }).addTo(group);
+            if (sel) L.polygon(rings, { renderer: rend, interactive: false, color: lc('#FFFDF8'), weight: 6, opacity: 0.95, fill: false }).addTo(group);
             const p = L.polygon(rings, { renderer: rend, color: STYLE.line, weight: sel ? 2.4 : 1.6, opacity: sel ? 0.95 : 0.55, dashArray: '7 5', lineJoin: 'round', fillColor: STYLE.line, fillOpacity: sel ? 0.08 : 0.035 });
             p.on('click', (e) => { L.DomEvent.stopPropagation(e); onPick(b); });
             p.addTo(group);
@@ -75,7 +76,7 @@ export function makeOutlines(L: typeof Leaflet, map: Leaflet.Map, src: string, o
         const rs = f.o[k]; if (!rs) continue;
         const rings = rs.map(dec); if (!view.intersects(L.latLngBounds(rings.flat()))) continue;
         const paint = () => {
-          if (sel) L.polygon(rings, { renderer: rend, interactive: false, color: '#fff', weight: 6, opacity: 0.95, fill: false, lineJoin: 'round' }).addTo(group);
+          if (sel) L.polygon(rings, { renderer: rend, interactive: false, color: lc('#FFFDF8'), weight: 6, opacity: 0.95, fill: false, lineJoin: 'round' }).addTo(group);
           const p = L.polygon(rings, { renderer: rend, color: STYLE.line, weight: sel ? 2.4 : 1, opacity: sel ? 1 : 0.45, lineJoin: 'round', fillColor: STYLE.fill, fillOpacity: sel ? 0.75 : 0.38 });
           p.on('click', (e) => { L.DomEvent.stopPropagation(e); onPick(b); });
           p.addTo(group);

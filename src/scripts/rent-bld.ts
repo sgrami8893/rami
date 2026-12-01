@@ -125,11 +125,11 @@ export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44):
   const x = (i: number) => 4 + (i / Math.max(1, q - 1)) * (w - 8), y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (hgt - 12);
   const line = pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const [li, lv] = pts[pts.length - 1];
-  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#6B1F57" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F59A4E" stroke="#fff" stroke-width="1.5"/></svg>`;
+  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#3F4A2B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#D9663A" stroke="#FFFDF8" stroke-width="1.5"/></svg>`;
 }
 
 /** 월세 보증금 구간(고정, 2026-11-30 제미나이 합의): 5천만 미만 / 5천만~1억 / 1억 이상. 점 색은 살구 → 베리 → 자두 */
-const BANDS = [{ k: 0, t: '5천 미만', c: '#F59A4E' }, { k: 1, t: '5천~1억', c: '#B23A5B' }, { k: 2, t: '1억 이상', c: '#6B1F57' }] as const;
+const BANDS = [{ k: 0, t: '5천 미만', c: '#D9663A' }, { k: 1, t: '5천~1억', c: '#55613A' }, { k: 2, t: '1억 이상', c: '#3F4A2B' }] as const;
 const bandOf = (dep: number) => (dep < 5000 ? 0 : dep < 10000 ? 1 : 2);
 function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, m0 = 0, bands = false) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -146,19 +146,19 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
   const add = (tag: string, attrs: Record<string, string | number>, text?: string) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
   for (let i = 0; i <= 3; i++) {
     const v = lo + ((hi - lo) * i) / 3, yy = y(v);
-    add('line', { x1: l, x2: W - r, y1: yy, y2: yy, stroke: '#EEF0F3', 'stroke-width': 1 });
-    add('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5F6B78' }, kind === 'j' ? short(Math.round(v / 100) * 100) : `${Math.round(v)}만`);
+    add('line', { x1: l, x2: W - r, y1: yy, y2: yy, stroke: '#EFE9DD', 'stroke-width': 1 });
+    add('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#685F53' }, kind === 'j' ? short(Math.round(v / 100) * 100) : `${Math.round(v)}만`);
   }
   const stepM = f.span - m0 <= 12 ? 3 : 6;
-  for (let m = f.span; m >= m0; m -= stepM) add('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5F6B78' }, ymText(f.from, m).slice(2));
+  for (let m = f.span; m >= m0; m -= stepM) add('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#685F53' }, ymText(f.from, m).slice(2));
   // 달마다 평균 선: 월세 보증금 구간을 나눠 보면 구간마다 따로(섞으면 실제로 없는 값 사이를 오간다, 2026-11-30)
   const groups = bands ? BANDS.map((bd) => sorted.filter((d) => bandOf(d.dep) === bd.k)) : [sorted];
   groups.forEach((g, gi) => {
     const months = [...new Set(g.map((d) => d.m))];
     const avg = months.map((m) => { const xs = g.filter((d) => d.m === m).map(val); return [m, xs.reduce((a, c) => a + c, 0) / xs.length] as const; });
-    if (avg.length > 1) add('polyline', { points: avg.map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: bands ? BANDS[gi].c : '#6B1F57', 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: bands ? 0.7 : 1 });
+    if (avg.length > 1) add('polyline', { points: avg.map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: bands ? BANDS[gi].c : '#3F4A2B', 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: bands ? 0.7 : 1 });
   });
-  for (const d of sorted) add('circle', { cx: x(d.m).toFixed(1), cy: y(val(d)).toFixed(1), r: 4, fill: bands ? BANDS[bandOf(d.dep)].c : '#6B1F57', stroke: '#fff', 'stroke-width': 1.5 });
+  for (const d of sorted) add('circle', { cx: x(d.m).toFixed(1), cy: y(val(d)).toFixed(1), r: 4, fill: bands ? BANDS[bandOf(d.dep)].c : '#3F4A2B', stroke: '#FFFDF8', 'stroke-width': 1.5 });
   return svg;
 }
 
