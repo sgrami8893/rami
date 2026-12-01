@@ -48,6 +48,23 @@ export const pharmHours = (p: Pharmacy) => { const f = pharmFacts(p); return [f.
 export const DAY_NAMES = DAYS;
 
 // ───────── 공중화장실 ─────────
+/** 개방시간 글자 다듬기(원본이 자유 글자라 흔한 모양만): '00~24'·'00:00-24:00'·'00:00~00:00' → '24시간', '09시~18시'·'9~18시' → '09:00~18:00',
+ *  '11시간'처럼 길이만 적힌 것은 시각을 알 수 없어 빈칸(목록에 안 씀). 나머지(미개방·불규칙·요일별 글자)는 그대로 */
+export function normOpen(o: string) {
+  const s = (o || '').replace(/\s+/g, '').replace(/-/g, '~').replace(/(\d)시(?=~|$)/g, '$1');
+  if (/^0{1,2}(:00)?~(24|0{1,2})(:00)?$/.test(s) || /^24시간/.test(s)) return '24시간';
+  if (/^\d+시간$/.test(s)) return '';
+  const m = /^(?:\(평일\)|월~금)?(\d{1,2})(?::(\d{2}))?~(\d{1,2})(?::(\d{2}))?$/.exec(s);
+  return m ? `${/^\(평일\)|^월~금/.test(s) ? '평일 ' : ''}${m[1].padStart(2, '0')}:${m[2] ?? '00'}~${m[3].padStart(2, '0')}:${m[4] ?? '00'}` : o;
+}
+/** 화장실 핀 글자: 24시간 / 닫는 시각(~18시) / '화장실' */
+export function toiletTag(open: string) {
+  if (open === '24시간') return '24시간';
+  const m = /~(\d{2}):(\d{2})$/.exec(open);
+  if (!m) return '화장실';
+  const h = Number(m[1]);
+  return h >= 24 ? '~자정' : m[2] === '00' ? `~${h}시` : `~${h}:${m[2]}`;
+}
 export interface Toilet { id: string; name: string; kind: string; addr: string; code: string; sido: SidoSlug; sg: string; dong: string; open: string; flags: string; tel: string; lat: number | null; lng: number | null }
 const tRows = toilets.all;
 export const TOILET: Toilet[] = tRows.flatMap((r) => {
@@ -56,7 +73,7 @@ export const TOILET: Toilet[] = tRows.flatMap((r) => {
   // 동 코드가 없으면(도로명만 있는 주소) 주소 앞머리로 시·군·구만
   if (!w) return [];
   const ll = toilets.geo[addr];
-  return [{ id, name, kind, addr, code, sido: w[0], sg: w[1], dong: w[2], open, flags, tel, lat: ll?.[0] ?? null, lng: ll?.[1] ?? null }];
+  return [{ id, name, kind, addr, code, sido: w[0], sg: w[1], dong: w[2], open: normOpen(open), flags, tel, lat: ll?.[0] ?? null, lng: ll?.[1] ?? null }];
 });
 export const TOILET_FLAG: Record<string, string> = { b: '비상벨', d: '기저귀 교환대', a: '장애인용 칸', c: '입구 CCTV' };
 

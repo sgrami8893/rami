@@ -7,7 +7,7 @@ import MapView from '../v2/MapView.astro';
 import MapPill from '../v2/MapPill.astro';
 import Icon from '../Icon.astro';
 import { MAP as MAP_CFG } from '../../config.ts';
-import { PHARM, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, type Pharmacy, type Toilet } from '../../lib/life-places.ts';
+import { PHARM, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Toilet } from '../../lib/life-places.ts';
 import { LIFE_BASIS } from '../../lib/life.ts';
 import { SIDO, type SidoSlug } from '../../../scripts/lib/regions.ts';
 interface Props { tool: 'pharmacy' | 'toilet'; sido?: SidoSlug; sg?: string }
@@ -33,7 +33,7 @@ const groups = sg ? [...list.reduce((m, x) => m.set(x.dong, [...(m.get(x.dong) ?
 const here = path(sido, sg);
 const pts = sg ? list.filter((x) => x.lat != null && x.lng != null).map((x) => P
   ? { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: pharmHoursText(x as Pharmacy), tag: pharmTag(x as Pharmacy), tone: 'info' }
-  : { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: [(x as Toilet).kind, (x as Toilet).open].filter(Boolean).join(' · '), tag: (x as Toilet).open === '24시간' ? '24시간' : (x as Toilet).open.match(/~\s*(\d{1,2})/)?.[1] ? `~${Number((x as Toilet).open.match(/~\s*(\d{1,2})/)![1])}시` : '화장실', tone: 'info' }) : [];
+  : { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: [(x as Toilet).kind, (x as Toilet).open].filter(Boolean).join(' · '), tag: toiletTag((x as Toilet).open), tone: 'info' }) : [];
 const noXY = sg && !pts.length;
 const rs = sido && !sg ? regions(all, sido) : [];
 const crumbs = [{ name: '홈', href: '/' }, { name: NOUN, href: path() }, ...(sido ? [{ name: sidoShort(sido), href: path(sido) }] : []), ...(sido && sg ? [{ name: sggName(sido, sg), href: here }] : [])];
