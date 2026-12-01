@@ -4,6 +4,7 @@
 // 2026-12-01 '정감' 작업: 동 경계와 상관없이 동 가운데에서 걸어서 15분 안(가까운 순, '약 N분' 어림). 근처에 없으면 그 동 안 자료(분 없이).
 import { festDays, WALK_MAX, type TourRow, type WalkRow } from '../../lib/tour.ts';
 import { FEEDBACK } from '../../config.ts';
+import { festLink, festKind, FEST_IC } from '../../../scripts/lib/tour.ts';
 interface Props { cards: (TourRow | WalkRow)[]; hasTourApi: boolean; place: string; walk?: boolean }
 const { cards, hasTourApi, place, walk = false } = Astro.props;
 const minOf = (r: TourRow | WalkRow) => ('min' in r ? r.min : null);
@@ -15,7 +16,9 @@ const ICON: Record<string, string> = {
 };
 const label = (r: TourRow) => (r.k === 'market' ? '전통시장' : r.k === 'park' ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
 const sub = (r: TourRow) => (r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
-const map = (r: TourRow) => `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`;
+// 축제는 공식 홈페이지(없으면 이름 검색), 나머지는 카카오맵 그 자리
+const map = (r: TourRow) => (r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`);
+const where = (r: TourRow) => (r.k === 'fest' ? `축제 ${festLink(r).label}` : '카카오맵');
 const has = (k: string) => cards.some((r) => r.k === k);
 const src = [has('market') && '전통시장은 전국전통시장표준데이터(공공데이터포털, 저작자표시)', has('park') && '공원은 전국도시공원정보표준데이터(저작자표시)', hasTourApi && '볼거리·축제·사진은 한국관광공사', cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && '지자체 축제는 전국문화축제표준데이터'].filter(Boolean);
 ---
@@ -27,12 +30,12 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
       <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`}>
         {r.img
           ? <img class="dt-img" src={r.img} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="160" height="100" />
-          : <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICON[r.k]} /></span>}
+          : <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={r.k === 'fest' ? FEST_IC[festKind(r.n)] : ICON[r.k]} /></span>}
         <span class="dt-k">{label(r)}</span>
         <b class="dt-n">{r.n}</b>
         {sub(r) && <span class="dt-s">{sub(r)}</span>}
         {minOf(r) != null && <span class="dt-w"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.6"/><path d="M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3 2 1M11 8l-3 2-1 3"/></svg>걸어서 약 {minOf(r)}분</span>}
-        <span class="sr-only">(카카오맵, 새 창)</span>
+        {r.k === 'fest' && <span class="dt-u">{festLink(r).label} ↗</span>}<span class="sr-only">({where(r)}, 새 창)</span>
       </a></li>
     ))}
   </ul>
@@ -64,6 +67,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
   .dt-ask { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; }
   .dt-ask:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; border-radius: 6px; }
   .dt-w { display: inline-flex; align-items: center; gap: 3px; margin-top: auto; padding-top: 4px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+  .dt-u { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); text-decoration: underline; text-underline-offset: 2px; }
   .dt-s { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
 </style>
 <script>

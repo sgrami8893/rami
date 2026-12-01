@@ -3,6 +3,7 @@
 // 누르면 지도의 가격 카드 대신 축제 핀(날짜 + 이름), 핀·줄을 누르면 그 동네 페이지. 날짜 순(특정 동네 고르기·띄우기 없음).
 // 이번 달은 화면에서 정한다(빌드가 며칠 늦어도 달이 맞게). 이번 달 축제가 없으면 칸이 사라진다. 자료: 한국관광공사 TourAPI, 전국문화축제표준데이터.
 import { FESTS } from '../../lib/tour.ts';
+import { festLink, festKind, shortFest } from '../../../scripts/lib/tour.ts';
 import { KOK_PAGES, kokPath } from '../../lib/kok.ts';
 import { dongCode } from '../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../scripts/lib/regions.ts';
@@ -15,7 +16,7 @@ for (const a of KOK_PAGES) {
 // 같은 이름(자료 두 곳에 같은 축제)은 하나만
 const seen = new Set<string>();
 const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.has(k)) return false; seen.add(k); return true; })
-  .map((r) => { const p = pathOf.get(r.d.slice(0, 8)); return { n: r.n, s: r.s ?? '', e: r.e ?? r.s ?? '', lat: r.lat, lng: r.lng, href: p?.href ?? `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, place: p?.place ?? '', ext: !p }; });
+  .map((r) => { const p = pathOf.get(r.d.slice(0, 8)); const f = festLink(r); return { n: r.n, sn: shortFest(r.n), ic: festKind(r.n), s: r.s ?? '', e: r.e ?? r.s ?? '', lat: r.lat, lng: r.lng, go: f.href, gl: f.label, dong: p?.href ?? '', place: p?.place ?? '' }; });
 ---
 {items.length > 0 && (
   <section class="mf mt-5" aria-labelledby="mf-h" data-mf data-items={JSON.stringify(items)} hidden>
@@ -29,7 +30,7 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
   import { onPage } from '../../scripts/soft-nav.ts';
   import { setTour, type TourPt } from '../../scripts/map/tour.ts';
   import { announce } from '../../scripts/copy.ts';
-  type It = { n: string; s: string; e: string; lat: number; lng: number; href: string; place: string; ext: boolean };
+  type It = { n: string; sn: string; ic: string; s: string; e: string; lat: number; lng: number; go: string; gl: string; dong: string; place: string };
   // 계절 작은 그림(콕 라인): 12~2 눈, 3~5 새싹, 6~8 해, 9~11 잎
   const SEASON = [
     '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M10 4.5l2 1.5 2-1.5M10 19.5l2-1.5 2 1.5"/>',
@@ -56,7 +57,7 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
     if (on) document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); // 폰: 지도가 보이게
     setTour(on ? { pts: cur.pts, label: `${cur.m}월 축제` } : null);
     paint(on);
-    announce(on ? `지도에 ${cur.m}월 축제 ${cur.pts.length}곳을 보여 줘요. 핀을 누르면 그 동네로 가요.` : '지도에 집값을 다시 보여 줘요.');
+    announce(on ? `지도에 ${cur.m}월 축제 ${cur.pts.length}곳을 보여 줘요. 핀을 누르면 축제 홈페이지나 검색이 새 창으로 열려요.` : '지도에 집값을 다시 보여 줘요.');
   });
   document.addEventListener('map:tour', () => { if (cur && !document.documentElement.dataset.tour) paint(false); });
   onPage(() => {
@@ -75,10 +76,10 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
     sec.hidden = false;
     sec.querySelector('[data-mf-title]')!.textContent = `${m}월, 동네에서 열리는 일`;
     sec.querySelector('.mf-ic')!.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SEASON[m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3]}</svg>`;
-    const link = (r: It) => `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}`;
-    sec.querySelector('[data-mf-list]')!.innerHTML = all.slice(0, 3).map((r) => `<li><a ${link(r)}><span class="mf-d">${span(r.s, r.e)}</span><b>${esc(r.n)}</b><small>${esc(r.place.replace(/^\S+ /, '') || '지도에서 보기')}</small>${r.ext ? '<span class="sr-only">(카카오맵, 새 창)</span>' : ''}</a></li>`).join('');
+    // 줄을 누르면 축제 홈페이지(없으면 이름 검색, 새 창), 옆 '동네 보기'는 그 동 페이지(2026-12-01 사용자 '축제 같은 건 링크 없었어?')
+    sec.querySelector('[data-mf-list]')!.innerHTML = all.slice(0, 3).map((r) => `<li><a class="mf-go" href="${esc(r.go)}" target="_blank" rel="noopener"><span class="mf-d">${span(r.s, r.e)}</span><b>${esc(r.n)}</b><small>${esc(r.place.replace(/^\S+ /, ''))}${r.place ? ' · ' : ''}<u>${r.gl}</u></small><span class="sr-only">(축제 ${r.gl}, 새 창)</span></a>${r.dong ? `<a class="mf-dong" href="${esc(r.dong)}">동네 보기</a>` : ''}</li>`).join('');
     const dot = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
-    const pts: TourPt[] = all.map((r) => ({ n: r.n, k: 'fest', lat: r.lat, lng: r.lng, t: r.s === r.e ? dot(r.s) : `${dot(r.s)}~${dot(r.e)}`, href: r.href, ext: r.ext }));
+    const pts: TourPt[] = all.map((r) => ({ n: r.sn, ic: r.ic, k: 'fest', lat: r.lat, lng: r.lng, t: r.s === r.e ? dot(r.s) : `${dot(r.s)}~${dot(r.e)}`, href: r.go, ext: true }));
     cur = { pts, m };
     document.dispatchEvent(new CustomEvent('sheet:refresh'));
   });
@@ -87,7 +88,11 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
   .mf-h { display: flex; align-items: center; gap: 6px; }
   .mf-ic { display: inline-flex; color: var(--kk-act); }
   .mf-list { display: grid; gap: 6px; }
-  .mf-list :global(a) { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
+  .mf-list :global(li) { display: flex; gap: 6px; align-items: stretch; }
+  .mf-list :global(.mf-dong) { flex: none; display: grid; place-items: center; min-width: 64px; padding: 0 10px; border-radius: 14px 14px 14px 4px; background: #EFF4F3; color: var(--kk-act); font-size: calc(13px * var(--fs, 1)); font-weight: 800; text-decoration: none; }
+  .mf-list :global(.mf-dong:focus-visible) { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+  .mf-list :global(small u) { color: var(--kk-act); font-weight: 700; text-underline-offset: 2px; }
+  .mf-list :global(a.mf-go) { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
   .mf-list :global(a:focus-visible) { outline: 2px solid var(--kk-act); outline-offset: 2px; }
   .mf-list :global(.mf-d) { grid-row: span 2; font-size: calc(13px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
   .mf-list :global(b) { font-size: calc(15px * var(--fs, 1)); font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }

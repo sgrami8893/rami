@@ -1,8 +1,8 @@
 // 동네 둘러보기(2026-12-01) 공통: 자료 모양, 이름 다듬기, 동마다 고르기, 소개 한 줄 만들기. 네트워크 없음(테스트: scripts/test/tour.test.ts).
 export const TOUR_KINDS = ['market', 'park', 'fest', 'sight'] as const;
 export type TourKind = (typeof TOUR_KINDS)[number];
-/** k 종류, id, n 이름, sub 한 줄, d 법정동 8자리, s·e 축제 기간(YYYY-MM-DD)·공원은 s=면적(㎡), img 공공누리 1유형 사진 */
-export interface TourRow { k: TourKind; id: string; n: string; sub: string; lat: number; lng: number; d: string; s?: string; e?: string; img?: string }
+/** k 종류, id, n 이름, sub 한 줄, d 법정동 8자리, s·e 축제 기간(YYYY-MM-DD)·공원은 s=면적(㎡), img 공공누리 1유형 사진, u 공식 홈페이지(축제, 있을 때만), c 관광공사 분류 코드(축제, 있을 때만) */
+export interface TourRow { k: TourKind; id: string; n: string; sub: string; lat: number; lng: number; d: string; s?: string; e?: string; img?: string; u?: string; c?: string }
 
 /** 같은 곳 비교용: 공백·괄호 속 글자·특수문자 제거 */
 export const normName = (s: string) => String(s ?? '').replace(/\([^)]*\)/g, '').replace(/[\s·.,'"\-]/g, '').toLowerCase();
@@ -66,3 +66,44 @@ export function pickWalk(list: WalkRow[]) {
   const by = (k: TourKind, n: number) => list.filter((r) => r.k === k).slice(0, n);
   return [...by('market', 2), ...by('park', 2), ...by('sight', 3), ...by('fest', 2)].sort((a, b) => a.min - b.min);
 }
+
+/** 홈페이지 주소 다듬기(축제, 2026-12-01 사용자 '축제 같은 건 링크 없었어?'): 관광공사는 '<a href="…">' 글로 오고, 표준데이터는 'www.…'처럼 오기도 한다. http(s)만, 아니면 없음 */
+export function cleanUrl(v: unknown): string | undefined {
+  let t = String(v ?? '').trim();
+  const m = /href\s*=\s*["']([^"']+)["']/i.exec(t);
+  if (m) t = m[1].trim();
+  else t = t.replace(/<[^>]*>/g, '').trim().split(/\s+/)[0] ?? '';
+  if (!t) return undefined;
+  if (/^www\./i.test(t)) t = `https://${t}`;
+  try { const u = new URL(t); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : undefined; } catch { return undefined; }
+}
+/** 축제를 누르면 갈 곳: 공식 홈페이지가 있으면 그곳, 없으면 이름으로 찾기(네이버 검색) */
+export const festLink = (r: { n: string; u?: string }) => (r.u ? { href: r.u, label: '홈페이지' } : { href: `https://search.naver.com/search.naver?query=${encodeURIComponent(r.n)}`, label: '검색' });
+
+/** 축제 종류(2026-12-01 사용자 '종류별로 바로 적용해'). 표준데이터엔 분류가 없고 관광공사 분류는 '축제/공연·행사' 정도라 이름으로 나눈다.
+ *  market 마켓·장터 · sport 달리기·체육 · exhibit 전시·박람회 · show 공연·음악·연극 · light 빛·불꽃·성탄·해넘이 · fest 그 밖의 축제 */
+export type FestKind = 'market' | 'sport' | 'exhibit' | 'show' | 'light' | 'fest';
+export function festKind(name: string): FestKind {
+  const n = String(name ?? '');
+  if (/마켓|장터|바자|플리|박람회|페어|세일/i.test(n)) return /박람회|페어/.test(n) ? 'exhibit' : 'market';
+  if (/런$|런 |RUN|마라톤|걷기|달리기|스포츠|체육|축구|야구|자전거|트레일|레이스/i.test(n)) return 'sport';
+  if (/전시|전$|展|《|사진|미술|갤러리|비엔날레|아트|소장품/.test(n)) return 'exhibit';
+  if (/빛|불꽃|크리스마스|성탄|트리|해넘이|해맞이|일출|일몰|초롱|등불|루미|조명/.test(n)) return 'light';
+  if (/공연|콘서트|연극|뮤지컬|국악|춤|무용|음악|재즈|오케스트라|합창|버스킹|라이브|오페라|영화|극장/.test(n)) return 'show';
+  return 'fest';
+}
+/** 지도 이름표용 짧은 이름: 앞 연도·회차, 《》·괄호를 뗀다('2026 HUG RUN 허그런' → 'HUG RUN 허그런', '제4회 겨울엔 양평' → '겨울엔 양평') */
+export const shortFest = (name: string) => {
+  const t = String(name ?? '').replace(/^\s*(\d{4}\s*년?\s*)?(제\s*\d+\s*회\s*)?(\d{4}\s*)?/, '').replace(/[《》〈〉<>「」『』]/g, '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  return t || String(name ?? '').trim();
+};
+
+// 축제 종류별 아이콘(2026-12-01 사용자 '축제 아이콘 좀 예쁘게, 종류별로'). 콕 라인: 선 2·둥근 끝, 24 격자
+export const FEST_IC: Record<string, string> = {
+  fest: '<path d="M12 3a5 5 0 0 0-5 5c0 3.6 2.8 6.5 5 6.5s5-2.9 5-6.5a5 5 0 0 0-5-5Z"/><path d="M11 16.5h2l-1-2Z"/><path d="M12 16.5c0 1.8-2 2.4-2 4.5"/><path d="M10 7a2.4 2.4 0 0 1 2-1.5"/>',
+  show: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path d="M9 9.5l11-2"/>',
+  exhibit: '<path d="M7 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3V8a4 4 0 0 1 4-4Z"/><path d="M3 16l5-5 4 4 2.5-2.5L21 19"/><circle cx="15.5" cy="8.5" r="1.4"/>',
+  market: '<path d="M5 9h14l-1.2 11H6.2Z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
+  sport: '<path d="M13 4.5a1.6 1.6 0 1 0 0 .01"/><path d="M7 21l3-6 3 2.5V21"/><path d="M6 12l3-3.5 3.5 1 2 3 3 1"/><path d="M10 8.5 9 14"/>',
+  light: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z"/>',
+};
