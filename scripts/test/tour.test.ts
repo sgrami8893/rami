@@ -36,3 +36,10 @@ test('축제 기간 글자·날짜·공원 구분·이름 비교', () => {
   assert.ok(parkKeep('근린공원') && !parkKeep('어린이공원') && !parkKeep('소공원') && !parkKeep(''));
   assert.equal(normName('망원 한강공원(망원지구)'), normName('망원한강공원'));
 });
+
+test('한국관광공사 응답(resultCode 0000)을 정상으로 읽는다', async () => {
+  const { pickItems } = await import('../lib/life.ts');
+  const r = pickItems('{"response":{"header":{"resultCode":"0000","resultMsg":"OK"},"body":{"items":{"item":[{"title":"망원정","mapx":"126.9","mapy":"37.55"}]},"numOfRows":1,"pageNo":1,"totalCount":5}}}');
+  assert.equal(r.total, 5);
+  assert.equal(r.items[0].title, '망원정');
+});
