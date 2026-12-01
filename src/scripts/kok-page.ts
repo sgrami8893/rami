@@ -93,13 +93,30 @@ function mount(root: HTMLElement) {
     if (st.dep) { q.set('k', st.k); q.set('dep', String(st.dep)); if (st.k === 'w') q.set('mon', String(st.mon)); }
     if (st.t !== 'v') q.set('ht', st.t);
     if (st.sort !== 'near') q.set('sort', st.sort);
-    if (st.step === 'cand' && cand.length) q.set('d', cand.join(','));
+    // 담은 동네 나란히는 주소 끝 #cand(같은 쪽이라 soft-nav가 새 화면으로 보지 않음). 공유 링크만 ?d=코드를 붙인다(링크 복사)
+    if (st.step !== 'cand' && u.hash === '#cand') u.hash = '';
     history.replaceState(history.state, '', u.href.replace(/%2C/gi, ','));
     noteUrl();
   };
 
   // ── 단계 바꾸기 ──
+  // 폰 긴 상세 = 전체 화면 공용 틀(html.m-full + .bld-top 머리, 다른 화면과 같게 · 2026-12-01 사용자 '다른 스레드 상세 전환이랑 맞춰서').
+  // 열 때 주소에 #cand를 한 칸 쌓아 휴대폰 '뒤로'가 결과 지도로 돌아오게. PC는 그대로 판 안에서 바뀐다(주소 한 칸은 같이 쌓음)
+  let pushed = false;
+  const openFull = () => {
+    if (document.documentElement.classList.contains('msheet')) document.documentElement.classList.add('m-full');
+    if (location.hash !== '#cand') { history.pushState(history.state, '', `${location.pathname}${location.search}#cand`); pushed = true; }
+  };
+  const closeFull = () => document.documentElement.classList.remove('m-full');
+  const leaveCand = () => { if (pushed) { pushed = false; history.back(); } else { closeFull(); flownTo = ''; go(st.dep ? 'list' : 'to'); } };
+  const onPop = () => {
+    if (document.getElementById('kok') !== root) { removeEventListener('popstate', onPop); closeFull(); return; }
+    if (st.step === 'cand' && location.hash !== '#cand') { pushed = false; closeFull(); flownTo = ''; go(st.dep ? 'list' : 'to'); } // 지도도 결과 자리(출퇴근 곳 둘레)로
+  };
+  addEventListener('popstate', onPop);
+  root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-cand-back]')) leaveCand(); });
   const go = (step: typeof st.step) => {
+    if (step !== 'cand') closeFull();
     st.step = step; root.dataset.step = step;
     $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
     if (step === 'list') {
@@ -109,7 +126,7 @@ function mount(root: HTMLElement) {
       if (place && flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
-    else if (step === 'cand') renderCand();
+    else if (step === 'cand') { openFull(); renderCand(); }
     else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
     if (step === 'to') showKeep();
     if (step === 'price') { press('[data-t]', (b) => b.dataset.t === st.t); setK(st.k); press('[data-dep]', (b) => st.k === 'j' && Number(b.dataset.dep) === st.dep); }
@@ -341,6 +358,7 @@ function mount(root: HTMLElement) {
   const NUM = '①②③';
   const renderCand = () => {
     const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
+    $('.kok-cand-top-s').textContent = picked.map((r) => r[1]).join(' · ') || '담은 동네 없음';
     $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 ${st.by === 'c' ? '자차' : '지하철'} · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요.` : '';
     const box = $('.kok-cand');
     const lab: Record<string, string> = {};
@@ -396,11 +414,11 @@ function mount(root: HTMLElement) {
       <p class="kok-note mt-3">넓이는 같은 동·같은 집 종류에서 예산 안에 계약된 집 넓이(전용)의 가운데값이에요${st.k === 'j' && st.dep % 5000 ? '. 직접 넣은 금액은 5천만 원 단위로 내려 어림했어요' : ''}. 걸리는 시간은 직선거리로 어림한 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>`;
   };
   root.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-base]'); if (b) { st.base = Number(b.dataset.base); renderCand(); } });
-  $('.kok-copy').addEventListener('click', (e) => { setUrl(); void copyText(location.href, e.currentTarget as HTMLElement); });
+  $('.kok-copy').addEventListener('click', (e) => { const u = new URL(location.href); u.hash = ''; if (cand.length) u.searchParams.set('d', cand.join(',')); void copyText(u.href.replace(/%2C/gi, ','), e.currentTarget as HTMLElement); });
 
   const off = () => {
     if (document.getElementById('kok') === root) return;
-    document.removeEventListener('kok:pick', onPick); document.removeEventListener('dnkk:swap', off);
+    document.removeEventListener('kok:pick', onPick); document.removeEventListener('dnkk:swap', off); removeEventListener('popstate', onPop); closeFull();
   };
   document.addEventListener('dnkk:swap', off);
   setMap(null, cand);
@@ -431,8 +449,10 @@ function mount(root: HTMLElement) {
     if (!place) st.to = '';
     setCommute();
     if (q.value) find();
-    if (st.dep) go('list'); else if (st.to) go('price');
-    else if (P.get('d')) go('cand');
+    // 공유한 나란히 링크(?d=)나 새로 고침(#cand)은 결과 위에 나란히를 연다(뒤로 가면 결과)
+    const wantCand = !!P.get('d') || location.hash === '#cand';
+    if (st.dep) go('list'); else if (st.to && !wantCand) go('price');
+    if (wantCand) go('cand');
   }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
 }
 
