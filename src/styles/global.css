@@ -1538,6 +1538,9 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-top-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kok-top-hd .kok-cand-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: calc(13.5px * var(--fs, 1)); }
 .kok-top-hd .kok-cand-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.kok-tools { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+#kok .kok-tools .kok-seg { flex: none; }
+#kok .kok-tools .kok-seg button { white-space: nowrap; }
 .kok-rest-h { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 #kok .kok-top-l { gap: 8px; }
 #kok .kok-it-top { padding: 12px 12px 12px 14px; border-radius: 14px; background: var(--color-brand-weak); box-shadow: none; }
@@ -1555,6 +1558,44 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-dest { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; padding: 4px 10px 5px; border-radius: 10px; background: #fff; color: var(--color-ink); font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px var(--kk-act), 0 6px 16px rgb(16 18 22 / .18); }
 .kok-dest i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--kk-act); }
 .kok-dest::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--kk-act); box-shadow: 0 0 0 3px #fff; }
+/* 담은 동네 나란히(2026-12-01 '넓은 집 vs 가까운 집' 고민): 막대는 모두 같은 색, 순위·강조 없음 */
+.kok-py { font-weight: 700; color: var(--color-ink); }
+#kok .kok-seg.sm button { padding: 0 4px; font-size: calc(13.5px * var(--fs, 1)); }
+.kok-cand-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kok-cand-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--color-bg); }
+.kok-cand-chips small { font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.kok-cand-chips .kok-x { margin: 0; background: #fff; }
+.kok-bn { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--color-ink); white-space: nowrap; }
+.kok-bn i { font-style: normal; color: var(--kk-act); }
+.kok-diff { margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--color-brand-weak); }
+.kok-diff-hd { display: flex; flex-direction: column; gap: 8px; }
+.kok-diff-hd h3, .kok-ax h3 { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.kok-diff .kok-seg { background: rgb(255 255 255 / .6); }
+.kok-diff-i { margin-top: 12px; }
+.kok-diff-i p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
+.kok-diff-i p > span { display: inline-flex; gap: 4px; align-items: center; }
+.kok-diff-i ul { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.kok-diff-i li { position: relative; padding-left: 14px; font-size: calc(15px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-2); }
+.kok-diff-i li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--kk-act); }
+.kok-diff-i li b { color: var(--color-ink); font-weight: 800; }
+.kok-ax { margin-top: 18px; }
+.kok-ax h3 span { font-weight: 600; color: var(--color-ink-2); }
+.kok-ax h3 small { margin-left: 6px; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.kok-bar, .kok-txt { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; font-size: calc(14.5px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.kok-txt { grid-template-columns: 92px minmax(0, 1fr); color: var(--color-ink-2); line-height: 1.4; padding: 4px 0; }
+.kok-txt a { color: var(--kk-act); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.kok-bar .kok-bn, .kok-txt .kok-bn { overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--fs, 1)); }
+.kok-tr { height: 10px; border-radius: 5px; background: var(--color-bg); overflow: hidden; }
+.kok-tr i { display: block; height: 100%; border-radius: 5px; background: #7FA79C; }
+.kok-bar b { min-width: 64px; text-align: right; font-weight: 800; color: var(--color-ink); white-space: nowrap; }
+.kok-bar small, .kok-txt small { font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+/* 폰 전체 화면(html.m-full, 공용 틀)에선 머리에 이름이 있으니 '목록으로'·큰 제목은 숨김(제목은 화면 읽기용으로 남김) */
+@media (max-width: 1023px) {
+  html.msheet.m-full #kok .kok-cand-back { display: none; }
+  html.msheet.m-full #kok .kok-cand-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.kok-hits .kok-hit-tag { margin-left: auto; flex: none; padding: 1px 7px; border-radius: 6px; background: var(--color-bg); font-style: normal; font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.kok-hits button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 콕보기 동 페이지 */
 .kokd-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 .kokd-h small { margin-left: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }

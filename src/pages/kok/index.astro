@@ -34,7 +34,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <button type="button" data-by="s" aria-pressed="true">지하철</button>
         <button type="button" data-by="c" aria-pressed="false">자차</button>
       </div>
-      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 가까운 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="역이나 동 이름 (예: 강남역, 역삼동)" aria-controls="kok-hits" /></label>
+      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 테헤란로 152, 강남역)" aria-controls="kok-hits" /></label>
       <div id="kok-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
       <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
       <button type="button" class="kok-cur mt-2" data-keep hidden></button>
@@ -95,9 +95,11 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <h2 class="kok-rest-h">다른 동네도 보기</h2>
         <div class="kok-seg sm mt-2" role="group" aria-label="정렬" data-sorts>
           <button type="button" data-sort="near" aria-pressed="true">출퇴근 짧은 순</button>
-          <button type="button" data-sort="many" aria-pressed="false">예산 안 집 많은 순</button>
+          <button type="button" data-sort="wide" aria-pressed="false">넓은 순</button>
+          <button type="button" data-sort="many" aria-pressed="false">예산 안 많은 순</button>
         </div>
       </div>
+      <p class="kok-sort-why kok-note mt-2"></p>
       <p class="kok-scope sr-only" aria-live="polite"></p>
       <ol class="kok-list mt-1"></ol>
       <button type="button" class="v-btn sec mt-2 w-full kok-morebtn" hidden>더 보기</button>
@@ -106,13 +108,15 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
 
     <!-- 담은 후보 -->
     <section class="kok-step" data-step="cand" aria-labelledby="kok-cd-h" hidden>
-      <button type="button" class="kok-back" data-go="list"><Icon name="chevron-left" size={18} />목록으로</button>
-      <h2 class="v-h1" id="kok-cd-h">담은 후보</h2>
+      <!-- 폰: 전체 화면 공용 머리(.bld-top, html.m-full일 때만 보임). PC·넓은 화면은 아래 '목록으로' -->
+      <div class="bld-top"><button type="button" class="bld-top-b" data-cand-back aria-label="동네 찾기 결과로 돌아가기"><Icon name="chevron-left" size={24} /></button><span class="bld-top-c"><span class="bld-top-t">담은 동네 나란히</span><span class="bld-top-s kok-cand-top-s"></span></span></div>
+      <button type="button" class="kok-back kok-cand-back" data-cand-back><Icon name="chevron-left" size={18} />목록으로</button>
+      <h2 class="v-h1 kok-cand-h" id="kok-cd-h">담은 동네 나란히</h2>
       <p class="kok-cand-sub mt-1 text-cap text-ink-2"></p>
-      <div class="kok-cand mt-3" tabindex="0" role="region" aria-label="담은 후보 나란히 보기(옆으로 밀어 볼 수 있어요)"></div>
+      <div class="kok-cand mt-3" role="region" aria-label="담은 동네 나란히 보기"></div>
       <div class="mt-4 grid grid-cols-2 gap-2">
         <button type="button" class="v-btn sec kok-copy"><Icon name="copy" size={18} />링크 복사</button>
-        <button type="button" class="v-btn sec" data-go="list"><Icon name="plus" size={18} />후보 더 담기</button>
+        <button type="button" class="v-btn sec" data-cand-back><Icon name="plus" size={18} />후보 더 담기</button>
       </div>
     </section>
 
