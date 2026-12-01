@@ -86,12 +86,13 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   if (bot) bot.replaceChildren(...(nbot ? [...nbot.childNodes].map((n) => document.importNode(n, true)) : []));
   // 머리말 도구 메뉴의 '지금 도구' 표시와 문서 정보
   // 홈('/')은 어느 도구도 아님(전월세로 떨어지면 안 됨: 2026-11-26 맥락 이탈 점검)
-  const tool = url.pathname.split('/')[1] ?? '';
-  document.querySelectorAll<HTMLAnchorElement>('.v-tools a').forEach((a) => {
-    const on = !!tool && new URL(a.href).pathname.split('/')[1] === tool;
-    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  });
+  // 메뉴 세 곳(PC 세로 메뉴·시트 탭·폰 메뉴 줄)의 '지금' 표시는 새 화면 HTML 것을 그대로 옮긴다(약국·화장실도 '생활 지도'로, 2026-12-01)
+  for (const sel of ['.v-tools a', '.v-tab a']) {
+    const mine = [...document.querySelectorAll<HTMLAnchorElement>(sel)], theirs = [...doc.querySelectorAll<HTMLAnchorElement>(sel)];
+    mine.forEach((a, i) => { const c = theirs[i]?.getAttribute('aria-current'); if (c) a.setAttribute('aria-current', c); else a.removeAttribute('aria-current'); });
+  }
   document.documentElement.dataset.tool = doc.documentElement.dataset.tool ?? '';
+  if (doc.documentElement.dataset.home) document.documentElement.dataset.home = doc.documentElement.dataset.home; else delete document.documentElement.dataset.home;
   // 검색 시트는 본문 밖이라 새 화면의 도구로 맞춰 준다(주차장 화면 검색이 전월세 우선으로 남지 않게)
   const sheet = document.getElementById('v-sheet'), nsheet = doc.getElementById('v-sheet');
   if (sheet) sheet.dataset.tool = nsheet?.dataset.tool ?? '';
