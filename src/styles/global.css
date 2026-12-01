@@ -1728,3 +1728,11 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .at-wrap{pointer-events:none}
 .at-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:var(--kk-corner);background:#2B3433;color:#fff;white-space:nowrap;font-size:calc(13px*var(--fs,1));font-weight:700;transform:translate(0,-100%);box-shadow:var(--kk-psh,0 2px 6px rgb(0 0 0/.25))}
 .at-pin svg{flex:none}
+
+/* 홈 폰: '내 주변 보기'와 '전월세 지도'를 한 줄 두 칸으로(떠 있는 알약 대신, 2026-12-01). 내 주변 결과·안내는 그 아래 한 줄 전체 */
+.home-acts{display:flex;flex-wrap:wrap;gap:8px}
+.home-acts .near-wrap{display:contents}
+.home-acts [data-near-btn]{order:0;flex:1 1 0;min-width:0;margin-top:0}
+.home-acts .home-map{order:1;flex:1 1 0;min-width:0}
+.home-acts .home-map[hidden]{display:none}
+.home-acts .near-wrap>:not([data-near-btn]){order:2;flex:1 0 100%}

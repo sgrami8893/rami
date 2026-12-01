@@ -10,7 +10,6 @@ import { stats as rentStats, HAS_PAGES as rentReady, IS_MOCK as rentMock, RENT_R
 import { kiosks, stats, regionsIn, SIDO_ORDER, sidoShort, regionPath, subGuOf } from '../lib/data.ts';
 import GuideList from '../components/GuideList.astro';
 import MapView from '../components/v2/MapView.astro';
-import MapPill from '../components/v2/MapPill.astro';
 import Fold from '../components/v2/Fold.astro';
 import Near from '../components/v2/Near.astro';
 import { MAP, JUSO } from '../config.ts';
@@ -86,7 +85,11 @@ const jsonld = [
   <h1 class="v-h1 mt-2">빌라·오피스텔도<br class="sm:hidden" /> 건물마다 <span class="hl">실거래 전월세</span></h1>
   <p class="mt-1 text-cap text-ink-3">건물별 3년 거래 이력부터 전환·중개보수 계산, 주차장·발급기까지. 설치·로그인 없이 바로 써요.</p>
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네·주소·건물 이름으로 찾기' : '동네·지역 이름으로 찾기'}</button>
-  <Near auto />
+  {/* 2026-12-01 사용자 '떠 있는 버튼이 내용을 가린다' → 폰 홈의 '전월세 지도' 알약을 떠 있지 않게 '내 주변 보기' 옆 칸으로(PC는 지도가 늘 옆에 있어 숨김) */}
+  <div class="home-acts mt-3">
+    <Near auto />
+    {rentMap && <button type="button" class="v-btn sec home-map lg:hidden" data-map-open hidden aria-haspopup="dialog" aria-controls="map-pane"><Icon name="map" size={18} />전월세 지도</button>}
+  </div>
   <h2 class="v-sec">무엇을 찾을까요</h2>
   {/* 2026-12-01 최종 점검: 메뉴(동네 찾기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
   <div class="grid gap-2">
@@ -112,7 +115,6 @@ const jsonld = [
   <div class="v-folds">
     <Fold title="생활 정보 가이드"><ul class="divide-y divide-line">{LIFE_GUIDES.map((g) => <li><a href={lifePath(g)} class="flex min-h-[48px] items-center justify-between gap-2 py-3 text-body font-medium text-ink hover:text-brand">{g.title}<span class="text-ink-3" aria-hidden="true">›</span></a></li>)}</ul><GuideList flat inFold limit={2} title="무인민원발급기 가이드" /><p class="mt-2"><a href="/guide/" class="inline-flex min-h-[44px] items-center font-semibold text-brand">가이드 전체 보기 ›</a></p></Fold>
   </div>
-  {rentMap && <MapPill label="전월세 지도" />}
   {rentMap && <MapView slot="map" kind="rent" title="수도권 전월세 지도" />}
 </BaseLayout>
 <script>
