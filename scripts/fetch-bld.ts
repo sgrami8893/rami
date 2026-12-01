@@ -51,7 +51,7 @@ let calls = 0;
 async function call(op: string, q: Record<string, string>): Promise<Page> {
   if (calls >= MAX_CALLS) throw new Quota(`오늘 호출 상한 ${MAX_CALLS}회`);
   const k = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
-  const u = `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ ...q, numOfRows: '100', pageNo: '1' })}`;
+  const u = `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ numOfRows: '100', pageNo: '1', ...q })}`;
   let last = '';
   for (let a = 1; a <= 4; a++) {
     calls++;
@@ -78,9 +78,12 @@ async function call(op: string, q: Record<string, string>): Promise<Page> {
 async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: string }): Promise<Reg | null> {
   const q = { sigunguCd: code10.slice(0, 5), bjdongCd: code10.slice(5), platGbCd: p.plat, bun: p.bun, ji: p.ji };
   const t = await call('getBrTitleInfo', q);
+  for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(DELAY); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
   if (!t.items.length) return null;
+  // 주건축물 중 집(공동·단독주택, 오피스텔)만 센다: 아파트 지번엔 상가동(판매시설)도 함께 있다(2026-12-01 대치동 316 응답 확인)
   const main = t.items.filter((x) => String(x.mainAtchGbCd ?? '0') === '0');
-  const rows = main.length ? main : t.items;
+  const home = main.filter((x) => /주택/.test(String(x.mainPurpsCdNm ?? '')) || /오피스텔|아파트|다세대|연립|다가구|주택/.test(String(x.etcPurps ?? '')));
+  const rows = home.length ? home : main.length ? main : t.items;
   const days = rows.map((x) => String(x.useAprDay ?? '').trim()).filter((d) => /^\d{6}/.test(d)).sort();
   let hhld = 0, fmly = 0, ho = 0, elev = 0, park = 0, area = 0;
   for (const x of rows) {
@@ -88,12 +91,12 @@ async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: s
     elev += num(x.rideUseElvtCnt) + num(x.emgenUseElvtCnt); park += parking(x); area += num(x.totArea);
   }
   let pk: number | null = park;
-  if (rows.length > 1 && !park) {
+  // 주건축물이 여러 동이면 단지 전체 주차대수는 총괄표제부에 있다(동별 표제부엔 0인 경우가 많음)
+  if (main.length > 1) {
     await sleep(DELAY);
     const r = await call('getBrRecapTitleInfo', q);
     const tot = r.items.reduce((s, x) => s + (num(x.totPkngCnt) || parking(x)), 0);
-    pk = tot || null;
-    if (!hhld) hhld = r.items.reduce((s, x) => s + num(x.hhldCnt), 0);
+    if (tot) pk = tot; else if (!park) pk = null;
   }
   return [days[0]?.slice(0, 6) ?? '', mode(rows.map((x) => String(x.mainPurpsCdNm ?? '').trim())), mode(rows.map((x) => String(x.strctCdNm ?? '').trim())),
     hhld, fmly, ho, elev, pk, rows.length, Math.round(area)];
@@ -106,6 +109,14 @@ async function sample() {
   for (const [k, v] of Object.entries(it)) console.log(`  ${k} = ${/flr|Flr|floor/i.test(k) ? '(가림)' : String(v).slice(0, 40)}`);
   const r = await call('getBrRecapTitleInfo', { sigunguCd: '11680', bjdongCd: '10600', platGbCd: '0', bun: '0316', ji: '0000' });
   console.log(`총괄표제부 ${r.totalCount}건`, r.items[0] ? Object.keys(r.items[0]).join(',') : '');
+  // 요약 예시: 아파트(대치동 316), 빌라·오피스텔 몇 곳(우리 자료 첫 건물들)
+  console.log('요약 대치동 316:', JSON.stringify(await fetchParcel('1168010600', { plat: '0', bun: '0316', ji: '0000' })));
+  const d = JSON.parse(await readFile('src/data/rent-buildings/seoul-1.json', 'utf8')) as { b: unknown[][] };
+  for (const b of d.b.filter((x) => x[4] !== 2).slice(0, 4).concat(d.b.filter((x) => x[4] === 1).slice(0, 2))) {
+    const [sgg, dong, jibun] = b as [string, string, string];
+    const c = emdCode.get(`seoul__${sgg}|${dong}`), p = parseJibun(jibun);
+    if (c && p) console.log(`요약 ${sgg} ${dong} (${b[4] === 1 ? '오피스텔' : '빌라'}, 사용승인 연도 자료 ${b[5]}):`, JSON.stringify(await fetchParcel(c, p)));
+  }
 }
 
 async function main() {
