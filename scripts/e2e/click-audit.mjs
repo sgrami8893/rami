@@ -15,6 +15,7 @@ const PAGES = [
   '/', '/rent/', '/rent/seoul/', '/rent/seoul/mapo-gu/', '/rent/seoul/mapo-gu/망원동/', '/rent/gyeonggi/seongnam-si/',
   '/parking/', '/parking/seoul/', '/parking/seoul/mapo-gu/', '/parking/gyeonggi/seongnam-si/', '/parking/seoul/free/',
   '/muin/', '/muin/seoul/', '/muin/seoul/gangnam-gu/', '/about/', '/guide/',
+  '/kok/', '/kok/seoul/mapo-gu/망원동/', '/pharmacy/', '/toilet/', '/rent/compare/', '/privacy/', '/contact/',
 ];
 const SIZES = [{ name: 'phone', width: 375, height: 780, mobile: true }, { name: 'pc', width: 1280, height: 800, mobile: false }];
 const issues = [];
@@ -43,6 +44,7 @@ async function checkPage(page, size, path) {
       if (el.closest('.leaflet-container') && !el.closest('.leaflet-control')) continue; // 지도 위 표시는 따로 본다
       if (el.matches('.sr-only, .sr-only *') || el.closest('[hidden], [aria-hidden="true"]')) continue;
       const dt = el.closest('details:not([open])'); if (dt && el.parentElement !== dt) continue; // 닫힌 판 속
+      if (dt && dt.parentElement?.closest('details:not([open])')) continue; // 닫힌 판 속의 접힌 판(겉 판이 닫혀 있으면 안 보임)
       if (el.closest('.sh-body') && document.documentElement.dataset.sheet === 'peek' && innerWidth < 640) { /* 접힌 시트 아래쪽은 스크롤로 닿는다 */ }
       if (el.tagName === 'A' && el.getAttribute('href')) out.links.push(new URL(el.getAttribute('href'), location.href).href);
       if (!vis(el)) continue;
@@ -192,7 +194,7 @@ async function pillsAll(ctx, size) {
     let bad = 0;
     for (const nm of names.slice(0, 20)) {
       if (size === 'phone') await setSheet(page, 'peek');
-      const pt = await page.evaluate((nm) => { const el = [...document.querySelectorAll('.mv-bpin-wrap')].find((e) => (e.getAttribute('aria-label') ?? '').split(',')[0] === nm); if (!el) return null; const r = el.querySelector('.kk-pin').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (x < 4 || y < 60 || x > innerWidth - 4 || y > innerHeight - 4) return 'off'; const h = document.elementFromPoint(x, y); return h && el.contains(h) ? [x, y] : `가림: ${h?.tagName.toLowerCase()}.${String(h?.className).split(' ')[0]}`; }, nm);
+      const pt = await page.evaluate((nm) => { const el = [...document.querySelectorAll('.mv-bpin-wrap')].find((e) => (e.getAttribute('aria-label') ?? '').split(',')[0] === nm); if (!el) return null; const r = el.querySelector('.kk-pin').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (x < 4 || y < 60 || x > innerWidth - 4 || y > innerHeight - 4) return 'off'; const h = document.elementFromPoint(x, y); return h && el.contains(h) ? [x, y] : (h?.closest('.leaflet-control') ? '가림: leaflet-control' : `가림: ${h?.tagName.toLowerCase()}.${String(h?.className).split(' ')[0]}`); }, nm); // 배경지도 출처 글자 밑은 지도를 옮기면 닿음
       if (pt === null || pt === 'off') continue;
       if (typeof pt === 'string') { if (!/map-float|map-note|split-main|v-mapf|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
       await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(1600);

@@ -4,9 +4,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import EmptyState from '../components/ui/EmptyState.astro';
 import Icon from '../components/Icon.astro';
 import { TOOLS } from '../config.ts';
-const LABEL: Record<string, string> = { rent: '전월세 지도', parking: '주차장', muin: '발급기' };
-const ICON = { rent: 'home', parking: 'square-parking', muin: 'file-text' } as const;
-const tools = ['rent', 'parking', 'muin'].map((s) => TOOLS.find((t) => t.slug === s && t.status === 'live')).filter((t) => !!t);
+import { LIFE_TOOLS, toolHref, toolKeys } from '../lib/map-tools.ts';
+import type { IconName } from '../lib/icons.ts';
+// 2026-12-01 최종 점검: 메뉴와 같은 세 칸(콕보기 · 전월세 · 생활 지도). 주차장·발급기를 따로 두지 않는다
+const life = toolKeys().find((k) => LIFE_TOOLS.includes(k));
+const rentLive = TOOLS.some((t) => t.slug === 'rent' && t.status === 'live');
+const tools: { path: string; icon: IconName; label: string }[] = [
+  ...(rentLive ? [{ path: '/kok/', icon: 'navigation' as IconName, label: '동네 콕보기' }, { path: '/rent/', icon: 'home' as IconName, label: '전월세 지도' }] : []),
+  ...(life ? [{ path: toolHref(life)!, icon: 'map-life' as IconName, label: '생활 지도' }] : []),
+];
 ---
 <BaseLayout title="찾는 페이지가 없어요" description="주소가 바뀌었거나 잘못 들어온 페이지예요. 동네 이름으로 다시 찾아 보세요." noindex>
   <EmptyState size="page" art="lost" heading title="찾는 페이지가 없어요" desc="주소가 바뀌었거나 잘못 들어왔을 수 있어요.<br>동네 이름으로 다시 찾아 보세요.">
@@ -15,7 +21,7 @@ const tools = ['rent', 'parking', 'muin'].map((s) => TOOLS.find((t) => t.slug ==
       <a class="es-guess" id="es-guess" hidden href="/"><span><small>혹시 여기를 찾으셨어요?</small><b></b></span><Icon name="chevron-right" size={18} /></a>
       <p class="es-tools-h">바로 가기</p>
       <nav class="es-tools" aria-label="바로 가기">
-        {tools.map((t) => <a href={t.path}><Icon name={ICON[t.slug as keyof typeof ICON]} size={24} />{LABEL[t.slug]}</a>)}
+        {tools.map((t) => <a href={t.path}><Icon name={t.icon} size={24} />{t.label}</a>)}
       </nav>
     </Fragment>
   </EmptyState>

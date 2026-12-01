@@ -14,6 +14,8 @@ import MapPill from '../components/v2/MapPill.astro';
 import Fold from '../components/v2/Fold.astro';
 import Near from '../components/v2/Near.astro';
 import { MAP, JUSO } from '../config.ts';
+import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolKeys } from '../lib/map-tools.ts';
+import { PHARM, TOILET } from '../lib/life-places.ts';
 
 import Icon from '../components/Icon.astro';
 import type { IconName } from '../lib/icons.ts';
@@ -61,6 +63,15 @@ const features: Record<string, { icon: IconName; label: string }[]> = {
   parking: [{ icon: 'square-parking', label: `무료 ${n(parkingLots.filter((l) => l.fee.type === 'free').length)}곳` }, { icon: 'clock', label: '2시간 요금 비교' }],
   rent: [{ icon: 'map-pin', label: '빌라·오피스텔도 건물별 가격' }, { icon: 'file-text', label: '계산기' }], // 차별점(2026-11-30): 빌라·오피스텔도 지도에서 건물마다 실거래 가격
 };
+// 홈 카드 = 메뉴와 같은 세 칸(2026-12-01 최종 점검: 생활 지도 묶음·콕보기 대표 콘텐츠 반영)
+const lifeParts = toolKeys().filter((k) => LIFE_TOOLS.includes(k));
+const lifeTotal = (lifeParts.includes('parking') ? parkingLots.length : 0) + (lifeParts.includes('muin') ? kiosks.length : 0) + (lifeParts.includes('pharmacy') ? PHARM.length : 0) + (lifeParts.includes('toilet') ? TOILET.length : 0);
+const cards: { t: string; href: string; icon: IconName; title: string; num: string; ft: string }[] = [
+  ...(rentReady ? [{ t: 'kok', href: '/kok/', icon: 'navigation' as IconName, title: '동네 콕보기', num: '출퇴근 시간과 예산으로', ft: '이사 갈 동네 찾기 · 후보 나란히 보기' }] : []),
+  ...live.filter((t) => t.slug === 'rent').map((t) => ({ t: 'rent', href: t.path, icon: 'home' as IconName, title: '아파트·빌라·오피스텔 전월세', num: counts.rent ?? '', ft: features.rent.map((f) => f.label).join(' · ') })),
+  ...(lifeParts.length ? [{ t: 'life', href: toolHref(lifeParts[0])!, icon: 'map-life' as IconName, title: '생활 지도', num: `수도권 ${n(lifeTotal)}곳`, ft: lifeParts.map((k) => TOOL_LABEL[k]).join(' · ') }] : []),
+];
+const docGuide = LIFE_GUIDES.find((g) => g.slug === 'documents-before-lease');
 // 2026-11-26 PC 홈 = 전월세 지도 화면(사용자·제미나이 합의): 1024px+ 왼쪽 400px 패널(지금 홈 내용 그대로) + 오른쪽 전월세 단계구분도.
 // 모바일은 카드 홈 그대로 + '전월세 지도로 보기' 버튼(전체 화면). 홈 HTML 본문은 그대로라 검색엔진에는 변화 없음.
 const rentMap = MAP.enabled && rentReady && live.some((t) => t.slug === 'rent');
@@ -77,21 +88,21 @@ const jsonld = [
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네 이름·도로명 주소로 찾기' : '동네·지역 이름으로 찾기'}</button>
   <Near auto />
   <h2 class="v-sec">무엇을 찾을까요</h2>
+  {/* 2026-12-01 최종 점검: 메뉴(콕보기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
   <div class="grid gap-2">
-    {live.map((t) => (
-      <a href={t.path} class="v-tool" data-t={t.slug}>
-        <span class="ic" aria-hidden="true"><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /></span>
-        <span class="t"><b>{({ rent: '아파트·빌라·오피스텔 전월세', parking: '공영주차장', muin: '무인민원발급기' } as Record<string, string>)[t.slug] ?? t.name}</b>
-          <span><span class="num">{counts[t.slug]}</span>{features[t.slug] && <span class="ft">{features[t.slug].map((f) => f.label).join(' · ')}</span>}</span></span>
+    {cards.map((c) => (
+      <a href={c.href} class="v-tool" data-t={c.t}>
+        <span class="ic" aria-hidden="true"><Icon name={c.icon} size={22} /></span>
+        <span class="t"><b>{c.title}</b><span><span class="num">{c.num}</span><span class="ft">{c.ft}</span></span></span>
         <Icon name="chevron-right" size={18} class="chev" />
       </a>
     ))}
   </div>
   {rentReady && <>
-    <h2 class="v-sec">이사 갈 동네 고르는 중이라면</h2>
+    <h2 class="v-sec">이사 준비</h2>
     <div class="grid grid-cols-2 gap-2">
-      <a href="/kok/" class="v-mini"><span class="ic" aria-hidden="true"><Icon name="columns-2" size={20} /></span><b>동네 콕보기</b><span>출퇴근 시간과 예산으로 이사 갈 동네 찾기</span></a>
       <a href="/rent/move/" class="v-mini"><span class="ic" aria-hidden="true"><Icon name="list-check" size={20} /></span><b>계약하고 꼭 할 일</b><span>전입신고 마감일 계산</span></a>
+      {docGuide && <a href={lifePath(docGuide)} class="v-mini"><span class="ic" aria-hidden="true"><Icon name="file-text" size={20} /></span><b>계약 전에 볼 서류</b><span>등기부등본·건축물대장 떼는 곳</span></a>}
     </div>
   </>}
   {quick.length > 0 && <>
