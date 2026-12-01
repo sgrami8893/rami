@@ -568,6 +568,18 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 @media (min-width:1024px){.v-dongjump-more:not([hidden]){display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:4px;padding:0 4px;font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--color-brand)}}
 .v-s-addr-h{font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-3)}
 .v-s-addr-src{margin-top:6px;font-size:calc(12px*var(--fs,1));color:var(--color-ink-3)}
+/* 건물·주소 검색 결과(2026-12-01): 왼쪽 건물 아이콘, 가운데 이름·주소, 오른쪽 할 일. 이력 있음 = 유칼립투스 글자, 없음 = 회색 '지도에서 보기' */
+.v-sb{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--color-line);color:var(--color-ink)}
+.v-sb:hover{background:#FAFAFB}
+.v-sb-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#F2F4F3;color:var(--color-ink-3)}
+.v-sb-hist .v-sb-ic{background:color-mix(in srgb,var(--kk-act) 12%,#fff);color:var(--kk-act)}
+.v-sb-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.v-sb-tx b{font-size:calc(16px*var(--fs,1));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-sb-tx small{margin-top:1px;font-size:calc(13px*var(--fs,1));color:var(--color-ink-3);line-height:1.4}
+.v-sb-go{flex:none;font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-2);white-space:nowrap}
+.v-sb-go::after{content:'';display:inline-block;width:6px;height:6px;margin-left:5px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-1px) rotate(45deg)}
+.v-sb-hist .v-sb-go{color:var(--kk-act)}
+#v-s-addr .v-s-addr-h{margin-bottom:2px}
 
 /* 모바일 지도: 요약 카드가 열리면 확대·축소 버튼은 숨긴다(두 손가락으로 확대 가능, 카드와 겹치지 않게). '목록' 알약은 늘 카드 아래 줄. */
 @media (max-width:1023px){.map-pane:has(.mv-card:not([hidden])) .leaflet-control-zoom{display:none}
@@ -1698,3 +1710,8 @@ html .kk-p.kk-t-toilet .kk-bdg, html .kk-grp.kk-gp.kk-t-toilet .kk-bdg { color: 
 html .mv-lbl-wrap.leaflet-interactive .kk-area { pointer-events: auto; cursor: pointer; }
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-tl:not(.is-sel) { --kk-bg: #24493F; }
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-bg:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-muted:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-card:not(.is-sel) { --kk-bg: #EAF2EF; background: #EAF2EF; }
+
+/* 주소 검색으로 찾은 곳(2026-12-01): 내 위치와 같은 콕 모양 + 이름 한 줄. 누를 수 없고 지도 조작을 막지 않는다 */
+.at-wrap{pointer-events:none}
+.at-pin{position:absolute;left:-17px;top:-33px;display:flex;align-items:flex-start;gap:4px;white-space:nowrap}
+.at-pin b{margin-top:4px;padding:3px 8px;border-radius:8px;background:#fff;border:1px solid var(--color-line);font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}

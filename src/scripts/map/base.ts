@@ -69,6 +69,23 @@ export async function createMap(canvas: HTMLElement) {
   const Z_DETAIL = 15;
   const detail = () => map.getContainer().classList.toggle('kk-detail', map.getZoom() >= Z_DETAIL);
   map.on('zoomend', detail); detail();
+  // 주소·건물 검색의 '지도에서 보기'(2026-12-01, #at=위도,경도,이름): 첫 화면 맞추기가 끝난 뒤 그 자리로 옮기고 '찾은 곳' 표시 하나.
+  // 좌표는 주소창 해시에만 있고 어디에도 보내거나 저장하지 않는다. 같은 화면에서 다시 찾으면 hashchange로 다시 옮긴다
+  let atMk: Leaflet.Marker | null = null, settle = 0;
+  const goAt = () => {
+    const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
+    if (!m) return;
+    const ll: [number, number] = [Number(m[1]), Number(m[2])];
+    if (!area.contains(ll)) return;
+    const nm = decodeURIComponent(m[3] ?? '');
+    atMk?.remove();
+    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'at-wrap', iconSize: [0, 0], html: `<span class="at-pin">${ME_HTML.replace('<span class="sr-only">내 위치</span>', '').replace(/#3B7366/g, '#2B3433')}${nm ? `<b>${esc(nm)}</b>` : ''}</span>` }) }).addTo(map);
+    map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+    kk('찾은 곳으로 이동', { 이름: nm });
+  };
+  if (/^#at=/.test(location.hash)) { const later = () => { clearTimeout(settle); settle = window.setTimeout(() => { map.off('moveend', later); goAt(); }, 450); }; map.on('moveend', later); later(); }
+  addEventListener('hashchange', goAt);
+  map.on('unload', () => removeEventListener('hashchange', goAt));
   return { L, map };
 }
 
