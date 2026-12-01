@@ -71,11 +71,14 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <h1 class="v-h1">{place} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
+  {/* 동 요약: 건물을 고르면 접는다(html.bld-on, rent-bld.ts. 2026-12-01 사용자 '건물 골랐으면 이건 안 보여 줘도') */}
+  <div class="dong-top">
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
   {code && <a href={`/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="navigation" size={18} />{dong} 이사 가면 · 출퇴근·옆 동네</a>}
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
   <RentRenew a={a} name={dong} />
+  </div>
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
     <h2 class="sr-only">{dong} 시세</h2>

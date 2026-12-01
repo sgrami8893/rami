@@ -8,38 +8,70 @@ interface Props { a: RentArea; place: string; parent?: RentArea; parentName?: st
 const { a, place, parent, parentName, dongs = [] } = Astro.props;
 const n = (x: number) => x.toLocaleString('ko-KR');
 const v = a.byType.villa, o = a.byType.officetel;
-const s: string[] = [];
-s.push(`${periodText()} ${place}에서 신고된 빌라·오피스텔 전월세 실거래는 ${n(a.n)}건이에요${v && o ? `(빌라 ${n(v.n)}건, 오피스텔 ${n(o.n)}건)` : ''}.`);
+// 2026-12-01 사용자 '가독성 최악'(숫자가 문단에 줄줄이) → 묶음별 짧은 줄(이름 왼쪽, 숫자 오른쪽). 말은 '전세 시세'로 통일. 문장 아닌 표라도 검색엔진은 그대로 읽는다
+type Row = { k: string; v: string; s?: string };
+type Group = { t: string; n?: string; rows: Row[] };
+const G: Group[] = [];
 const main = v && (!o || v.n >= o.n) ? ['빌라', v] as const : o ? ['오피스텔', o] as const : null;
-if (main) {
-  const [lb, t] = main;
-  const j = t.jeonse?.n ?? 0, w = t.wolse?.n ?? 0;
-  if (j + w) s.push(`${lb} 거래 중 전세는 ${Math.round((j / (j + w)) * 100)}%, 월세는 ${Math.round((w / (j + w)) * 100)}%예요.`);
-  if (t.jeonse) {
-    const pj = parent?.byType[lb === '빌라' ? 'villa' : 'officetel']?.jeonse?.median;
-    s.push(`${lb} 전세 보증금 중위값은 ${amt(t.jeonse.median)}${pj && parentName ? `이고, ${parentName} 전체는 ${amt(pj)}이에요` : '이에요'}.`);
+if (a.n) {
+  const rows: Row[] = [];
+  if (main) {
+    const [lb, t] = main;
+    if (t.jeonse) {
+      const pj = parent?.byType[lb === '빌라' ? 'villa' : 'officetel']?.jeonse?.median;
+      rows.push({ k: `${lb} 전세 시세`, v: amt(t.jeonse.median), s: pj && parentName ? `${parentName} ${amt(pj)}` : undefined });
+    }
+    const j = t.jeonse?.n ?? 0, w = t.wolse?.n ?? 0;
+    if (j + w) rows.push({ k: '전세 : 월세', v: `${Math.round((j / (j + w)) * 100)}% : ${Math.round((w / (j + w)) * 100)}%`, s: `${lb} 거래 기준` });
+    const band = [...t.bands].sort((x, y) => y.n - x.n)[0];
+    if (band?.n) rows.push({ k: '가장 많은 넓이', v: band.label, s: `${n(band.n)}건` });
+    const nr = t.newCount + t.renewCount;
+    if (nr >= 30) rows.push({ k: '갱신 계약', v: `${Math.round((t.renewCount / nr) * 100)}%`, s: '계약 구분이 적힌 거래 중' });
   }
-  const band = [...t.bands].sort((x, y) => y.n - x.n)[0];
-  if (band?.n) s.push(`${lb} 거래가 가장 많은 전용면적대는 ${band.label}(${n(band.n)}건)예요.`);
-  const nr = t.newCount + t.renewCount;
-  if (nr >= 30) s.push(`계약 구분이 적힌 ${lb} 거래 중 갱신 계약은 ${Math.round((t.renewCount / nr) * 100)}%예요.`);
+  G.push({ t: '빌라·오피스텔', n: `${n(a.n)}건${v && o ? ` (빌라 ${n(v.n)} · 오피스텔 ${n(o.n)})` : ''}`, rows });
 }
-// 아파트 한 줄(2026-11-27 제미나이 13:55: 아파트는 토글로 보지만 검색엔진도 읽게 문단에 사실 한 줄)
 const ap = a.byType.apt;
-if (ap && ap.n >= 10) s.push(`같은 기간 아파트 전월세는 ${n(ap.n)}건이고${ap.jeonse ? `, 전세 보증금 중위값은 ${amt(ap.jeonse.median)}` : ''}${ap.wolse?.monthly && ap.wolse.deposit ? `${ap.jeonse ? ',' : ','} 월세는 보증금 ${amt(ap.wolse.deposit.median)}에 월 ${ap.wolse.monthly.median}만 원이 중위값` : ''}이에요.`);
-// 원룸·다가구 한 줄(2026-12-01, 아파트와 같은 방식)
+if (ap && ap.n >= 10) G.push({ t: '아파트', n: `${n(ap.n)}건`, rows: [
+  ...(ap.jeonse ? [{ k: '전세 시세', v: amt(ap.jeonse.median) }] : []),
+  ...(ap.wolse?.monthly && ap.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ap.wolse.deposit.median)} / 월 ${ap.wolse.monthly.median}만` }] : []),
+] });
 const ho = a.byType.house;
-if (ho && ho.n >= 10) s.push(`원룸·다가구(단독·다가구) 전월세는 ${n(ho.n)}건이고${ho.jeonse ? `, 전세 보증금 중위값은 ${amt(ho.jeonse.median)}` : ''}${ho.wolse?.monthly && ho.wolse.deposit ? `, 월세는 보증금 ${amt(ho.wolse.deposit.median)}에 월 ${ho.wolse.monthly.median}만 원이 중위값` : ''}이에요.`);
-if (dongs.length >= 3) {
-  const top = [...dongs].sort((x, y) => y.n - x.n).slice(0, 3);
-  s.push(`거래가 많은 동은 ${top.map((d) => `${d.dong}(${n(d.n)}건)`).join(', ')} 순이에요.`);
-}
+if (ho && ho.n >= 10) G.push({ t: '원룸·다가구(참고)', n: `${n(ho.n)}건`, rows: [
+  ...(ho.jeonse ? [{ k: '전세 시세', v: amt(ho.jeonse.median) }] : []),
+  ...(ho.wolse?.monthly && ho.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ho.wolse.deposit.median)} / 월 ${ho.wolse.monthly.median}만` }] : []),
+] });
+const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3) : [];
 ---
 <section class="v-sum" aria-labelledby="v-sum-h">
-  <h2 id="v-sum-h" class="v-cap" style="margin-top:0">숫자로 정리하면</h2>
-  <p>{s.join(' ')}</p>
+  <h2 id="v-sum-h" class="v-cap" style="margin-top:0">숫자로 정리하면 <small>{place} · {periodText()}</small></h2>
+  {G.map((g) => (
+    <div class="sg">
+      <p class="sg-t">{g.t}{g.n && <span>{g.n}</span>}</p>
+      {g.rows.length > 0 && <dl>{g.rows.map((r) => <div><dt>{r.k}</dt><dd><b>{r.v}</b>{r.s && <small>{r.s}</small>}</dd></div>)}</dl>}
+    </div>
+  ))}
+  {top.length > 0 && (
+    <div class="sg">
+      <p class="sg-t">거래 많은 동</p>
+      <ol class="sg-top">{top.map((d, i) => <li><span>{i + 1}</span>{d.dong}<small>{n(d.n)}건</small></li>)}</ol>
+    </div>
+  )}
 </section>
 <style>
-  .v-sum { margin-top: 28px; padding: 16px 18px; border-radius: 16px; background: var(--color-bg); }
-  .v-sum p { margin-top: 6px; font-size: calc(15px * var(--fs, 1)); line-height: 1.7; color: var(--color-ink-2); word-break: keep-all; }
+  .v-sum { margin-top: 28px; padding: 16px 18px 6px; border-radius: 16px; background: var(--color-bg); }
+  .v-sum h2 small { margin-left: 6px; font-weight: 500; color: var(--color-ink-3); }
+  .sg { padding: 10px 0; }
+  .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
+  .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+  .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  dl { margin-top: 4px; }
+  dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
+  dt { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  dd { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  dd b { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  dd small { display: block; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+  .sg-top { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .sg-top li { display: flex; align-items: baseline; gap: 4px; }
+  .sg-top span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: #E4EEEA; color: #2F5F54; font-size: 11px; font-weight: 800; }
+  .sg-top small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
 </style>
