@@ -1170,7 +1170,7 @@ html.app-split #main .v-filters > .v-mapf .v-chip[aria-pressed="true"], html.msh
 .map-pane .mv-locate.is-busy svg { animation: kk-spin 1s linear infinite; }
 @keyframes kk-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .map-pane .mv-locate.is-busy svg { animation: none; } }
-html[data-tool="rent"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="parking"] #main .near-wrap:not([data-auto]) [data-near-btn] { display: none !important; }
+html[data-tool="rent"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="parking"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="muin"] #main .near-wrap:not([data-auto]) [data-near-btn] { display: none !important; }
 /* 출처: 왼쪽 아래 가장자리, 작은 글자·옅은 바탕 */
 html .map-pane .leaflet-control-attribution { margin: 0 !important; padding: 1px 6px; border-radius: 0 6px 0 0; background: rgb(255 255 255 / .72); color: #6B7684; font-size: 10.5px; line-height: 1.5; }
 html .map-pane .leaflet-control-attribution a { color: inherit; }

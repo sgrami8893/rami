@@ -44,6 +44,7 @@ function lift() {
     for (const el of document.querySelectorAll<HTMLElement>(s)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || r.top >= vh || r.bottom < vh - 400) continue; // 화면 아래쪽에 붙은 것만
+      if (r.top < vh * 0.4) continue; // 끝까지 올린 시트는 건너뛴다: 그 위에 띄우면 머리말 메뉴를 가렸다(2026-12-01 전체 점검)
       if (getComputedStyle(el).visibility === 'hidden') continue;
       top = Math.min(top, r.top);
     }
