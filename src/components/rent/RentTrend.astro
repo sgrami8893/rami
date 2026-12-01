@@ -10,7 +10,7 @@ interface Props { sido: string; sigungu?: string; dong?: string | null; name: st
 const { sido, sigungu, dong = null, name, cmp } = Astro.props;
 const tr = trendOf(sido, sigungu, dong);
 const ct = cmp ? trendOf(sido, cmp.sigungu, null) : null;
-const MODES = [['v', 'j', '빌라'], ['v', 'w', '빌라'], ['o', 'j', '오피스텔'], ['o', 'w', '오피스텔'], ['a', 'j', '아파트'], ['a', 'w', '아파트']] as const;
+const MODES = [['v', 'j', '빌라'], ['v', 'w', '빌라'], ['o', 'j', '오피스텔'], ['o', 'w', '오피스텔'], ['a', 'j', '아파트'], ['a', 'w', '아파트'], ['h', 'j', '원룸·다가구'], ['h', 'w', '원룸·다가구']] as const;
 const fmt = (kk: 'j' | 'w', v: number) => (kk === 'j' ? amt(v) : `${v.toLocaleString('ko-KR')}만`);
 const short = (kk: 'j' | 'w', v: number) => (kk === 'j' ? (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`) : `${v}만`);
 const signed = (kk: 'j' | 'w', d: number) => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(kk, Math.abs(d))}`;
@@ -58,7 +58,7 @@ const any = modes.some((m) => m.ok);
 const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].replace(/^(\d\d)\.(\d\d)~(\d\d)$/, '$1.$3') : tr.labels[i] })) : [];
 ---
 {tr && any && (
-  <details class="v-trend rt-noh">
+  <details class="v-trend">
     <summary>
       <span class="tt">
         <b>최근 3년 시세 흐름</b>

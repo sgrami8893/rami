@@ -4,7 +4,7 @@
 //   '여유 큰 순'·'거래 많은 순'은 선택. 지역 칩(전체·서울·경기·인천).
 // - 상태는 주소(?b=…)에 남겨 동 상세로 갔다가 뒤로 와도 그대로(rent-budget-core.ts). 지도는 'rent:budget'으로 시·군·구를 예산 안 동네 수로 칠한다.
 // 법적 선: 실거래 '중위값'과 예산의 단순 비교만. 위험·안전·추천 표현, 매물·계약 가능 단정 없음. 광고 자리 없음.
-import { RENT_RULE } from '../../lib/rent.ts';
+import { RENT_RULE, HAS_HOUSE } from '../../lib/rent.ts';
 const NOTE = '최근 12개월 실거래 중위값과 비교한 참고용이에요. 실제 매물·계약 가능 여부와 다를 수 있어요.';
 const fld = 'v-input num w-full pr-14';
 ---
@@ -20,6 +20,7 @@ const fld = 'v-input num w-full pr-14';
         <label><input type="radio" name="rb-type" value="a" checked class="sr-only" />전체</label>
         <label><input type="radio" name="rb-type" value="v" class="sr-only" />빌라</label>
         <label><input type="radio" name="rb-type" value="o" class="sr-only" />오피스텔</label>
+        {HAS_HOUSE && <label><input type="radio" name="rb-type" value="h" class="sr-only" />원룸</label>}
       </fieldset>
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
@@ -140,9 +141,10 @@ const fld = 'v-input num w-full pr-14';
         .map((d) => ({ d, v: judge(d, index!.low, b) }))
         .filter((x): x is { d: typeof x.d; v: Ok } => x.v.s === 'ok');
       const s = sortSel.value;
-      if (s === 'n') rows.sort((x, y) => y.d.n - x.d.n);
-      else if (s === 'room') rows.sort((x, y) => y.v.room - x.v.room || y.d.n - x.d.n);
-      else rows.sort((x, y) => x.v.room - y.v.room || y.d.n - x.d.n);
+      const nn = (d: { n: number; nh: number }) => (b.type === 'h' ? d.nh : d.n);
+      if (s === 'n') rows.sort((x, y) => nn(y.d) - nn(x.d));
+      else if (s === 'room') rows.sort((x, y) => y.v.room - x.v.room || nn(y.d) - nn(x.d));
+      else rows.sort((x, y) => x.v.room - y.v.room || nn(y.d) - nn(x.d));
       $('.rb-count').textContent = `${rows.length.toLocaleString('ko-KR')}곳`;
       list.replaceChildren(...rows.slice(0, shown).map(({ d, v }) => {
         const [sd, nm, sh] = index!.sgg[d.f] ?? ['', '', null];
@@ -150,7 +152,7 @@ const fld = 'v-input num w-full pr-14';
         const sw = el('span', 'sw'); sw.setAttribute('aria-hidden', 'true'); sw.style.background = ROOM_COLORS[roomStep(v.room)];
         const t = el('div', 't');
         const a = el('a', 'n', d.k.split(' ').pop()!) as HTMLAnchorElement; a.href = d.h ?? sh ?? '/rent/';
-        t.append(a, el('span', 's', `${sd} ${nm}${d.k.includes(' ') ? ` ${d.k.split(' ')[0]}` : ''} · ${typeName(v.t)} · 거래 ${d.n.toLocaleString('ko-KR')}건`));
+        t.append(a, el('span', 's', `${sd} ${nm}${d.k.includes(' ') ? ` ${d.k.split(' ')[0]}` : ''} · ${typeName(v.t)} · 거래 ${nn(d).toLocaleString('ko-KR')}건`));
         const val2 = el('div', 'val', valueText(v));
         val2.append(el('small', '', diffText(v)));
         row.append(sw, t, val2);
