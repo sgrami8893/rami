@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { introLine, pickForDong, festDays, parkKeep, toDay, normName, type TourRow } from '../lib/tour.ts';
+import { walkIntro, walkMin } from '../lib/tour.ts';
 
 const R = (k: TourRow['k'], n: string, x: Partial<TourRow> = {}): TourRow => ({ k, id: n, n, sub: '', lat: 37.5, lng: 126.9, d: '11440123', ...x });
 
@@ -42,4 +43,12 @@ test('한국관광공사 응답(resultCode 0000)을 정상으로 읽는다', asy
   const r = pickItems('{"response":{"header":{"resultCode":"0000","resultMsg":"OK"},"body":{"items":{"item":[{"title":"망원정","mapx":"126.9","mapy":"37.55"}]},"numOfRows":1,"pageNo":1,"totalCount":5}}}');
   assert.equal(r.total, 5);
   assert.equal(r.items[0].title, '망원정');
+});
+
+test('walkIntro: 시장 하나 + 공원(넓은 순), 묘지는 소개에서 뺌, 사실만', () => {
+  const r = (k: 'market' | 'park' | 'sight', n: string, min: number, s?: string) => ({ k, id: n, n, sub: '', lat: 0, lng: 0, d: '1', s, min });
+  assert.equal(walkIntro([r('market', '망원시장', 4), r('sight', '서울함공원', 10), r('park', '외국인묘지공원', 5, '9999')]), '망원시장과 서울함공원이 걸어서 15분 안에 있는 동네예요.');
+  assert.equal(walkIntro([r('park', '작은공원', 3, '100'), r('park', '큰공원', 9, '5000')]), '큰공원이 걸어서 15분 안에 있는 동네예요.');
+  assert.equal(walkIntro([]), null);
+  assert.equal(walkMin(500), 10);
 });

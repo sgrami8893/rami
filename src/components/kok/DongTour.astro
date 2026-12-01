@@ -1,10 +1,12 @@
 ---
 // 동네 둘러보기(2026-12-01 사용자 "동네 홍보나 소개"): 전통시장·공원·볼거리·축제 카드를 옆으로 밀어 본다. 자료 src/lib/tour.ts.
 // 누르면 카카오맵에서 그 자리(새 창). 사진은 한국관광공사 공공누리 1유형만. 좋다·나쁘다 말 없이 이름과 사실만.
-import { festDays, type TourRow } from '../../lib/tour.ts';
+// 2026-12-01 '정감' 작업: 동 경계와 상관없이 동 가운데에서 걸어서 15분 안(가까운 순, '약 N분' 어림). 근처에 없으면 그 동 안 자료(분 없이).
+import { festDays, WALK_MAX, type TourRow, type WalkRow } from '../../lib/tour.ts';
 import { FEEDBACK } from '../../config.ts';
-interface Props { cards: TourRow[]; hasTourApi: boolean; place: string }
-const { cards, hasTourApi, place } = Astro.props;
+interface Props { cards: (TourRow | WalkRow)[]; hasTourApi: boolean; place: string; walk?: boolean }
+const { cards, hasTourApi, place, walk = false } = Astro.props;
+const minOf = (r: TourRow | WalkRow) => ('min' in r ? r.min : null);
 const ICON: Record<string, string> = {
   market: '<path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M3 10l2-6h14l2 6Z"/><path d="M10 20v-5h4v5"/>',
   park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
@@ -19,7 +21,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
 ---
 {cards.length > 0 && (
 <section class="mt-5" aria-labelledby="kokd-tour" data-tour>
-  <h2 id="kokd-tour" class="kokd-h">동네 둘러보기</h2>
+  <h2 id="kokd-tour" class="kokd-h">{walk ? <>걸어서 둘러보기 <small>동 가운데에서 {WALK_MAX}분 안 · 어림</small></> : '동네 둘러보기'}</h2>
   <ul class="dt-list mt-2" tabindex="0" aria-label="동네 둘러보기(옆으로 밀어 볼 수 있어요)">
     {cards.map((r) => (
       <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`}>
@@ -29,11 +31,12 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
         <span class="dt-k">{label(r)}</span>
         <b class="dt-n">{r.n}</b>
         {sub(r) && <span class="dt-s">{sub(r)}</span>}
+        {minOf(r) != null && <span class="dt-w"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.6"/><path d="M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3 2 1M11 8l-3 2-1 3"/></svg>걸어서 약 {minOf(r)}분</span>}
         <span class="sr-only">(카카오맵, 새 창)</span>
       </a></li>
     ))}
   </ul>
-  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
+  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{walk && ' 걸리는 시간은 직선거리로 어림한 값이에요.'}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 곳(시장·공원·볼거리·축제): `}>빠진 곳이나 축제 알려 주기</button>}
 </section>
 )}
@@ -55,6 +58,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
   .dt-n { font-size: calc(16px * var(--fs, 1)); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
   .dt-ask { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; }
   .dt-ask:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; border-radius: 6px; }
+  .dt-w { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
   .dt-s { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
 </style>
 <script>

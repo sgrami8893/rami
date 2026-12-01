@@ -1,0 +1,49 @@
+---
+// 동네 얼굴(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 이름 아래 선 그림 한 줄.
+// 그 동 근처(걸어서 15분)에 있는 것만 그린다: 산 이름 공원 → 산, 시장 → 시장, 집(늘), 공원 → 나무, 볼거리 → 지붕 건물, 한강·하천 → 다리와 물결.
+// 모든 동에 같은 규칙(특정 동네 꾸미기 없음). 콕 라인: 회색 선 2, 둥근 끝, 유칼립투스 방점 하나. 얼굴·마스코트 없음. 장식이라 화면 읽기에서 숨긴다.
+import type { TourRow } from '../../lib/tour.ts';
+interface Props { rows: TourRow[] }
+const { rows } = Astro.props;
+const name = (r: TourRow) => r.n.replace(/\s*\([^)]*\)\s*/g, '');
+const has = {
+  hill: rows.some((r) => (r.k === 'park' || r.k === 'sight') && /[가-힣]산(공원|성|길)?$/.test(name(r))),
+  market: rows.some((r) => r.k === 'market'),
+  tree: rows.some((r) => r.k === 'park' || (r.k === 'sight' && /공원|숲|수목원/.test(name(r)))),
+  sight: rows.some((r) => r.k === 'sight' && !/공원|숲|한강|천$/.test(name(r))),
+  water: rows.some((r) => /한강|[가-힣]천(공원)?$|호수|하천|강변/.test(name(r))),
+};
+// 조각: [너비, 그림]. 그림은 x=0 기준, 바닥선 y=86
+const D = '#3B7366';
+const parts: [number, string, string][] = [];
+if (has.hill) parts.push([96, '<path d="M0 86 30 50l14 14 18-26 34 48"/><path d="M52 52l10-14 10 14"/>', 'hill']);
+if (has.market) parts.push([76, '<path d="M8 86V52h60v34"/><path d="M2 52l8-16h56l8 16Z"/><path d="M16 36v16M28 36v16M40 36v16M52 36v16"/><path d="M28 86V68h20v18"/>', 'market']);
+parts.push([88, '<path d="M2 86V44h42v42M48 86V56h34v30"/><path d="M12 54h8M26 54h8M12 66h8M26 66h8M58 66h6M70 66h6"/><path d="M18 86v-9h10v9"/>', 'home']);
+if (has.tree) parts.push([40, '<path d="M20 86V66"/><path d="M12 68h16a10 10 0 0 0 2-19 12 12 0 0 0-22-2 10 10 0 0 0 4 21Z"/>', 'tree']);
+if (has.sight) parts.push([70, '<path d="M6 86V58h58v28"/><path d="M0 58l35-20 35 20Z"/><path d="M18 86V68M35 86V68M52 86V68"/>', 'sight']);
+if (has.water) parts.push([124, '<path d="M2 64c22-26 76-26 98 0"/><path d="M2 64h120M22 64v-9M42 64V48M62 64V45M82 64V49"/><path d="M2 78c8 0 8-4 16-4s8 4 16 4 8-4 16-4 8 4 16 4 8-4 16-4 8 4 16 4 8-4 16-4" stroke="#9FB8B1"/>', 'water']);
+const gap = 14, W = parts.reduce((s, p) => s + p[0], 0) + gap * (parts.length - 1);
+let x = 0;
+const placed = parts.map(([w, d, k]) => { const at = x; x += w + gap; return { at, w, d, k }; });
+// 방점: 첫 조각 지붕 위 오른쪽
+const dot = placed[0] ? { cx: placed[0].at + placed[0].w - 6, cy: placed[0].k === 'water' ? 36 : placed[0].k === 'hill' ? 30 : 27 } : null;
+const vbW = Math.max(W + 24, 300);
+const off = (vbW - W) / 2;
+---
+{rows.length > 0 && (
+  <div class="dart" aria-hidden="true">
+    <svg viewBox={`0 0 ${vbW} 100`} preserveAspectRatio="xMidYMax meet" fill="none" stroke="#6B7684" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d={`M0 86H${vbW}`} stroke="#C9D3D0" />
+      {placed.map((p, i) => <g transform={`translate(${off + p.at} 0)`}><g class="dp" style={`animation-delay:${i * 0.06}s`} set:html={p.d} /></g>)}
+      {dot && <circle cx={off + dot.cx} cy={dot.cy} r="3.2" fill={D} stroke="none" />}
+    </svg>
+  </div>
+)}
+<style>
+  .dart { margin-top: 12px; height: 96px; border-radius: 16px 16px 16px 4px; background: #EFF4F3; overflow: hidden; display: flex; align-items: flex-end; }
+  .dart svg { width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dp { animation: dart-in .5s ease-out both; }
+  }
+  @keyframes dart-in { from { opacity: 0; transform: translateY(6px); } }
+</style>
