@@ -1538,6 +1538,9 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-top-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kok-top-hd .kok-cand-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: calc(13.5px * var(--fs, 1)); }
 .kok-top-hd .kok-cand-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.kok-tools { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+#kok .kok-tools .kok-seg { flex: none; }
+#kok .kok-tools .kok-seg button { white-space: nowrap; }
 .kok-rest-h { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 #kok .kok-top-l { gap: 8px; }
 #kok .kok-it-top { padding: 12px 12px 12px 14px; border-radius: 14px; background: var(--color-brand-weak); box-shadow: none; }
@@ -1591,6 +1594,8 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
   html.msheet.m-full #kok .kok-cand-back { display: none; }
   html.msheet.m-full #kok .kok-cand-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.kok-hits .kok-hit-tag { margin-left: auto; flex: none; padding: 1px 7px; border-radius: 6px; background: var(--color-bg); font-style: normal; font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.kok-hits button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 콕보기 동 페이지 */
 .kokd-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 .kokd-h small { margin-left: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }

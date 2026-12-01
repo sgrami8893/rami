@@ -34,7 +34,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <button type="button" data-by="s" aria-pressed="true">지하철</button>
         <button type="button" data-by="c" aria-pressed="false">자차</button>
       </div>
-      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 가까운 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="역이나 동 이름 (예: 강남역, 역삼동)" aria-controls="kok-hits" /></label>
+      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 테헤란로 152, 강남역)" aria-controls="kok-hits" /></label>
       <div id="kok-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
       <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
       <button type="button" class="kok-cur mt-2" data-keep hidden></button>

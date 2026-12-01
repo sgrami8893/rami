@@ -6,6 +6,7 @@ import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
 import { countIn, pyIn, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { ICONS } from '../lib/icons.ts';
+import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
@@ -144,18 +145,46 @@ function mount(root: HTMLElement) {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-by]');
     if (b) { st.by = b.dataset.by as 's' | 'c'; press('[data-by]', (x) => x === b); if (place) { setCommute(); showKeep(); } }
   });
+  // 회사·학교는 건물 이름·도로명·지번으로도(2026-12-01 사용자 '정확한 건물명이 낫지 않을까'): 역·동은 바로, 건물·주소는 행안부 주소 검색(검색 창과 같은 것).
+  // 고르면 그때만 브이월드로 좌표를 한 번 받아(못 받으면 그 동 가운데) 브라우저 안에서 출퇴근을 계산한다. 주소에는 100m 단위로 줄인 좌표만 남긴다.
+  let addrs: Juso[] = [], aTimer = 0, aSeq = 0;
+  const addrRow = (a: Juso, i: number) => `<button type="button" data-addr="${i}"><b>${esc(a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a))}</b><span>${esc(`${a.sggNm} ${roadShort(a)}`)}</span><i class="kok-hit-tag">건물</i></button>`;
   const find = () => {
-    const s = q.value.trim().replace(/\s+/g, '').replace(/역$/, '');
-    if (!s) { hits.hidden = true; hits.innerHTML = ''; return; }
+    const raw = q.value.trim();
+    const s = raw.replace(/\s+/g, '').replace(/역$/, '');
+    clearTimeout(aTimer); const my = ++aSeq;
+    if (!s) { hits.hidden = true; hits.innerHTML = ''; addrs = []; return; }
     if (!places.length) { hits.hidden = false; hits.innerHTML = '<p>찾을 곳을 불러오는 중이에요.</p>'; return; }
     const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s))
-      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, 8);
-    hits.hidden = false;
-    hits.innerHTML = f.length
-      ? f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('')
-      : '<p>찾는 곳이 없어요. 역 이름이나 동 이름으로 찾아 주세요(서울·경기·인천).</p>';
+      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, /\d/.test(raw) ? 3 : 6);
+    const local = f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('');
+    const paint = (more: string, msg = '') => { hits.hidden = false; hits.innerHTML = local + more || `<p>${msg || '찾는 곳이 없어요. 역·동 이름이나 건물 이름, 도로명 주소(예: 테헤란로 152)로 찾아 주세요.'}</p>`; };
+    paint('', '찾는 중이에요.');
+    if (raw.length < 2 || !document.getElementById('v-sheet')?.dataset.juso) { if (!local) paint(''); return; }
+    aTimer = window.setTimeout(async () => {
+      const got = await jusoFind(raw.replace(/[%=><[\]]/g, ''));
+      if (my !== aSeq) return;
+      addrs = got.list.filter((a) => OURS.test(a.siNm)).slice(0, 6);
+      paint(addrs.map(addrRow).join(''), got.err === 'net' ? '주소 검색 서버에 연결하지 못했어요. 역이나 동 이름으로 찾아 주세요.' : '');
+    }, 350);
   };
   q.addEventListener('input', find);
+  hits.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-addr]');
+    const a = b && addrs[Number(b.dataset.addr)];
+    if (!a || !b) return;
+    const name = a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a);
+    b.querySelector('span')!.textContent = '위치 찾는 중…';
+    let ll = await geocode(a.jibunAddr);
+    if (!ll) {
+      const d = rows.find((r) => r[1] === a.emdNm && r[9] && a.sggNm.includes(r[3].split(' ').pop()!));
+      if (d) { ll = d[9]; toast(`${name}의 정확한 위치를 찾지 못해 ${a.emdNm} 가운데로 계산할게요.`); }
+    }
+    if (!ll) { toast('이 주소의 위치를 찾지 못했어요. 가까운 역이나 동 이름으로 찾아 주세요.'); find(); return; }
+    const p: Place = { n: name, sub: `${a.sggNm} ${roadShort(a)}`, ll: [Math.round(ll[0] * 1000) / 1000, Math.round(ll[1] * 1000) / 1000], id: '' };
+    p.id = `a${p.ll[0].toFixed(3)},${p.ll[1].toFixed(3)},${name}`;
+    choose(p);
+  });
   hits.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
     const p = b && places.find((x) => x.id === b.dataset.id);
@@ -446,6 +475,9 @@ function mount(root: HTMLElement) {
   }).then(() => {
     if (document.getElementById('kok') !== root) return;
     place = places.find((p) => p.id === st.to) ?? null;
+    // 건물·주소로 고른 곳(a위도,경도,이름)
+    const am = !place && st.to.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/);
+    if (am) place = { n: am[3], sub: '', ll: [Number(am[1]), Number(am[2])], id: st.to };
     if (!place) st.to = '';
     setCommute();
     if (q.value) find();
