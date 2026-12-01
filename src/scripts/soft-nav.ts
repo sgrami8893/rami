@@ -101,6 +101,9 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
     const a = document.head.querySelector(sel), b = doc.head.querySelector(sel);
     if (a && b) a.replaceWith(document.importNode(b, true)); else if (a) a.remove(); else if (b) document.head.append(document.importNode(b, true));
   }
+  // 새 화면에만 있는 부품 스타일(빌드가 <head>의 <style>로 넣음)을 붙인다. 없으면 '숫자로 정리하면' 같은 칸이 모양 없이 세로로 흩어졌다(2026-12-01 사용자 '여전히 이상')
+  const have = new Set([...document.head.querySelectorAll('style')].map((x) => x.textContent ?? ''));
+  for (const st of doc.head.querySelectorAll('style')) if (!have.has(st.textContent ?? '')) document.head.append(document.importNode(st, true));
   if (push) history.pushState({ soft: 1, depth }, '', url.href);
   // 지도를 움직여 가운데 동네가 바뀐 경우(quiet): 주소만 바꿔 두고(뒤로 가기 기록은 쌓지 않음) 초점·스크롤·안내는 건드리지 않는다
   if (quiet) history.replaceState(history.state, '', url.href);

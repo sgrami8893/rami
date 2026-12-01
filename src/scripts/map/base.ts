@@ -101,14 +101,31 @@ export const edgeStyle = (): Leaflet.PathOptions => ({ color: KK, weight: LG.mat
 export const parentStyle = (): Leaflet.PathOptions => ({ ...edgeStyle(), weight: LG.matches ? 2 : 1.4, opacity: 0.5 });
 /** 고른 지역 테두리(sel)·마우스 올린 지역 테두리 */
 export const lineStyle = (sel: boolean): Leaflet.PathOptions => ({ color: KK, weight: sel ? 2.5 : 2, opacity: sel ? 0.75 : 0.4, fill: false, className: sel ? 'rm-sel' : 'rm-hov' });
-/** 고른 지역을 한 번 보여 주고 사라지는 테두리(2026-12-01 사용자 '행정구역 선택하거나 동네 찾기로 찾았을 때 한 번 보여 주고 자연스럽게 사라지게').
- *  선·옅은 칠이 1.2초 머문 뒤 0.9초에 걸쳐 흐려지고(global.css .rm-flash, 움직임 줄이기면 흐림 없이 사라짐) 층에서 빠진다.
- *  같은 그룹에 새로 번쩍이면 앞의 것은 바로 지운다. 지도를 움직여 따라간 지역(조용한 따라가기)에는 쓰지 않는다 */
+/** 고른 지역을 보여 주는 테두리. 사용자가 지도를 움직이기(끌기·휠·확대 버튼·터치·키) 전까지 그대로 두고,
+ *  움직이면 1초 뒤 0.9초에 걸쳐 흐려져 사라진다(2026-12-01 사용자 '내가 지도 움직이면 1초 뒤에 사라지게'. 그전엔 혼자 2초 뒤 사라짐).
+ *  같은 그룹에 새로 번쩍이면 앞의 것은 바로 지운다. 프로그램이 옮기는 것(날아가기)은 움직임으로 치지 않는다 */
+let flashOff: (() => void) | null = null;
 export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup, g: GeoJSON.Geometry, pane?: string) {
+  flashOff?.(); flashOff = null;
   group.clearLayers();
   const lyr = L.geoJSON(g as GeoJSON.GeoJsonObject, { ...(pane ? { pane } : {}), interactive: false,
     style: { ...lineStyle(true), className: 'rm-sel rm-flash', fill: true, fillColor: KK, fillOpacity: 0.1 } }).addTo(group);
-  window.setTimeout(() => group.removeLayer(lyr), 2300);
+  const map = (group as unknown as { _map?: Leaflet.Map })._map;
+  if (!map) { window.setTimeout(() => group.removeLayer(lyr), 2300); return; }
+  const ac = new AbortController();
+  let t = 0;
+  const off = () => { ac.abort(); map.off('dragstart', go); clearTimeout(t); };
+  const go = () => {
+    off();
+    t = window.setTimeout(() => {
+      lyr.eachLayer((x) => (x as Leaflet.Path).getElement?.()?.classList.add('rm-out'));
+      window.setTimeout(() => group.removeLayer(lyr), reduced() ? 0 : 900);
+    }, 1000);
+    flashOff = null;
+  };
+  // 날아가는 중(flyTo)엔 아직 듣지 않는다: 끝난 뒤부터 사용자 손길
+  window.setTimeout(() => { if (ac.signal.aborted) return; watchTouch(map, go, ac.signal); }, 1200);
+  flashOff = () => { off(); group.removeLayer(lyr); };
 }
 /** 고른 지역 안쪽 옅은 칠: 건물·핀이 낱개로 보이는 동 단계부터는 더 옅게 */
 export const selTint = (z: number) => (z >= SYNC_Z.dong ? 0.05 : 0.12);
