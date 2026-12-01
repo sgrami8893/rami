@@ -94,12 +94,22 @@ export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 // ── 모든 지도 공통 값(2026-12-01 사용자 '지도 공통들은 다 통일해 모든 지도에서') ──
 // 전월세·콕보기·생활 지도(주차장·발급기·약국·화장실)가 경계선·고른 지역·카드 눌러 확대를 이 한 곳에서 가져다 쓴다.
 export const KK = '#3B7366';
-/** 행정구역 경계: 칸 색칠 없이 옅은 선만(2026-12-01 사용자 '색칠 없애고') */
-export const edgeStyle = (): Leaflet.PathOptions => ({ color: KK, weight: LG.matches ? 1 : 0.8, opacity: LG.matches ? 0.3 : 0.24, fillColor: KK, fillOpacity: 0, className: 'rm-edge' });
+/** 행정구역 경계: 평소엔 선도 칠도 없음(2026-12-01 사용자 '전체 경계 그냥 지우자, 선택할 때 포커스용으로만').
+ *  고른 지역·마우스 올린 지역·비교로 고른 동만 lineStyle·picked로 선이 생긴다. 칸 자체는 남아 있어 옅은 칠(예산 안·고른 동)에 쓴다 */
+export const edgeStyle = (): Leaflet.PathOptions => ({ color: KK, weight: LG.matches ? 1 : 0.8, stroke: false, opacity: 0, fillColor: KK, fillOpacity: 0, className: 'rm-edge' });
 /** 고른 지역을 품은 바깥 지역(동을 고르면 그 시·군·구) 테두리 */
 export const parentStyle = (): Leaflet.PathOptions => ({ ...edgeStyle(), weight: LG.matches ? 2 : 1.4, opacity: 0.5 });
 /** 고른 지역 테두리(sel)·마우스 올린 지역 테두리 */
 export const lineStyle = (sel: boolean): Leaflet.PathOptions => ({ color: KK, weight: sel ? 2.5 : 2, opacity: sel ? 0.75 : 0.4, fill: false, className: sel ? 'rm-sel' : 'rm-hov' });
+/** 고른 지역을 한 번 보여 주고 사라지는 테두리(2026-12-01 사용자 '행정구역 선택하거나 동네 찾기로 찾았을 때 한 번 보여 주고 자연스럽게 사라지게').
+ *  선·옅은 칠이 1.2초 머문 뒤 0.9초에 걸쳐 흐려지고(global.css .rm-flash, 움직임 줄이기면 흐림 없이 사라짐) 층에서 빠진다.
+ *  같은 그룹에 새로 번쩍이면 앞의 것은 바로 지운다. 지도를 움직여 따라간 지역(조용한 따라가기)에는 쓰지 않는다 */
+export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup, g: GeoJSON.Geometry, pane?: string) {
+  group.clearLayers();
+  const lyr = L.geoJSON(g as GeoJSON.GeoJsonObject, { ...(pane ? { pane } : {}), interactive: false,
+    style: { ...lineStyle(true), className: 'rm-sel rm-flash', fill: true, fillColor: KK, fillOpacity: 0.1 } }).addTo(group);
+  window.setTimeout(() => group.removeLayer(lyr), 2300);
+}
 /** 고른 지역 안쪽 옅은 칠: 건물·핀이 낱개로 보이는 동 단계부터는 더 옅게 */
 export const selTint = (z: number) => (z >= SYNC_Z.dong ? 0.05 : 0.12);
 /** 지역 카드를 누르면: 그 지역 가운데로, 다음 단계(minZ) 이상이면서 지역 전체가 들어오게 확대 */
