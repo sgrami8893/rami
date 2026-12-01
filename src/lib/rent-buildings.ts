@@ -69,3 +69,36 @@ export function busyBuildings(file: string, dong: string) {
   // 빌라·오피스텔·아파트 각각 10곳까지(화면에서 고른 종류만 보인다)
   return { list: [0, 1, 2].flatMap((t) => list.filter((b) => b.t === t).slice(0, 10)), from: ym(min), to: ym(span) };
 }
+
+/** 동 상세 '건물별 거래' 첫 목록을 HTML에 미리 넣는다(2026-12-01 경쟁사 비교: 검색엔진이 'OO빌라 전세' 같은 건물 이름을 보게).
+ *  브라우저 rent-bld.ts의 목록과 같은 기준·같은 글자: 3건 이상, 요즘(최근 3개월) 거래 많은 순 → 최근 계약 → 3년 건수, 유형마다 앞 20곳.
+ *  자료를 불러오면 rent-bld.ts가 같은 자리를 다시 그린다(모양 변화 없음). */
+export type BldSsrRow = { id: string; t: 0 | 1 | 2; name: string; sub: string; deal: string; ym: string };
+const TYPE_NAME = ['빌라', '오피스텔', '아파트'] as const;
+const amtFull = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
+const amtShort = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
+export function buildingListSsr(file: string, dong: string, perType = 20): BldSsrRow[] {
+  const g = bySgg.get(file);
+  if (!g) return [];
+  const span = (Number(g.to.slice(0, 4)) - Number(g.from.slice(0, 4))) * 12 + Number(g.to.slice(5, 7)) - Number(g.from.slice(5, 7));
+  const ym = (m: number) => { const t = Number(g.from.slice(0, 4)) * 12 + Number(g.from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
+  type R = BldSsrRow & { n: number; last: number; recent: number };
+  const rows: R[] = [];
+  for (const r of g.rows) {
+    if (r[1] !== dong) continue;
+    const deals: { m: number; dep: number; mon: number }[] = [];
+    for (const u of r[8] as number[][]) for (let i = 1; i + 2 < u.length; i += 3) deals.push({ m: u[i], dep: u[i + 1], mon: u[i + 2] });
+    if (deals.length < BLD_MIN) continue;
+    const t = r[4] as 0 | 1 | 2, jibun = r[2] as string;
+    const last = Math.max(...deals.map((d) => d.m));
+    const recent = deals.filter((d) => d.m > span - 3).length;
+    const d = deals.filter((x) => x.m === last).sort((a, b) => b.dep - a.dep)[0];
+    rows.push({
+      id: `${file}|${dong}|${jibun}|${t}`, t, name: (r[3] as string) || '이름 없는 건물',
+      sub: `${jibun} · ${TYPE_NAME[t]}${recent ? ` · 최근 3개월 ${recent}건` : ''} · 3년 ${deals.length}건`,
+      deal: d.mon ? `월세 ${amtShort(d.dep)}/${d.mon}` : `전세 ${amtFull(d.dep)}`, ym: `${ym(last)} 계약`, n: deals.length, last, recent,
+    });
+  }
+  rows.sort((a, b) => b.recent - a.recent || b.last - a.last || b.n - a.n);
+  return [0, 1, 2].flatMap((t) => rows.filter((x) => x.t === t).slice(0, perType)).map(({ n: _n, last: _l, recent: _r, ...x }) => x);
+}
