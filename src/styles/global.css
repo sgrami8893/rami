@@ -384,7 +384,7 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 .mv-card-link { margin-top: 12px; width: 100%; }
 .mv-card-link[hidden] { display: none; }
 .map-pane .v-pill.mv-back { position: absolute; z-index: 1002; display: inline-flex; }
-@media (min-width: 1024px) { .mv-card { display: none !important; } }
+@media (min-width: 1024px) { .mv-card { display: none !important; } .map-canvas[data-kind="explore"] ~ .mv-card:not([hidden]), .map-pane:has([data-kind="explore"]) .mv-card:not([hidden]), .mv-card.is-detail:not([hidden]) { display: block !important; left: auto; right: 16px; bottom: 24px; width: 340px; } }
 /* 홈 v2: 큰 찾기 버튼 · 도구 카드 */
 .v-search-big { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; border-radius: 16px; color: var(--color-ink-3);
   font-size: calc(17px * var(--fs, 1)); font-weight: 600; text-align: left; }
@@ -1672,7 +1672,7 @@ html .map-pane .leaflet-control-attribution a { display: inline-block; padding: 
 .v-tool, .v-mini, .near-help, .cmp-hits { border-radius: var(--card-r) var(--card-r) var(--card-r) 6px; }
 /* v2: 아이콘 판은 그라데이션 없이 평평한 옅은 면. 발급기의 주황(코랄 계열)은 지도 발급기 핀과 같은 슬레이트로 */
 .v-tool .ic, .v-mini .ic { border-radius: 14px 14px 14px 5px; }
-.v-tool[data-t="rent"] .ic, .v-mini .ic { background: #EFF4F3; color: #2E5C51; }
+.v-tool[data-t="rent"] .ic, .v-tool[data-t="kok"] .ic, .v-mini .ic { background: #EFF4F3; color: #2E5C51; }
 .v-tool[data-t="parking"] .ic { background: #EDF5E9; color: #2F7A1F; }
 .v-tool[data-t="muin"] .ic { background: #EDF1F1; color: #3F5452; }
 .v-tool[data-t="kok"] .ic { background: #EFF4F3; color: #2E5C51; }
@@ -1864,12 +1864,6 @@ html.bld-on #main .dong-top { display: none; }
 .bld-reg-g dd { margin-top: 2px; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .bld-reg-s { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-3); }
 /* 원룸·다가구 참고 한 줄(2026-12-01, RentHouseLine): 정보 카드 옅은 면 */
-.rh-line { margin-top: 12px; padding: 14px 16px; border-radius: var(--card-r, 18px); background: var(--card-fill, #F4F7F6); }
-.rh-t { font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
-.rh-t small { margin-left: 4px; font-weight: 500; color: var(--color-ink-3); }
-.rh-v { margin-top: 2px; font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
-.rh-c { margin-top: 2px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
-.rh-n { margin-top: 6px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 /* ==== ⓘ 만져 보기(2026-12-01 초보 세입자 배우기, Term.astro d=) ==== */
 .tplay { display: block; }
 .tq-q { display: block; }
@@ -1954,3 +1948,45 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .tp i { flex: none; }
 .tp .tp-x b { max-width: 11em; }
 .tp.tp-l { left: auto; right: 0; border-radius: 12px 12px 3px 12px; } /* 오른쪽 끝: 핀 왼쪽으로 뒤집기(모서리 콕도 오른쪽 아래로) */
+/* 첫 화면 둘러보기 지도(2026-12-01, src/scripts/map/explore.ts): 카드는 이름이 크게, 소개 한 줄은 작게. 위 칩은 지도 왼쪽 위 */
+.mv-lbl-wrap .kk-ex { align-items: flex-start; text-align: left; }
+.kk-ex b { font-size: calc(14px * var(--fs, 1)); }
+.kk-ex s { order: 2; max-width: 14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-chips { position: absolute; z-index: 800; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-chips .v-chip { box-shadow: 0 1px 4px rgb(25 31 40 / .14); }
+html.msheet .ex-chips { top: 76px; }
+
+/* 동 화면 위쪽 차분하게(2026-12-01 사용자 '조금 정신없어'): 답 카드 하나만 상자, 원룸 참고는 옅은 한 줄, 흐름·전세가율·재계약은 한 상자에 줄로 */
+.rh-line { margin: 10px 4px 0; font-size: calc(13.5px * var(--fs, 1)); line-height: 1.5; color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.rh-line b { margin-right: 4px; font-weight: 700; color: var(--color-ink-2); }
+.dong-more { margin-top: 8px; border-radius: 16px; background: var(--color-bg); overflow: hidden; }
+.dong-more:empty { display: none; }
+.dong-more > .v-trend { margin-top: 0; border-radius: 0; background: none; }
+.dong-more > .v-trend + .v-trend { border-top: 1px solid rgb(25 31 40 / .06); }
+
+/* 생활 지도 상세 카드(2026-12-01 사용자 '약국이나 화장실은 상세보기할게 없어?'): 지금 상태 → 주소 → 요일별 시간·시설 → 길찾기·전화 → 정보 확인 */
+.mv-card.is-detail { max-height: min(78vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
+.mv-card-body[hidden] { display: none; }
+.pd-load { margin-top: 8px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-st { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.pd-st i { width: 8px; height: 8px; border-radius: 99px; background: #B0B8C1; flex: none; }
+.pd-st.on { color: #2E5C51; }
+.pd-st.on i { background: var(--kk-act, #3B7366); box-shadow: 0 0 0 4px rgb(59 115 102 / .15); }
+.pd-addr { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-addr > span { flex: 1; min-width: 0; }
+.pd-addr button { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 6px; margin: -10px -6px -10px 0; font-weight: 600; color: var(--kk-act, #3B7366); }
+.pd-wk { margin-top: 6px; border-radius: 14px; background: var(--card-fill, #F4F7F6); }
+.pd-wk summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); cursor: pointer; list-style: none; }
+.pd-wk summary::-webkit-details-marker { display: none; }
+.pd-wk[open] summary svg { transform: rotate(180deg); }
+.pd-wk dl { padding: 0 14px 12px; display: grid; gap: 4px; }
+.pd-wk dl > div { display: flex; justify-content: space-between; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.pd-wk dl > div.td { font-weight: 800; color: var(--color-ink); }
+.pd-wk dt small { margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: rgb(59 115 102 / .12); font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: #2E5C51; }
+.pd-kind { margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+.pd-fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pd-fl li { padding: 4px 10px; border-radius: 99px; background: var(--card-fill, #F4F7F6); font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.pd-act { display: flex; gap: 8px; margin-top: 12px; }
+.pd-act .v-btn { flex: 1; gap: 6px; }
+.pd-chk .pc { margin-top: 12px; }
+.pd-note { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }

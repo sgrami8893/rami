@@ -17,11 +17,7 @@ const parts = [
 ].filter(Boolean);
 const chg = [pct(yoy?.w) && `월세 ${pct(yoy?.w)}`, pct(yoy?.j) && `전세 ${pct(yoy?.j)}`].filter(Boolean);
 ---
+{/* 2026-12-01 사용자 '조금 정신없어': 따로 상자 없이 옅은 한 줄. 자료 한계는 title(마우스)과 화면 읽기 글로만 */}
 {show && parts.length > 0 && (
-  <section class="rh-line" aria-label="원룸·다가구 참고">
-    <p class="rh-t">원룸·다가구 참고 <small>최근 12개월 {h!.n.toLocaleString('ko-KR')}건</small></p>
-    <p class="rh-v">{parts.join(' · ')}</p>
-    {chg.length > 0 && <p class="rh-c">1년 전보다 {chg.join(', ')}</p>}
-    <p class="rh-n">번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요.</p>
-  </section>
+  <p class="rh-line" title="번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요."><b>원룸·다가구 참고</b> {parts.join(' · ')}{chg.length > 0 && <span> · 1년 전보다 {chg.join(', ')}</span>}<span class="sr-only"> 번지 일부가 가려진 자료라 대략의 값이에요.</span></p>
 )}
