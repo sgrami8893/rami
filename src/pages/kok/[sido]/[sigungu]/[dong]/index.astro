@@ -13,7 +13,7 @@ import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
-import { tourOf } from '../../../../../lib/tour.ts';
+import { tourOf, tourSources } from '../../../../../lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -42,7 +42,7 @@ const dongRo = ro(dong); // 공유 미리보기: '망원동 빌라 보통 전세
 const year = Number((stats.to || '2026').slice(0, 4));
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${a.sigunguName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
+<BaseLayout title={`${a.sigunguName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...tourSources(tour.cards)]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
   <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
