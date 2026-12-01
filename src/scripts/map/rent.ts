@@ -13,7 +13,7 @@
 import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -104,7 +104,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   /** 목록 줄의 data-key와 같은 값: 처음 화면은 '시도__시군구', 시·도 화면은 시·군·구 slug */
   const sggKey = (f: string) => (level() === 'home' ? f : f.split('__')[1]);
 
-  const Z_DONG = SYNC_Z.sgg, Z_BLD = SYNC_Z.dong, H_DONG = Z_DONG + 1; // 단계 값은 주차장 지도와 같은 것(base.ts)
+  const Z_DONG = DONG_CARD_Z, Z_BLD = SYNC_Z.dong, H_DONG = Z_DONG + 1; // 단계 값은 주차장 지도와 같은 것(base.ts)
   // 원룸·다가구는 건물 알약이 없어(지번 일부 비공개) 크게 확대해도 동 단계 그대로: 동 칸 색·가격 이름표가 계속 주인공(2026-12-01)
   const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
