@@ -123,6 +123,13 @@ export const SOURCES: Source[] = [
     },
   },
   {
+    id: 'streams', name: '천 물길(걸어서 둘러보기 산책·러닝)',
+    files: ['src/data/life/streams.json'],
+    origin: 'OpenStreetMap(© OpenStreetMap 기여자, ODbL) — Geofabrik 한국 파일', cycle: '수시(물길은 거의 안 바뀜)',
+    mode: 'auto', how: 'stream-data.yml 매달 1일 06:41', maxAgeDays: 45,
+    asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
