@@ -12,3 +12,4 @@ scripts/fixtures/out/
 scripts/e2e/out/
 # 가짜 매매 자료(시안용, 실제 거래 아님)
 src/data/sale-buildings.mock/
+public/tiles/
