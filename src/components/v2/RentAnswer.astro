@@ -18,7 +18,7 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
       {s ? (
         <>
           <div class="v-ans-row">
-            <div><div class="k" data-l="전세 시세">전세 시세<Term k="median" /></div><p class="v num">{s.jeonse ? amt(s.jeonse.median) : '-'}</p></div>
+            <div><div class="k" data-l="전세 시세">전세 시세<Term k="median" d={s.jeonse} what={`${a.dong ?? a.sigunguName} ${label} 전세`} /></div><p class="v num">{s.jeonse ? amt(s.jeonse.median) : '-'}</p></div>
             <div><div class="k" data-l="월세 시세">월세 시세 <span class="font-normal">(보증금/월)</span></div><p class="v num">{s.wolse?.deposit && s.wolse.monthly ? <><span class="nw">{amt(s.wolse.deposit.median)}<small> /</small></span> <span class="nw">{s.wolse.monthly.median}<small>만</small></span></> : '-'}</p></div>
           </div>
           {c && (() => { const d = c.x - c.y, same = Math.abs(d) / c.y < 0.03, mx = Math.max(c.x, c.y); return (
