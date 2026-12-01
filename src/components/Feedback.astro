@@ -259,6 +259,17 @@ const kinds = [
     w.__fbInit = true;
     document.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
+      // 다른 곳의 '알려 주기' 버튼(data-fb-ask="종류", data-fb-text="미리 채울 글"): 바닥글 의견 칸을 그 종류로 열고 글을 채운다(2026-12-01 동네 둘러보기 '빠진 곳 알려 주기')
+      const ask = t.closest<HTMLElement>('[data-fb-ask]');
+      if (ask) {
+        const fb = document.querySelector<HTMLElement>('[data-fb]');
+        if (!fb) return;
+        openBox(fb, ask.dataset.fbAsk || 'wish');
+        const ta = fb.querySelector<HTMLTextAreaElement>('textarea');
+        if (ta && !ta.value.trim() && ask.dataset.fbText) { ta.value = ask.dataset.fbText; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        fb.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        return;
+      }
       const box = t.closest<HTMLElement>('[data-fb]');
       if (!box) return;
       const o = t.closest<HTMLElement>('[data-fb-open]');

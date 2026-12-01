@@ -92,7 +92,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </section>
     )}
 
-    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} />
+    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={`${a.sigunguName} ${dong}`} />
     <DongVote code={code} />
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">

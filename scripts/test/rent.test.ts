@@ -33,11 +33,42 @@ test('전환율 상한 = min(10%, 기준금리+2%)', () => {
 
 test('API 항목 정규화: 영문·한글 필드명, 쉼표 금액', () => {
   const a = normalizeDeal({ sggCd: '11680', umdNm: '역삼동', dealYear: '2026', dealMonth: '9', deposit: '20,000', monthlyRent: '0', excluUseAr: '33.5', contractType: '갱신', useRRRight: '사용', buildYear: '2015' }, 'villa');
-  assert.deepEqual(a, { type: 'villa', code: '11680', dong: '역삼동', ym: '2026-09', deposit: 20000, monthly: 0, area: 33.5, buildYear: 2015, renewal: 'renew', usedRight: true, jibun: null, bname: '' });
+  assert.deepEqual(a, { type: 'villa', code: '11680', dong: '역삼동', ym: '2026-09', deposit: 20000, monthly: 0, area: 33.5, buildYear: 2015, renewal: 'renew', usedRight: true, preDeposit: null, preMonthly: null, jibun: null, bname: '' });
+  const c = normalizeDeal({ sggCd: '11680', umdNm: '역삼동', dealYear: '2026', dealMonth: '9', deposit: '21,000', monthlyRent: '0', excluUseAr: '33.5', contractType: '갱신', preDeposit: '20,000', preMonthlyRent: '0' }, 'villa');
+  assert.equal(c?.preDeposit, 20000);
+  assert.equal(c?.preMonthly, 0);
+  const n = normalizeDeal({ 지역코드: '11680', 법정동: '역삼동', 년: '2026', 월: '9', 보증금액: '21000', 월세금액: '0', 전용면적: '33', 계약구분: '신규', 종전계약보증금: '20000' }, 'villa');
+  assert.equal(n?.preDeposit, null); // 신규 계약에는 종전 금액을 쓰지 않는다
   const b = normalizeDeal({ 지역코드: '11440', 법정동: ' 망원동 ', 년: '2026', 월: '10', 보증금액: '1,000', 월세금액: '60', 전용면적: '19.8' }, 'officetel');
   assert.equal(b?.dong, '망원동');
   assert.equal(b?.monthly, 60);
   assert.equal(normalizeDeal({ sggCd: '11680', umdNm: '역삼동', dealYear: '2026', dealMonth: '9', deposit: '0', monthlyRent: '0', excluUseAr: '30' }, 'villa'), null);
+});
+
+test('갱신 인상률: 전세→전세 보증금, 보증금 그대로인 월세, 이상값 제외, 최소 건수', async () => {
+  const { renewStats, changePct, RENEW_MIN } = await import('../lib/rent.ts');
+  assert.equal(changePct(21000, 20000), 5);
+  const mk = (dep: number, pre: number, mon = 0, preMon = 0, used = false): Deal => ({ type: 'villa', code: '11680', dong: '역삼동', ym: '2026-09', deposit: dep, monthly: mon, area: 30, buildYear: null, renewal: 'renew', usedRight: used, preDeposit: pre, preMonthly: preMon });
+  const nine = Array.from({ length: RENEW_MIN - 1 }, () => mk(21000, 20000));
+  assert.equal(renewStats(nine), null); // 9건이면 숨김
+  const ds = [...nine, mk(20000, 20000), mk(19000, 20000), mk(30000, 20000, 0, 0, true), mk(90000, 20000) /* 350%: 입력 오류로 뺌 */, mk(1000, 1000, 63, 60) /* 월세 5% */];
+  const r = renewStats(ds)!;
+  assert.equal(r.jeonse?.n, 12);
+  assert.equal(r.jeonse?.median, 5);
+  assert.equal(r.jeonse?.same, 1);
+  assert.equal(r.jeonse?.down, 1);
+  assert.equal(r.jeonse?.over5, 1);
+  assert.equal(r.wolse, null); // 월세 1건뿐
+  assert.equal(r.usedRight, null);
+});
+
+test('건물 갱신 요약: 전세 갱신 3건 이상인 건물만 맨 끝 칸', async () => {
+  const { buildBuildings } = await import('../lib/rent-buildings.ts');
+  const mk = (jibun: string, dep: number, pre: number | null): Deal => ({ type: 'villa', code: '11680', dong: '역삼동', ym: '2026-09', deposit: dep, monthly: 0, area: 30, buildYear: 2000, renewal: pre ? 'renew' : 'new', usedRight: null, preDeposit: pre, preMonthly: pre ? 0 : null, jibun, bname: 'x' });
+  const b = buildBuildings([mk('1-1', 21000, 20000), mk('1-1', 20000, 20000), mk('1-1', 22000, 20000), mk('2-2', 21000, 20000), mk('2-2', 20000, null)], () => null, { now: new Date('2026-11-26T01:00:00Z') });
+  const rows = b.files[0].b;
+  assert.deepEqual(rows.find((r) => r[2] === '1-1')?.[9], [3, 5, 1, 1, 0]);
+  assert.equal(rows.find((r) => r[2] === '2-2')?.length, 9);
 });
 
 test(`통계 칸은 ${K_MIN}건 미만이면 숨긴다`, () => {

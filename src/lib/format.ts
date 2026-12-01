@@ -4,7 +4,7 @@ import { REPORT_FORM } from '../config.ts';
 
 const t = (s: string) => (s.endsWith(':00') ? String(+s.slice(0, 2)) : `${+s.slice(0, 2)}:${s.slice(3)}`);
 export const fmtRange = (r: Range | null | undefined) =>
-  r === undefined ? '확인 필요' : r === null ? '휴무' : r[0] === '00:00' && r[1] === '24:00' ? '24시간' : `${t(r[0])}~${t(r[1])}시`;
+  r === undefined ? '확인 필요' : r === null ? '휴무' : r[0] === '00:00' && r[1] === '24:00' ? '24시간' : `${t(r[0])}~${t(r[1])}${t(r[1]).includes(':') ? '' : '시'}`; // '18:30시'가 되지 않게
 
 /** One-line summary, merging days with identical hours: "평일 7~22시 · 토·일·공휴일 9~18시". */
 export function hoursLine(h: Hours): string {
