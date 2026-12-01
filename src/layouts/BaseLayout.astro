@@ -37,7 +37,7 @@ interface Props {
   sidebar?: boolean; canvas?: 'gray' | 'white';
 }
 const { title, description, noindex = false, jsonld = [], crumbs = [], wide = false, tool, ogImage } = Astro.props;
-const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=4`, Astro.site).href;
+const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=5`, Astro.site).href;
 const split = Astro.slots.has('map');
 const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -69,8 +69,8 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="ko_KR" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     {/* 공유 미리보기 이미지: 도구 화면은 도구별, 나머지는 공통. 바꿀 때 ?v= 를 올려 메신저 캐시를 피한다(원본: 프로젝트 파일 brand-v1/og-src.html) */}
     <meta property="og:image" content={og} />
     <meta property="og:image:type" content={og.includes('.jpg') ? 'image/jpeg' : 'image/png'} />
@@ -92,7 +92,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
   <body class="min-h-screen bg-card text-ink antialiased">
     <a href="#main" class="sr-only z-[90] rounded-xl bg-ink px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">본문 바로가기</a>
     <header class="v-hd">
-      <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={28} /><span class="wm">동네<b>콕콕</b></span></a>
+      <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
       <nav aria-label="도구" class="v-tools">
         {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}>{SHORT[t.slug] ?? t.name}</a>)}
       </nav>

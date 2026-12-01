@@ -404,7 +404,7 @@ body { font-size: calc(16px * var(--fs)); }
 .v-tools a[aria-current] { color: var(--color-ink); font-weight: 700; }
 .v-tools a[aria-current]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 2px; height: 2px; border-radius: 2px; background: var(--color-ink); }
 @media (min-width: 1024px) { .v-tools { flex: 0 0 auto; margin-left: 20px; } .v-tools a { padding: 0 14px; font-size: 17px; } .v-tools a[aria-current]::after { left: 14px; right: 14px; bottom: 4px; } }
-@media (max-width: 359px) { .v-logo span { display: none; } .v-tools a { padding: 0 7px; font-size: 15px; } }
+@media (max-width: 359px) { .v-logo .wm { display: none; } .v-tools a { padding: 0 7px; font-size: 15px; } }
 .v-hbtn { display: flex; flex: none; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; color: var(--color-ink); }
 .v-hbtn:hover { background: var(--color-bg); }
 .v-hsearch { display: none; }
@@ -616,7 +616,11 @@ html[data-rt="h"]:not([data-rk="w"]) .v-row .sw-wrap .sw.rm-hj, html[data-rt="h"
 .lot-sep[hidden] { display: none; }
 
 /* ===== 브랜드 B '콕 핀'(2026-11-27 사용자 선택) ===== */
-.v-logo .wm { letter-spacing: -0.045em; } .v-logo .wm b { color: var(--color-brand); font-weight: 900; }
+/* 2026-12-01 로고 A1: 가로 글자 + 콕콕 위 유칼립투스 방점(정사각형 판은 좁은 화면·앱 아이콘에서만) */
+.v-hd .v-logo .v-logo-tile { display: none; }
+@media (max-width: 359px) { .v-hd .v-logo .v-logo-tile { display: inline-grid; } }
+.v-logo .wm { letter-spacing: -0.02em; padding-top: 3px; } .v-logo .wm b { font-weight: inherit; } .v-logo .wm i { position: relative; font-style: normal; }
+.v-logo .wm i::before { content: ''; position: absolute; left: 50%; top: -.06em; width: .2em; height: .2em; border-radius: 50%; background: var(--color-brand); transform: translate(-50%, -50%); }
 @keyframes kok { from { box-shadow: 0 0 0 0 rgb(59 115 102 / .45), 0 6px 18px rgb(59 115 102 / .35); } to { box-shadow: 0 0 0 18px rgb(59 115 102 / 0), 0 6px 18px rgb(59 115 102 / .35); } }
 @keyframes kok-rip { from { transform: translate(-50%, -50%) scale(.3); opacity: .7; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
 /* 내 위치 = 로고 핀, 처음 한 번 퍼지는 고리 */
