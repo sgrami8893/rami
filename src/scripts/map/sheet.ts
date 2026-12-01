@@ -66,6 +66,9 @@ export function mountSheet(o: Opts) {
     const v = cell?.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     p.innerHTML = '';
     const a = document.createElement('p'); a.className = 'sh-peek-t'; a.textContent = h1; p.append(a);
+    // 본문이 맨 위에 꺼내 두고 싶은 작은 버튼(첫 화면 '12월 축제 지도', 2026-12-01): 같은 줄 오른쪽에 복사(누름은 본문 쪽이 위임으로 받는다)
+    const act = main().querySelector<HTMLElement>('[data-peek-act]');
+    if (act && !act.closest('[hidden]')) { const c = act.cloneNode(true) as HTMLElement; c.removeAttribute('data-peek-act'); c.classList.add('sh-peek-act'); a.classList.add('has-act'); const t = document.createElement('span'); t.textContent = h1; a.replaceChildren(t, c); }
     if (k && v && v !== '-') { const b = document.createElement('p'); b.className = 'sh-peek-v'; b.innerHTML = '<span></span> <b></b>'; b.querySelector('span')!.textContent = k; b.querySelector('b')!.textContent = v; p.append(b); }
     const u = document.createElement('p'); u.className = 'sh-peek-u'; u.textContent = '위로 올리면 자세히 볼 수 있어요'; p.append(u);
   };
@@ -113,6 +116,9 @@ export function mountSheet(o: Opts) {
   LG.addEventListener('change', () => { if (sheetWanted()) on(); else off(); }, sig);
   addEventListener('resize', () => { if (sheetOn()) set(state, false); }, { passive: true, ...sig });
 
+  document.addEventListener('sheet:refresh', () => { if (sheetOn()) fillPeek(); }, sig);
+  // 다른 곳에서 시트 높이 바꾸기(축제·둘러보기 지도를 켜면 지도가 보이게 'half'로, 2026-12-01). 이미 그보다 낮으면 그대로
+  document.addEventListener('sheet:to', (e) => { const t = (e as CustomEvent<SheetState>).detail; if (sheetOn() && ORDER.indexOf(state) > ORDER.indexOf(t)) set(t); }, sig);
   // ---- 손잡이 버튼 ----
   document.addEventListener('click', (e) => {
     if (!sheetOn() || !(e.target as Element).closest?.('#main > .sh-handle')) return;

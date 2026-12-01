@@ -4,6 +4,7 @@ import { dv } from './dv.ts';
 import { onPage } from './soft-nav.ts';
 import { announce } from './copy.ts';
 import { toast } from './ui/toast.ts';
+import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
 
@@ -23,18 +24,20 @@ function mount(root: HTMLElement) {
   const qs = location.search;
   // 목록·옆 동네로 갈 때 조건을 그대로
   root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-kok-back], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
-  const add = root.querySelector<HTMLButtonElement>('[data-add]')!;
+  // 담기 버튼은 둘(내 조건 칸, 맨 아래 '끝까지 봤어요' 칸): 같은 상태로 함께 바뀐다
+  const adds = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
   let cand: string[] = [];
   try { cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
-  const paintAdd = () => { const on = cand.includes(code); add.setAttribute('aria-pressed', String(on)); add.textContent = on ? '담음' : '후보에 담기'; };
+  const paintAdd = () => { const on = cand.includes(code); adds.forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '담음' : '후보에 담기'; }); };
   paintAdd();
-  add.addEventListener('click', () => {
+  adds.forEach((add) => add.addEventListener('click', () => {
     if (cand.includes(code)) { cand = cand.filter((c) => c !== code); announce(`${name} 후보에서 뺐어요.`); }
     else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. 동네 찾기의 '담은 후보'에서 한 곳을 빼 주세요.`); return; }
-    else { cand = [...cand, code]; announce(`${name} 후보에 담았어요.`); }
+    else { cand = [...cand, code]; const c = name.charCodeAt(name.length - 1) - 0xac00; toast(`${name}${c >= 0 && c < 11172 && c % 28 ? '을' : '를'} 담았어요. 아래 '담은 곳'에서 나란히 볼 수 있어요.`); }
     try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 그대로 */ }
     paintAdd();
-  });
+  }));
+  tourSeg(root);
 
   const to = P.get('to') ?? '', by = P.get('by') === 'c' ? 'c' : 's';
   const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
@@ -70,6 +73,21 @@ function mount(root: HTMLElement) {
     me.querySelector('.kokd-me-t')!.textContent = '내 조건으로';
     paint();
   }).catch(() => { toast('내 조건 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
+}
+
+/** 집값 ↔ 걸어서 둘러보기(2026-12-01 사용자 '지도로 보여 줄 수 있으면 지도로'): 지도 핀을 바꾼다. 들어올 때는 늘 집값 */
+function tourSeg(root: HTMLElement) {
+  const seg = root.querySelector<HTMLElement>('[data-tour-seg]');
+  if (!seg) return;
+  const pts = JSON.parse(seg.dataset.pts || '[]') as TourPt[], center = JSON.parse(seg.dataset.center || 'null') as [number, number] | null;
+  const btns = [...seg.querySelectorAll<HTMLButtonElement>('[data-seg]')];
+  const set = (tour: boolean) => {
+    btns.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'tour') === tour)));
+    if (tour) document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); // 폰: 지도가 보이게
+    setTour(tour ? { pts, center: center ?? undefined, label: `${root.dataset.name} 걸어서 둘러보기` } : null);
+    announce(tour ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
+  };
+  btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg === 'tour')));
 }
 
 export function initKokDong() {
