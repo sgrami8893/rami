@@ -16,7 +16,7 @@ const groups = SIDO_ORDER.map((s) => {
   return { s, top: shown, rest: all.filter((r) => !shown.includes(r)), total: all.length };
 }).filter((g) => g.top.length);
 const base = 'inline-flex min-h-9 items-center rounded-xl px-2.5 text-cap'; // 칩 36px + 간격 8px(2026-11-26 제미나이 1단계)
-const cls = (r: { sido: string; sigungu: string }) => isCurrent(r) ? `${base} ${flat ? 'bg-ink text-white' : 'bg-brand-weak text-brand'} font-semibold` : `${base} ${flat ? 'bg-card' : 'bg-bg'} text-ink-2 hover:text-brand`;
+const cls = (r: { sido: string; sigungu: string }) => isCurrent(r) ? `${base} ${flat ? 'bg-brand text-white' : 'bg-brand-weak text-brand'} font-semibold` : `${base} ${flat ? 'bg-card' : 'bg-bg'} text-ink-2 hover:text-brand`;
 ---
 <aside class={flat ? '-mt-4 -mb-16 hidden border-l border-line bg-subtle pt-4 pl-6 lg:block' : 'hidden lg:block'} aria-label="지역별 빠른 탐색">
   <div class="sticky top-[72px] max-h-[calc(100vh-88px)] space-y-4 overflow-y-auto overscroll-contain">
