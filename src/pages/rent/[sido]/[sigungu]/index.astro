@@ -27,8 +27,8 @@ export function getStaticPaths() { return sigunguAreas(stats).map((a) => ({ para
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug;
 const dongs = dongsOf(sido, a.sigungu);
-const main = dongs.filter((d) => d.n >= LOW_N);
-const few = dongs.filter((d) => d.n < LOW_N);
+const main = dongs.filter((d) => allN(d) >= LOW_N); // 유형을 합친 수로(아파트만 많은 동도 목록에, 2026-12-01)
+const few = dongs.filter((d) => allN(d) < LOW_N);
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: SIDO[sido].aliases[0], href: rentPath(sido) }, { name: a.sigunguName, href: rentPath(sido, a.sigungu) }];
 ---
 <BaseLayout title={`${a.sigunguName} ${KINDS} 전월세 실거래 시세 ${allN(a).toLocaleString('ko-KR')}건 | 동별 전세·월세`} description={rentDescription(a.sigunguName, a)} crumbs={crumbs} noindex={IS_MOCK || !sigunguIndexable(a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
@@ -47,7 +47,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     {few.length > 0 && (
       <Fold title={`거래 ${LOW_N}건 미만인 동 ${few.length}곳`}>
         <p>거래가 적으면 보통 금액이 크게 흔들려서 숫자를 비교하지 않아요.</p>
-        <ul class="mt-2 flex flex-wrap gap-2">{few.map((d) => <li>{hasDongPage(d) ? <a class="v-chip" href={rentPath(sido, a.sigungu, d.dong)}>{d.dong} <small class="text-ink-3">{d.n}건</small></a> : <span class="v-chip">{d.dong} <small class="text-ink-3">{d.n}건</small></span>}</li>)}</ul>
+        <ul class="mt-2 flex flex-wrap gap-2">{few.map((d) => <li>{hasDongPage(d) ? <a class="v-chip" href={rentPath(sido, a.sigungu, d.dong)}>{d.dong} <small class="text-ink-3">{allN(d)}건</small></a> : <span class="v-chip">{d.dong} <small class="text-ink-3">{allN(d)}건</small></span>}</li>)}</ul>
       </Fold>
     )}
     <Fold title="넓이별 보통 금액"><RentBands a={a} /></Fold>

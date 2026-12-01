@@ -4,7 +4,7 @@ import mock from '../data/rent-stats.mock.json';
 const real = Object.values(import.meta.glob('../data/rent-stats.json', { eager: true, import: 'default' }))[0] as RentStats | undefined;
 import { RENT_PREVIEW, DATA_SOURCES, TOOLS, MAP } from '../config.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
-import { sigunguAreas, dongAreasOf, dongPages, dongIndexable, sigunguIndexable, RENT_RULE, manwon, type RentStats, type RentArea } from '../../scripts/lib/rent.ts';
+import { sigunguAreas, dongAreasOf, dongPages, dongIndexable, sigunguIndexable, RENT_RULE, manwon, allN, type RentStats, type RentArea } from '../../scripts/lib/rent.ts';
 
 export type { RentArea };
 export { dongIndexable, sigunguIndexable, RENT_RULE };
@@ -36,8 +36,8 @@ export const KINDS = HAS_HOUSE ? '아파트·빌라·오피스텔·원룸' : '�
 export const RENT_SOURCES = ([...(['rentVilla', 'rentOffi', 'rentApt'] as const), ...(HAS_HOUSE ? (['rentHouse'] as const) : [])] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
 
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */
-/** 아파트까지 합친 실거래 건수(a.n은 빌라·오피스텔만, 아파트는 byType.apt) */
-export const allN = (a: RentArea) => a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0);
+/** 아파트까지 합친 실거래 건수(a.n은 빌라·오피스텔만, 아파트는 byType.apt). 페이지 규칙과 같은 함수 */
+export { allN };
 export function rentDescription(place: string, a: RentArea) {
   const v = a.byType.villa, o = a.byType.officetel;
   const facts: string[] = [];

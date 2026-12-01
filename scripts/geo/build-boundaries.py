@@ -22,6 +22,17 @@ OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 lawd = json.load(open(LAWD, encoding='utf-8'))
 rent = json.load(open(os.path.join(os.path.dirname(OUT), 'rent-stats.json'), encoding='utf-8'))
 rent_keys = {(a['sido'], a['sigungu'], a['dong']) for a in rent['areas'] if a['dong']}
+# 리 단위로 나눌지 정할 때 최근 1년 전월세만 보면, 3년 자료(원룸 흐름·건물 이력·매매)에만 있는 리(안성 보개면 기좌리 등 142곳)가
+# 경계 없이 남는다(2026-12-01 정합성 점검). 3년 자료의 동·리 이름도 함께 본다.
+_data = os.path.dirname(OUT)
+def _add_keys(path, fn):
+    try:
+        fn(json.load(open(path, encoding='utf-8')))
+    except FileNotFoundError:
+        pass
+_add_keys(os.path.join(_data, 'rent-house-trend.json'), lambda j: rent_keys.update(tuple(k.split('|')) for k in j['a'] if k.count('|') == 2 and k.split('|')[2]))
+for _f in sorted(glob.glob(os.path.join(_data, 'rent-buildings', '*.json')) + glob.glob(os.path.join(_data, 'sale-buildings', '*.json'))):
+    _add_keys(_f, lambda j: rent_keys.update((j['sido'], b[0], b[1]) for b in j['b']))
 
 # 두 가지 입력을 받는다(2026-11-27):
 #  - 예전 자료: 소문자 필드(emd_cd, 이름), WGS84, UTF-8

@@ -93,6 +93,9 @@ async function fetchPop() {
   if (!ym) throw new Error('최근 3개월 인구 자료가 없어요');
   const d: Record<string, [number, number]> = {};
   const codes = new Set(Object.values(emdFiles).flat().map((f) => f.properties.c)); // 동은 8자리, 읍·면의 리는 10자리
+  // 리 경계를 나누지 않은 읍·면(8자리 경계)은 API가 리 줄만 줄 때가 있어(2026-12-01 점검: 안성 보개면·이천 설성면 등 60곳 인구 빈칸)
+  // 그 읍·면 아래 리 줄을 더해 둔다. 읍·면 합계 줄(끝 00)이 따로 오면 그 값을 쓴다(두 번 세지 않게)
+  const riSum: Record<string, [number, number]> = {}, hasTotal = new Set<string>();
   const noData: string[] = [];
   let n = 0;
   for (const s of sgg5) {
@@ -106,16 +109,23 @@ async function fetchPop() {
       for (const it of items) {
         const code = pick(it, 'stdgCd');
         if (!/^\d{10}$/.test(code)) continue;
-        const c = codes.has(code.slice(0, 8)) && code.slice(8) === '00' ? code.slice(0, 8) : codes.has(code) ? code : '';
-        if (!c) continue; // 시·군·구 합계 줄, 리 경계가 따로 있는 읍·면의 합계 줄
         const p = num(pick(it, 'totNmprCnt')), h = num(pick(it, 'hhCnt'));
         if (!Number.isFinite(p)) continue;
+        const c8 = code.slice(0, 8);
+        if (!codes.has(code) && code.slice(8) !== '00' && codes.has(c8)) { // 리 줄인데 경계는 읍·면 하나
+          const r = riSum[c8] ?? [0, 0]; r[0] += p; r[1] += Number.isFinite(h) ? h : 0; riSum[c8] = r; continue;
+        }
+        const c = codes.has(c8) && code.slice(8) === '00' ? c8 : codes.has(code) ? code : '';
+        if (!c) continue; // 시·군·구 합계 줄, 리 경계가 따로 있는 읍·면의 합계 줄
+        if (c.length === 8) hasTotal.add(c);
         const cur = d[c] ?? [0, 0];
         cur[0] += p; cur[1] += Number.isFinite(h) ? h : 0; d[c] = cur; n++;
       }
     }
   }
-  return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n, noData };
+  let fromRi = 0;
+  for (const [c, v] of Object.entries(riSum)) if (!hasTotal.has(c)) { d[c] = v; fromRi++; }
+  return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n, noData, fromRi };
 }
 
 /** 1인 세대: 행정동 → 법정동(넓이 비율). hdong 표는 src/data/geo/hdong.json */
@@ -170,11 +180,13 @@ if (SAMPLE) {
       const r = await call(url);
       log(`\n=== ${name}: 총 ${r.total}건, 필드 ${Object.keys(r.items[0] ?? {}).join(', ')}`);
       log(JSON.stringify(r.items.slice(0, 2), null, 1).slice(0, 2500));
+      if (r.items.length > 2 && 'stdgCd' in (r.items[0] ?? {})) log(`코드: ${r.items.map((i) => `${i.stdgCd}${Object.entries(i).find(([k]) => /Nm$/.test(k) && k !== 'ctpvNm' && k !== 'sggNm')?.[1] ?? ''}`).join(' ').slice(0, 2000)}`);
     } catch (e) { log(`\n=== ${name}: ✗ ${(e as Error).message}`); }
   };
   const y = ymOf(1), y2 = ymOf(2);
   await show(`인구 lv3 ${y}`, SRC.pop({ stdgCd: '1144000000', srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
   await show(`인구 lv3 ${y2}`, SRC.pop({ stdgCd: '1144000000', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
+  await show(`인구 안성시 lv3 ${y2}(읍·면 합계 줄이 오는지)`, SRC.pop({ stdgCd: '4155000000', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '40', pageNo: '1' }));
   await show(`인구 망원동 ${y2}`, SRC.pop({ stdgCd: '1144012300', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
   try { const h = await latestHhPath(); log(`\n세대원수 최신 파일: ${h.d} ${h.p}`); await show('1인 세대', SRC.hh(h.p, 1, 2)); } catch (e) { log(`세대원수 ✗ ${(e as Error).message}`); }
   await show('약국', SRC.pharm('서울특별시', 1, 2));
