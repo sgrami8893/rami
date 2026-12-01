@@ -96,10 +96,8 @@ function mount(root: HTMLElement) {
       const x = el.querySelector<HTMLButtonElement>('.x')!;
       x.hidden = !r; if (r) { x.dataset.c = r[0]; x.setAttribute('aria-label', `${r[1]} 빼기`); }
     });
-    if (hint.classList.contains('is-warn')) { /* 이유 안내 중 */ } else {
     hint.hidden = picked.length >= MAX;
     hint.textContent = picked.length === 0 ? '구·시를 누르면 동이 보이고, 동을 누르면 여기에 들어와요.' : picked.length < MAX ? '지도에서 다른 동을 누르거나 아래에서 바로 넣어요. 같은 동을 다시 누르면 빠져요.' : '';
-    }
     // 가까운 동네
     const nb = picked.length >= MAX ? [] : picked.length ? nearest() : recent();
     near.hidden = nb.length === 0;
