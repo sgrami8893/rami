@@ -6,6 +6,7 @@ import PlaceBar, { type PlaceLevel } from '../v2/PlaceBar.astro';
 import MapView from '../v2/MapView.astro';
 import MapPill from '../v2/MapPill.astro';
 import Icon from '../Icon.astro';
+import PlaceWay from '../PlaceWay.astro';
 import { MAP as MAP_CFG } from '../../config.ts';
 import { PHARM, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Toilet } from '../../lib/life-places.ts';
 import { LIFE_BASIS } from '../../lib/life.ts';
@@ -67,11 +68,12 @@ const desc = P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 �
       <h2 class="v-cap !m-0">{d} {NOUN} <span class="font-medium text-ink-3">{g.length}곳</span></h2>
       <div>{g.map((x) => P ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span><span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s truncate">{x.addr}</span></div>
-          {(x as Pharmacy).tel && <a class="val text-cap underline" href={`tel:${(x as Pharmacy).tel}`}>전화</a>}
+          <div class="t"><span class="n">{x.name}</span><span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
+            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
         </article>) : (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span><span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s truncate">{x.addr}</span></div>
+          <div class="t"><span class="n">{x.name}</span><span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s">{x.addr}</span>
+            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} /></div>
         </article>))}</div>
     </section>
   ))}

@@ -15,7 +15,9 @@ export function announce(msg: string) {
   setTimeout(() => { el!.textContent = msg; }, 50); // 같은 문구를 다시 알릴 수 있게 비웠다가 채운다
 }
 
+const bound = new WeakSet<ParentNode>(); // 같은 곳에 두 번 붙이지 않는다(상세 화면 + 목록 줄 PlaceWay가 함께 부를 때)
 export function initCopy(root: ParentNode = document) {
+  if (bound.has(root)) return; bound.add(root);
   root.addEventListener('click', async (e) => {
     const btn = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
     if (!btn) return;

@@ -13,7 +13,7 @@
 import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
+import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, edgeStyle, parentStyle, lineStyle, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -113,20 +113,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mf = () => (LG.matches ? 1 : 0.5);
   // 칸 색칠 없앰(2026-12-01 사용자): 가격 숫자는 카드가 말하니 칸은 옅은 경계선만. 고른 곳·예산 안 곳만 포인트 색으로 살짝 칠한다.
   // 칸은 누를 수 없다(카드만 누름, 2026-12-01 사용자 '클릭도 그냥 카드 클릭으로')
-  const EDGE = '#3B7366';
-  const edge = (): Leaflet.PathOptions => ({ color: EDGE, weight: LG.matches ? 1 : 0.8, opacity: LG.matches ? 0.3 : 0.24, fillColor: EDGE, fillOpacity: 0, className: 'rm-edge' });
+  const edge = edgeStyle; // 모든 지도 같은 경계선(base.ts)
   const tint = (o: number): Leaflet.PathOptions => ({ ...edge(), fillOpacity: o, opacity: 0.45 });
   const picked = (): Leaflet.PathOptions => ({ ...edge(), fillOpacity: 0.16, weight: 2.5, opacity: 0.9 });
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
     // 동이 깔린 시·군·구는 테두리만 조금 굵게(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { ...edge(), weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.5 : 0.28 };
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return p.f === fileOf() ? parentStyle() : { ...edge(), weight: 1.2 * (LG.matches ? 1 : 0.7), opacity: 0.28 };
     if (budget && level() === 'home' && vl() === 'sgg') return (counts?.get(p.f) ?? 0) > 0 ? tint(0.1) : edge();
     return edge();
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     if (kokOn() && kokHit) return kokPick().includes(p.c) ? picked() : (kokHit[p.c] ?? 0) > 0 ? tint(0.08) : edge();
     if (cmpOn()) return cmpPick().includes(p.c) ? picked() : edge();
-    if (focus.dong === p.k) return tint(vl() === 'bld' ? 0.05 : 0.12);
+    if (focus.dong === p.k) return tint(selTint(map.getZoom()));
     return edge();
   };
 
@@ -135,7 +134,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ghost: Leaflet.Layer | null = null;
   let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
-    style: { color: '#3B7366', weight: sel ? 2.5 : 2, opacity: sel ? 0.75 : 0.4, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
+    style: lineStyle(sel) });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
   // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
@@ -264,9 +263,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
-      const z = Math.min(map.getMaxZoom(), Math.max(isDong ? Z_BLD : Z_DONG, map.getBoundsZoom(bb, false, L.point(48, 48))));
       touched = true;
-      map.flyTo(bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
+      flyNext(map, L, bb, isDong ? Z_BLD : Z_DONG); // 생활 지도 이름 카드와 같은 동작(base.ts)
   }
 
   const sggLayer = L.geoJSON(sgg as unknown as GeoJSON.GeoJsonObject, { pane: fill, ...({ renderer: fillR } as object), style: (f) => sggStyle((f as Feat<SggP>).properties),
