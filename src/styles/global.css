@@ -1480,7 +1480,7 @@ html.msheet .kk-toast.is-on, html.msheet .kk-toast.no-mo { transform: none; }
 /* ── 지역 이름표·주차장·발급기 표시 크게·또렷하게(2026-12-01 사용자 '시·시군구 카드 쪼그맣고 가독성 떨어져', '주차장·발급기 밋밋해') ──
    색은 --pp-* 변수로만(원래 색: 흰 면 · 잉크 · 고른 것 = --kk-on 자두 · 점 = --kk-dot 살구). 포인트 색을 바꾸면 따라간다.
    모양: 흰 카드 + 이름 앞 단계 색 점(2026-12-01 사용자 b안 선택) */
-html { --pp-paper: #fff; --pp-ink: #1D2026; --pp-sub: #4E5968; --pp-moss: var(--kk-on, #6B1F57); --pp-free: #0E7C4A; --pp-persimmon: var(--kk-dot, #F59A4E); --pp-on: #fff;
+html { --pp-paper: #fff; --pp-ink: #1D2026; --pp-sub: #4E5968; --pp-moss: var(--kk-on, #3B7366); --pp-free: #2F7A1F; --pp-persimmon: var(--kk-dot, #F59A4E); --pp-on: #fff;
   --pp-sh: 0 1px 2px rgb(16 18 22 / .12), 0 6px 16px rgb(16 18 22 / .14); --pp-tag: 12px; }
 html .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card) { padding: 6px 12px 7px; border-radius: var(--pp-tag); line-height: 1.12; gap: 1px; }
 html .mv-lbl-wrap .kk-area:not(.is-bg) s { font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; letter-spacing: -.02em; }
@@ -1506,7 +1506,7 @@ html .kk-pin.kk-p { --kk-bg: var(--pp-ink); --kk-stem: var(--pp-ink); --kk-sub: 
 html .kk-p b { font-size: calc(15px * var(--fs, 1)); font-weight: 800; letter-spacing: -.035em; }
 html .kk-p b small { font-size: .74em; font-weight: 600; color: var(--kk-sub); }
 html .kk-bdg { width: 24px; height: 24px; border-radius: 5px; font-size: 13.5px; font-weight: 900; }
-html .kk-p.kk-paid { --kk-badge: #0E7C4A; --kk-badge-fg: #fff; }
+html .kk-p.kk-paid { --kk-badge: #2F7A1F; --kk-badge-fg: #fff; }
 html .kk-p.kk-mixed { --kk-badge: #2A8F82; --kk-badge-fg: #fff; }
 html .kk-p.kk-unknown { --kk-badge: #5B6370; --kk-badge-fg: #fff; }
 html .kk-pin.kk-p.kk-free:not(.is-on), html .map-hit.is-active .kk-pin.kk-p.kk-free { --kk-bg: var(--pp-free); --kk-stem: var(--pp-free); background: var(--pp-free); --kk-badge: var(--pp-on); --kk-badge-fg: var(--pp-free); }
@@ -1518,7 +1518,7 @@ html .map-hit.is-active .kk-pin.kk-p:not(.is-grp):not(.is-dim):not(.kk-free) { -
 html .kk-grp.kk-gp { --kk-bg: var(--pp-ink); --kk-fg: var(--pp-on); flex-direction: row; gap: 6px; padding: 4px 11px 4px 4px; border-radius: var(--pp-tag); min-height: 32px; }
 html .kk-grp.kk-gp.has-free { --kk-bg: var(--pp-free); }
 html .kk-grp.kk-gp b { font-size: calc(15px * var(--fs, 1)); font-weight: 800; }
-html .kk-grp.kk-gp .kk-bdg { --kk-badge: #0E7C4A; --kk-badge-fg: #fff; }
+html .kk-grp.kk-gp .kk-bdg { --kk-badge: #2F7A1F; --kk-badge-fg: #fff; }
 html .kk-grp.kk-gp.has-free .kk-bdg { --kk-badge: var(--pp-on); --kk-badge-fg: var(--pp-moss); }
 html .kk-grp.kk-gp.kk-gm .kk-bdg { --kk-badge: #E0773A; --kk-badge-fg: #fff; }
 html .map-hit:hover .kk-grp.kk-gp, html .map-hit.is-hover .kk-grp.kk-gp { background: var(--pp-moss); color: var(--pp-on); }
