@@ -21,7 +21,7 @@
 | 공영주차장 | `parking.json`, `parking.report.json` | 전국주차장정보표준데이터 API | 지자체 수시 | **자동** 월·목 `data-refresh.yml` | 10일 |
 | 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 건축물대장 API | 수시 | **자동** 매일 02:37 `bld-reg.yml` | 4일 |
 | 생활 자료(인구·1인 세대·약국) | `life/pop.json`, `life/hh.json`, `life/pharmacy.json`, `life.report.json` | 행안부 주민등록(15108071·15097974), 국립중앙의료원 약국(15000576) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
-| 공휴일(지금 영업 중) | `holidays.json` | 한국천문연구원 특일 정보 API(15012690) | 연 1회 + 임시공휴일 | **자동** 매주 수 `data-freshness.yml` | 올해 목록 없음, 9월부터 내년 목록 없음 |
+| 공휴일(지금 영업 중) | `holidays.json` | 한국천문연구원 특일 정보 API(15012690) | 연 1회 + 임시공휴일 | **자동** 매주 수 `data-freshness.yml`(15012690 활용신청 필요) | 받기 실패, 올해 목록 없음, 9월부터 내년 목록 없음 |
 | 무인민원발급기 | `kiosks.json`, `kiosks.report.json`, `region-stats.json` | localdata.go.kr CSV 2개 | 매일 | **PC** CSV → `.cache\inbox` → `npm run pc-refresh` | 90일 |
 | 무인발급기 좌표 | `kiosk-geo.json` | 내비게이션용DB | 발급기 새로 받을 때 | **PC** `npm run pc-refresh` | 좌표 없는 주소 60곳 넘음 |
 | 주차장 좌표(원천에 없는 곳) | `parking-geo.json` | 내비게이션용DB | 좌표 없는 곳 생길 때 | **PC** `npm run pc-refresh` | 지도에 안 보이는 주차장 10곳 이상 |

@@ -28,6 +28,8 @@ const tracked = new Set(execFileSync('git', ['ls-files', 'src/data'], { encoding
 const files = walk('src/data').filter((p) => tracked.has(p));
 
 const r = judge(ctx, files);
+// 워크플로가 넘겨주는 공휴일 받기 결과(활용신청 전이면 실패)
+if (process.env.HOLIDAYS_OUTCOME === 'failure') r.findings.push({ id: 'holidays', name: '공휴일(영업 중 표시)', mode: 'auto', how: '공공데이터포털에서 한국천문연구원_특일 정보(15012690) 활용신청 — 승인되면 매주 자동으로 받아요', text: '공휴일 API에서 받지 못했어요(등록되지 않은 키면 활용신청 필요)' });
 const md = reportMarkdown(r, ctx.today);
 const count = r.findings.length + r.unowned.length;
 const fingerprint = [...r.findings.map((f) => `${f.id}:${f.text.replace(/\d+/g, '#')}`), ...r.unowned].sort().join('|');
