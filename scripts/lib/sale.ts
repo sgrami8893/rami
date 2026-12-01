@@ -7,7 +7,9 @@
 //   면적 하나 = [전용면적㎡(소수 1자리), 월 순번, 매매가(만원), 월 순번, 매매가, …]  (월 순번 = from부터 센 달 수)
 import { regionOfDeal } from './rent-lawd.ts';
 import { jibunKey } from './juso-geo.ts';
-import { lastMonths, type HouseType } from './rent.ts';
+import { lastMonths, type HouseType as RentType } from './rent.ts';
+/** 매매는 건물을 특정하는 세 유형만(원룸·다가구 제외) */
+export type HouseType = Exclude<RentType, 'house'>;
 import { monthIndex, BUILDING_MONTHS } from './rent-buildings.ts';
 import type { SidoSlug } from './regions.ts';
 

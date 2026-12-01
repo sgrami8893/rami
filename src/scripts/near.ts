@@ -6,7 +6,7 @@
 // - 지도를 내 위치로 옮기면 배경지도 조각을 브라우저가 브이월드에서 받는다(개인정보처리방침에 적음).
 // 표시는 사실 숫자만(중위값·거리). 위험·안전·추천 표현 없음.
 import { dv } from './dv.ts';
-import { rentMode } from './v2-rent-mode.ts';
+import { rentMode, T_NAME } from './v2-rent-mode.ts';
 
 type Pt = { lat: number; lng: number };
 type M = (number | null)[];
@@ -15,7 +15,7 @@ type SggF = { properties: { f: string; nm: string; sd: string; n: number; h: str
 type DongF = { properties: { k: string; n: number; h: string | null; m: M }; geometry: Geom };
 export type Lot = { lat: number; lng: number; name: string; href: string; tag: string; fee: string; tone: string; d: number };
 const FEE: Record<string, string> = { free: '무료', paid: '유료', mixed: '무료·유료 혼합', unknown: '요금 확인 필요' };
-export type Near = { pt: Pt; sido: string; slug: string; sggName: string; sd: string; dong: string | null; n: number; na?: number; m: M; href: string | null; low: number; lots: Lot[] };
+export type Near = { pt: Pt; sido: string; slug: string; sggName: string; sd: string; dong: string | null; n: number; na?: number; nh?: number; m: M; href: string | null; low: number; lots: Lot[] };
 
 const inRing = (x: number, y: number, r: number[][]) => {
   let c = false;
@@ -95,7 +95,7 @@ export async function findNear(pt: Pt): Promise<Near | null> {
   const lots = (await lotsP).map(([lat, lng, name, href, tag, tone]) => ({ lat, lng, name, href, tag, tone, fee: FEE[tone] ?? '', d: dist(pt, { lat, lng }) }))
     .filter((l) => l.d <= 3000).sort((a, b) => a.d - b.d).slice(0, 8);
   const p = d?.properties ?? s.properties;
-  return { pt, sido, slug, sggName: s.properties.nm, sd: s.properties.sd, dong: d?.properties.k ?? null, n: p.n, na: (p as { na?: number }).na, m: p.m, href: p.h ?? s.properties.h, low: sgg.low, lots };
+  return { pt, sido, slug, sggName: s.properties.nm, sd: s.properties.sd, dong: d?.properties.k ?? null, n: p.n, na: (p as { na?: number }).na, nh: (p as { nh?: number }).nh, m: p.m, href: p.h ?? s.properties.h, low: sgg.low, lots };
 }
 
 const short = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
@@ -106,9 +106,11 @@ export type NearTool = 'home' | 'rent' | 'parking';
 /** tool: 전월세 화면은 전월세만, 주차장 화면은 주차장만, 홈은 둘 다(2026-11-26 사용자 '주차장에서 내 주변 보기에 전월세가 왜 떠') */
 export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   const m = rentMode();
-  const o = m.t === 'v' ? 0 : m.t === 'o' ? 3 : 6;
-  const kind = m.t === 'v' ? '빌라' : m.t === 'o' ? '오피스텔' : '아파트';
-  const ok = (m.t === 'a' ? r.na ?? 0 : r.n) >= r.low;
+  const o = ({ v: 0, o: 3, a: 6, h: 9 } as const)[m.t];
+  const kind = T_NAME[m.t];
+  const side = m.t === 'a' || m.t === 'h'; // 아파트·원룸은 그 유형 거래 수로 판정
+  const nn = m.t === 'a' ? r.na ?? 0 : m.t === 'h' ? r.nh ?? 0 : r.n;
+  const ok = nn >= r.low;
   const place = `${r.sd} ${r.sggName}${r.dong ? ` ${r.dong}` : ''}`;
   const head = el('p', 'near-place'); head.append(el('span', 'k', '내 주변'), el('b', '', place));
   const ans = el('div', 'v-ans-row');
@@ -116,7 +118,7 @@ export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   if (ok && (r.m[o] !== null || r.m[o + 1] !== null)) {
     ans.append(cell(`${kind} 전세 중위`, r.m[o] !== null ? short(r.m[o]!) : '-'), cell(`${kind} 월세 중위`, r.m[o + 1] !== null && r.m[o + 2] !== null ? [`${short(r.m[o + 2]!)} /`, `${r.m[o + 1]}만`] : '-'));
   }
-  const note = el('p', 'note', ok ? `최근 12개월 ${m.t === 'a' ? '아파트 ' : ''}실거래 ${(m.t === 'a' ? r.na ?? 0 : r.n).toLocaleString('ko-KR')}건 기준` : `최근 12개월 ${m.t === 'a' ? '아파트 ' : ''}거래가 ${m.t === 'a' ? r.na ?? 0 : r.n}건이라 숫자를 비교하지 않아요.`);
+  const note = el('p', 'note', ok ? `최근 12개월 ${side ? `${kind} ` : ''}실거래 ${nn.toLocaleString('ko-KR')}건 기준` : `최근 12개월 ${side ? `${kind} ` : ''}거래가 ${nn}건이라 숫자를 비교하지 않아요.`);
   const card = el('div', 'v-ans near-card');
   card.append(head);
   if (ans.childElementCount) card.append(ans);

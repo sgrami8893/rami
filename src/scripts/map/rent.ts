@@ -15,7 +15,7 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
-import { rentMode } from '../v2-rent-mode.ts';
+import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 import { priceOk, priceRange } from '../rent-filter.ts';
@@ -64,12 +64,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // ---- 값·색 ----
   const mode = () => rentMode();
-  const idx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 3 : 6) + (m.k === 'j' ? 0 : 1); };
+  const idx = () => { const m = mode(); return ({ v: 0, o: 3, a: 6, h: 9 } as const)[m.t] + (m.k === 'j' ? 0 : 1); };
   const metric = () => { const m = mode(); return `${m.t}${m.k}`; };
   // 거래 적음 판정은 보는 세계의 거래 수로(아파트는 na, 2026-11-27 제미나이 13:55)
-  const chIdx = () => { const m = mode(); return (m.t === 'v' ? 0 : m.t === 'o' ? 2 : 4) + (m.k === 'j' ? 0 : 1); };
+  const chIdx = () => { const m = mode(); return ({ v: 0, o: 2, a: 4, h: 6 } as const)[m.t] + (m.k === 'j' ? 0 : 1); };
   // 1년 변화는 두 해 모두 30건 이상일 때만 값이 있다(rent-trend.ts YOY_MIN)
-  const valueOf = (p: { n: number; na?: number; m: M; ch?: M }) => (chgOn() ? p.ch?.[chIdx()] ?? null : (mode().t === 'a' ? p.na ?? 0 : p.n) >= sgg.low ? p.m[idx()] ?? null : null);
+  const nOf = (p: { n: number; na?: number; nh?: number }) => { const t = mode().t; return t === 'a' ? p.na ?? 0 : t === 'h' ? p.nh ?? 0 : p.n; };
+  const valueOf = (p: { n: number; na?: number; nh?: number; m: M; ch?: M }) => (chgOn() ? p.ch?.[chIdx()] ?? null : nOf(p) >= sgg.low ? p.m[idx()] ?? null : null);
   // 가격 필터(2026-11-30 사용자 '가격 필터 내가 설정'): 지금 유형·전월세의 중위값이 범위 밖이면 회색 칸, 이름표 없음(거래 적음과 같은 대접).
   // 월세는 보증금 중위(m[idx+1])와 월세 중위 둘 다 범위 안이어야. 1년 변화 보기에서도 가격 범위는 그대로 적용
   const outOf = (p: { m: M }) => {
@@ -84,7 +85,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     let i = 0; while (i < b.length && v >= b[i]) i++;
     return COLORS[Math.min(i, 5)];
   };
-  const kindLabel = () => { const m = mode(); return `${m.t === 'v' ? '빌라' : m.t === 'o' ? '오피스텔' : '아파트'} ${m.k === 'j' ? '전세' : '월세'}`; };
+  const kindLabel = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'}`; };
 
   // ---- 내 예산(처음 화면만) ----
   let budget: Budget | null = currentBudget();
@@ -111,8 +112,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   /** 목록 줄의 data-key와 같은 값: 처음 화면은 '시도__시군구', 시·도 화면은 시·군·구 slug */
   const sggKey = (f: string) => (level() === 'home' ? f : f.split('__')[1]);
 
-  const Z_DONG = SYNC_Z.sgg, Z_BLD = SYNC_Z.dong; // 단계 값은 주차장 지도와 같은 것(base.ts)
-  const vl = () => { const z = map.getZoom(); return z >= Z_BLD ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
+  const Z_DONG = SYNC_Z.sgg, Z_BLD = SYNC_Z.dong, H_DONG = Z_DONG + 1; // 단계 값은 주차장 지도와 같은 것(base.ts)
+  // 원룸·다가구는 건물 알약이 없어(지번 일부 비공개) 크게 확대해도 동 단계 그대로: 동 칸 색·가격 이름표가 계속 주인공(2026-12-01)
+  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
   const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
   // 모바일은 칸 색을 절반으로 옅게, 건물 단계에선 색 없이(2026-11-30 '모바일 깔끔하게': 작은 화면에선 가격 글자가 답, 색은 거들기만)
@@ -216,8 +218,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
       value: v === null ? undefined : chgOn() ? `${kindLabel()} 중위 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${kindLabel()} 중위 ${short(v)}` : `${kindLabel()} 중위 ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`) + outN,
-      note: v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${p.n ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
+      sub: (chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN,
+      note: v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
   const tip = (pk: Pick) => {
@@ -311,7 +313,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     bar.innerHTML = COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
     lo.textContent = b.length ? `${fmt(b[0], k)} 미만` : '';
     hi.textContent = b.length ? `${fmt(b[b.length - 1], k)} 이상` : '';
-    note.textContent = priceRange() ? '회색: 가격 범위 밖 · 거래 적음(30건 미만)' : '회색: 거래 적음(30건 미만)';
+    note.textContent = (priceRange() ? '회색: 가격 범위 밖 · 거래 적음(30건 미만)' : '회색: 거래 적음(30건 미만)') + (mode().t === 'h' ? ' · 원룸·다가구는 지번 일부가 비공개라 동 단위로만 보여요' : '');
   };
 
   // ---- 화면 맞추기 ----
@@ -321,7 +323,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const fc = await loadEmd(fileOf()!);
       const ft = fc?.features.find((x) => x.properties.k === focus.dong);
       const d = ft ? (L.geoJSON(ft as unknown as GeoJSON.GeoJsonObject) as unknown as Leaflet.Polygon) : null;
-      if (d) { const bb = (d as unknown as Leaflet.Polygon).getBounds(); map.setView(bb.getCenter(), Math.max(Z_BLD, Math.min(16, map.getBoundsZoom(bb, false, L.point(64, 64)))), { animate }); return; }
+      if (d) {
+        const bb = (d as unknown as Leaflet.Polygon).getBounds(), fz = map.getBoundsZoom(bb, false, L.point(64, 64));
+        // 원룸·다가구는 건물 알약이 없으니 동 전체와 옆 동 가격이 함께 보이는 거리(건물 단계 바로 앞, H_DONG~)에서 멈춘다
+        map.setView(bb.getCenter(), mode().t === 'h' ? Math.max(H_DONG, Math.min(Z_BLD - 1, fz)) : Math.max(Z_BLD, Math.min(16, fz)), { animate }); return;
+      }
     }
     if (level() === 'sgg' || level() === 'dong') {
       const s = sggByF.get(fileOf()!);
@@ -541,7 +547,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
-    const lv = syncLevel(map.getZoom());
+    // 원룸·다가구는 건물 단계가 없어 동 화면을 H_DONG부터 따라간다(동 화면을 연 거리에서 조금 움직여도 시·군·구로 튀지 않게)
+    const z = map.getZoom();
+    const lv = mode().t === 'h' && z >= H_DONG && z < Z_BLD ? 'dong' : syncLevel(z);
     let href: string | null = '/rent/';
     if (lv !== 'home' && s?.h) {
       href = lv === 'sido' ? s.h.split('/').slice(0, 3).join('/') + '/' : s.h;
@@ -578,7 +586,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     drawSel(); drawLabels(); drawLegend();
     void drawBld();
   };
-  document.addEventListener('rent:mode', () => { restyle(); activeBld = null; void drawBld(); }, sig);
+  const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h');
+  keep();
+  document.addEventListener('rent:mode', () => { keep(); lastVl = vl(); document.documentElement.dataset.vl = lastVl; restyle(); activeBld = null; void drawBld(); }, sig);
   document.addEventListener('rent:cmp', () => {
     // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게
     if (cmpOn() && vl() === 'bld') map.setZoom(Z_DONG + 1, { animate: !reduced() });

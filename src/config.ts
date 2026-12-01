@@ -57,6 +57,7 @@ export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
   rentVilla: { name: '국토교통부 연립다세대 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126473/openapi.do' },
   rentOffi: { name: '국토교통부 오피스텔 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126475/openapi.do' },
   rentApt: { name: '국토교통부 아파트 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126474/openapi.do' },
+  rentHouse: { name: '국토교통부 단독/다가구 전월세 실거래가 자료', url: 'https://www.data.go.kr/data/15126472/openapi.do' },
   /** 매매가·전세가율(2026-11-30) */
   saleVilla: { name: '국토교통부 연립다세대 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126467/openapi.do' },
   saleOffi: { name: '국토교통부 오피스텔 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126464/openapi.do' },

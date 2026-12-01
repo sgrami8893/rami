@@ -7,17 +7,18 @@ export const amt = (v: number | null | undefined) => {
   const e = Math.floor(v / 10000), r = v % 10000;
   return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`;
 };
-export type Mode = 'vj' | 'vw' | 'oj' | 'ow' | 'aj' | 'aw';
-export const MODES: Mode[] = ['vj', 'vw', 'oj', 'ow', 'aj', 'aw'];
+export type Mode = 'vj' | 'vw' | 'oj' | 'ow' | 'aj' | 'aw' | 'hj' | 'hw';
+export const MODES: Mode[] = ['vj', 'vw', 'oj', 'ow', 'aj', 'aw', 'hj', 'hw'];
 /** 지역 하나의 4가지 값. 거래 적음(LOW_N 미만)이면 값 없음 */
 export function modeVals(a: RentArea, low = LOW_N) {
-  const v = a.byType.villa, o = a.byType.officetel, ap = a.byType.apt;
-  const ok = a.n >= low, okA = (ap?.n ?? 0) >= low; // 아파트는 아파트 거래 수로 따로 판정(제미나이 13:55)
+  const v = a.byType.villa, o = a.byType.officetel, ap = a.byType.apt, ho = a.byType.house;
+  const ok = a.n >= low, okA = (ap?.n ?? 0) >= low, okH = (ho?.n ?? 0) >= low; // 아파트·원룸은 그 유형 거래 수로 따로 판정(제미나이 13:55)
   const w = (t: typeof v) => (t?.wolse?.monthly && t.wolse.deposit ? { dep: t.wolse.deposit.median, mon: t.wolse.monthly.median } : null);
   return {
     vj: ok ? v?.jeonse?.median ?? null : null, vw: ok ? w(v) : null,
     oj: ok ? o?.jeonse?.median ?? null : null, ow: ok ? w(o) : null,
     aj: okA ? ap?.jeonse?.median ?? null : null, aw: okA ? w(ap) : null,
+    hj: okH ? ho?.jeonse?.median ?? null : null, hw: okH ? w(ho) : null,
   };
 }
 export const modeText = (m: Mode, x: ReturnType<typeof modeVals>) => {

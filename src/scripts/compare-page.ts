@@ -9,7 +9,7 @@ import { rentMode } from './v2-rent-mode.ts';
 
 const MAX = 3;
 type Med = [number | null, number, number | null, number | null, number];
-type Row = [string, string, string, string, string, [Med, Med, Med], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
+type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
 type Index = { period: string; d: Row[] };
 let index: Promise<Index> | null = null;
 const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
@@ -21,8 +21,8 @@ const won = (v: number | null) => {
   return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : r.toLocaleString('ko-KR');
 };
 const pct = (v: number | null) => (v === null ? '<span class="cmp-na">거래 적음</span>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
-const TI = { v: 0, o: 1, a: 2 } as const;
-const TN = { v: '빌라', o: '오피스텔', a: '아파트' } as const;
+const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
+const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 
 const setPick = (codes: string[]) => {

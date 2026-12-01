@@ -48,7 +48,7 @@ function setup(box: HTMLElement) {
     const k = key();
     const rs = rows();
     rs.sort((a, b) => {
-      if (k === 'n') { const f = rentMode().t === 'a' && a.dataset.na !== undefined ? 'na' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]); }
+      if (k === 'n') { const t = rentMode().t, f = t === 'a' && a.dataset.na !== undefined ? 'na' : t === 'h' && a.dataset.nh !== undefined ? 'nh' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]); }
       if (k === 'nm') return ko(a.dataset.nm ?? '', b.dataset.nm ?? '');
       if (k === 'lo' || k === 'hi') {
         const x = valOf(a), y = valOf(b);

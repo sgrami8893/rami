@@ -37,13 +37,13 @@ export function kiosksOf(sido: SidoSlug, sigungu: string, dong: string) {
   return { list, href: regionsIn(sido).some((r) => r.sigungu === sigungu) ? regionPath(sido, sigungu) : null };
 }
 
-const med = (a: RentArea, t: 'villa' | 'officetel' | 'apt') => {
+const med = (a: RentArea, t: 'villa' | 'officetel' | 'apt' | 'house') => {
   const x = a.byType[t];
   return [x?.jeonse?.median ?? null, x?.jeonse?.n ?? 0, x?.wolse?.deposit?.median ?? null, x?.wolse?.monthly?.median ?? null, x?.wolse?.n ?? 0] as const;
 };
 
 /** 비교용 작은 색인(/geo/rent/compare.json). 동 페이지가 있는 동만.
- *  행 = [코드, 동, 시·도 짧은 이름, 시·군·구 이름, 동 주소, 유형 3종 × [전세 중위, 전세 건수, 월세 보증금 중위, 월세 중위, 월세 건수], 1년 변화 6칸(v j·w, o j·w, a j·w),
+ *  행 = [코드, 동, 시·도 짧은 이름, 시·군·구 이름, 동 주소, 유형 4종(빌라·오피스텔·아파트·원룸) × [전세 중위, 전세 건수, 월세 보증금 중위, 월세 중위, 월세 건수], 1년 변화 6칸(v j·w, o j·w, a j·w),
  *        [주차장 수, 면 수, 주차장 주소], [발급기 수, 24시간 수, 발급기 주소], 동 칸 가운데 [위도, 경도]] */
 export function compareIndex() {
   const rows = [];
@@ -53,8 +53,8 @@ export function compareIndex() {
     const y = HAS_BUILDINGS ? trendOf(a.sido, a.sigungu, a.dong)?.yoy : undefined;
     const p = parkingOf(a.sido as SidoSlug, a.sigungu, a.dong!), k = kiosksOf(a.sido as SidoSlug, a.sigungu, a.dong!);
     rows.push([c, a.dong!, sidoShort(a.sido as SidoSlug), a.sigunguName, rentPath(a.sido, a.sigungu, a.dong),
-      [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt')],
-      (['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]),
+      [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt'), med(a, 'house')], // 원룸·다가구는 2026-12-01(뒤에 붙임)
+      [...(['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]), null, null], // 원룸·다가구는 1년 변화 없음
       [p.lots.length, p.lots.reduce((s, l) => s + (l.spaces ?? 0), 0), p.href],
       [k.list.length, k.list.filter((x) => x.is24h).length, k.href],
       dongCenter(a.sido, a.sigungu, a.dong!)]);

@@ -13,7 +13,7 @@ import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { parsePage, redact, type Page } from './lib/parking-api.ts';
 import { LAWD } from './lib/rent-lawd.ts';
-import type { HouseType } from './lib/rent.ts';
+import type { HouseType } from './lib/sale.ts';
 import { BUILDING_MONTHS } from './lib/rent-buildings.ts';
 import { SALE_API, normalizeSale, missingSaleFields, slimSale, buildSales, type Sale } from './lib/sale.ts';
 

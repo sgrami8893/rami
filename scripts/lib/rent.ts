@@ -10,8 +10,12 @@ import { jibunKey } from './juso-geo.ts';
 import type { SidoSlug } from './regions.ts';
 
 // 아파트(apt)는 2026-11-27 추가: 건물별 이력 + 동 통계의 byType.apt(빌라·오피스텔과 따로, 칸의 n에는 안 넣음)
-export type HouseType = 'villa' | 'officetel' | 'apt';
-export const HOUSE_LABEL: Record<HouseType, string> = { villa: '빌라(연립·다세대)', officetel: '오피스텔', apt: '아파트' };
+// 원룸·다가구(house)는 2026-12-01 추가: 국토부 '단독/다가구 전월세'(15126472). 지번이 일부 가려져 공개되므로 건물별 이력은 만들지 않고
+//   동 통계의 byType.house로만(아파트처럼 칸의 n에는 안 넣음). 면적은 이 자료에 전용면적 대신 '계약면적'(totalFloorAr)이 온다.
+export type HouseType = 'villa' | 'officetel' | 'apt' | 'house';
+export const HOUSE_LABEL: Record<HouseType, string> = { villa: '빌라(연립·다세대)', officetel: '오피스텔', apt: '아파트', house: '원룸·다가구(단독·다가구)' };
+/** 동 칸의 n(페이지·색인 기준)에 넣지 않고 byType에만 따로 붙이는 유형 */
+export const SIDE_TYPES: HouseType[] = ['apt', 'house'];
 
 /** 정규화된 거래 1건(수집 중 메모리에만 존재. 저장하지 않음) */
 export interface Deal {
@@ -27,7 +31,7 @@ export const RENT_FIELD = {
   code: ['sggCd', '지역코드'], dong: ['umdNm', '법정동'],
   y: ['dealYear', '년', '계약년도'], m: ['dealMonth', '월'],
   deposit: ['deposit', '보증금액', '보증금'], monthly: ['monthlyRent', '월세금액', '월세'],
-  area: ['excluUseAr', '전용면적'], buildYear: ['buildYear', '건축년도'],
+  area: ['excluUseAr', '전용면적', 'totalFloorAr', '계약면적'], buildYear: ['buildYear', '건축년도'],
   contractType: ['contractType', '계약구분'], usedRight: ['useRRRight', '갱신요구권사용'],
   jibun: ['jibun', '지번'], bname: ['mhouseNm', 'offiNm', 'aptNm', '연립다세대', '단지', '단지명'],
 } as const;
@@ -65,7 +69,8 @@ export function normalizeDeal(item: Record<string, unknown>, type: HouseType, fa
     buildYear: by > 1900 ? by : null,
     renewal: ct === '신규' ? 'new' : ct === '갱신' ? 'renew' : null,
     usedRight: ur === '사용' ? true : ur ? false : null,
-    jibun: jibunKey(pick(item, 'jibun')), bname: String(pick(item, 'bname') ?? '').trim().slice(0, 60),
+    // 원룸·다가구는 지번이 일부 가려져 와서 건물을 특정하지 않는다(건물 이력·좌표 없음)
+    jibun: type === 'house' ? null : jibunKey(pick(item, 'jibun')), bname: String(pick(item, 'bname') ?? '').trim().slice(0, 60),
   };
 }
 
@@ -148,26 +153,25 @@ export function aggregate(all: Deal[], { months = 12, isMock = false, now = new 
   let unknown = 0;
   const add = (k: string, area: Omit<RentArea, 'n' | 'byType'>, d: Deal) => { const g = groups.get(k) ?? { area, ds: [] }; g.ds.push(d); groups.set(k, g); };
   // 아파트(2026-11-27 제미나이 13:55 합의 '빌라·오피스텔 | 아파트'): 동 칸은 빌라·오피스텔 거래로 만들고(페이지·색인 기준 n도 빌라·오피스텔만),
-  // 아파트 통계는 그 칸에 byType.apt로 붙인다. 아파트만 있는 동은 아직 칸을 만들지 않는다
+  // 아파트 통계는 그 칸에 byType.apt로 붙인다. 아파트만 있는 동은 아직 칸을 만들지 않는다. 원룸·다가구(house, 2026-12-01)도 같은 방식
   for (const d of deals) {
-    if (d.type === 'apt') continue;
+    if (SIDE_TYPES.includes(d.type)) continue;
     const r = regionOfDeal(d.code, d.dong);
     if (!r) { unknown++; continue; }
     add(`${r.sido}/${r.sigungu}/`, { sido: r.sido, sigungu: r.sigungu, sigunguName: r.sigunguName, dong: null }, d);
     add(`${r.sido}/${r.sigungu}/${d.dong}`, { sido: r.sido, sigungu: r.sigungu, sigunguName: r.sigunguName, dong: d.dong }, d);
   }
-  const apt = new Map<string, Deal[]>();
+  const side = new Map<string, Deal[]>(); // `${유형}|${시도}/${시군구}/${동}`
   for (const d of deals) {
-    if (d.type !== 'apt') continue;
+    if (!SIDE_TYPES.includes(d.type)) continue;
     const r = regionOfDeal(d.code, d.dong);
     if (!r) continue;
-    for (const k of [`${r.sido}/${r.sigungu}/`, `${r.sido}/${r.sigungu}/${d.dong}`]) { const xs = apt.get(k) ?? []; xs.push(d); apt.set(k, xs); }
+    for (const k of [`${r.sido}/${r.sigungu}/`, `${r.sido}/${r.sigungu}/${d.dong}`]) { const kk = `${d.type}|${k}`; const xs = side.get(kk) ?? []; xs.push(d); side.set(kk, xs); }
   }
   const areas: RentArea[] = [...groups.values()].map(({ area, ds }) => {
     const byType: RentArea['byType'] = {};
     for (const t of ['villa', 'officetel'] as HouseType[]) { const xs = ds.filter((d) => d.type === t); if (xs.length) byType[t] = typeStats(xs); }
-    const ax = apt.get(`${area.sido}/${area.sigungu}/${area.dong ?? ''}`);
-    if (ax?.length) byType.apt = typeStats(ax);
+    for (const t of SIDE_TYPES) { const xs = side.get(`${t}|${area.sido}/${area.sigungu}/${area.dong ?? ''}`); if (xs?.length) byType[t] = typeStats(xs); }
     return { ...area, n: ds.length, byType };
   }).sort((a, b) => `${a.sido}/${a.sigungu}/${a.dong ?? ''}`.localeCompare(`${b.sido}/${b.sigungu}/${b.dong ?? ''}`, 'ko'));
   const stats: RentStats = { from, to, generatedAt: new Date().toISOString(), isMock, areas };
