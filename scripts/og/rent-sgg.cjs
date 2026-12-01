@@ -9,7 +9,7 @@ const stats = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/rent-stats.js
 const SIDO = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
 const OUT = path.join(ROOT, 'public/og/rent');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
-const LOGO = '<svg width="64" height="64" viewBox="0 0 24 24"><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F59A4E"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+const LOGO = '<svg width="64" height="64" viewBox="0 0 24 24"><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F2867A"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function svgOf(fc, W, H, pad) {
