@@ -1,0 +1,38 @@
+// 동네 둘러보기 계산(scripts/lib/tour.ts): 소개 한 줄 조사, 동마다 고르기, 축제 기간 글자
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { introLine, pickForDong, festDays, parkKeep, toDay, normName, type TourRow } from '../lib/tour.ts';
+
+const R = (k: TourRow['k'], n: string, x: Partial<TourRow> = {}): TourRow => ({ k, id: n, n, sub: '', lat: 37.5, lng: 126.9, d: '11440123', ...x });
+
+test('소개 한 줄: 받침에 맞는 조사, 시장 → 넓은 공원 → 볼거리 순', () => {
+  assert.equal(introLine([R('market', '망원시장'), R('park', '망원한강공원', { s: '100' })]), '망원시장과 망원한강공원이 있는 동네예요.');
+  assert.equal(introLine([R('park', '작은공원', { s: '10' }), R('park', '큰나무 숲', { s: '900' })]), '큰나무 숲과 작은공원이 있는 동네예요.');
+  assert.equal(introLine([R('sight', '망원정')]), '망원정이 있는 동네예요.');
+  assert.equal(introLine([R('market', '서교시장'), R('sight', '홍대 거리')]), '서교시장과 홍대 거리가 있는 동네예요.');
+  assert.equal(introLine([R('market', '시장 가'), R('sight', '나루')]), '시장 가와 나루가 있는 동네예요.');
+  assert.equal(introLine([R('fest', '축제')]), null); // 축제만으로는 소개하지 않음(날짜 지나면 틀림)
+  assert.equal(introLine([]), null);
+});
+
+test('동마다 고르기: 종류별 개수 제한, 끝난 축제 빼기, 가까운 축제 먼저', () => {
+  const rows = [
+    ...[1, 2, 3].map((i) => R('market', `시장${i}`)),
+    ...[1, 2, 3].map((i) => R('park', `공원${i}`, { s: String(i) })),
+    R('sight', '가'), R('sight', '나', { img: 'https://x/y.jpg' }), R('sight', '다'), R('sight', '라'),
+    R('fest', '끝난', { s: '2026-11-01', e: '2026-11-03' }), R('fest', '나중', { s: '2026-12-20' }), R('fest', '곧', { s: '2026-12-05', e: '2026-12-07' }), R('fest', '더나중', { s: '2027-01-02' }),
+  ];
+  const got = pickForDong(rows, '2026-12-01').map((r) => r.n);
+  assert.deepEqual(got, ['시장1', '시장2', '공원3', '공원2', '나', '가', '다', '곧', '나중']);
+});
+
+test('축제 기간 글자·날짜·공원 구분·이름 비교', () => {
+  assert.equal(festDays('2026-12-06', '2026-12-08'), '12월 6일~8일');
+  assert.equal(festDays('2026-12-30', '2027-01-02'), '12월 30일~1월 2일');
+  assert.equal(festDays('2026-12-06'), '12월 6일');
+  assert.equal(toDay('20261205'), '2026-12-05');
+  assert.equal(toDay('2026.12.05'), '2026-12-05');
+  assert.equal(toDay(''), '');
+  assert.ok(parkKeep('근린공원') && !parkKeep('어린이공원') && !parkKeep('소공원') && !parkKeep(''));
+  assert.equal(normName('망원 한강공원(망원지구)'), normName('망원한강공원'));
+});

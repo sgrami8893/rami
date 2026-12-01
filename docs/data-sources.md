@@ -25,6 +25,7 @@
 | 공영주차장 | `parking.json`, `parking.report.json` | 전국주차장정보표준데이터 API | 지자체 수시 | **자동** 월·목 `data-refresh.yml` | 10일 |
 | 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 건축물대장 API | 수시 | **자동** 매일 02:37 `bld-reg.yml` | 4일 |
 | 생활 자료(인구·1인 세대·약국) | `life/pop.json`, `life/hh.json`, `life/pharmacy.json`, `life.report.json` | 행안부 주민등록(15108071·15097974), 국립중앙의료원 약국(15000576) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
+| 동네 둘러보기(전통시장·공원·축제·볼거리) | `life/tour.json`, `tour.report.json` | 전통시장·도시공원(15012890)·문화축제(15013104) 표준데이터, 한국관광공사 TourAPI(15101578) | 수시 | **자동** 매주 월 05:23 `tour-data.yml` | 10일, 받기 오류 |
 | 공휴일(지금 영업 중) | `holidays.json` | 한국천문연구원 특일 정보 API(15012690) | 연 1회 + 임시공휴일 | **자동** 매주 수 `data-freshness.yml`(15012690 활용신청 필요) | 받기 실패, 올해 목록 없음, 9월부터 내년 목록 없음 |
 | 무인민원발급기 | `kiosks.json`, `kiosks.report.json`, `region-stats.json` | localdata.go.kr CSV 2개 | 매일 | **PC** CSV → `.cache\inbox` → `npm run pc-refresh` | 90일 |
 | 무인발급기 좌표 | `kiosk-geo.json` | 내비게이션용DB | 발급기 새로 받을 때 | **PC** `npm run pc-refresh` | 좌표 없는 주소 60곳 넘음 |
@@ -35,7 +36,7 @@
 | 행정구역 경계 | `geo/`(시도·시군구·법정동·행정동 연결) | juso.go.kr 구역의 도형 | 매월(개편은 1월·7월) | **PC** `scripts/geo/build-boundaries.py` → `build-hdong.py` | 365일, 지역 못 알아본 거래 |
 | 건물 외곽선·단지 경계 | `rent-outlines/`, `rent-outlines.report.json` | juso.go.kr 건물 도형 | 매월 | **PC** `python3 scripts/geo/build-outlines.py <폴더>` | 180일 |
 
-시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요.
+시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요. 동네 한 표·정보 확인 개수는 사용자가 누를 때 바로 쌓이는 값이라(Cloudflare D1) 받을 자료가 없어요. '확인 필요'로 모인 장소는 [docs/participate.md](participate.md) 순서로 원천 자료와 견줘 고쳐요.
 
 ## 왜 어떤 건 PC에서만 되나요
 
