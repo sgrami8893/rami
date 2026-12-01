@@ -12,8 +12,11 @@ import { RENT_MAP, RENT_SOURCES, HAS_PAGES } from '../../../lib/rent.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '동네 비교', href: '/rent/compare/' }];
 ---
 <BaseLayout title="동네 비교 | 전월세 시세·1년 변화·주차장·발급기" description="지도에서 동네를 눌러 최대 3곳의 전월세 실거래 중위값, 1년 변화, 거래 수, 공영주차장, 무인민원발급기 수를 한 표로 나란히 봐요. 주소로 공유해요." crumbs={crumbs} noindex tool="rent" sources={RENT_SOURCES}>
-  <h1 class="v-h1">동네 비교</h1>
-  <RentMode class="mt-3" kind={false} cmp={false} />
+  <div class="cmp-head">
+    <h1 class="v-h1">동네 비교</h1>
+    <a href="/rent/" class="cmp-exit" data-cmp-exit><Icon name="x" size={18} />끝내기</a>
+  </div>
+  <RentMode class="mt-3" kind={false} cmp="on" />
   {HAS_PAGES ? (
     <div id="cmp" data-sheet-start="half" data-src="/geo/rent/compare.json">
       <p class="cmp-lead mt-1">지도에서 동네를 눌러 3곳까지 넣어요</p>
@@ -26,7 +29,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
           </li>
         ))}
       </ol>
-      <p class="cmp-hint mt-2 text-cap text-ink-3">구·시를 누르면 동이 보이고, 동을 누르면 여기에 들어와요.</p>
+      <p class="cmp-hint mt-2 text-cap text-ink-3" aria-live="polite">구·시를 누르면 동이 보이고, 동을 누르면 여기에 들어와요.</p>
       <div class="cmp-near mt-3" hidden>
         <p class="text-cap font-semibold text-ink-2">가까운 동네 바로 넣기</p>
         <div class="cmp-near-list mt-1.5 flex flex-wrap gap-2"></div>
