@@ -43,3 +43,21 @@ export function countIn(h: KokHist | undefined, kind: 'j' | 'w', dep: number, mo
   return [hit, all];
 }
 
+
+/** '담은 동네 나란히'의 같은 예산 넓이 칸(src/lib/kok-more.ts가 미리 계산, 브라우저가 읽음).
+ *  전세 5천만~6억 5천만 간격 12칸, 월세 보증금 단추 5 × 월세 단추 5 = 25칸. 값은 예산 안 거래 넓이(평) 가운데값, 0은 거래 적음 */
+export const MORE_J = Array.from({ length: 12 }, (_, i) => (i + 1) * 5000);
+export const MORE_WD = [500, 1000, 2000, 3000, 5000], MORE_WM = [40, 50, 60, 80, 100];
+export type KokMore = { to: string; d: Record<string, { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number } }> };
+export function pyIn(m: KokMore | null, code: string, t: KokType, k: 'j' | 'w', dep: number, mon: number): { py: number; approx: boolean } | null {
+  const a = m?.d[code]?.a[t]; if (!a) return null;
+  if (k === 'j') {
+    const i = Math.min(MORE_J.length, Math.floor(dep / 5000)) - 1;
+    if (i < 0) return null;
+    return a.j[i] ? { py: a.j[i], approx: MORE_J[i] !== dep } : null;
+  }
+  const di = MORE_WD.indexOf(dep), mi = MORE_WM.indexOf(mon);
+  if (di < 0 || mi < 0) return null;
+  const v = a.w[di * MORE_WM.length + mi];
+  return v ? { py: v, approx: false } : null;
+}
