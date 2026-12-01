@@ -1,15 +1,26 @@
-# 동네 생활 자료(인구·1인 세대·약국·공중화장실) — PR에서는 응답 형식만 확인한다.
+# 동네 생활 자료(인구·1인 세대·약국) 받기(2026-12-01). 매달 15일 03:47(한국 시각)에 받아 main에 커밋한다.
+# 인구·세대는 매월 말 기준으로 다음 달 초에 나와서 15일에 받는다. 약국은 같은 날 같이(문 연 곳·시간 변화).
+# PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다. 공중화장실은 API가 없어 CSV(scripts/build-toilet.ts).
 name: 생활 자료 받기
 on:
-  pull_request:
-    paths: ['scripts/probe-life.ts', 'scripts/fetch-life.ts', 'scripts/lib/life*.ts', '.github/workflows/life-data.yml']
+  schedule:
+    - cron: '47 18 14 * *' # 매달 15일 03:47(한국 시각)
   workflow_dispatch:
+    inputs:
+      only:
+        description: 받을 자료(pop,hh,pharm 중 쉼표로)
+        default: 'pop,hh,pharm'
+  pull_request:
+    paths: ['scripts/fetch-life.ts', 'scripts/lib/life.ts', '.github/workflows/life-data.yml']
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('life-pr-{0}', github.ref) || 'life-data' }}
+  cancel-in-progress: false
 jobs:
-  probe:
+  life:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
     steps:
@@ -17,4 +28,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-      - run: node scripts/probe-life.ts
+          cache: npm
+      - run: npm ci
+
+      - name: 응답 형식 확인(PR)
+        if: github.event_name == 'pull_request'
+        run: npm run fetch-life -- --sample
+
+      - name: 받기
+        if: github.event_name != 'pull_request'
+        run: npm run fetch-life -- --only "${{ inputs.only || 'pop,hh,pharm' }}" 2>&1 | tee life.log; exit ${PIPESTATUS[0]}
+
+      - name: 검사
+        if: github.event_name != 'pull_request'
+        run: npm test
+
+      - name: main에 커밋
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src/data/life src/data/life.report.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "생활 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - name: 요약
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          echo '### 생활 자료 받기' >> "$GITHUB_STEP_SUMMARY"
+          cat src/data/life.report.json >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

@@ -19,7 +19,8 @@
     "mock-rent": "node scripts/mock-rent.ts",
     "check-data": "node scripts/check-data.ts",
     "test": "node --test scripts/test/*.test.ts",
-    "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts"
+    "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts",
+    "fetch-life": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-life.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

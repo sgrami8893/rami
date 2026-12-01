@@ -1,0 +1,205 @@
+// 동네 생활 자료 수집(2026-12-01) → src/data/life/*.json. 동네 콕보기 동 페이지 '생활' 칸과 생활 지도(약국·공중화장실)에 쓴다.
+// 모두 공공데이터포털, 이용허락범위 '제한 없음'. 같은 DATA_GO_KR_KEY, API마다 '활용신청' 필요.
+//   pop     행정안전부_법정동별(행정동 통반단위) 주민등록 인구 및 세대현황 (15108071) → 법정동별 인구·세대 (매월 말 기준)
+//   hh      행정안전부_지역별(행정동) 세대원수별 주민등록 세대수 (15097974, odcloud) → 1인 세대. 행정동 자료라 hdong.json 넓이 비율로 법정동에 나눈다(어림값)
+//   pharm   국립중앙의료원_전국 약국 정보 조회 서비스 (15000576) → 약국 이름·주소·전화·좌표·요일별 운영시간
+//   (공중화장실은 API가 없어 CSV로 받는다 → scripts/build-toilet.ts)
+// 저장은 사실 값만(순위·판정 없음). 좌표는 우리 법정동 경계(src/data/geo/emd)로 동 코드(8자리)를 붙인다.
+//
+// 1) 응답 형식 확인: npm run fetch-life -- --sample          (각 API 2건과 필드 이름, 저장 안 함)
+// 2) 수집:          npm run fetch-life -- --only pop,hh,pharm   (기본 전부. 하나가 실패해도 나머지는 저장)
+// 안전장치: 이전 파일보다 건수가 20% 넘게 줄면 그 자료는 덮어쓰지 않는다(--force로 무시).
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { DongIndex, pickItems, pick, num, encodeWeekHours, allocateHh, type EmdFeature } from './lib/life.ts';
+import { redact } from './lib/parking-api.ts';
+import { resolveRegion } from './lib/regions.ts';
+
+const args = process.argv.slice(2);
+const flag = (n: string) => args.includes(n);
+const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+const SAMPLE = flag('--sample'), FORCE = flag('--force');
+const ONLY = new Set(optS('--only', 'pop,hh,pharm').split(','));
+const DELAY = Number(optS('--delay', '150'));
+const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
+const K = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
+const OUT = 'src/data/life', REPORT = 'src/data/life.report.json', EMD = 'src/data/geo/emd';
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const log = (s: string) => console.log(redact(s, KEY));
+if (!KEY) { console.error('✗ 환경변수 DATA_GO_KR_KEY 가 없어요'); process.exit(1); }
+
+/** 한 번 부르기: 네트워크·5xx는 4번까지 다시. API 오류(미등록 키 등)는 바로 예외 */
+async function call(url: string): Promise<{ items: Record<string, unknown>[]; total: number; raw: string }> {
+  let last = '';
+  for (let a = 1; a <= 4; a++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(40_000) });
+      const raw = await r.text();
+      if (r.status >= 500 || r.status === 429) throw new Error(`HTTP ${r.status}`);
+      let p;
+      try { p = pickItems(raw); } catch (e) { throw Object.assign(new Error(`${(e as Error).message} (HTTP ${r.status})`), { fatal: true }); }
+      if (!r.ok && !p.items.length) throw Object.assign(new Error(`HTTP ${r.status} ${raw.slice(0, 200)}`), { fatal: true });
+      return { ...p, raw };
+    } catch (e) {
+      if ((e as { fatal?: boolean }).fatal) throw e;
+      last = (e as Error).message;
+      if (a < 4) await sleep(1500 * 2 ** (a - 1));
+    }
+  }
+  throw new Error(`4번 시도했지만 실패: ${last}`);
+}
+/** 모든 페이지 */
+async function all(make: (page: number, rows: number) => string, rows = 1000, max = 500) {
+  const first = await call(make(1, rows));
+  const items = [...first.items];
+  const pages = Math.min(max, Math.ceil((first.total || 0) / rows));
+  for (let p = 2; p <= pages; p++) { await sleep(DELAY); items.push(...(await call(make(p, rows))).items); }
+  return { items, total: first.total };
+}
+
+const emdFiles: Record<string, EmdFeature[]> = {};
+for (const f of readdirSync(EMD)) if (f.endsWith('.json')) emdFiles[f.slice(0, -5)] = JSON.parse(readFileSync(`${EMD}/${f}`, 'utf8')).features;
+const idx = new DongIndex(emdFiles);
+const ymOf = (back: number) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - back); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+const r6 = (x: number) => Math.round(x * 1e5) / 1e5;
+
+// ───────── 각 자료 ─────────
+const SRC = {
+  pop: (q: Record<string, string>) => `https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus?serviceKey=${K}&type=JSON&${new URLSearchParams(q)}`,
+  hhDoc: 'https://infuser.odcloud.kr/oas/docs?namespace=15097974/v1',
+  hh: (path: string, page: number, rows: number) => `https://api.odcloud.kr/api${path}?serviceKey=${K}&page=${page}&perPage=${rows}&returnType=JSON`,
+  pharm: (sido: string, page: number, rows: number) => `https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService/getParmacyListInfoInqire?serviceKey=${K}&Q0=${encodeURIComponent(sido)}&pageNo=${page}&numOfRows=${rows}`,
+};
+const SIDO_NAMES = ['서울특별시', '경기도', '인천광역시'];
+
+/** odcloud 문서에서 가장 최근 파일의 API 경로(요약 끝 _YYYYMMDD가 가장 큰 것) */
+async function latestHhPath() {
+  const doc = JSON.parse(await (await fetch(SRC.hhDoc, { signal: AbortSignal.timeout(30_000) })).text());
+  const paths = Object.entries(doc.paths as Record<string, { get: { summary: string } }>).map(([p, v]) => ({ p, d: /_(\d{8})\s*$/.exec(v.get.summary)?.[1] ?? '' }));
+  paths.sort((a, b) => b.d.localeCompare(a.d));
+  if (!paths.length) throw new Error('세대원수 자료 목록이 비어 있어요');
+  return paths[0];
+}
+
+/** 인구: 시·군·구마다 1번(그 아래 법정동 전부). 법정동 코드 10자리 앞 8자리로 모은다 */
+async function fetchPop() {
+  const sgg5 = [...new Set(Object.values(emdFiles).flat().map((f) => f.properties.c.slice(0, 5)))].sort();
+  let ym = '';
+  for (const back of [1, 2, 3]) { // 지난달 자료가 아직 없으면 그 전달
+    const y = ymOf(back);
+    const t = await call(SRC.pop({ stdgCd: `${sgg5[0]}00000`, srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '10', pageNo: '1' }));
+    if (t.items.length) { ym = y; break; }
+  }
+  if (!ym) throw new Error('최근 3개월 인구 자료가 없어요');
+  const d: Record<string, [number, number]> = {};
+  let n = 0;
+  for (const s of sgg5) {
+    await sleep(DELAY);
+    const { items } = await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv: '3', regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20);
+    // 읍·면·동 줄만(리 줄·시군구 합계 줄 빼고). 같은 법정동이 여러 줄이면 더한다(행정동별로 나뉜 경우)
+    for (const it of items) {
+      const code = pick(it, 'stdgCd', 'admCd', 'lgdngCd');
+      if (!/^\d{10}$/.test(code) || code.slice(5, 8) === '000' || code.slice(8) !== '00') continue;
+      const p = num(pick(it, 'totNmprCnt', 'totPpltnCnt', 'tot_ppltn')), h = num(pick(it, 'hhCnt', 'totHhCnt', 'hh_cnt'));
+      if (!Number.isFinite(p)) continue;
+      const c = code.slice(0, 8), cur = d[c] ?? [0, 0];
+      cur[0] += p; cur[1] += Number.isFinite(h) ? h : 0; d[c] = cur; n++;
+    }
+  }
+  return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n };
+}
+
+/** 1인 세대: 행정동 → 법정동(넓이 비율). hdong 표는 src/data/geo/hdong.json */
+async function fetchHh() {
+  const { p, d: date } = await latestHhPath();
+  const { items } = await all((page, rows) => SRC.hh(p, page, rows), 1000, 20);
+  const hdong = JSON.parse(await readFile('src/data/geo/hdong.json', 'utf8')) as Record<string, Record<string, [string, number][]>>;
+  const byFile = new Map<string, { name: string; total: number; one: number }[]>();
+  let skipped = 0;
+  for (const it of items) {
+    const sido = pick(it, '시도명'), sgg = pick(it, '시군구명'), name = pick(it, '읍면동명');
+    if (!name || !SIDO_NAMES.includes(sido)) continue;
+    const reg = resolveRegion(`${sido} ${sgg}`);
+    if (!reg || !emdFiles[`${reg.sido}__${reg.sigungu}`]) { skipped++; continue; }
+    const file = `${reg.sido}__${reg.sigungu}`;
+    const total = num(pick(it, '전체세대수', '세대수')), one = num(pick(it, '1인세대', '1인 세대'));
+    if (!Number.isFinite(total) || !Number.isFinite(one)) continue;
+    byFile.set(file, [...(byFile.get(file) ?? []), { name, total, one }]);
+  }
+  const out: Record<string, [number, number]> = {};
+  const miss: string[] = [];
+  for (const [file, rows] of byFile) {
+    const r = allocateHh(rows, hdong[file] ?? {}, idx.namesIn(file));
+    miss.push(...r.miss.map((m) => `${file} ${m}`));
+    for (const [dong, [t, o]] of r.out) { const c = idx.codeOf(file, dong); if (c) out[c] = [Math.round(t), Math.round(o)]; }
+  }
+  return { ym: `${date.slice(0, 4)}-${date.slice(4, 6)}`, d: out, count: Object.keys(out).length, miss, skipped };
+}
+
+/** 약국: 시·도마다 전부 */
+async function fetchPharm() {
+  const rows: (string | number)[][] = [];
+  let noXY = 0, noDong = 0;
+  for (const sido of SIDO_NAMES) {
+    const { items } = await all((page, n) => SRC.pharm(sido, page, n), 1000, 30);
+    for (const it of items) {
+      const lat = num(pick(it, 'wgs84Lat')), lng = num(pick(it, 'wgs84Lon'));
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !lat) { noXY++; continue; }
+      const dong = idx.find(lat, lng);
+      if (!dong) noDong++;
+      rows.push([pick(it, 'hpid'), pick(it, 'dutyName'), r6(lat), r6(lng), dong?.c ?? '', pick(it, 'dutyAddr'), pick(it, 'dutyTel1'), encodeWeekHours(it)]);
+    }
+  }
+  rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  return { rows, count: rows.length, noXY, noDong };
+}
+
+// ───────── 응답 형식 확인 ─────────
+if (SAMPLE) {
+  const show = async (name: string, url: string) => {
+    try {
+      const r = await call(url);
+      log(`\n=== ${name}: 총 ${r.total}건, 필드 ${Object.keys(r.items[0] ?? {}).join(', ')}`);
+      log(JSON.stringify(r.items.slice(0, 2), null, 1).slice(0, 2500));
+    } catch (e) { log(`\n=== ${name}: ✗ ${(e as Error).message}`); }
+  };
+  const y = ymOf(1), y2 = ymOf(2);
+  await show(`인구 lv3 ${y}`, SRC.pop({ stdgCd: '1144000000', srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
+  await show(`인구 lv3 ${y2}`, SRC.pop({ stdgCd: '1144000000', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
+  await show(`인구 망원동 ${y2}`, SRC.pop({ stdgCd: '1144012300', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
+  try { const h = await latestHhPath(); log(`\n세대원수 최신 파일: ${h.d} ${h.p}`); await show('1인 세대', SRC.hh(h.p, 1, 2)); } catch (e) { log(`세대원수 ✗ ${(e as Error).message}`); }
+  await show('약국', SRC.pharm('서울특별시', 1, 2));
+  log(`\n법정동 경계 ${idx.size}곳, 망원동 시험: ${JSON.stringify(idx.find(37.5559, 126.9050))}`);
+  process.exit(0);
+}
+
+// ───────── 수집·저장 ─────────
+await mkdir(OUT, { recursive: true });
+const report: Record<string, unknown> = existsSync(REPORT) ? JSON.parse(await readFile(REPORT, 'utf8')) : {};
+const prevCount = async (f: string) => { try { const j = JSON.parse(await readFile(`${OUT}/${f}`, 'utf8')); return (j.rows ?? Object.keys(j.d ?? {})).length as number; } catch { return 0; } };
+let failed = 0;
+async function step(key: string, file: string, run: () => Promise<{ count: number } & Record<string, unknown>>, save: (r: any) => unknown) {
+  if (!ONLY.has(key)) return;
+  const t0 = Date.now();
+  try {
+    const r = await run();
+    const prev = await prevCount(file);
+    if (!r.count) throw new Error('받은 건수가 0이에요');
+    if (prev && r.count < prev * 0.8 && !FORCE) throw new Error(`건수 급감 ${prev} → ${r.count} (덮어쓰지 않음, --force로 무시)`);
+    await writeFile(`${OUT}/${file}`, JSON.stringify(save(r)));
+    const { rows: _r, d: _d, ...meta } = r as Record<string, unknown>;
+    delete report[`${key}Error`];
+    report[key] = { ...meta, at: new Date().toISOString().slice(0, 10), sec: Math.round((Date.now() - t0) / 1000) };
+    log(`✓ ${key}: ${r.count.toLocaleString('ko-KR')}건 → ${OUT}/${file}`);
+  } catch (e) {
+    failed++;
+    report[`${key}Error`] = { at: new Date().toISOString().slice(0, 10), msg: redact((e as Error).message, KEY).slice(0, 300) };
+    log(`✗ ${key}: ${(e as Error).message}`);
+  }
+}
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+await step('pop', 'pop.json', fetchPop, (r) => ({ ym: r.ym, d: r.d }));
+await step('hh', 'hh.json', fetchHh, (r) => ({ ym: r.ym, d: r.d }));
+await step('pharm', 'pharmacy.json', fetchPharm, (r) => ({ at: today, rows: r.rows }));
+await writeFile(REPORT, JSON.stringify(report, null, 1));
+if (failed === ONLY.size) process.exit(1);
