@@ -1837,24 +1837,24 @@ html.bld-on #main .dong-top { display: none; }
 .rh-n { margin-top: 6px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 /* ==== ⓘ 만져 보기(2026-12-01 초보 세입자 배우기, Term.astro d=) ==== */
 .tplay { display: block; }
-.tp-q { display: block; }
-.tp-bars { display: flex; align-items: flex-end; gap: 3px; height: 72px; margin-top: 10px; }
-.tp-b { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 4px 4px 1px 1px; background: #CBD5D1; position: relative; }
-.tp-b::after { content: ''; position: absolute; left: -2px; right: -2px; top: -24px; bottom: 0; } /* 누름 영역을 위로 넓힘 */
-.tp-b:hover { background: #B3C2BC; }
-.tp-b.m { background: var(--color-brand); box-shadow: 0 0 0 3px #E4EEEA; }
-.tp-b.no { background: #9AA7A2; }
-.tp-b.x { background: #1F4A40; }
-.tp-ax { display: flex; justify-content: space-between; margin-top: 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
-.tp-msg { display: block; margin-top: 8px; color: var(--color-ink); }
-.tp-msg:empty { display: none; }
-.tp-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; background: var(--color-brand-weak); color: var(--color-brand); font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
+.tq-q { display: block; }
+.tq-bars { display: flex; align-items: flex-end; gap: 3px; height: 72px; margin-top: 10px; }
+.tq-b { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 4px 4px 1px 1px; background: #CBD5D1; position: relative; }
+.tq-b::after { content: ''; position: absolute; left: -2px; right: -2px; top: -24px; bottom: 0; } /* 누름 영역을 위로 넓힘 */
+.tq-b:hover { background: #B3C2BC; }
+.tq-b.m { background: var(--color-brand); box-shadow: 0 0 0 3px #E4EEEA; }
+.tq-b.no { background: #9AA7A2; }
+.tq-b.x { background: #1F4A40; }
+.tq-ax { display: flex; justify-content: space-between; margin-top: 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.tq-msg { display: block; margin-top: 8px; color: var(--color-ink); }
+.tq-msg:empty { display: none; }
+.tq-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; background: var(--color-brand-weak); color: var(--color-brand); font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
 .term-dim { position: fixed; inset: 0; z-index: 1200; background: rgb(25 31 40 / .35); }
 .term-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1201; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -4px 24px rgb(25 31 40 / .18); }
 .term-sheet .term-pop { position: static; width: auto; padding: 0; box-shadow: none; border-radius: 0; font-size: calc(15px * var(--fs, 1)); }
 .term-sheet .term-t { font-size: calc(19px * var(--fs, 1)); }
 .term-x { display: block; margin: 0 0 4px auto; min-height: 44px; padding: 0 8px; color: var(--color-ink-2); font-size: calc(15px * var(--fs, 1)); font-weight: 600; }
-.term-sheet .tp-bars { height: 96px; }
+.term-sheet .tq-bars { height: 96px; }
 @media (min-width: 768px) { .term-sheet { left: 50%; right: auto; bottom: 24px; width: 440px; transform: translateX(-50%); border-radius: 22px; } }
 
 /* ===== 정감(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 둘러보기·축제 핀, 집값/둘러보기 전환, 작은 움직임 ===== */

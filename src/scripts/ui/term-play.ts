@@ -11,23 +11,23 @@ const avgOf = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.le
 function draw(box: HTMLElement, base: number[], extra: boolean) {
   const vals = extra ? [...base, Math.round((base.at(-1)! * 2) / 100) * 100] : base;
   const max = vals.at(-1)!, mid = vals.length % 2 ? (vals.length - 1) / 2 : -1;
-  const bars = box.querySelector<HTMLElement>('.tp-bars')!;
+  const bars = box.querySelector<HTMLElement>('.tq-bars')!;
   bars.innerHTML = '';
   vals.forEach((v, i) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'tp-b' + (extra && i === vals.length - 1 ? ' x' : '');
+    b.type = 'button'; b.className = 'tq-b' + (extra && i === vals.length - 1 ? ' x' : '');
     b.style.height = `${Math.max(12, (v / max) * 100)}%`;
     b.setAttribute('aria-label', `${i + 1}번째 거래 ${amt(v)} 원`);
     b.dataset.i = String(i);
     bars.append(b);
   });
-  box.querySelector('.tp-lo')!.textContent = amt(vals[0]);
-  box.querySelector('.tp-hi')!.textContent = amt(max);
+  box.querySelector('.tq-lo')!.textContent = amt(vals[0]);
+  box.querySelector('.tq-hi')!.textContent = amt(max);
   box.dataset.mid = String(mid);
   box.dataset.extra = extra ? '1' : '';
 }
 
-function say(box: HTMLElement, html: string) { box.querySelector('.tp-msg')!.innerHTML = html; }
+function say(box: HTMLElement, html: string) { box.querySelector('.tq-msg')!.innerHTML = html; }
 
 // 만져 보기 판은 지도 시트(스크롤·잘림) 안에서 열리면 가려지므로, 열려 있는 동안 body 바로 아래 시트로 옮겼다가 닫히면 되돌린다.
 let host: { sheet: HTMLElement; dim: HTMLElement; pop: HTMLElement; d: HTMLDetailsElement } | null = null;
@@ -49,7 +49,7 @@ function openSheet(d: HTMLDetailsElement, pop: HTMLElement) {
   document.body.append(dim, sheet);
   host = { sheet, dim, pop, d };
   dim.addEventListener('click', closeSheet); x.addEventListener('click', closeSheet);
-  sheet.querySelector<HTMLElement>('.tp-b, .tp-add')?.focus({ preventScroll: true });
+  sheet.querySelector<HTMLElement>('.tq-b, .tq-add')?.focus({ preventScroll: true });
 }
 
 let on = false;
@@ -71,10 +71,10 @@ export function initTermPlay() {
     const box = t.closest?.<HTMLElement>('.tplay');
     if (!box) return;
     const base: number[] = JSON.parse(box.dataset.v!);
-    if (t.closest('.tp-add')) {
+    if (t.closest('.tq-add')) {
       const add = !box.dataset.extra;
       draw(box, base, add);
-      const btn = box.querySelector<HTMLButtonElement>('.tp-add')!;
+      const btn = box.querySelector<HTMLButtonElement>('.tq-add')!;
       btn.textContent = add ? '처음으로' : '비싼 거래 하나 더 넣어 보기';
       if (add) {
         const after = [...base, Math.round((base.at(-1)! * 2) / 100) * 100];
@@ -82,11 +82,11 @@ export function initTermPlay() {
       } else say(box, '');
       return;
     }
-    const b = t.closest<HTMLElement>('.tp-b');
+    const b = t.closest<HTMLElement>('.tq-b');
     if (!b) return;
     if (box.dataset.extra) return;
     const i = Number(b.dataset.i), mid = Number(box.dataset.mid);
-    box.querySelectorAll('.tp-b.m, .tp-b.no').forEach((x) => x.classList.remove('m', 'no'));
+    box.querySelectorAll('.tq-b.m, .tq-b.no').forEach((x) => x.classList.remove('m', 'no'));
     if (i === mid) {
       b.classList.add('m');
       say(box, `<b>찾았어요!</b> 양쪽에 ${mid}건씩 남는 가운데 거래 <b>${amt(base[mid])} 원</b>이 바로 시세(중위값)예요. 아주 비싼 집 몇 채가 있어도 덜 흔들려서 평균보다 보통 집에 가까워요.`);

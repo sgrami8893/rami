@@ -17,11 +17,11 @@ const play = k === 'median' && d ? playPoints(d) : null;
     <b class="term-t">{t.name}</b>
     {play && (
       <span class="tplay" data-v={JSON.stringify(play.values)}>
-        <span class="tp-q">{what ? `${what} ` : ''}최근 거래 {d!.n.toLocaleString('ko-KR')}건을 싼 것부터 줄 세운 모양이에요{play.drawn ? `(막대 ${play.values.length}개로 줄여 그림)` : ''}. <b>한가운데 거래</b>를 눌러 보세요.</span>
-        <span class="tp-bars" role="group" aria-label="싼 것부터 줄 세운 거래"></span>
-        <span class="tp-ax" aria-hidden="true"><span class="tp-lo"></span><span class="tp-hi"></span></span>
-        <span class="tp-msg" aria-live="polite"></span>
-        <button type="button" class="tp-add">비싼 거래 하나 더 넣어 보기</button>
+        <span class="tq-q">{what ? `${what} ` : ''}최근 거래 {d!.n.toLocaleString('ko-KR')}건을 싼 것부터 줄 세운 모양이에요{play.drawn ? `(막대 ${play.values.length}개로 줄여 그림)` : ''}. <b>한가운데 거래</b>를 눌러 보세요.</span>
+        <span class="tq-bars" role="group" aria-label="싼 것부터 줄 세운 거래"></span>
+        <span class="tq-ax" aria-hidden="true"><span class="tq-lo"></span><span class="tq-hi"></span></span>
+        <span class="tq-msg" aria-live="polite"></span>
+        <button type="button" class="tq-add">비싼 거래 하나 더 넣어 보기</button>
       </span>
     )}
     {!play && t.pic === 'median' && <span class="term-pic tp-med" aria-hidden="true">{[20, 28, 34, 40, 46, 52, 58, 66, 76, 100].map((h, i) => <i style={`height:${h}%`} class={i === 5 ? 'm' : undefined}></i>)}<em><span>싼 거래</span><b>가운데 = 보통</b><span>비싼 거래</span></em></span>}
