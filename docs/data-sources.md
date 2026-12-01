@@ -1,0 +1,64 @@
+# 자료 출처와 갱신 계획
+
+원칙(2026-12-01 사용자): **사이트가 쓰는 모든 자료는 갱신 방안이 있어야 한다.**
+
+- 기계가 읽는 등록표: `scripts/lib/data-sources.ts`. `src/data`의 모든 파일은 여기 한 항목에 속해야 해요.
+- 매주 수요일 07:13(한국 시각) **자료 신선도 점검**(`.github/workflows/data-freshness.yml`)이 이 등록표를 읽어 아래를 이슈 하나('자료 갱신할 때예요')로 알려요. 같은 내용이면 다시 쓰지 않고, 다 해결되면 자동으로 닫아요.
+  - 기준일보다 오래된 자료(자동 자료가 멈췄거나, PC 자료를 새로 받을 때)
+  - 좌표 빠짐(주차장·발급기·화장실·전월세 건물)
+  - 전월세 기간이 뒤처짐, 지역을 못 알아본 거래(경계 갱신 신호), 생활 자료 받기 오류
+  - **갱신 계획이 없는 새 파일**(등록표에 없는 `src/data` 파일)
+  - 키 만료 예고(주소검색 2027-02-25, VWorld 2027-05-26)
+- 내 PC에서 지금 상태 보기: `npm run data-freshness`
+
+## 한눈에
+
+| 자료 | 파일(`src/data/`) | 원천 | 원천 갱신 | 우리 갱신 | 늦었다고 볼 기준 |
+|---|---|---|---|---|---|
+| 전월세 실거래(빌라·오피스텔·아파트·원룸) | `rent-stats.json`, `rent.report.json`, `rent-buildings/`, `rent-house-trend.json`, `rent-house-hist.json` | 국토부 실거래가 API | 매일(신고 기한 30일) | **자동** 월·목 04:17 `data-refresh.yml` | 10일, 기간 끝이 2달 넘게 뒤처짐 |
+| 전월세 건물 좌표(새 건물) | `rent-buildings/` 안 좌표 | 주소정보 내비게이션용DB | 매월 | **PC** `npm run pc-refresh -- --rent` | 좌표 있는 건물 97% 미만 |
+| 매매 실거래(전세가율) | `sale-buildings/`, `sale.report.json` | 국토부 매매 API 3종 | 매일 | **자동** 월·목 `data-refresh.yml` | 10일 |
+| 공영주차장 | `parking.json`, `parking.report.json` | 전국주차장정보표준데이터 API | 지자체 수시 | **자동** 월·목 `data-refresh.yml` | 10일 |
+| 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 건축물대장 API | 수시 | **자동** 매일 02:37 `bld-reg.yml` | 4일 |
+| 생활 자료(인구·1인 세대·약국) | `life/pop.json`, `life/hh.json`, `life/pharmacy.json`, `life.report.json` | 행안부 주민등록(15108071·15097974), 국립중앙의료원 약국(15000576) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
+| 공휴일(지금 영업 중) | `holidays.json` | 한국천문연구원 특일 정보 API(15012690) | 연 1회 + 임시공휴일 | **자동** 매주 수 `data-freshness.yml` | 올해 목록 없음, 9월부터 내년 목록 없음 |
+| 무인민원발급기 | `kiosks.json`, `kiosks.report.json`, `region-stats.json` | localdata.go.kr CSV 2개 | 매일 | **PC** CSV → `.cache\inbox` → `npm run pc-refresh` | 90일 |
+| 무인발급기 좌표 | `kiosk-geo.json` | 내비게이션용DB | 발급기 새로 받을 때 | **PC** `npm run pc-refresh` | 좌표 없는 주소 60곳 넘음 |
+| 주차장 좌표(원천에 없는 곳) | `parking-geo.json` | 내비게이션용DB | 좌표 없는 곳 생길 때 | **PC** `npm run pc-refresh` | 지도에 안 보이는 주차장 10곳 이상 |
+| 공중화장실 | `life/toilet.json` | 행안부 공중화장실 정보 CSV(15012892) | 연 1회쯤 | **PC** CSV → `.cache\inbox` → `npm run pc-refresh` | 200일 |
+| 공중화장실 좌표 | `life/toilet-geo.json` | 내비게이션용DB | 화장실 새로 받을 때 | **PC** `npm run pc-refresh` | 파일 없음 |
+| 지하철 노선·역(출퇴근) | `subway.json` | 서울교통공사 역간거리(15057802) + 도시철도역사정보 표준데이터(15013205) | 반기, 개통 때 | **PC** `scripts/geo/subway-src`에 넣고 `python3 scripts/geo/build-subway.py` | 200일 |
+| 행정구역 경계 | `geo/`(시도·시군구·법정동·행정동 연결) | juso.go.kr 구역의 도형 | 매월(개편은 1월·7월) | **PC** `scripts/geo/build-boundaries.py` → `build-hdong.py` | 365일, 지역 못 알아본 거래 |
+| 건물 외곽선·단지 경계 | `rent-outlines/`, `rent-outlines.report.json` | juso.go.kr 건물 도형 | 매월 | **PC** `python3 scripts/geo/build-outlines.py <폴더>` | 180일 |
+
+시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요.
+
+## 왜 어떤 건 PC에서만 되나요
+
+GitHub Actions(해외 서버)에서는 `apis.data.go.kr`·`api.data.go.kr`·`api.odcloud.kr`이 열려서 공공데이터포털 API는 전부 자동으로 받아요. 하지만 `localdata.go.kr`(발급기 CSV), `juso.go.kr`(주소정보 DB·도형), 공공데이터포털 **파일 내려받기**는 해외 접속이 막히거나 로그인·수동 내려받기가 필요해서 사용자 PC가 필요해요. 좌표는 VWorld 지오코더를 쓰지 않아요(받은 결과 저장 금지 약관) → PC의 내비게이션용DB로 찾아요.
+
+## PC에서 할 때(명령 하나)
+
+평소에는 아무것도 안 해도 돼요. 매주 이슈가 'PC에서 할 일'을 말할 때만:
+
+1. 이슈가 내려받으라고 한 파일이 있으면 받아서 `Documents\rami\.cache\inbox` 폴더에 넣어요.
+   - 무인발급기: localdata.go.kr에서 `무인민원발급기정보_설치정보조회.csv`, `무인민원발급기정보_발급제증명조회.csv`
+   - 공중화장실: 공공데이터포털에서 서울·경기·인천 CSV(파일 이름에 '화장실'이 들어가게)
+   - 좌표가 필요하면 juso.go.kr '내비게이션용DB'(전체분)를 `.cache\juso`에 풀어 둬요(이미 있으면 그대로, 분기에 한 번 새로 받으면 충분).
+2. `git pull` → `npm run pc-refresh`
+3. 마지막에 나오는 '올릴 파일'을 GitHub `src/data` 해당 폴더에 업로드 → 자동 배포. 다음 수요일 점검에서 이슈가 닫혀요.
+
+`npm run pc-refresh`가 하는 일: inbox의 발급기 CSV → `update-data`, 화장실 CSV → `build-toilet`, 내비게이션용DB가 있으면 `geo-kiosks`(발급기·주차장 좌표)·`geo-toilets`(화장실 좌표). `--rent`를 붙이면 전월세를 다시 받아 새 건물 좌표까지 채워요(1시간쯤, 이슈가 말할 때만). 경계·건물 도형·지하철은 1년에 한두 번이라 위 표의 명령을 따로 돌려요.
+
+## 새 자료를 넣을 때
+
+1. `scripts/lib/data-sources.ts`의 `SOURCES`에 한 항목(파일, 원천, 원천 주기, 자동/PC, 할 일, 늦었다고 볼 날수, 가능하면 보고서의 기준일).
+2. 이 문서 표에 한 줄.
+3. 공공데이터포털 API면 GitHub Actions로 자동 수집을 먼저 검토해요(`DATA_GO_KR_KEY` 하나로 활용신청만 하면 돼요). 안 되는 이유가 있을 때만 PC로.
+
+등록 안 하면 수요일 점검 이슈에 '갱신 계획이 없는 새 자료'로 떠요.
+
+## 앞으로 자동으로 바꿀 수 있는 것
+
+- 공중화장실: 공공데이터포털 '전국공중화장실표준데이터' API(`tn_pubr_public_toilet_api`)가 있어요(지금 키로는 '등록되지 않은 키'). 활용신청하면 자동 수집 + 원천 좌표로 PC 좌표 작업이 줄 수 있어요.
+- 지하철역 정보: '전국도시철도역사정보표준데이터'도 표준데이터 API가 있으면 같은 방법으로 자동화할 수 있어요.

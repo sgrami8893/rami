@@ -1,0 +1,262 @@
+// 자료 등록표(2026-12-01 사용자 원칙: "쓰는 모든 데이터는 갱신 방안을 마련해야 한다").
+// 사이트가 쓰는 src/data 의 모든 파일은 여기 한 항목에 속해야 한다. 매주 '자료 신선도 점검'(scripts/data-freshness.ts)이
+// 이 표를 읽어 (1) 오래된 자료 (2) 등록 안 된 새 파일 (3) 다가오는 키 만료를 이슈 하나로 알린다. 사람용 설명은 docs/data-sources.md.
+// 새 자료를 넣으면: 여기 한 항목 + docs/data-sources.md 표에 한 줄.
+
+export type Mode = 'auto' | 'pc' | 'deadline';
+
+export interface Ctx {
+  /** 오늘(한국 시각) YYYY-MM-DD */
+  today: string;
+  /** 저장소 기준 상대 경로의 JSON(없거나 깨지면 null) */
+  json: (path: string) => any;
+  /** 그 경로(파일·폴더)를 마지막으로 바꾼 커밋 날짜 YYYY-MM-DD(없으면 null) */
+  gitDate: (path: string) => string | null;
+  exists: (path: string) => boolean;
+}
+
+export interface Source {
+  id: string;
+  name: string;
+  /** 이 항목에 속한 src/data 경로. '/'로 끝나면 폴더 전체 */
+  files: string[];
+  /** 원천과 원천 갱신 주기(사람용) */
+  origin: string;
+  cycle: string;
+  mode: Mode;
+  /** auto: 어느 워크플로가 언제 / pc: 사용자가 할 일(명령 하나로) */
+  how: string;
+  /** 이 날수보다 오래되면 알린다 */
+  maxAgeDays?: number;
+  /** 자료 기준일(보고서 값 등). 없으면 files 중 가장 최근 커밋 날짜 */
+  asOf?: (c: Ctx) => string | null;
+  /** 나이와 별개로 알릴 것(문장) */
+  extra?: (c: Ctx) => string[];
+}
+
+const d10 = (s: unknown) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
+/** 한국 시각 오늘 */
+export const kstToday = (now = new Date()) => new Date(now.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400e3);
+const ym = (today: string, back: number) => { const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - back); return d.toISOString().slice(0, 7); };
+
+const PC_PULL = 'PC에서 Documents\\rami 폴더: git pull → ';
+
+export const SOURCES: Source[] = [
+  // ───── 자동(GitHub Actions) ─────
+  {
+    id: 'rent', name: '전월세 실거래(빌라·오피스텔·아파트·원룸)',
+    files: ['src/data/rent-stats.json', 'src/data/rent.report.json', 'src/data/rent-buildings/', 'src/data/rent-house-trend.json', 'src/data/rent-house-hist.json'],
+    origin: '국토교통부 실거래가 공개시스템 API(공공데이터포털)', cycle: '매일(신고 기한 30일)',
+    mode: 'auto', how: "data-refresh.yml 월·목 04:17 — 최근 3개월 새로, 나머지는 캐시", maxAgeDays: 10,
+    asOf: (c) => d10(c.json('src/data/rent.report.json')?.fetchedAt),
+    extra: (c) => {
+      const r = c.json('src/data/rent.report.json'); const out: string[] = [];
+      const end = r?.period?.[1];
+      if (end && end < ym(c.today, 2)) out.push(`전월세 기간 끝이 ${end}예요(지금보다 2달 넘게 뒤처짐)`);
+      if (r?.unknownRegion > 0) out.push(`전월세 지역을 못 알아본 거래 ${r.unknownRegion}건 → 행정구역 경계를 새로 받을 때가 됐을 수 있어요`);
+      return out;
+    },
+  },
+  {
+    id: 'rent-coords', name: '전월세 건물 좌표(새 건물)',
+    files: [],
+    origin: '행정안전부 주소정보 내비게이션용DB(juso.go.kr, 해외 접속 불가)', cycle: '매월',
+    mode: 'pc', how: `${PC_PULL}npm run pc-refresh (내비게이션용DB가 .cache\\juso 에 있으면 좌표를 채워요)`,
+    extra: (c) => {
+      const b = c.json('src/data/rent.report.json')?.buildings;
+      if (!b?.buildings) return [];
+      const r = b.located / b.buildings;
+      return r < 0.97 ? [`좌표 없는 전월세 건물이 ${(100 - r * 100).toFixed(1)}%(${(b.buildings - b.located).toLocaleString('ko-KR')}곳)예요 → PC에서 좌표 채우기`] : [];
+    },
+  },
+  {
+    id: 'sale', name: '매매 실거래(전세가율)',
+    files: ['src/data/sale-buildings/', 'src/data/sale.report.json'],
+    origin: '국토교통부 실거래가 매매 API 3종(공공데이터포털)', cycle: '매일(신고 기한 30일)',
+    mode: 'auto', how: 'data-refresh.yml 월·목 04:17', maxAgeDays: 10,
+    asOf: (c) => d10(c.json('src/data/sale.report.json')?.fetchedAt),
+  },
+  {
+    id: 'parking', name: '공영주차장',
+    files: ['src/data/parking.json', 'src/data/parking.report.json'],
+    origin: '전국주차장정보표준데이터 API(공공데이터포털)', cycle: '지자체가 수시로(표준데이터 분기쯤)',
+    mode: 'auto', how: 'data-refresh.yml 월·목 04:17', maxAgeDays: 10,
+    asOf: (c) => d10(c.json('src/data/parking.report.json')?.fetchedAt),
+  },
+  {
+    id: 'bld-reg', name: '건물 정보(건축물대장 표제부)',
+    files: ['src/data/bld-reg/', 'src/data/bld-reg.report.json'],
+    origin: '국토교통부 건축HUB 건축물대장 API(공공데이터포털)', cycle: '수시',
+    mode: 'auto', how: 'bld-reg.yml 매일 02:37 — 하루 한도 안에서 이어 받기', maxAgeDays: 4,
+    asOf: (c) => d10(c.json('src/data/bld-reg.report.json')?.updated),
+  },
+  {
+    id: 'life-api', name: '생활 자료(인구·1인 세대·약국)',
+    files: ['src/data/life/pop.json', 'src/data/life/hh.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
+    origin: '행안부 주민등록 인구·세대(15108071), 세대원수별 세대(15097974), 국립중앙의료원 약국(15000576)', cycle: '매월(월말 기준, 다음 달 초 공개)',
+    mode: 'auto', how: 'life-data.yml 매달 15일 03:47', maxAgeDays: 40,
+    asOf: (c) => { const r = c.json('src/data/life.report.json'); return [r?.pop?.at, r?.hh?.at, r?.pharm?.at].map(d10).filter(Boolean).sort()[0] ?? null; },
+    extra: (c) => {
+      const r = c.json('src/data/life.report.json'); const out: string[] = [];
+      for (const [k, n] of [['pop', '인구'], ['hh', '1인 세대'], ['pharm', '약국']] as const) {
+        const e = r?.[`${k}Error`];
+        if (e && (!r?.[k]?.at || d10(e.at)! >= r[k].at)) out.push(`${n} 자료를 마지막으로 받을 때 오류: ${e.msg}`);
+      }
+      return out;
+    },
+  },
+  {
+    id: 'holidays', name: '공휴일(영업 중 표시)',
+    files: ['src/data/holidays.json'],
+    origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
+    mode: 'auto', how: 'data-freshness.yml 매주 수요일 — 올해·내년 공휴일 받기(활용신청 필요)',
+    extra: (c) => {
+      const h = c.json('src/data/holidays.json') ?? {};
+      const y = Number(c.today.slice(0, 4)); const out: string[] = [];
+      if (!h[String(y)]) out.push(`공휴일 목록에 올해(${y}) 자료가 없어요`);
+      if (c.today.slice(5) >= '09-01' && !h[String(y + 1)]?.length) out.push(`공휴일 목록에 내년(${y + 1}) 자료가 없어요`);
+      return out;
+    },
+  },
+
+  // ───── PC(국내 접속 필요 또는 내려받은 파일) ─────
+  {
+    id: 'kiosks', name: '무인민원발급기',
+    files: ['src/data/kiosks.json', 'src/data/kiosks.report.json', 'src/data/region-stats.json'],
+    origin: '지방행정 인허가(localdata.go.kr) 무인민원발급기 CSV 2개(해외 접속 불가)', cycle: '매일(지자체 입력)',
+    mode: 'pc', how: `localdata.go.kr에서 CSV 2개를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh`, maxAgeDays: 90,
+  },
+  {
+    id: 'kiosk-geo', name: '무인민원발급기 좌표',
+    files: ['src/data/kiosk-geo.json'],
+    origin: '주소정보 내비게이션용DB로 도로명주소 → 좌표', cycle: '발급기 자료를 새로 받을 때',
+    mode: 'pc', how: `${PC_PULL}npm run pc-refresh`,
+    extra: (c) => {
+      const k = c.json('src/data/kiosks.json'), g = c.json('src/data/kiosk-geo.json');
+      if (!Array.isArray(k) || !g) return [];
+      const miss = new Set(k.filter((x: any) => !x.lat && x.roadAddress && !g[x.roadAddress]).map((x: any) => x.roadAddress)).size;
+      return miss > 60 ? [`좌표 없는 무인발급기 주소가 ${miss}곳이에요 → PC에서 좌표 채우기`] : [];
+    },
+  },
+  {
+    id: 'parking-geo', name: '공영주차장 좌표(원천에 좌표 없는 곳)',
+    files: ['src/data/parking-geo.json'],
+    origin: '주소정보 내비게이션용DB로 도로명주소 → 좌표', cycle: '주차장 자료에 좌표 없는 곳이 생길 때',
+    mode: 'pc', how: `${PC_PULL}npm run pc-refresh`,
+    extra: (c) => {
+      const p = c.json('src/data/parking.json'), g = c.json('src/data/parking-geo.json') ?? {};
+      if (!Array.isArray(p)) return [];
+      // 키는 src/lib/parking.ts 와 같게: 도로명주소, 없으면 지번주소
+      const key = (x: any) => x.roadAddress || x.jibunAddress || '';
+      const miss = new Set(p.filter((x: any) => x.lat === null && key(x) && !g[key(x)]).map(key)).size;
+      return miss >= 10 ? [`지도에 안 보이는 주차장(좌표 없음)이 ${miss}곳이에요 → PC에서 좌표 채우기`] : [];
+    },
+  },
+  {
+    id: 'toilet', name: '공중화장실',
+    files: ['src/data/life/toilet.json'],
+    origin: '행정안전부 공중화장실 정보(공공데이터포털 15012892, 시·도별 CSV)', cycle: '연 1회쯤(지자체 갱신)',
+    mode: 'pc', how: `공공데이터포털에서 서울·경기·인천 CSV를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh`, maxAgeDays: 200,
+    asOf: (c) => d10(c.json('src/data/life/toilet.json')?.base),
+  },
+  {
+    id: 'toilet-geo', name: '공중화장실 좌표',
+    files: ['src/data/life/toilet-geo.json'],
+    origin: '주소정보 내비게이션용DB로 주소 → 좌표', cycle: '화장실 자료를 새로 받을 때',
+    mode: 'pc', how: `${PC_PULL}npm run pc-refresh`,
+    extra: (c) => (c.exists('src/data/life/toilet.json') && !c.exists('src/data/life/toilet-geo.json') ? ['공중화장실 좌표 파일(toilet-geo.json)이 아직 없어요 → PC에서 좌표 채우기'] : []),
+  },
+  {
+    id: 'boundaries', name: '행정구역 경계(시도·시군구·법정동·행정동 연결)',
+    files: ['src/data/geo/'],
+    origin: '행정안전부 도로명주소 구역의 도형 전체분(juso.go.kr SHP, 해외 접속 불가)', cycle: '매월(행정구역 개편은 보통 1월·7월)',
+    mode: 'pc', how: 'juso.go.kr에서 구역의 도형(서울·경기·인천)을 받아 python3 scripts/geo/build-boundaries.py → build-hdong.py (README 경계 갱신)', maxAgeDays: 365,
+  },
+  {
+    id: 'subway', name: '지하철 노선·역(출퇴근 시간)',
+    files: ['src/data/subway.json'],
+    origin: '서울교통공사 역간거리·소요시간(15057802 CSV) + 전국 도시철도역사정보 표준데이터(15013205)', cycle: '역사정보 반기, 역간거리는 개통·개편 때',
+    mode: 'pc', how: '공공데이터포털에서 두 파일을 받아 scripts/geo/subway-src 에 넣고 python3 scripts/geo/build-subway.py', maxAgeDays: 200,
+  },
+  {
+    id: 'outlines', name: '건물 외곽선·아파트 단지 경계',
+    files: ['src/data/rent-outlines/', 'src/data/rent-outlines.report.json'],
+    origin: '행정안전부 도로명주소 건물 도형(juso.go.kr SHP, 해외 접속 불가)', cycle: '매월',
+    mode: 'pc', how: 'juso.go.kr에서 건물 도형(서울·경기·인천)을 받아 python3 scripts/geo/build-outlines.py <폴더>', maxAgeDays: 180,
+    asOf: (c) => d10(c.json('src/data/rent-outlines.report.json')?.generatedAt),
+  },
+
+  // ───── 기한(키 만료) ─────
+  {
+    id: 'key-juso', name: '주소검색 API 개발키 만료(2027-02-25)', files: [], origin: 'juso.go.kr', cycle: '-',
+    mode: 'deadline', how: 'juso.go.kr에서 운영키로 전환 신청',
+    extra: (c) => (c.today >= '2027-02-01' ? ['주소검색 개발키가 2027-02-25에 끝나요 → 운영키 전환 신청'] : []),
+  },
+  {
+    id: 'key-vworld', name: 'VWorld 지도 개발키 만료(2027-05-26)', files: [], origin: 'vworld.kr', cycle: '-',
+    mode: 'deadline', how: 'vworld.kr에서 운영키 신청',
+    extra: (c) => (c.today >= '2027-04-01' ? ['VWorld 개발키가 2027-05-26에 끝나요 → 운영키 신청'] : []),
+  },
+];
+
+/** 시안·테스트용 가짜 자료(갱신 대상 아님) */
+export const IGNORE = [/\.mock(\.json)?$/, /\.mock\//, /(^|\/)\.gitkeep$/];
+
+export const ownerOf = (file: string) => SOURCES.find((s) => s.files.some((f) => (f.endsWith('/') ? file.startsWith(f) : file === f)));
+
+export interface Finding { id: string; name: string; mode: Mode; how: string; text: string }
+
+/** 등록표 전체 판정. files = 저장소 src/data 아래 모든 파일(상대 경로) */
+export function judge(c: Ctx, files: string[]): { findings: Finding[]; rows: { s: Source; asOf: string | null; age: number | null }[]; unowned: string[] } {
+  const findings: Finding[] = [];
+  const rows: { s: Source; asOf: string | null; age: number | null }[] = [];
+  for (const s of SOURCES) {
+    const present = s.files.filter((f) => c.exists(f));
+    let asOf = s.asOf?.(c) ?? null;
+    if (!asOf && present.length) asOf = present.map((f) => c.gitDate(f)).filter((x): x is string => !!x).sort().at(-1) ?? null;
+    const age = asOf ? daysBetween(asOf, c.today) : null;
+    rows.push({ s, asOf, age });
+    const f = (text: string) => findings.push({ id: s.id, name: s.name, mode: s.mode, how: s.how, text });
+    if (s.maxAgeDays && age !== null && age > s.maxAgeDays) {
+      f(s.mode === 'auto' ? `${age}일 동안 갱신되지 않았어요(기준 ${s.maxAgeDays}일) → 자동 갱신이 멈췄는지 확인` : `${age}일 전 자료예요(기준 ${s.maxAgeDays}일) → 새로 받을 때예요`);
+    }
+    for (const t of s.extra?.(c) ?? []) f(t);
+  }
+  const unowned = files.filter((p) => !IGNORE.some((r) => r.test(p)) && !ownerOf(p));
+  return { findings, rows, unowned };
+}
+
+export function reportMarkdown(r: ReturnType<typeof judge>, today: string): string {
+  const L: string[] = [];
+  const byMode = (m: Mode) => r.findings.filter((x) => x.mode === m);
+  const sec = (title: string, xs: Finding[]) => {
+    if (!xs.length) return;
+    L.push(`### ${title}`, '');
+    const seen = new Map<string, Finding[]>();
+    for (const x of xs) seen.set(x.id, [...(seen.get(x.id) ?? []), x]);
+    for (const g of seen.values()) L.push(`- **${g[0].name}**: ${g.map((x) => x.text).join(' / ')}`, `  - 할 일: ${g[0].how}`);
+    L.push('');
+  };
+  sec('PC에서 할 일', byMode('pc'));
+  sec('자동 갱신 확인', byMode('auto'));
+  sec('기한', byMode('deadline'));
+  if (r.unowned.length) {
+    L.push('### 갱신 계획이 없는 새 자료', '', ...r.unowned.map((p) => `- \`${p}\``), '', 'scripts/lib/data-sources.ts 와 docs/data-sources.md 에 갱신 방법을 한 줄씩 넣어야 해요.', '');
+  }
+  L.push(`<details><summary>모든 자료 기준일 (${today} 기준)</summary>`, '', '| 자료 | 방식 | 기준일 | 지남 |', '|---|---|---|---|');
+  for (const { s, asOf, age } of r.rows) if (s.mode !== 'deadline') L.push(`| ${s.name} | ${s.mode === 'auto' ? '자동' : 'PC'} | ${asOf ?? '-'} | ${age === null ? '-' : `${age}일`}${s.maxAgeDays ? ` / ${s.maxAgeDays}일` : ''} |`);
+  L.push('', '</details>');
+  return L.join('\n');
+}
+
+/** 특일 정보 API(getRestDeInfo) JSON 응답 → 공휴일 YYYY-MM-DD 목록. 오류 응답이면 예외 */
+export function parseHolidays(raw: string): string[] {
+  let j;
+  try { j = JSON.parse(raw); } catch { throw new Error(`JSON이 아니에요: ${raw.replace(/\s+/g, ' ').slice(0, 160)}`); }
+  const h = j?.response?.header;
+  if (h && h.resultCode !== '00') throw new Error(`API 오류 ${h.resultCode} ${h.resultMsg}`);
+  const it = j?.response?.body?.items?.item;
+  const arr = Array.isArray(it) ? it : it ? [it] : [];
+  return arr.filter((x: any) => x.isHoliday === 'Y').map((x: any) => String(x.locdate)).map((s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`);
+}
