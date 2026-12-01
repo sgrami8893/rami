@@ -85,7 +85,7 @@ function mount(root: HTMLElement) {
 
   // ── 단계 바꾸기 ──
   const go = (step: typeof st.step) => {
-    st.step = step;
+    st.step = step; root.dataset.step = step;
     $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
     if (step === 'list') {
       paintMap(); renderList();

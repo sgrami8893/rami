@@ -30,7 +30,7 @@ function mount(root: HTMLElement) {
   paintAdd();
   add.addEventListener('click', () => {
     if (cand.includes(code)) { cand = cand.filter((c) => c !== code); announce(`${name} 후보에서 뺐어요.`); }
-    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. 동네 콕보기의 '담은 후보'에서 한 곳을 빼 주세요.`); return; }
+    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. 동네 찾기의 '담은 후보'에서 한 곳을 빼 주세요.`); return; }
     else { cand = [...cand, code]; announce(`${name} 후보에 담았어요.`); }
     try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 그대로 */ }
     paintAdd();

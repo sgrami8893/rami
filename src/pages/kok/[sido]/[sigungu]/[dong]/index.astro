@@ -32,11 +32,11 @@ const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.sl
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
 const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath);
 const year = Number((stats.to || '2026').slice(0, 4));
-const crumbs = [{ name: '홈', href: '/' }, { name: '동네 콕보기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${a.sigunguName} ${dong} 동네 콕보기 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}로 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title={`${a.sigunguName} ${dong}로 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}로 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
   <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
-    <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 콕보기</a>
+    <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
     <h1 class="v-h1">{dong}</h1>
 

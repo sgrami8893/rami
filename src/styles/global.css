@@ -1408,6 +1408,13 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 
 /* ── 동네 콕보기(/kok/, 2026-12-01). 흰 바탕·유칼립투스, 테두리·링 없이 면과 그림자만 ── */
 .kok-eye { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+.kok-lead { font-size: calc(14.5px * var(--fs, 1)); line-height: 1.45; font-weight: 700; color: var(--kk-act); }
+.kok-ex { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--color-brand-weak); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.kok-ex-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: #fff; font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+.kok-ex b { font-weight: 800; color: var(--color-ink); }
+.kok-ex strong { font-weight: 800; color: var(--kk-act); }
+#kok:not([data-step="to"]) .kok-intro { display: none; }
+#kok [data-step="to"] .v-h1 { margin-top: 10px; }
 .kok-no { margin-top: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
 .kok-step .v-h1 { margin-top: 2px; }
 .kok-step:focus, .kok-step [tabindex="-1"]:focus { outline: none; }
