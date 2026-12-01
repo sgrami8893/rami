@@ -16,7 +16,7 @@ const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;
 const show = MAP.enabled && (kind === 'rent' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
 const cfg = { url: MAP.url, attribution: MAP.attribution, maxZoom: MAP.maxZoom };
 const cleanFocus = Object.fromEntries(Object.entries(focus).filter(([, v]) => v));
-const src = kind === 'rent' ? '최근 12개월 실거래 중위값 · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : (note ?? '위치: 공공데이터 좌표');
+const src = kind === 'rent' ? '최근 12개월 실거래 중위값 · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : '위치: 공공데이터 좌표'));
 ---
 {show && (
   <section id="map-pane" class="map-pane" aria-label={title}>
