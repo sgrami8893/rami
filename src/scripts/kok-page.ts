@@ -54,7 +54,7 @@ function mount(root: HTMLElement) {
     k: (P.get('k') === 'w' ? 'w' : 'j') as 'j' | 'w',
     dep: Number(P.get('dep')) || 0,
     mon: Number(P.get('mon')) || 0,
-    t: (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : 'v') as KokType,
+    t: (['v', 'o', 'a'].includes(P.get('ht') ?? '') || (P.get('ht') === 'h' && document.querySelector('#kok [data-t="h"], [data-t="h"]')) ? P.get('ht') : 'v') as KokType, // 원룸 버튼이 없으면(2026-12-01 참고 한 줄로) h는 빌라로
     sort: (P.get('sort') === 'many' ? 'many' : 'near') as 'near' | 'many',
     shown: PAGE,
     focus: '',

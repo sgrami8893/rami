@@ -371,7 +371,11 @@ function mountTab() {
     more.hidden = hits.length <= shown;
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
+  // 건물을 고르면 위 동 요약(답 카드·흐름·전세가율·재계약)을 접어 건물 이력이 맨 위에 오게(2026-12-01 사용자). 목록으로 돌아가면 다시 보임
+  const bldOn = (on: boolean) => document.documentElement.classList.toggle('bld-on', on);
+  document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
   const back = () => {
+    bldOn(false);
     hist.hidden = true; hist.replaceChildren(); listBox.hidden = false;
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
@@ -381,6 +385,7 @@ function mountTab() {
     if (!ff) return;
     lastId = b.id;
     listBox.hidden = true; hist.hidden = false;
+    bldOn(true);
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea);
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
@@ -429,7 +434,7 @@ function mountTab() {
     const ids = raw.filter((id) => list.some((b) => b.id === id));
     if (!ids.length) { if (raw.length) onOpen(new CustomEvent('rent:bld-open', { detail: raw[0] })); return; }
     document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click();
-    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
+    if (!hist.hidden) { bldOn(false); hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
     group = new Set(ids); q.value = ''; shown = STEP; draw();
     announce(`지도에서 고른 자리의 건물 ${ids.length}곳을 보여 줘요.`);
     // PC는 왼쪽 목록이 화면 밖일 수 있어 그 목록 머리로 옮긴다(모바일은 시트가 따로 올린다)

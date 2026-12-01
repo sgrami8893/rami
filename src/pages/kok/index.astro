@@ -9,7 +9,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import MapView from '../../components/v2/MapView.astro';
 import MapPill from '../../components/v2/MapPill.astro';
 import Icon from '../../components/Icon.astro';
-import { RENT_MAP, RENT_SOURCES, HAS_PAGES, periodText } from '../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, HAS_PAGES, HAS_HOUSE_UI, periodText } from '../../lib/rent.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }];
 const J = [10000, 15000, 20000, 25000, 30000];
 const WD = [500, 1000, 2000, 3000, 5000];
@@ -87,7 +87,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
             <button type="button" data-t="v" aria-pressed="true">빌라</button>
             <button type="button" data-t="o" aria-pressed="false">오피스텔</button>
             <button type="button" data-t="a" aria-pressed="false">아파트</button>
-            <button type="button" data-t="h" aria-pressed="false">원룸·다가구</button>
+            {HAS_HOUSE_UI && <button type="button" data-t="h" aria-pressed="false">원룸·다가구</button>}
           </div>
         </details>
       </div>
