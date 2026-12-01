@@ -12,6 +12,7 @@ import GuideList from '../components/GuideList.astro';
 import MapView from '../components/v2/MapView.astro';
 import Fold from '../components/v2/Fold.astro';
 import Near from '../components/v2/Near.astro';
+import MonthFest from '../components/kok/MonthFest.astro';
 import { MAP, JUSO } from '../config.ts';
 import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolKeys } from '../lib/map-tools.ts';
 import { PHARM, TOILET } from '../lib/life-places.ts';
@@ -91,6 +92,9 @@ const jsonld = [
     <Near auto />
     {rentMap && <button type="button" class="v-btn sec home-map lg:hidden" data-map-open hidden aria-haspopup="dialog" aria-controls="map-pane"><Icon name="map" size={18} />전월세 지도</button>}
   </div>
+  {/* 다시 온 사람(2026-12-01 '정감'): 이 브라우저에 최근 본 곳이 있으면 한 줄로 이어 보기. 기록은 이 기기에만(PlaceBar 'dnkk:recent:v1') */}
+  <a class="home-back mt-3" href="/" data-home-back hidden><Icon name="clock" size={18} /><span></span><Icon name="chevron-right" size={18} /></a>
+  <MonthFest />
   <h2 class="v-sec">무엇을 찾을까요</h2>
   {/* 2026-12-01 최종 점검: 메뉴(동네 찾기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
   <div class="grid gap-2">
@@ -118,6 +122,18 @@ const jsonld = [
   </div>
   {rentMap && <MapView slot="map" kind="rent" title="수도권 전월세 지도" />}
 </BaseLayout>
+<script>
+  import { onPage } from '../scripts/soft-nav.ts';
+  onPage(() => {
+    const a = document.querySelector<HTMLAnchorElement>('[data-home-back]');
+    if (!a) return;
+    let r: { l?: string; h?: string }[] = [];
+    try { r = JSON.parse(localStorage.getItem('dnkk:recent:v1') || '[]'); } catch { r = []; }
+    const x = r.find((v) => v.l && v.h && v.h.startsWith('/'));
+    if (!x) return;
+    a.href = x.h!; a.querySelector('span')!.textContent = `지난번에 본 ${x.l}, 이어서 볼까요?`; a.hidden = false;
+  });
+</script>
 <script>
   import { onPage } from '../scripts/soft-nav.ts';
   // 최근 본 지역(이 기기에만, PlaceBar가 저장)이 있으면 '자주 찾는 지역' 대신 먼저 보여 준다
