@@ -16,7 +16,7 @@ export const IS_MOCK = !real?.length;
 // 원천 자료에 좌표가 없는 곳(마포구 등): PC에서 주소정보 DB로 찾은 건물 중심 좌표(npm run geo-kiosks → parking-geo.json)를 도로명주소로 붙인다(2026-12-01)
 const pgeo = (Object.values(import.meta.glob('../data/parking-geo.json', { eager: true, import: 'default' }))[0] ?? {}) as Record<string, [number, number]>;
 export const PARKING_GEO_N = Object.keys(pgeo).length;
-const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null && l.roadAddress ? pgeo[l.roadAddress] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
+const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null ? pgeo[l.roadAddress || l.jibunAddress || ''] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
 export const lots: ParkingLot[] = !IS_MOCK && (LIVE || PARKING_PREVIEW)
   ? dedupeLots(real!.map(withGeo)).lots.map(withAmbiguousDays)
   : PARKING_PREVIEW ? (mock as unknown as ParkingLot[]) : [];
