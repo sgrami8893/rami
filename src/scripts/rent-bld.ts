@@ -173,9 +173,9 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
   const grid = h('div', 'bs-grid');
   const cell = (label: string, val: string, sub: string) => { const c = h('div', 'bs-c'); c.append(h('span', 'l', label), h('b', 'v num', val), h('span', 's', sub)); return c; };
   if (!sd.length) { box.replaceChildren(head, h('p', 'bs-none', '이 면적은 최근 3년 매매 신고가 없어요.')); return; }
-  grid.append(sm !== null ? cell(s1.length > 1 ? '매매 중위' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
-  if (sm !== null && jm !== null) grid.append(cell('전세가율', `${Math.round((jm / sm) * 100)}%`, `같은 면적 전세 중위 ${short(jm)}(${j1.length}건)`));
-  else grid.append(cell('전세가율', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
+  grid.append(sm !== null ? cell(s1.length > 1 ? '보통 매매가' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
+  if (sm !== null && jm !== null) grid.append(cell('집값 대비 전세금', `${Math.round((jm / sm) * 100)}%`, `같은 넓이 보통 전세 ${short(jm)}(${j1.length}건)`));
+  else grid.append(cell('집값 대비 전세금', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
   const recent = h('p', 'bs-list');
   recent.append(h('span', 'k', '최근 3년 매매'), ...sd.slice(0, 4).map((d) => h('span', 'd num', `${ymText(f.from, d.m).slice(2)} ${short(d.p)}`)), ...(sd.length > 4 ? [h('span', 'd', `외 ${sd.length - 4}건`)] : []));
   const cap = h('p', 'bs-cap', '같은 건물·같은 면적의 다른 집 거래끼리 나눈 값이에요. 층·향·수리 상태에 따라 실제 집값과 달라요.');
@@ -219,7 +219,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const facts = regFacts(b, f.reg);
   const k0 = rentMode().k;
   const al = areaLine(b, k0);
-  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `면적별 ${k0 === 'j' ? '전세' : '월세'} 중위(3년): ${al}` : '');
+  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 보통 ${k0 === 'j' ? '전세' : '월세'}(3년): ${al}` : '');
   sum.hidden = !al;
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');

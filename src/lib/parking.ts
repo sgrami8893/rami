@@ -38,13 +38,14 @@ export const regionsOf = (s: SidoSlug) => {
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 };
 export const FEE_LABEL = { free: '무료', paid: '유료', mixed: '무료·유료 혼합', unknown: '요금 확인 필요' } as const;
-export const LOT_TYPE = { onStreet: '노상', offStreet: '노외', attached: '부설', unknown: '유형 미상' } as const;
+// 2026-12-01 쉬운 말: 공공데이터 말(노상·노외·부설) 대신 보이는 모습으로
+export const LOT_TYPE = { onStreet: '길가 주차', offStreet: '주차장 부지', attached: '건물 부설', unknown: '유형 미상' } as const;
 export const hoursText = (h: DayHours, ambiguous = false) => (h === null ? '정보 없음' : h === '24h' ? (ambiguous ? '확인 필요' : '24시간') : `${h[0]}~${h[1]}`);
 export const dayText = (l: ParkingLot, k: DayKey) => hoursText(l.hours[k], !!l.ambiguousDays?.includes(k));
 export const won = (v: number | null) => (v === null ? '-' : `${v.toLocaleString('ko-KR')}원`);
 export const toPoint = (l: ParkingLot) => ({
   id: l.id, name: l.name, lat: l.lat as number, lng: l.lng as number, href: lotPath(l), badge: FEE_LABEL[l.fee.type],
-  meta: [`평일 ${dayText(l, 'weekday')}`, l.spaces !== null ? `${l.spaces}면` : ''].filter(Boolean).join(' · '),
+  meta: [`평일 ${dayText(l, 'weekday')}`, l.spaces !== null ? `${l.spaces}칸` : ''].filter(Boolean).join(' · '),
   addr: l.roadAddress || l.jibunAddress || undefined,
   // 핀 알약(2026-11-26 사용자 '핀·클러스터 맘에 안 듦'): 무료 / 기본요금(300원/5분) / 유료
   tag: l.fee.type === 'free' ? '무료' : l.fee.baseFee && l.fee.baseMin ? `${l.fee.baseFee.toLocaleString('ko-KR')}원/${l.fee.baseMin}분` : l.fee.type === 'paid' || l.fee.type === 'mixed' ? '유료' : '요금 확인',

@@ -181,7 +181,7 @@ export function mountFilterPanel(box: HTMLElement, which: 'p' | 'a') {
   const blocks = keys.map((x) => block(x, () => { paintChips(); fire(); }));
   const note = h('p', 'rf-note', which === 'a'
     ? '건물이 보일 만큼 확대하면 그 면적 거래로만 가격을 보여 줘요. 평은 ㎡를 3.3으로 나눈 어림값이에요.'
-    : `동네는 최근 12개월 중위값, 건물은 최근 1년 대표 가격으로 걸러요. 범위 밖 동네는 회색이에요.`);
+    : `동네는 최근 12개월 보통 금액, 건물은 최근 1년 대표 가격으로 걸러요. 범위 밖 동네는 회색이에요.`);
   box.append(...blocks.map((b) => b.el), note);
   return { keys, blocks, paint: () => blocks.forEach((b) => b.paint()) };
 }
