@@ -1,7 +1,7 @@
 ---
 // 동네 콕보기(2026-12-01 사용자 '동네콕콕만의 메인 콘텐츠', '이사 어디 가지 판단 기준', '1순위는 출퇴근 거리랑 집값', '자차 출근일 수도').
 // 처음 온 폰 사용자 기준 3번에 답: 동네 콕보기 → ① 출퇴근하는 곳(지하철/자차) → ② 집값 → 지도 + 목록.
-// - 지역은 고르지 않는다: 지도를 움직이면 목록이 그 범위로 바뀐다(kok:bounds).
+// - 지역은 고르지 않는다(사용자 '여러 지역 고를 필요 없게'): 목록은 늘 서울·경기·인천 전체. 맨 위에 '조건에 맞는 동네 3곳'(고른 기준을 글로 적음), 아래에 나머지.
 // - 목록 한 줄 = 출퇴근 어림 시간 + 예산 안 거래 수(최근 12개월 실거래). 판정·순위·추천 없음, 기본 정렬만 '가까운 순'/'맞는 집 많은 순'.
 // - 넣은 출퇴근 곳·예산은 주소(?to=…&k=…)에만. 서버·분석으로 보내지 않는다. 담은 후보는 이 브라우저(localStorage)에만.
 // - 따로 있던 '동네 비교'(/rent/compare/)는 '담은 후보'로 합쳤다(옛 주소는 이리로 옮겨 온다).
@@ -66,12 +66,16 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
     </section>
 
     <!-- 결과 -->
-    <section class="kok-step" data-step="list" aria-labelledby="kok-ls-h" hidden>
+    <section class="kok-step" data-step="list" aria-label="결과" hidden>
       <div class="kok-sum">
         <button type="button" class="kok-sum-t" data-go="to" aria-label="조건 바꾸기"><span class="kok-sum-txt"></span><span class="kok-sum-edit">바꾸기</span></button>
         <button type="button" class="kok-cand-btn" data-go="cand" hidden></button>
       </div>
-      <h2 id="kok-ls-h" class="sr-only">조건에 맞는 동네</h2>
+      <section class="kok-top mt-4" aria-labelledby="kok-ls-h" hidden>
+        <h2 id="kok-ls-h" class="kok-top-h">조건에 맞는 동네 3곳</h2>
+        <p class="kok-top-why"></p>
+        <ol class="kok-top-l mt-2"></ol>
+      </section>
       <div class="kok-tools mt-3">
         <div class="kok-seg sm" role="group" aria-label="정렬">
           <button type="button" data-sort="near" aria-pressed="true">가까운 순</button>
