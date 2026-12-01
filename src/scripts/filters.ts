@@ -6,6 +6,10 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 const cards = () => [...document.querySelectorAll<HTMLElement>('#kiosk-list .kiosk')];
 
 const state = { chips: new Set<string>(), subgu: '', dong: '', q: '' };
+// 2026-12-01 사용자 승인: 긴 목록은 처음 PAGE곳만 보이고 '더 보기'로 STEP곳씩 이어 본다(주차장 목록과 같은 방식·같은 버튼).
+// 조건을 바꾸면 다시 PAGE곳부터. 숨긴 행도 HTML에는 그대로 있다(검색엔진·JS 꺼짐에서는 전부 보임).
+const PAGE = 10, STEP = 20;
+let limit = PAGE;
 const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 
 // 보안: URL 쿼리는 화이트리스트만 통과시킨다. 칩은 고정 목록, 구·동은 페이지 select에 실제로 있는 값만.
@@ -49,13 +53,15 @@ function apply(kstLabel: string) {
   for (const el of cards()) {
     const ok = matches(el);
     el.hidden = !ok;
+    el.toggleAttribute('data-clip', ok && shown >= limit);
     if (ok) shown++;
     else if (state.chips.has('open') && el.dataset.open === 'unknown') unknownHidden++;
   }
   // Group headings hide when their group is empty.
   document.querySelectorAll<HTMLElement>('#kiosk-list [data-group]').forEach((g) => {
-    const visible = [...g.querySelectorAll<HTMLElement>('.kiosk')].filter((c) => !c.hidden).length;
-    g.hidden = visible === 0;
+    const vis = [...g.querySelectorAll<HTMLElement>('.kiosk')].filter((c) => !c.hidden);
+    const visible = vis.length;
+    g.hidden = vis.every((c) => c.hasAttribute('data-clip')); // 보이는 곳이 없거나 전부 '더 보기' 뒤면 소제목도 숨김
     const gc = g.querySelector('.g-count');
     if (gc) gc.textContent = `${visible}곳`;
   });
@@ -74,6 +80,12 @@ function apply(kstLabel: string) {
   const note = $('#f-note');
   if (note) note.hidden = !(state.chips.has('registry') || state.chips.has('family'));
   $('#empty-state')!.hidden = shown > 0;
+  const more = $<HTMLButtonElement>('#kiosk-more');
+  if (more) {
+    const rest = shown - limit;
+    more.hidden = rest <= 0;
+    if (rest > 0) more.textContent = `${Math.min(STEP, rest)}곳 더 보기 (남은 ${rest}곳)`;
+  }
   writeQuery();
   document.dispatchEvent(new CustomEvent('list:filtered')); // 지도 핀도 같은 조건으로(map-panel.ts)
 }
@@ -93,7 +105,8 @@ export function initFilters() {
   if (qInput) qInput.value = state.q;
   if (qClear) qClear.hidden = !state.q;
 
-  const run = () => apply(kstText(refreshOpenState().minutes));
+  const tick = () => apply(kstText(refreshOpenState().minutes)); // 1분마다: 펼친 개수는 그대로
+  const run = () => { limit = PAGE; tick(); }; // 사용자가 조건을 바꾸면 다시 처음 PAGE곳부터
   document.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((b) => b.addEventListener('click', () => {
     const c = b.dataset.chip!;
     state.chips.has(c) ? state.chips.delete(c) : state.chips.add(c);
@@ -119,6 +132,28 @@ export function initFilters() {
   qClear?.addEventListener('click', () => { state.q = ''; qInput!.value = ''; qClear.hidden = true; qInput!.focus(); run(); });
   subSel?.addEventListener('change', () => { state.subgu = subSel.value; run(); });
   dongSel?.addEventListener('change', () => { state.dong = dongSel.value; run(); });
+  // '더 보기': STEP곳 더 펼치고 키보드 위치를 새로 보인 첫 곳으로
+  const more = $<HTMLButtonElement>('#kiosk-more');
+  more?.addEventListener('click', () => {
+    const firstNew = cards().find((c) => !c.hidden && c.hasAttribute('data-clip'));
+    limit += STEP;
+    tick();
+    firstNew?.querySelector<HTMLAnchorElement>('h3 a')?.focus();
+  });
+  // '동별 바로가기'(#동이름)로 가면 그 동이 잘려 있지 않게 전부 펼친다
+  const list = $('#kiosk-list');
+  const unclipFor = (hash: string) => {
+    let id = ''; try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+    const t = id && document.getElementById(id);
+    if (!t || !list?.contains(t) || limit === Infinity) return false;
+    limit = Infinity; tick(); return t;
+  };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+    if (a) unclipFor(a.hash);
+  });
+  const hash0 = location.hash; // writeQuery가 주소를 다시 쓰기 전에 잡아 둔다
   run();
-  setInterval(run, 60_000);
+  if (hash0) { const t = unclipFor(hash0); if (t) t.scrollIntoView(); } // 주소에 #동이름을 달고 들어온 경우
+  setInterval(tick, 60_000);
 }
