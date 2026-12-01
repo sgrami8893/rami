@@ -1542,9 +1542,9 @@ html .mv-lbl-wrap .kk-area.kk-card.is-sel { background: #1D2026; color: #fff; }
 html .mv-lbl-wrap .kk-area.kk-card.is-sel s, html .mv-lbl-wrap .kk-area.kk-card.is-sel .r i { color: rgb(255 255 255 / .72); }
 
 /* ── '모서리 콕' 핀 가족(2026-12-01 사용자 선택): 둥근 네모에서 왼쪽 아래 모서리만 각지고, 그 끝이 정확한 자리.
-   꼬리·줄기·점·테두리·고리 없음, 면 + 그림자만. 위 작은 줄 면적, 아래 큰 줄 가격. 유형 색(아파트 유칼립투스 · 빌라 라일락 · 오피스텔 슬레이트), 고른 것은 깊은 숲색 #1E3F37(검정 대신, 2026-12-01 사용자 '검정 말고 우리 톤').
+   꼬리·줄기·점·테두리·고리 없음, 면 + 그림자만. 위 작은 줄 면적, 아래 큰 줄 가격. 유형 색(아파트 유칼립투스 · 빌라 라일락 · 오피스텔 슬레이트), 고른 것은 사이트 활성색 --kk-act(유칼립투스, 검정 대신). 아파트는 그보다 진한 숲색이라 고른 것과 구분된다.
    주차장·발급기·지역 카드도 같은 모양. 묶음은 묶음 자리 가운데. */
-html { --kk-ta: #2F6B5E; --kk-tv: #6B5A86; --kk-to: #475467; --kk-th: #9A5A3E; --kk-sel: #1E3F37; --kk-pk: #3F5452;
+html { --kk-ta: #24483F; --kk-tv: #6B5A86; --kk-to: #475467; --kk-th: #9A5A3E; --kk-sel: var(--kk-act, #3B7366); --kk-pk: #3F5452;
   --kk-psh: inset 0 1px 0 rgb(255 255 255 / .12), 0 1px 2px rgb(10 14 20 / .22), 0 4px 10px rgb(10 14 20 / .16);
   --kk-psh-on: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 6px rgb(10 14 20 / .26), 0 12px 28px rgb(10 14 20 / .26); }
 html .kk-pin { --kk-s: 1; border-radius: 11px 11px 11px 0; transform: translate(0, -100%) scale(var(--kk-s)) !important; transform-origin: 0 100% !important; box-shadow: var(--kk-psh) !important; }
@@ -1570,8 +1570,9 @@ html .kk-p.kk-muin .kk-bdg, html .kk-grp.kk-gp.kk-gm .kk-bdg { color: var(--kk-s
 html .kk-p.kk-unknown .kk-bdg { color: #5B6370 !important; }
 html .kk-p.kk-mixed .kk-bdg { color: #2A8F82 !important; }
 /* 지역 카드: 포인트 색 면, 꼬리·점 없이 모서리 콕 */
+html .mv-lbl-wrap .kk-area.kk-tl:not(.is-sel) { --kk-bg: #2E5C51; }
 html .mv-lbl-wrap .kk-area.kk-tl { border-radius: 14px 14px 14px 0; transform: translate(0, -100%); transform-origin: 0 100%; box-shadow: var(--kk-psh); }
 html .mv-lbl-wrap .kk-area.kk-tl::after, html .mv-lbl-wrap .kk-area.kk-tl s::before { display: none; }
 html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
-html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.06); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }
+html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.08); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }
