@@ -20,7 +20,7 @@ const sel = 'h-11 min-w-0 rounded-xl border-0 bg-bg pl-3 pr-9 text-[length:calc(
   <div class="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="group" aria-label="조건 필터">
     {chips.map(([key, label]) => (
       <button type="button" data-chip={key} aria-pressed="false"
-        class="chip flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl bg-bg px-3 text-[length:calc(16px*var(--fs,1))] font-medium text-ink-2 aria-pressed:bg-ink aria-pressed:text-white">
+        class="chip flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl bg-bg px-3 text-[length:calc(16px*var(--fs,1))] font-medium text-ink-2 aria-pressed:bg-brand aria-pressed:text-white">
         {key === 'open' && <span class="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-ok"></span>}{label}
       </button>
     ))}
