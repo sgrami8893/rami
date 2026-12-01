@@ -1829,12 +1829,6 @@ html.bld-on #main .dong-top { display: none; }
 .bld-reg-g dd { margin-top: 2px; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .bld-reg-s { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-3); }
 /* 원룸·다가구 참고 한 줄(2026-12-01, RentHouseLine): 정보 카드 옅은 면 */
-.rh-line { margin-top: 12px; padding: 14px 16px; border-radius: var(--card-r, 18px); background: var(--card-fill, #F4F7F6); }
-.rh-t { font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
-.rh-t small { margin-left: 4px; font-weight: 500; color: var(--color-ink-3); }
-.rh-v { margin-top: 2px; font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
-.rh-c { margin-top: 2px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
-.rh-n { margin-top: 6px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 /* ==== ⓘ 만져 보기(2026-12-01 초보 세입자 배우기, Term.astro d=) ==== */
 .tplay { display: block; }
 .tq-q { display: block; }
@@ -1916,3 +1910,13 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .ex-chips { position: absolute; z-index: 800; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-chips .v-chip { box-shadow: 0 1px 4px rgb(25 31 40 / .14); }
 html.msheet .ex-chips { top: 76px; }
+
+/* 동 화면 위쪽 차분하게(2026-12-01 사용자 '조금 정신없어'): 답 카드 하나만 상자, 원룸 참고는 옅은 한 줄, 이사 가면은 글자 링크, 흐름·전세가율·재계약은 한 상자에 줄로 */
+.rh-line { margin: 10px 4px 0; font-size: calc(13.5px * var(--fs, 1)); line-height: 1.5; color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.rh-line b { margin-right: 4px; font-weight: 700; color: var(--color-ink-2); }
+.dong-go { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; padding: 0 4px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #3B7366); }
+.dong-go span { flex: 1; min-width: 0; }
+.dong-more { margin-top: 8px; border-radius: 16px; background: var(--color-bg); overflow: hidden; }
+.dong-more:empty { display: none; }
+.dong-more > .v-trend { margin-top: 0; border-radius: 0; background: none; }
+.dong-more > .v-trend + .v-trend { border-top: 1px solid rgb(25 31 40 / .06); }

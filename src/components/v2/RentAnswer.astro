@@ -28,7 +28,7 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
               <p class="cmpt">{same ? <>{c.name} 전세 시세({amt(c.y)})와 <b>거의 같아요</b></> : <>{c.name} 전세 시세보다 <b>{amt(Math.abs(d))} 원 {d < 0 ? '낮아요' : '높아요'}</b></>}</p>
             </div>
           ); })()}
-          <p class="note">최근 1년 실제 계약 {label} {s.n.toLocaleString('ko-KR')}건 · {periodShort()}</p>
+          <p class="note">최근 1년 실제 계약된 {label} · {periodShort()}{s.n < 30 && ' · 거래가 적어 참고만'}</p>
         </>
       ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}
     </div>

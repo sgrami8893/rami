@@ -76,10 +76,13 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <div class="dong-top">
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
   <RentHouseLine a={a} />
-  {code && <a href={`/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="navigation" size={18} />{dong} 이사 가면 · 출퇴근·옆 동네</a>}
+  {code && <a href={`/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`} class="dong-go cmp-go" data-dong-code={code}><Icon name="navigation" size={18} /><span>{dong}으로 이사 가면 · 출퇴근·옆 동네</span><Icon name="chevron-right" size={16} /></a>}
+  {/* 흐름·전세가율·재계약은 한 상자에 줄로(2026-12-01 사용자 '조금 정신없어') */}
+  <div class="dong-more">
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
   <RentRenew a={a} name={dong} />
+  </div>
   </div>
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
