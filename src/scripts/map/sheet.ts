@@ -126,6 +126,9 @@ export function mountSheet(o: Opts) {
   document.addEventListener('focusin', (e) => {
     // 키보드로 지도(핀·확대 버튼)에 들어갔는데 시트가 펼쳐져 지도를 덮고 있으면 접어서 초점이 보이게(WCAG 2.4.11)
     if (sheetOn() && kb && (state === 'full' || state === 'half') && (e.target as Element).closest?.('#map-pane')) { set('peek'); return; }
+    // 손가락으로 시트 안 글자 칸(콕보기 역 찾기·건물 이름 찾기)을 누르면 키보드가 아래 절반을 덮는다 → 시트를 끝까지 올려 칸이 키보드 위에 오게(2026-12-01 점검)
+    const tx = e.target as Element;
+    if (sheetOn() && !kb && state !== 'full' && tx.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea') && tx.closest('#main') && !tx.closest('.v-place')) { set('full'); return; }
     if (!sheetOn() || state === 'full' || !kb) return;
     const t = e.target as Element;
     if (!t.closest?.('#main') || t.closest('.sh-handle, .v-place')) return;

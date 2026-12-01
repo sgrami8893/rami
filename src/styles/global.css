@@ -568,6 +568,18 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 @media (min-width:1024px){.v-dongjump-more:not([hidden]){display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:4px;padding:0 4px;font-size:calc(14px*var(--fs,1));font-weight:700;color:var(--color-brand)}}
 .v-s-addr-h{font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-3)}
 .v-s-addr-src{margin-top:6px;font-size:calc(12px*var(--fs,1));color:var(--color-ink-3)}
+/* 건물·주소 검색 결과(2026-12-01): 왼쪽 건물 아이콘, 가운데 이름·주소, 오른쪽 할 일. 이력 있음 = 유칼립투스 글자, 없음 = 회색 '지도에서 보기' */
+.v-sb{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 6px;border-bottom:1px solid var(--color-line);color:var(--color-ink)}
+.v-sb:hover{background:#FAFAFB}
+.v-sb-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#F2F4F3;color:var(--color-ink-3)}
+.v-sb-hist .v-sb-ic{background:color-mix(in srgb,var(--kk-act) 12%,#fff);color:var(--kk-act)}
+.v-sb-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+.v-sb-tx b{font-size:calc(16px*var(--fs,1));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-sb-tx small{margin-top:1px;font-size:calc(13px*var(--fs,1));color:var(--color-ink-3);line-height:1.4}
+.v-sb-go{flex:none;font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--color-ink-2);white-space:nowrap}
+.v-sb-go::after{content:'';display:inline-block;width:6px;height:6px;margin-left:5px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-1px) rotate(45deg)}
+.v-sb-hist .v-sb-go{color:var(--kk-act)}
+#v-s-addr .v-s-addr-h{margin-bottom:2px}
 
 /* 모바일 지도: 요약 카드가 열리면 확대·축소 버튼은 숨긴다(두 손가락으로 확대 가능, 카드와 겹치지 않게). '목록' 알약은 늘 카드 아래 줄. */
 @media (max-width:1023px){.map-pane:has(.mv-card:not([hidden])) .leaflet-control-zoom{display:none}
@@ -1711,3 +1723,8 @@ html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-bg:not(.is-sel), html .m
    예전 건물 알약(.kk-b2)·핀(.kk-p) 규칙이 더 구체적인 선택자로 네 모서리를 다 둥글게 덮어쓰던 것을 없앴다 */
 html { --kk-corner: 12px 12px 12px 0; }
 html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { border-radius: var(--kk-corner); }
+
+/* 주소 검색으로 찾은 곳(2026-12-01): 다른 지도 표시와 같은 '모서리 콕'(왼쪽 아래 끝이 위치) + 이름. 진한 잉크색, 누를 수 없고 지도 조작을 막지 않는다 */
+.at-wrap{pointer-events:none}
+.at-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:var(--kk-corner);background:#2B3433;color:#fff;white-space:nowrap;font-size:calc(13px*var(--fs,1));font-weight:700;transform:translate(0,-100%);box-shadow:var(--kk-psh,0 2px 6px rgb(0 0 0/.25))}
+.at-pin svg{flex:none}

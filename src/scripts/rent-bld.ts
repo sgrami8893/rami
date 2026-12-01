@@ -384,6 +384,14 @@ function mountTab() {
     const g = location.hash.match(/^#bldg=(.+)$/)?.[1];
     if (g) requestAnimationFrame(() => document.dispatchEvent(new CustomEvent('rent:bld-group', { detail: g.split(',').map(decodeURIComponent) })));
   });
+  // 같은 동 화면에서 주소 검색으로 그 동의 건물을 다시 고른 경우(#bld=, 2026-12-01)
+  const onHash = () => {
+    if (!document.contains(root)) { removeEventListener('hashchange', onHash); return; }
+    const [want, wantArea] = decodeURIComponent(location.hash.match(/^#bld=(.+)$/)?.[1] ?? '').split('~');
+    const hit = want && f && (all.find((b) => b.id === want) ?? f.list.find((b) => b.id === want));
+    if (hit) { document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click(); open(hit, undefined, wantArea ? Number(wantArea) : undefined); }
+  };
+  addEventListener('hashchange', onHash);
   // 지도 핀을 누르면(같은 동) 탭을 열고 그 건물 이력을 보여 준다
   const onOpen = (e: Event) => {
     if (!document.contains(root)) { document.removeEventListener('rent:bld-open', onOpen); return; }
