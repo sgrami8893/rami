@@ -178,6 +178,14 @@ for (const u of keyUrls) {
 stats.push(`속도(중앙값): ${Object.entries(speed).map(([p, s]) => `${p} ${(s.ms / 1000).toFixed(2)}초·${s.kb}KB`).join(' · ')}`);
 if (!prev) notes.push('첫 점검이라 지난주와 비교한 항목(주소 수·자료 건수·속도 변화)은 다음 주부터 봐요');
 
+// ── 6) 동네 한 표·정보 확인 저장소(Cloudflare D1 KK_DB). 503이면 바인딩이 빠져 두 칸이 화면에서 숨은 상태 ──
+for (const [name, u] of [['동네 한 표', '/api/vote?d=11440123'], ['정보 확인', '/api/check?p=A1401315']] as const) {
+  const r = await req(new URL(u, SITE).href, 'GET', 2);
+  let ok = false; try { ok = r.status === 200 && JSON.parse(r.body).ok === true; } catch { /* 아래에서 알림 */ }
+  if (ok) stats.push(`${name} 저장소 연결됨`);
+  else add('site', `api:${u.split('?')[0]}`, r.status === 503 ? `${name} 저장소(D1 KK_DB)가 연결돼 있지 않아 화면에서 숨어 있어요 → docs/participate.md` : `${name} 저장소 응답이 이상해요(HTTP ${r.status})`);
+}
+
 // ── 결과 ──
 const state: State = { at: new Date().toISOString(), site: SITE, urls: pageUrls.length || prev?.urls || 0, data: { ...prev?.data, ...data }, speed: { ...prev?.speed, ...speed }, recheck: [...recheck].slice(0, 300) };
 const md = reportMarkdown({ site: SITE, problems, notes, stats });
