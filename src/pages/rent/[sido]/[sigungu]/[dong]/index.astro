@@ -35,13 +35,11 @@ export function getStaticPaths() { return DONG_PAGES.map((a) => ({ params: { sid
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
 const sg = stats.areas.find((x) => x.dong === null && x.sido === a.sido && x.sigungu === a.sigungu)!;
-// 시·군·구와 비교(사실 비교만, 판단 없음): 전세 중위 차이 비율
+// 시·군·구와 비교(사실 비교만, 판단 없음): 보통 전세 두 값을 막대 + 금액 차이 한 줄로(RentAnswer, 2026-12-01 쉬운 말)
 const cmp = (t: 'villa' | 'officetel' | 'apt' | 'house') => {
   const x = a.byType[t]?.jeonse?.median, y = sg.byType[t]?.jeonse?.median;
   if (!x || !y) return undefined;
-  const d = Math.round(((x - y) / y) * 100);
-  // 2026-11-27 '약 46% 높아요'가 판정어처럼 읽힌다는 점검: 시·군·구 숫자와 차이(부호 붙은 %)만 적는다
-  return `${a.sigunguName} 전체 전세 중위 ${amt(y)}(이 동네 ${Math.abs(d) < 3 ? '차이 3% 안쪽' : `${d > 0 ? '+' : '−'}${Math.abs(d)}%`})`;
+  return { here: dong, name: a.sigunguName, x, y };
 };
 const file = fileOf(sido, a.sigungu);
 const bs = HAS_BUILDINGS ? buildingSplit(file, dong) : { many: 0, few: 0 };
@@ -55,7 +53,7 @@ const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong
 const topLots = [...pk.lots].sort((x, y) => (y.spaces ?? 0) - (x.spaces ?? 0)).slice(0, 2);
 const k24 = ks.list.filter((k) => k.is24h).length;
 const links = [
-  ...(pk.href ? [{ href: pk.href, t: pk.lots.length ? `${dong} 공영주차장 ${pk.lots.length}곳` : `${a.sigunguName} 공영주차장`, s: topLots.length ? topLots.map((l) => `${l.name.replace(/\s+/g, '')}${l.spaces ? ` ${l.spaces}면` : ''}`).join(' · ') : '요금·운영시간', ic: 'square-parking' as const, k: 'parking' }] : []),
+  ...(pk.href ? [{ href: pk.href, t: pk.lots.length ? `${dong} 공영주차장 ${pk.lots.length}곳` : `${a.sigunguName} 공영주차장`, s: topLots.length ? topLots.map((l) => `${l.name.replace(/\s+/g, '')}${l.spaces ? ` ${l.spaces}칸` : ''}`).join(' · ') : '요금·운영시간', ic: 'square-parking' as const, k: 'parking' }] : []),
   ...(ks.href ? [{ href: ks.href, t: ks.list.length ? `${dong} 무인민원발급기 ${ks.list.length}곳` : `${a.sigunguName} 무인민원발급기`, s: ks.list.length ? `${k24 ? `24시간 ${k24}곳 · ` : ''}등본·건축물대장 떼는 곳` : '전입신고 뒤 등본·서류 떼는 곳', ic: 'file-text' as const, k: 'muin' }] : []),
   { href: '/rent/move/', t: '계약하고 꼭 할 일 3가지', s: '전입신고·확정일자·임대차 신고 마감일', ic: 'list-check' as const, k: 'rent' },
 ];
@@ -76,7 +74,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     <h2 class="sr-only">{dong} 시세</h2>
     <RentRange a={a} />
     {bs.many > 0 && <RentBusy file={file} dong={dong} />}
-    <p class="v-cap">면적별 중위값</p>
+    <p class="v-cap">넓이별 보통 금액</p>
     <RentBands a={a} />
     <div class="v-folds" style="margin-top:12px"><Fold title="계약 정보"><RentQuarters a={a} /></Fold></div>
   </section>
@@ -91,7 +89,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
           <div class="bld-rows v-list"></div>
           <p class="bld-msg v-cap" hidden></p>
           <button type="button" class="bld-more v-more" hidden></button>
-          {bs.few > 0 && <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">거래가 1~2건인 건물 {bs.few.toLocaleString('ko-KR')}곳은 건물별 금액을 보여 주지 않아요. 위 동네 중위값에는 포함돼요.</p>}
+          {bs.few > 0 && <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">거래가 1~2건인 건물 {bs.few.toLocaleString('ko-KR')}곳은 건물별 금액을 보여 주지 않아요. 위 동네 보통 금액에는 포함돼요.</p>}
         </div>
         <div class="bld-hist" hidden></div>
       </div>

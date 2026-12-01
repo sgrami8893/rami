@@ -4,7 +4,7 @@
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, brokerFee } from '../../../scripts/lib/rent-calc.ts';
 import { manwon } from '../../../scripts/lib/rent.ts';
 interface Props { deposit?: number; monthly?: number; officetel?: boolean; wolse?: { deposit: number; monthly: number }; note?: string; fill?: boolean }
-const { deposit = 10000, monthly = 0, officetel = false, wolse, note = '기본값은 이 동네 전세 중위값이에요. 바꿔서 계산해 보세요.', fill = true } = Astro.props;
+const { deposit = 10000, monthly = 0, officetel = false, wolse, note = '처음 값은 이 동네 보통 전세 금액이에요. 바꿔서 계산해 보세요.', fill = true } = Astro.props;
 const first = brokerFee(deposit, monthly, officetel ? 'officetel-qualified' : 'house');
 const rate = conversionRate();
 const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font-semibold text-ink focus:outline-2 focus:outline-ink';
@@ -12,9 +12,9 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
 <div class="rent-calc" data-base-rate={BASE_RATE}>
   <p class="text-cap text-ink-3">{note}</p>
   <!-- 2026-11-26 제미나이 1단계: 열면 이 동네 전세·월세 중위값을 한 번에 채울 수 있게 -->
-  {fill && <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="중위값으로 채우기">
-    <button type="button" data-fill={JSON.stringify({ deposit, monthly: 0 })} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">전세 중위 <span class="num ml-1 text-ink">{manwon(deposit)}</span></button>
-    {wolse && <button type="button" data-fill={JSON.stringify(wolse)} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">월세 중위 <span class="num ml-1 text-ink">{manwon(wolse.deposit).replace(/ 원$/, '')} / {wolse.monthly}만</span></button>}
+  {fill && <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="보통 금액으로 채우기">
+    <button type="button" data-fill={JSON.stringify({ deposit, monthly: 0 })} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">보통 전세 <span class="num ml-1 text-ink">{manwon(deposit)}</span></button>
+    {wolse && <button type="button" data-fill={JSON.stringify(wolse)} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">보통 월세 <span class="num ml-1 text-ink">{manwon(wolse.deposit).replace(/ 원$/, '')} / {wolse.monthly}만</span></button>}
   </div>}
   <form class="mt-3 grid gap-3 sm:grid-cols-2" onsubmit="return false">
     <label class="text-cap font-semibold text-ink-2">보증금(만 원)<input name="deposit" type="number" inputmode="numeric" min="0" step="100" value={deposit} class={fld} /></label>
@@ -35,7 +35,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
   </div>
   <div class="mt-4">
     <label class="text-cap font-semibold text-ink-2">보증금 중 월세로 바꿀 금액(만 원)<input name="convert" type="number" inputmode="numeric" min="0" step="100" value="1000" class={fld} /></label>
-    <p class="mt-2 rounded-2xl bg-bg px-4 py-3 text-body text-ink" aria-live="polite">월세 상한 <strong data-out="conv">{Math.floor((1000 * 10000 * rate) / 100 / 12).toLocaleString('ko-KR')}원</strong> 늘어나요 <span class="text-cap text-ink-3">(법정 전환율 연 {rate}%)</span></p>
+    <p class="mt-2 rounded-2xl bg-bg px-4 py-3 text-body text-ink" aria-live="polite">월세 상한 <strong data-out="conv">{Math.floor((1000 * 10000 * rate) / 100 / 12).toLocaleString('ko-KR')}원</strong> 늘어나요 <span class="text-cap text-ink-3">(법에서 정한 최대 비율 연 {rate}%, 전환율)</span></p>
   </div>
   <details class="mt-2 text-cap text-ink-2">
     <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink-2 underline">계산 기준 보기</summary>
