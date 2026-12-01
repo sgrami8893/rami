@@ -529,10 +529,20 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const ac = new AbortController();
   const sig = { signal: ac.signal };
+  let bldPrev: { c: Leaflet.LatLng; z: number } | null = null;
   document.addEventListener('rent:bld-focus', (e) => {
     const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null } | null>).detail;
     activeBld = d?.id ?? null;
-    if (d?.lat != null && d.lng != null) map.setView([d.lat, d.lng], Math.max(map.getZoom(), 17), { animate: !reduced() });
+    // 건물을 닫으면 열기 전 보던 자리로 그대로(2026-12-01 사용자 '돌아가면 보던 위치에서 다시 이상한 곳으로'): 두 번 움직이지 않게
+    // 열 때 자리를 적어 두고 touched를 켜서, 시트 높이가 바뀌며 부르는 resize()가 동 전체 맞추기(fit)로 다시 옮기지 않게 한다
+    if (d?.lat != null && d.lng != null) {
+      if (!bldPrev) bldPrev = { c: map.getCenter(), z: map.getZoom() };
+      touched = true;
+      map.setView([d.lat, d.lng], Math.max(map.getZoom(), 17), { animate: !reduced() });
+    } else if (!d && bldPrev) {
+      map.setView(bldPrev.c, bldPrev.z, { animate: false });
+      bldPrev = null;
+    }
     layoutBld();
   }, sig);
   document.addEventListener('rent:bld-hover', (e) => {
