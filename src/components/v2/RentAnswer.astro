@@ -3,6 +3,7 @@
 // 2026-12-01 쉬운 말: '중위' → '보통'(ⓘ로 가운데 값 그림), 시·군·구 비교는 막대 두 줄 + 금액 한 줄 결론(사실 비교만, 판정어 없음).
 import { amt } from '../../lib/rent-view.ts';
 import { periodShort } from '../../lib/rent-period.ts';
+import EmptyState from '../ui/EmptyState.astro';
 import Term from './Term.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 type Cmp = { here: string; name: string; x: number; y: number };
@@ -29,7 +30,7 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
           ); })()}
           <p class="note">최근 1년 실제 계약 {label} {s.n.toLocaleString('ko-KR')}건 · {periodShort()}</p>
         </>
-      ) : <p class="text-body text-ink-2">최근 12개월 {label} 거래가 없어요.</p>}
+      ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}
     </div>
   ); })}
 </div>

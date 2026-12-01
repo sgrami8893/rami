@@ -1,0 +1,20 @@
+---
+// 빈 화면·오류 화면 공통 틀(2026-12-01 B안). 옅은 유칼립투스 '모서리 콕' 판 위 콕 라인 그림 + 제목 + 다음에 할 일 + 버튼.
+// size: page(404처럼 화면 전체) · block(목록 자리) · inline(카드 안 한 줄)
+// 버튼·링크는 기본 슬롯에 넣는다(.v-btn pri/sec, .es-link). 자바스크립트로 그릴 때는 src/scripts/ui/empty.ts의 emptyBox()를 쓴다(같은 클래스).
+import { artSvg, type EmptyArt } from '../../lib/empty-art.ts';
+interface Props { art: EmptyArt; title: string; desc?: string; size?: 'page' | 'block' | 'inline'; id?: string; hidden?: boolean; class?: string; live?: boolean; heading?: boolean }
+const { art, title, desc, size = 'block', id, hidden, class: cls = '', live = false, heading = false } = Astro.props;
+const px = size === 'page' ? 64 : size === 'inline' ? 30 : 52;
+const T = heading ? 'h1' : 'p';
+---
+<div class={`es es-${size} ${cls}`} id={id} hidden={hidden} role={live ? 'status' : undefined}>
+  <div class="es-art" set:html={artSvg(art, px)} />
+  <div class="es-tx">
+    <T class="es-t">{title}</T>
+    {desc && <p class="es-d" set:html={desc} />}
+    <slot name="extra" />
+  </div>
+  {Astro.slots.has('default') && <div class="es-act"><slot /></div>}
+  <slot name="after" />
+</div>

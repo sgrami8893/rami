@@ -7,6 +7,7 @@
 import { RENT_RULE, HAS_HOUSE } from '../../lib/rent.ts';
 const NOTE = '최근 12개월 보통 금액(실제 계약 가운데 값)과 비교한 참고용이에요. 실제 매물·계약 가능 여부와 다를 수 있어요.';
 const fld = 'v-input num w-full pr-14';
+import EmptyState from '../ui/EmptyState.astro';
 ---
 <section id="rent-budget" class="mt-4" aria-labelledby="rb-h" hidden>
   <h2 id="rb-h" class="sr-only">내 예산으로 갈 수 있는 동네</h2>
@@ -66,15 +67,16 @@ const fld = 'v-input num w-full pr-14';
       </select>
     </label>
   </div>
-  <p class="rb-loading py-4 text-cap text-ink-3">동네 목록 불러오는 중</p>
+  <div class="rb-loading py-4 text-cap text-ink-3">동네 목록 불러오는 중</div>
   <div class="rb-list v-list" aria-labelledby="rb-h"></div>
-  <p class="rb-empty py-4 text-body text-ink-2" hidden>조건에 맞는 동네가 없어요. 금액을 올리거나 유형·지역을 넓혀 보세요.</p>
+  <EmptyState class="rb-empty" hidden art="filter" title="조건에 맞는 동네가 없어요" desc="금액을 올리거나 유형·지역을 넓혀 보세요." />
   <button type="button" class="rb-more v-more" hidden>더 보기</button>
   <p class="mt-3 text-cap text-ink-3">{NOTE} 거래가 {RENT_RULE.INDEX_MIN}건 미만인 동네는 빼고 셌어요.</p>
 </section>
 
 <script>
   import { onPage, noteUrl } from '../../scripts/soft-nav.ts';
+  import { failBox } from '../../scripts/ui/empty.ts';
   import { announce } from '../../scripts/copy.ts';
   import { DEFAULT, DEFAULT_W_DEP, MAX_DEP, MAX_MON, parse, query, judge, loadIndex, setBudget, roomStep, ROOM_COLORS, short, won, typeName, type Budget, type Index, type Verdict } from '../../scripts/rent-budget-core.ts';
 
@@ -179,8 +181,9 @@ const fld = 'v-input num w-full pr-14';
       writeUrl();
       setBudget(on ? b : null);
       if (on && !index) {
-        loadIndex().then((x) => { index = x; $<HTMLElement>('.rb-loading').hidden = true; render(); })
-          .catch(() => { $('.rb-loading').textContent = '동네 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+        const get = () => loadIndex().then((x) => { index = x; $<HTMLElement>('.rb-loading').hidden = true; render(); })
+          .catch(() => { const el = $<HTMLElement>('.rb-loading'); el.replaceChildren(failBox('동네 목록을 불러오지 못했어요', () => { el.textContent = '동네 목록 불러오는 중'; get(); })); });
+        get();
       }
       render();
     };
