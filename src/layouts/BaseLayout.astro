@@ -132,14 +132,12 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <main id="main" tabindex="-1" class="split-main min-w-0 px-5 pb-6 pt-4 tabular-nums focus:outline-none lg:border-r lg:border-line lg:px-6 lg:pt-5">
         {/* 폰 시트 손잡이·한 줄 답 자리(map/sheet.ts가 채운다. 순서: 손잡이 · 도구 탭 · 한 줄 답). 미리 두어야 스크립트가 넣을 때 본문이 밀리지 않는다. 시트가 아니면 숨김 */}
-        {sheetTool && <button type="button" class="sh-handle" aria-controls="main" aria-label="목록 펼치기" aria-expanded="false"><i aria-hidden="true"></i></button>}
         {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
         <nav class="v-stools" aria-label="도구">
           <a href="/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={18} />동네 찾기</a>
           {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
         </nav>
         {isLife && <LifeChips tool={tool!} />}
-        {sheetTool && <div class="sh-peek" aria-hidden="true"></div>}
         <slot />
         <SiteFooter sources={sources} muin={tool === 'muin'} />
         <div class="v-pill-space" aria-hidden="true"></div>

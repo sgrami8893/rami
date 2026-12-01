@@ -659,6 +659,23 @@ html.sh-pre #main { transition: none !important; }
   html.msheet:not([data-sheet="full"]) #main .v-place .pop { left: -6px; width: min(420px, calc(100vw - 24px)); max-height: min(520px, calc(100dvh - 140px)); }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) { html.msheet #main { transition: none; } }
+/* 폰 지도 ↔ 목록(2026-12-02 사용자 '아래에서 올라오는 슬라이드 자체가 불편' → A안): 끌어 올리는 시트 없이 화면 두 개를 버튼 하나로 바꾼다.
+   지도 화면(peek) = 본문 숨김·지도 전체, 목록 화면(full) = 메뉴 줄 위 전체. 바뀔 때는 미끄러지지 않고 짧게 나타난다 */
+.sh-toggle { display: none; }
+@keyframes sh-in { from { opacity: 0; } }
+@media (max-width: 1023px) {
+  html.msheet #main { transition: none; border-radius: 0; box-shadow: none; }
+  html.msheet[data-sheet="peek"] #main { visibility: hidden; }
+  html.msheet[data-sheet="full"] #main { animation: sh-in .14s ease-out; }
+  html.msheet[data-sheet="full"] #main::after { content: ''; display: block; height: 76px; } /* 마지막 줄이 버튼에 가리지 않게 */
+  html.msheet[data-sheet="full"] #main { padding-top: calc(12px + env(safe-area-inset-top)); }
+  html.msheet .sh-toggle { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--bb, 0px) + 12px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 18px; border-radius: 9999px; background: var(--kk-act, #3B7366); color: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 700; white-space: nowrap;
+    box-shadow: 0 4px 14px rgb(25 31 40 / .18); }
+  html.msheet .sh-toggle:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+  html.msheet .sh-toggle[hidden], html.msheet.m-full .sh-toggle, html.msheet.pick-open .sh-toggle, html.msheet[data-sheet="card"] .sh-toggle { display: none; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) { html.msheet[data-sheet="full"] #main { animation: none; } }
 
 /* 건물 알약(지도, 동 단계) + 모바일 건물 카드(2026-11-27 제미나이 13:45 합의) */
 .mv-bpin-wrap { background: none; border: 0; }
@@ -931,7 +948,7 @@ html .mv-bpin-wrap .kk-pin.kk-b2.is-on { padding: 7px 13px 8px; }
 html .mv-bpin-wrap .kk-pin.kk-b2 { transition: transform .16s cubic-bezier(.2,.8,.2,1), padding .16s cubic-bezier(.2,.8,.2,1); }
 html .mv-bpin-wrap .kk-pin.kk-b2.is-on, html .mv-bpin-wrap .kk-pin.kk-b2.is-on:hover { box-shadow: 0 8px 20px rgb(20 45 40 / .3); }
 /* 점검(2026-11-30): 폰에서 배경지도 출처 표기가 시트 손잡이에 가려짐 → 시트 바로 위로 올림(출처 표기는 늘 보여야 함). 바닥글 짧은 링크도 누름 폭 44px */
-@media (max-width: 1023px) { html.msheet .map-pane .leaflet-bottom { bottom: 20px; } } /* 지도 칸은 시트 윗변보다 20px 아래까지(둥근 모서리 뒤) → 그만큼만 올린다 */
+@media (max-width: 1023px) { html.msheet .map-pane .leaflet-bottom { bottom: 68px; } } /* 2026-12-02 A안: 지도 출처·확대 버튼이 아래 '목록으로 보기' 버튼에 가리지 않게 그 위로 */
 .v-foot nav a, .v-foot nav button { min-width: 44px; justify-content: center; }
 /* 누를 수 있는 것은 모두 손가락 포인터(2026-11-30 사용자 '건물별 거래 마우스 포인터가 없음'). 행 전체가 눌리는 목록은 올리면 옅은 배경 */
 :where(button:not(:disabled), [role="button"], [role="tab"], summary, label[for], select, input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
@@ -1872,7 +1889,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
   html.msheet:not(:has(#main .v-place)) .v-hd .v-hsearch { background: transparent; padding: 0 10px; }
   html.msheet:not(:has(#main .v-place)) .map-pane .leaflet-top .leaflet-control { margin-top: 76px; }
   html.msheet[data-sheet="full"]:not(:has(#main .v-place)) .v-hd { visibility: hidden; }
-  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) #main { padding-top: 0; }
+  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) #main { padding-top: calc(16px + env(safe-area-inset-top)); } /* 목록 화면(2026-12-02 A안)은 맨 위에 붙지 않게 */
 }
 /* 담은 곳(/my/) */
 .my-sec { margin-top: 26px; }

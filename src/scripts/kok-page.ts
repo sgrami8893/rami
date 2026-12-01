@@ -358,7 +358,7 @@ function mount(root: HTMLElement) {
     const t = e.target as Element;
     const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many' | 'wide'; st.shown = PAGE; setUrl(); renderList(); return; }
     const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; press('[data-t]', (b) => b.dataset.t === st.t); setUrl(); if (st.step === 'list') { paintMap(); renderList(); } announce(`${TN[st.t]}로 바꿨어요.`); return; }
-    const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); } return; }
+    const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' })); document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); /* 폰 목록 화면이면 지도 화면으로 바꾼 뒤 그 동으로 */ } return; }
     const a = t.closest<HTMLButtonElement>('[data-add]'); if (a) { toggle(a.dataset.add!); return; }
     const x = t.closest<HTMLButtonElement>('[data-del]'); if (x) { toggle(x.dataset.del!); renderCand(); return; }
   });
