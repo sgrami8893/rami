@@ -2,6 +2,7 @@
 // ② 답 카드(전월세, 2026-11-26 v2): 고른 유형(빌라/오피스텔)의 전세 중위 · 월세 중위. 유형 전환은 CSS(.rt-v/.rt-o)로.
 import { amt } from '../../lib/rent-view.ts';
 import { periodShort } from '../../lib/rent-period.ts';
+import EmptyState from '../ui/EmptyState.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 interface Props { a: RentArea; compare?: { v?: string; o?: string; a?: string; h?: string } }
 const { a, compare = {} } = Astro.props;
@@ -18,7 +19,7 @@ const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', '
           </div>
           <p class="note">{compare[k] ? `${compare[k]} · ` : ''}{label} {s.n.toLocaleString('ko-KR')}건 · {periodShort()} 실거래</p>
         </>
-      ) : <p class="text-body text-ink-2">최근 12개월 {label} 거래가 없어요.</p>}
+      ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}
     </div>
   ); })}
 </div>

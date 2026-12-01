@@ -5,6 +5,7 @@ interface Props { total?: number; free?: boolean; sort?: boolean; mapOnly?: bool
 const { total = 0, free = true, sort = true, mapOnly = false } = Astro.props;
 const chip = 'v-chip';
 import FilterSheet from '../v2/FilterSheet.astro';
+import EmptyState from '../ui/EmptyState.astro';
 ---
 <div class="v-filters mt-4 flex flex-wrap items-center gap-2" data-map-only={mapOnly ? '' : undefined}>
   <div role="group" aria-label="조건으로 거르기" class="v-mapf flex flex-wrap gap-2">
@@ -29,6 +30,8 @@ import FilterSheet from '../v2/FilterSheet.astro';
 {!mapOnly && <>
 <p class="mt-2 text-cap text-ink-3"><span id="lot-count">{total}곳</span> · 요금·운영 여부는 공개된 자료로 계산한 참고값이에요</p>
 <p id="list-status" class="sr-only" aria-live="polite"></p>
-<p id="lot-empty" hidden class="v-empty-pin text-body text-ink-2">조건에 맞는 주차장이 없어요. 조건을 하나 꺼 보세요.</p>
-<div class="flex justify-center"><button type="button" id="lot-reset" class="v-btn sec" hidden>켜 둔 조건 모두 끄기</button></div>
+<EmptyState id="lot-empty" hidden art="filter" title="조건에 맞는 주차장이 없어요" desc="켜 둔 조건을 하나 꺼 보세요.">
+  <div slot="extra" class="es-chips" id="lot-empty-chips"></div>
+  <button type="button" id="lot-reset" class="v-btn sec" hidden>켜 둔 조건 모두 끄기</button>
+</EmptyState>
 </>}

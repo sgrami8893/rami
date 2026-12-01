@@ -89,7 +89,23 @@ function bind() {
       // 빈 결과: 켜 둔 조건 이름을 그대로 적어 무엇을 끄면 되는지 알려 준다(제미나이 검수 3-2)
       const reset = document.getElementById('lot-reset');
       if (reset) reset.hidden = n > 0 || !chips.some((c) => c.getAttribute('aria-pressed') === 'true');
-      if (!n) { const names = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => `'${c.textContent?.trim()}'`); empty.textContent = names.length ? `조건에 맞는 주차장이 없어요. ${names.join('·')} 중 하나를 꺼 보거나, 위 지역 줄에서 시·군·구 전체로 넓혀 보세요.` : '이 지역에는 공영주차장 자료가 없어요. 위 지역 줄에서 이웃 지역을 골라 보세요.'; }
+      if (!n) {
+        // 빈 결과(2026-12-01 B안): 켜 둔 조건을 칩으로 보여 주고 X 한 번에 끈다
+        const seen = new Set<string>();
+        const on = chips.filter((c) => c.getAttribute('aria-pressed') === 'true' && !seen.has(c.dataset.filter!) && !!seen.add(c.dataset.filter!));
+        const t = empty.querySelector('.es-t'), d = empty.querySelector('.es-d'), box = empty.querySelector('#lot-empty-chips');
+        if (t) t.textContent = on.length ? '조건에 맞는 주차장이 없어요' : '이 지역에는 공영주차장 자료가 없어요';
+        if (d) d.textContent = on.length ? `${on.length > 1 ? '켜 둔 조건을 하나 꺼 보세요.' : '이 조건을 꺼 보세요.'} 위 지역 줄에서 시·군·구 전체로 넓혀도 돼요.` : '위 지역 줄에서 이웃 지역을 골라 보세요.';
+        box?.replaceChildren(...on.map((c) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'es-chip';
+          const nm = c.textContent?.trim() ?? '';
+          b.setAttribute('aria-label', `'${nm}' 조건 끄기`);
+          b.innerHTML = '<span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+          b.querySelector('span')!.textContent = nm;
+          b.addEventListener('click', () => c.click());
+          return b;
+        }));
+      }
     }
     if (announce && status) status.textContent = `조건에 맞는 주차장 ${n}곳`;
     // 조건을 켰더니 하나도 안 남으면, 시트가 접혀 있어도 알 수 있게 토스트로도(2026-12-01)

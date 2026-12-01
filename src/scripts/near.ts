@@ -6,6 +6,7 @@
 // - 지도를 내 위치로 옮기면 배경지도 조각을 브라우저가 브이월드에서 받는다(개인정보처리방침에 적음).
 // 표시는 사실 숫자만(중위값·거리). 위험·안전·추천 표현 없음.
 import { dv } from './dv.ts';
+import { emptyBox } from './ui/empty.ts';
 import { rentMode, T_NAME } from './v2-rent-mode.ts';
 
 type Pt = { lat: number; lng: number };
@@ -129,7 +130,7 @@ export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   if (tool === 'parking') {
     const h = el('p', 'near-place'); h.append(el('span', 'k', '내 주변'), el('b', '', place));
     parts.push(h);
-    if (!r.lots.length) parts.push(el('p', 'text-body text-ink-2', '3km 안에 공영주차장이 없어요.'));
+    if (!r.lots.length) parts.push(emptyBox({ art: 'search', size: 'inline', title: '3km 안에 공영주차장이 없어요', desc: '위 지역 줄에서 시·군·구 전체 목록을 볼 수 있어요.' }));
   }
   if (r.lots.length && tool !== 'rent') {
     if (tool !== 'parking') parts.push(el('h2', 'v-cap', '가까운 공영주차장'));

@@ -6,6 +6,7 @@ import { MAP as MAP_CFG } from '../../../../config.ts';
 import MapView from '../../../../components/v2/MapView.astro';
 import MapPill from '../../../../components/v2/MapPill.astro';
 import { mapOn, validPoints, kioskPoint } from '../../../../lib/map.ts';
+import EmptyState from '../../../../components/ui/EmptyState.astro';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import KioskRow from '../../../../components/KioskRow.astro';
 import FilterBar from '../../../../components/FilterBar.astro';
@@ -126,11 +127,9 @@ const crumbs = [
 
   <!-- 처음 10곳만 보이고 나머지는 '더 보기'(filters.ts). JS가 없으면 버튼은 숨어 있고 목록은 전부 보인다. -->
   <button type="button" id="kiosk-more" hidden class="v-more">더 보기</button>
-  <div id="empty-state" class="py-6" hidden>
-    <p class="text-body font-semibold text-ink">조건에 맞는 곳이 {st.sigunguName}에 없어요.</p>
-    <p class="mt-1 text-body text-ink-2">조건을 줄이거나, 다른 지역에서 찾아보세요.</p>
-    <button type="button" id="reset-filters" class="mt-3 flex h-9 items-center gap-1 rounded-xl bg-brand px-3.5 text-[length:calc(16px*var(--fs,1))] font-semibold text-white hover:brightness-95">필터 초기화</button>
-    {fallback.length > 0 && (
+  <EmptyState id="empty-state" hidden art="filter" title={`조건에 맞는 곳이 ${st.sigunguName}에 없어요`} desc="조건을 줄이거나 다른 지역에서 찾아보세요.">
+    <button type="button" id="reset-filters" class="v-btn pri">조건 모두 끄기</button>
+    <div slot="after" class="mt-5 w-full max-w-[30em] text-left">{fallback.length > 0 && (
       <>
         <p class="mt-4 text-body text-ink-2">{byDistance ? '가까운 다른 지역의 무인민원발급기:' : '다른 지역의 무인민원발급기:'}</p>
         <ul class="mt-2 space-y-1 text-body">
@@ -140,7 +139,8 @@ const crumbs = [
         </ul>
       </>
     )}
-  </div>
+    </div>
+  </EmptyState>
 
   <div class="mt-8"><div class="band -mx-5 lg:mx-0 lg:rounded-lg" aria-hidden="true"></div></div>
   <section class="py-8 text-body text-ink-2">

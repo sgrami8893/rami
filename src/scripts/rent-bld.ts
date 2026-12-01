@@ -6,6 +6,7 @@
 import { dv } from './dv.ts';
 import { announce } from './copy.ts';
 import { toast, netFail } from './ui/toast.ts';
+import { emptyBox } from './ui/empty.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
 import { areaOk as inBand } from './rent-filter.ts';
@@ -172,7 +173,7 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
   const head = h('p', 'bs-h', `${m2py(area)} 매매`);
   const grid = h('div', 'bs-grid');
   const cell = (label: string, val: string, sub: string) => { const c = h('div', 'bs-c'); c.append(h('span', 'l', label), h('b', 'v num', val), h('span', 's', sub)); return c; };
-  if (!sd.length) { box.replaceChildren(head, h('p', 'bs-none', '이 면적은 최근 3년 매매 신고가 없어요.')); return; }
+  if (!sd.length) { box.replaceChildren(head, emptyBox({ art: 'nodata', size: 'inline', title: '이 면적은 최근 3년 매매 신고가 없어요' })); return; }
   grid.append(sm !== null ? cell(s1.length > 1 ? '매매 중위' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
   if (sm !== null && jm !== null) grid.append(cell('전세가율', `${Math.round((jm / sm) * 100)}%`, `같은 면적 전세 중위 ${short(jm)}(${j1.length}건)`));
   else grid.append(cell('전세가율', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
@@ -273,7 +274,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
       return x;
     }));
     const ds = band === null ? inPer : inPer.filter((d) => bandOf(d.dep) === band);
-    if (!ds.length) { body.replaceChildren(h('p', 'mt-3 rounded-xl bg-bg px-3 py-3 text-cap text-ink-2', `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요.`)); return; }
+    if (!ds.length) { { const e = emptyBox({ art: 'nodata', size: 'inline', title: `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요`, desc: kind === 'j' ? '월세로 바꿔 보거나 다른 면적을 골라 보세요.' : '전세로 바꿔 보거나 다른 면적을 골라 보세요.' }); e.classList.add('mt-3'); body.replaceChildren(e); } return; }
     const table = h('table', 'v-tbl mt-3');
     table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
     const head = h('tr');

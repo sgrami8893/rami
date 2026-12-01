@@ -1,7 +1,44 @@
 ---
+// 404(2026-12-01 B안 '옅은 판 그림'): 무엇이 없는지 + 동네 찾기 + 주소로 짐작한 '혹시 여기?' + 세 도구 바로 가기
 import BaseLayout from '../layouts/BaseLayout.astro';
+import EmptyState from '../components/ui/EmptyState.astro';
+import Icon from '../components/Icon.astro';
+import { TOOLS } from '../config.ts';
+const LABEL: Record<string, string> = { rent: '전월세 지도', parking: '주차장', muin: '발급기' };
+const ICON = { rent: 'home', parking: 'square-parking', muin: 'file-text' } as const;
+const tools = ['rent', 'parking', 'muin'].map((s) => TOOLS.find((t) => t.slug === s && t.status === 'live')).filter((t) => !!t);
 ---
-<BaseLayout title="페이지를 찾을 수 없어요" description="페이지를 찾을 수 없어요" noindex>
-  <h1 class="text-title font-bold text-ink">페이지를 찾을 수 없어요</h1>
-  <p class="mt-3"><a href="/" class="text-brand underline">처음으로</a></p>
+<BaseLayout title="찾는 페이지가 없어요" description="주소가 바뀌었거나 잘못 들어온 페이지예요. 동네 이름으로 다시 찾아 보세요." noindex>
+  <EmptyState size="page" art="lost" heading title="찾는 페이지가 없어요" desc="주소가 바뀌었거나 잘못 들어왔을 수 있어요.<br>동네 이름으로 다시 찾아 보세요.">
+    <Fragment slot="after">
+      <button type="button" class="es-find" data-sheet-open><Icon name="search" size={20} /><span>동네·주소 찾기 (예: 망원동, ㅁㅇ)</span></button>
+      <a class="es-guess" id="es-guess" hidden href="/"><span><small>혹시 여기를 찾으셨어요?</small><b></b></span><Icon name="chevron-right" size={18} /></a>
+      <p class="es-tools-h">바로 가기</p>
+      <nav class="es-tools" aria-label="바로 가기">
+        {tools.map((t) => <a href={t.path}><Icon name={ICON[t.slug as keyof typeof ICON]} size={24} />{LABEL[t.slug]}</a>)}
+      </nav>
+    </Fragment>
+  </EmptyState>
 </BaseLayout>
+<script>
+  // 주소 앞부분부터 거슬러 올라가며 실제로 있는 화면을 하나 찾아 '혹시 여기?'로 보여 준다(최대 3번 요청, 같은 사이트 안만)
+  (async () => {
+    const box = document.getElementById('es-guess') as HTMLAnchorElement | null;
+    if (!box) return;
+    const segs = location.pathname.split('/').filter(Boolean);
+    for (let n = segs.length - 1, tries = 0; n >= 1 && tries < 3; n--, tries++) {
+      const path = `/${segs.slice(0, n).join('/')}/`;
+      try {
+        const r = await fetch(path, { credentials: 'same-origin' });
+        if (!r.ok || new URL(r.url).pathname === location.pathname) continue;
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const name = doc.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() || doc.title.split('|')[0].trim();
+        if (!name || /찾는 페이지가 없어요/.test(name)) continue;
+        box.href = path;
+        box.querySelector('b')!.textContent = name;
+        box.hidden = false;
+        return;
+      } catch { return; }
+    }
+  })();
+</script>
