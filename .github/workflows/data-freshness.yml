@@ -10,7 +10,7 @@ on:
     - cron: '13 22 * * 2' # 매주 수요일 07:13(한국 시각)
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/lib/data-sources.ts', 'scripts/data-freshness.ts', '.github/workflows/data-freshness.yml']
+    paths: ['scripts/lib/data-sources.ts', 'scripts/lib/consistency.ts', 'scripts/data-freshness.ts', '.github/workflows/data-freshness.yml']
 permissions:
   contents: write
   issues: write

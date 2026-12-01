@@ -84,6 +84,9 @@ ADD = [  # 빠진 구간(운영기관·원본 노선이 바뀌는 곳, 갈래)
     ('수인분당선', '수원', '고색'), ('8호선', '암사역사공원', '장자호수공원'), ('8호선', '장자호수공원', '구리'), ('8호선', '구리', '동구릉'),
     ('8호선', '동구릉', '다산'), ('경의중앙선', '망우', '양원'), ('경의중앙선', '양원', '구리'), ('경의중앙선', '용산', '효창공원앞'), ('경의중앙선', '왕십리', '청량리'),
 ]
+# 한 역이 두 이름으로 들어 있음(7호선 이수 = 총신대입구): 하나로 합치고, 4호선 총신대입구와 갈아타기(256m라 거리 규칙에서 빠짐)
+SAME_NAME = {('총신대입구', '7호선'): '이수'}
+XFER = [(('총신대입구', '4호선'), ('이수', '7호선'))]
 # 같은 노선이 원본에서 둘로 나뉜 역(운영기관 경계): 갈아타지 않고 그대로 지나가므로 0초로 잇는다
 THROUGH = [('1호선', '청량리'), ('3호선', '지축')]
 
@@ -99,6 +102,9 @@ def main():
         if key in seen: continue
         seen[key] = len(st)
         line = '경의중앙선' if ln == '경원선' and nm in GYEONGWON_JUNGANG else short_line(ln, r[11])
+        if (nm, line) in SAME_NAME:
+            nm = SAME_NAME[(nm, line)]
+            if any(x[0] == nm and x[1] == line and hav(x[2:4], (float(r[9]), float(r[10]))) < 0.3 for x in st): continue  # 이미 있는 같은 역
         la, lo = FIX_COORD.get((nm, line), (float(r[9]), float(r[10])))
         st.append([nm, line, round(la, 5), round(lo, 5), ln, str(r[11] or '')])
 
@@ -189,6 +195,10 @@ def main():
         if not cand: print('보정 구간의 역을 못 찾음:', line, a, b, file=sys.stderr); continue
         d, i, j = min(cand)
         link(i, j, round(A + d * B))
+    for (a, la), (b, lb) in XFER:
+        for i in ids(la, a):
+            for j in ids(lb, b):
+                edges[(min(i, j), max(i, j))] = -1
     for line, nm in THROUGH:
         g = ids(line, nm)
         for x in range(len(g)):
