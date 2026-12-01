@@ -3,7 +3,6 @@
 // - 거래가 적은 동(LOW건 미만)은 예산 안으로 세지 않아요(지도 '거래 적음' 회색과 같은 기준).
 // - 상태는 주소(?b=j&dep=…)에도 남겨서 동 상세로 갔다가 뒤로 와도 그대로예요.
 import { dv } from './dv.ts';
-import { lc } from '../lib/look.ts';
 export type M = (number | null)[]; // [전세, 월세, 월세 보증금] × 빌라·오피스텔·아파트·원룸(0·3·6·9)
 export type Kind = 'j' | 'w';
 export type BType = 'v' | 'o' | 'h' | 'a'; // a = 빌라·오피스텔 전체, h = 원룸·다가구(2026-12-01 '공통적인 건 다 똑같이')
@@ -76,13 +75,13 @@ export function judge(p: { n: number; nh?: number; m: M }, low: number, b: Budge
 
 /** 여유가 많을수록 진한 5단계(지도 단계구분도의 따뜻한 색 중 크림 다음부터 → 회색과 확실히 구분) */
 export const ROOM_BREAKS = [0.1, 0.2, 0.35, 0.5];
-export const ROOM_COLORS = [lc('#E2D3A0'), lc('#CDB476'), lc('#A9925A'), lc('#76733F'), lc('#3F4A2B')];
+export const ROOM_COLORS = ['#FBCB7A', '#F59A4F', '#E4634A', '#B23A5C', '#6B1F58'];
 export const roomStep = (r: number) => { let i = 0; while (i < ROOM_BREAKS.length && r >= ROOM_BREAKS[i]) i++; return i; };
 /** 시·군·구 단계: 예산 안 동네 수 5단계 */
 export const COUNT_BREAKS = [3, 6, 11, 21];
 export const countStep = (c: number) => { let i = 0; while (i < COUNT_BREAKS.length && c >= COUNT_BREAKS[i]) i++; return i; };
-/** 예산 초과(회색). 제미나이 제안 #E2DACB. 경계선은 회청색으로 따로 그려 이웃 칸과 구분 */
-export const OVER = lc('#E2DACB');
+/** 예산 초과(회색). 제미나이 제안 #E5E8EB. 경계선은 회청색으로 따로 그려 이웃 칸과 구분 */
+export const OVER = '#E5E8EB';
 
 /** 만원 → '2.1억', '9,500만' */
 export const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
