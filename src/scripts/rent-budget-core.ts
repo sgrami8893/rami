@@ -75,13 +75,13 @@ export function judge(p: { n: number; nh?: number; m: M }, low: number, b: Budge
 
 /** 여유가 많을수록 진한 5단계(지도 단계구분도의 따뜻한 색 중 크림 다음부터 → 회색과 확실히 구분) */
 export const ROOM_BREAKS = [0.1, 0.2, 0.35, 0.5];
-export const ROOM_COLORS = ['#FBCB7A', '#F59A4E', '#E4634A', '#B23A5B', '#6B1F57'];
+export const ROOM_COLORS = ['#E2D3A0', '#CDB476', '#A9925A', '#76733F', '#3F4A2B'];
 export const roomStep = (r: number) => { let i = 0; while (i < ROOM_BREAKS.length && r >= ROOM_BREAKS[i]) i++; return i; };
 /** 시·군·구 단계: 예산 안 동네 수 5단계 */
 export const COUNT_BREAKS = [3, 6, 11, 21];
 export const countStep = (c: number) => { let i = 0; while (i < COUNT_BREAKS.length && c >= COUNT_BREAKS[i]) i++; return i; };
-/** 예산 초과(회색). 제미나이 제안 #E5E8EB. 경계선은 회청색으로 따로 그려 이웃 칸과 구분 */
-export const OVER = '#E5E8EB';
+/** 예산 초과(회색). 제미나이 제안 #E2DACB. 경계선은 회청색으로 따로 그려 이웃 칸과 구분 */
+export const OVER = '#E2DACB';
 
 /** 만원 → '2.1억', '9,500만' */
 export const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
