@@ -42,7 +42,7 @@ export async function createMap(canvas: HTMLElement) {
   // (위치는 누를 때만 묻고 좌표는 기기 안에서만 쓰는 원칙 그대로, src/components/v2/Near.astro). 그 기능이 없는 화면이면 숨김
   const Locate = L.Control.extend({ onAdd() {
     const b = L.DomUtil.create('button', 'mv-locate'); b.type = 'button'; b.setAttribute('aria-label', '내 주변 보기'); b.title = '내 주변 보기';
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.2"/></svg>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle class="kd" cx="12" cy="12" r="2.4"/></svg>';
     L.DomEvent.disableClickPropagation(b);
     b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); });
     const sync = () => { b.hidden = !document.querySelector('#main [data-near-root]'); };

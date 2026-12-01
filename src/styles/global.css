@@ -1577,6 +1577,9 @@ html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
 html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.08); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }
 
+/* 콕 라인 아이콘 방점(src/lib/icons.ts class="kd"): 평소엔 유칼립투스, 바탕이 칠해진 눌린·활성 자리에선 글자색(흰색)으로 */
+svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
+.bg-brand svg .kd, .bg-ink svg .kd, [aria-pressed="true"] svg .kd, [aria-current] svg .kd, [aria-selected="true"] svg .kd, .is-on svg .kd { fill: currentColor; }
 /* ==== 구조 v3(2026-12-01 사용자 '지도에 상단 한 줄 있는 구조가 싫어' → 추천 B안 선택) ====
    PC(1024+): 머리말(.v-hd)이 왼쪽 세로 메뉴 80px. 로고 타일 · 도구(아이콘+글자) · 아래 찾기·소개. 지도는 위 끝까지.
    PC 판 맨 위 위치 줄은 '동네 칸'(옅은 회색 판 + 오른쪽 찾기). 지도 위 칩 줄은 지도 칸 왼쪽 위 12px.

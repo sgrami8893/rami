@@ -53,7 +53,9 @@ const ORDER = ['rent', 'parking', 'muin'];
 const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '전월세' };
 const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'home' };
 const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
-const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
+// 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
+const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === 'BreadcrumbList');
+const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
 <html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE ? '1' : undefined}>
@@ -82,7 +84,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <meta property="og:site_name" content={SITE_NAME} />
     <meta name="twitter:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} 가이드`} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} 생활 가이드`} href="/rss.xml" />
     {Astro.url.pathname === '/' && SITE_VERIFICATION.google && <meta name="google-site-verification" content={SITE_VERIFICATION.google} />}
     {Astro.url.pathname === '/' && SITE_VERIFICATION.naver && <meta name="naver-site-verification" content={SITE_VERIFICATION.naver} />}
     <link rel="preload" href={fontPreload} as="font" type="font/woff2" crossorigin />

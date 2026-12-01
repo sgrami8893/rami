@@ -29,7 +29,7 @@ function ensure() {
   box.setAttribute('role', 'status');
   box.setAttribute('aria-live', 'polite');
   box.setAttribute('aria-atomic', 'true');
-  box.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><p></p>';
+  box.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5Z"/><path d="M12 11.5v4.5"/><circle cx="12" cy="8.2" r="1.5" fill="currentColor" stroke="none"/></svg><p></p>';
   txt = box.querySelector('p');
   document.body.append(box);
   return box;

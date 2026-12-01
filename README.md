@@ -21,7 +21,7 @@ npm test              # 데이터 파이프라인 테스트
 ## Cloudflare Pages
 - Framework preset: Astro / Build command: `npm run build` / Output: `dist` / Node: `.node-version`(22)
 - 1차 검수(도메인 구매 전): 환경변수 `SITE_URL=https://<프로젝트명>.pages.dev` → canonical·sitemap이 pages.dev 주소, 검색 차단 상태로 확인
-- 도메인 연결 후: `SITE_URL` 환경변수를 지우거나 `https://dongnekokkok.kr`로 바꾸고 재배포 → 색인 허용
+- 도메인 연결 후: `SITE_URL` 환경변수를 지우거나 `https://dongnekokkok.kr`로 바꾸고 재배포 → 색인 허용. 리다이렉트·키·검색 등록 순서는 [docs/search-launch.md](docs/search-launch.md)
 
 ## 페이지 (무인발급기)
 - `/muin/` 도구 메인, `/muin/[sido]/`, `/muin/[sido]/[sigungu]/`(필터·FAQ·광고 A/B/C), `/muin/[sido]/[sigungu]/k/[id]/` 기기 상세
