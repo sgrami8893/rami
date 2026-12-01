@@ -6,6 +6,7 @@ import { kakaoTo } from '../../lib/format.ts';
 import holidaysJson from '../../data/holidays.json';
 import { ICONS } from '../../lib/icons.ts';
 import { initCopy } from '../copy.ts';
+import { dv } from '../dv.ts';
 
 const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -18,7 +19,7 @@ const detailOf = (tool: string, href: string) => {
   const m = /^\/(\w+)\/([\w-]+)\/([^/#]+)\/#p-(.+)$/.exec(href);
   if (!m) return Promise.resolve(null);
   const key = `${tool}/${m[2]}__${m[3]}`;
-  if (!cache.has(key)) cache.set(key, fetch(`/geo/place-d/${key}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => { cache.delete(key); return {}; }));
+  if (!cache.has(key)) cache.set(key, fetch(dv(`/geo/place-d/${key}.json`)).then((r) => (r.ok ? r.json() : {})).catch(() => { cache.delete(key); return {}; }));
   return cache.get(key)!.then((d) => ({ id: m[4], row: d[m[4]] ?? null }));
 };
 

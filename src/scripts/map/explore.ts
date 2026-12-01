@@ -99,7 +99,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       let best: Dg | null = null, bd = Infinity;
       for (const d of idx!.dong) { const k = (d[0] - c.lat) ** 2 + ((d[1] - c.lng) * 0.8) ** 2; if (k < bd) { bd = k; best = d; } }
       if (best && best !== lastDong) { lastDong = best; pickDong(best); }
-    } else lastDong = null;
+    } else if (lastDong) { lastDong = null; ctx.canvas.closest('.map-pane')?.querySelector<HTMLButtonElement>('.mv-card:not([hidden]) .mv-card-close')?.click(); } // 다시 멀어지면 그 동 카드는 닫는다
   };
   let lastDong: Dg | null = null;
   map.on('zoomend moveend', () => void draw());

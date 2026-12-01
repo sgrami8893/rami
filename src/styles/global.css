@@ -1637,7 +1637,7 @@ html .map-pane .leaflet-control-attribution a { display: inline-block; padding: 
 .v-tool, .v-mini, .near-help, .cmp-hits { border-radius: var(--card-r) var(--card-r) var(--card-r) 6px; }
 /* v2: 아이콘 판은 그라데이션 없이 평평한 옅은 면. 발급기의 주황(코랄 계열)은 지도 발급기 핀과 같은 슬레이트로 */
 .v-tool .ic, .v-mini .ic { border-radius: 14px 14px 14px 5px; }
-.v-tool[data-t="rent"] .ic, .v-mini .ic { background: #EFF4F3; color: #2E5C51; }
+.v-tool[data-t="rent"] .ic, .v-tool[data-t="kok"] .ic, .v-mini .ic { background: #EFF4F3; color: #2E5C51; }
 .v-tool[data-t="parking"] .ic { background: #EDF5E9; color: #2F7A1F; }
 .v-tool[data-t="muin"] .ic { background: #EDF1F1; color: #3F5452; }
 .v-tool[data-t="kok"] .ic { background: #EFF4F3; color: #2E5C51; }
@@ -1911,11 +1911,9 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .ex-chips .v-chip { box-shadow: 0 1px 4px rgb(25 31 40 / .14); }
 html.msheet .ex-chips { top: 76px; }
 
-/* 동 화면 위쪽 차분하게(2026-12-01 사용자 '조금 정신없어'): 답 카드 하나만 상자, 원룸 참고는 옅은 한 줄, 이사 가면은 글자 링크, 흐름·전세가율·재계약은 한 상자에 줄로 */
+/* 동 화면 위쪽 차분하게(2026-12-01 사용자 '조금 정신없어'): 답 카드 하나만 상자, 원룸 참고는 옅은 한 줄, 흐름·전세가율·재계약은 한 상자에 줄로 */
 .rh-line { margin: 10px 4px 0; font-size: calc(13.5px * var(--fs, 1)); line-height: 1.5; color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
 .rh-line b { margin-right: 4px; font-weight: 700; color: var(--color-ink-2); }
-.dong-go { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; padding: 0 4px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #3B7366); }
-.dong-go span { flex: 1; min-width: 0; }
 .dong-more { margin-top: 8px; border-radius: 16px; background: var(--color-bg); overflow: hidden; }
 .dong-more:empty { display: none; }
 .dong-more > .v-trend { margin-top: 0; border-radius: 0; background: none; }

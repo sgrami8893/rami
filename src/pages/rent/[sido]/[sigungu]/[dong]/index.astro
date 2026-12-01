@@ -57,7 +57,9 @@ const code = dongCode(sido, a.sigungu, dong);
 const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
 const topLots = [...pk.lots].sort((x, y) => (y.spaces ?? 0) - (x.spaces ?? 0)).slice(0, 2);
 const k24 = ks.list.filter((k) => k.is24h).length;
+// '이사 가면 · 출퇴근·옆 동네'는 위쪽 답 아래에서 여기 맨 앞으로(2026-12-01 사용자 '저기 필요한 거?')
 const links = [
+  ...(code ? [{ href: `/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`, t: `${dong} 출퇴근 시간 · 옆 동네`, s: '회사까지 걸리는 시간, 가까운 동네 시세', ic: 'navigation' as const, k: 'kok' }] : []),
   ...(pk.href ? [{ href: pk.href, t: pk.lots.length ? `${dong} 공영주차장 ${pk.lots.length}곳` : `${a.sigunguName} 공영주차장`, s: topLots.length ? topLots.map((l) => `${l.name.replace(/\s+/g, '')}${l.spaces ? ` ${l.spaces}칸` : ''}`).join(' · ') : '요금·운영시간', ic: 'square-parking' as const, k: 'parking' }] : []),
   ...(ks.href ? [{ href: ks.href, t: ks.list.length ? `${dong} 무인민원발급기 ${ks.list.length}곳` : `${a.sigunguName} 무인민원발급기`, s: ks.list.length ? `${k24 ? `24시간 ${k24}곳 · ` : ''}등본·건축물대장 떼는 곳` : '전입신고 뒤 등본·서류 떼는 곳', ic: 'file-text' as const, k: 'muin' }] : []),
   { href: '/rent/move/', t: '계약하고 꼭 할 일 3가지', s: '전입신고·확정일자·임대차 신고 마감일', ic: 'list-check' as const, k: 'rent' },
@@ -73,10 +75,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
   {/* 동 요약: 건물을 고르면 접는다(html.bld-on, rent-bld.ts. 2026-12-01 사용자 '건물 골랐으면 이건 안 보여 줘도') */}
-  <div class="dong-top">
+  <div class="dong-top" data-dong-code={code ?? undefined}>
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
   <RentHouseLine a={a} />
-  {code && <a href={`/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`} class="dong-go cmp-go" data-dong-code={code}><Icon name="navigation" size={18} /><span>{dong}으로 이사 가면 · 출퇴근·옆 동네</span><Icon name="chevron-right" size={16} /></a>}
   {/* 흐름·전세가율·재계약은 한 상자에 줄로(2026-12-01 사용자 '조금 정신없어') */}
   <div class="dong-more">
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
