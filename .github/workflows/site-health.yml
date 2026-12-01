@@ -1,0 +1,90 @@
+# 사이트 지킴이(2026-12-01). 매주 화요일 아침 배포된 사이트를 밖에서 열어 보고
+# 깨진 링크·빈 화면·비어 버린 지도 자료·사이트맵 이상·느려진 주요 화면을 찾는다(scripts/site-health.ts).
+# 문제가 있으면 이슈 하나('사이트 점검에서 고칠 게 있어요')로 알리고, 같은 문제면 다시 쓰지 않으며, 다 고쳐지면 자동으로 닫는다.
+# 지난주 숫자(주소 수·자료 건수·속도)는 실행 결과물(site-health-state, 90일 보관)로 넘겨 비교한다.
+# 주소: 저장소 변수 SITE_URL이 있으면 그 주소, 없으면 dongnekokkok.pages.dev. 사이트맵이 정식 도메인을 가리키고 그 도메인이 열리면 자동으로 그쪽을 점검한다.
+# 수동 실행: Actions 탭 → '사이트 지킴이' → Run workflow.
+name: 사이트 지킴이
+on:
+  schedule:
+    - cron: '41 21 * * 1' # 매주 화요일 06:41(한국 시각). 월요일 새벽 데이터 자동 갱신이 배포된 뒤
+  workflow_dispatch:
+    inputs:
+      site:
+        description: 점검할 주소(비우면 기본 주소)
+        required: false
+permissions:
+  contents: read
+  issues: write
+  actions: read
+concurrency:
+  group: site-health
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: ${{ inputs.site || vars.SITE_URL || 'https://dongnekokkok.pages.dev' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # 점검 프로그램만 받는다(데이터 100MB는 필요 없음, 설치할 패키지도 없음)
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: 지난주 점검 숫자 불러오기
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=site-health-state&per_page=5" --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
+          if [ -n "$id" ]; then gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > prev.zip && unzip -o -q prev.zip -d prev && echo "지난 점검 숫자를 불러왔어요"; else echo "지난 점검 숫자가 없어요(첫 점검)"; fi
+
+      - name: 사이트 점검
+        id: check
+        run: |
+          mkdir -p out
+          node scripts/site-health.ts --site "$SITE" --prev prev/state.json --state out/state.json --out report.md --summary summary.md --json result.json
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 이번 점검 숫자 저장(다음 주 비교용)
+        if: always() && hashFiles('out/state.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-health-state
+          path: out/state.json
+          retention-days: 90
+
+      - name: 이슈로 알리기(같은 문제는 한 번만)
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const date = new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
+            const TITLE = '사이트 점검에서 고칠 게 있어요';
+            let result, report;
+            if (fs.existsSync('result.json')) { result = JSON.parse(fs.readFileSync('result.json', 'utf8')); report = fs.readFileSync('report.md', 'utf8'); }
+            else { result = { count: 1, fingerprint: 'runner-failed' }; report = '**점검 프로그램이 끝까지 돌지 못했어요.** 사이트 문제인지 점검 프로그램 문제인지 실행 기록을 봐 주세요.'; }
+            const mark = `<!-- site-health fp:${result.fingerprint} -->`;
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50 });
+            const prev = open.find((i) => i.title.startsWith(TITLE));
+            if (result.count === 0) {
+              if (prev) {
+                await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `${date} 점검에서 문제가 없어서 닫아요. ${run}` });
+                await github.rest.issues.update({ ...context.repo, issue_number: prev.number, state: 'closed', state_reason: 'completed' });
+              }
+              core.info('문제 없음');
+              return;
+            }
+            const body = [mark, `**${date} 사이트 점검 결과예요.** 실행 기록: ${run}`, '', report, '',
+              'Claude에게 "사이트 점검 이슈 봐 줘"라고 하면 원인을 찾아 고칠게요. 고쳐지면 다음 점검 때 이 이슈가 자동으로 닫혀요.'].join('\n');
+            if (!prev) {
+              await github.rest.issues.create({ ...context.repo, title: `${TITLE} (${date})`, body, assignees: [context.repo.owner] });
+            } else if (!(prev.body || '').includes(mark)) {
+              // 문제 내용이 바뀐 경우에만 새 결과를 붙인다(같은 문제를 매주 다시 알리지 않음)
+              await github.rest.issues.update({ ...context.repo, issue_number: prev.number, body });
+              await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body: `${date} 점검 결과가 바뀌어서 본문을 새로 고쳤어요.\n\n${report}` });
+            } else core.info('지난번과 같은 문제라 이슈를 다시 쓰지 않았어요');
