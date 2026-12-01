@@ -2,7 +2,7 @@
 import Near from '../../../components/v2/Near.astro';
 import LotFilters from '../../../components/parking/LotFilters.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import Icon from '../../../components/Icon.astro';
+import RegionChips from '../../../components/v2/RegionChips.astro';
 import MockBanner from '../../../components/parking/MockBanner.astro';
 import MapView from '../../../components/v2/MapView.astro';
 import PlaceBar from '../../../components/v2/PlaceBar.astro';
@@ -24,23 +24,11 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
 <BaseLayout tool="parking" title={`${sidoShort(sido)} 공영주차장 ${total.toLocaleString("ko-KR")}곳 | 시·군·구별 무료·유료`} description={`${sidoName(sido)} 공영주차장 ${total.toLocaleString("ko-KR")}곳(무료 ${fh.count.toLocaleString("ko-KR")}곳)을 시·군·구별로 찾아보세요. 요금, 운영시간, 2시간 주차 요금을 비교할 수 있어요.`} crumbs={crumbs} noindex={IS_MOCK}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(sido)} />
-  <h1 class="v-h1">{sidoName(sido)} 공영주차장 {total.toLocaleString("ko-KR")}곳</h1>
+  <h1 class="v-h1">{sidoName(sido)} 공영주차장</h1>
   <Near class="mt-2" tool="parking" />
-  <div class="v-ans"><div class="v-ans-row">
-    <div><p class="k">전체</p><p class="v">{total.toLocaleString("ko-KR")}<small>곳</small></p></div>
-    <div><p class="k">무료</p><p class="v">{fh.count.toLocaleString("ko-KR")}<small>곳</small></p></div>
-  </div><p class="note"><a class="underline" href={freePath(sido)}>무료 주차장만 모아 보기</a></p></div>
+  <p class="mt-1 text-cap"><a class="underline text-ink-3" href={freePath(sido)}>무료 주차장만 모아 보기</a></p>
   {mapOn(pts) && <MapPill />}
   {MAP_CFG.enabled && <LotFilters mapOnly />}
-  <h2 class="v-cap">시·군·구 {rs.length}곳</h2>
-  <div class="v-list">
-    {rs.map((r) => (
-      <div class="v-row" data-key={r.sigungu}>
-        <div class="t"><a class="n" href={parkingPath(sido, r.sigungu)}>{r.name}</a><span class="s">무료 {r.free}곳</span></div>
-        <div class="val">{r.lots.length.toLocaleString("ko-KR")}<small>곳</small></div>
-        <Icon name="chevron-right" size={18} class="chev" />
-      </div>
-    ))}
-  </div>
+  <RegionChips label="시·군·구" items={rs.map((r) => ({ label: r.name, href: parkingPath(sido, r.sigungu) }))} />
   {MAP_CFG.enabled && <MapView slot="map" kind="pins" points={pts.map(toPoint)} emptyNote="이 지역 주차장은 좌표가 없어 지도에 없어요. 목록의 주소로 확인해 주세요." title={`${sidoShort(sido)} 공영주차장 지도`} />}
 </BaseLayout>

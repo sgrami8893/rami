@@ -1,0 +1,7 @@
+---
+// 지역 고르기 칩(2026-12-01): 지역마다 '856곳' 같은 개수를 붙인 목록 대신 이름만. 고르면 그 지역 지도·목록으로.
+interface Props { label: string; items: { label: string; href: string }[] }
+const { label, items } = Astro.props;
+---
+<h2 class="v-cap">{label}</h2>
+<ul class="flex flex-wrap gap-2">{items.map((it) => <li><a class="v-chip" href={it.href}>{it.label}</a></li>)}</ul>

@@ -30,7 +30,7 @@ function setup(box: HTMLElement) {
   };
   // 지도 가격 필터(2026-11-30, rent-filter.ts)와 같은 조건으로 전월세 동·시군구 줄도 거른다(값이 없거나 범위 밖이면 숨김)
   const count = box.querySelector<HTMLElement>('.v-count');
-  const count0 = count?.textContent ?? '';
+  const count0 = count?.dataset.c ?? '';
   const filt = () => {
     const rs = rows().filter((r) => r.dataset.vaj !== undefined);
     if (!rs.length) return;
@@ -42,7 +42,7 @@ function setup(box: HTMLElement) {
       const ok = !on || (v !== null && (m.k === 'j' ? priceOk(v, null) : priceOk(d ? Number(d) : 0, v)));
       r.hidden = !ok; if (ok) n++;
     }
-    if (count) count.textContent = on ? `${count0.replace(/\d[\d,]*곳/, `${n}곳`)} · 가격 조건` : count0;
+    if (count) count.textContent = on ? `${count0.replace(/\d[\d,]*곳/, `${n}곳`)} · 가격 조건` : '';
   };
   const sort = () => {
     const k = key();

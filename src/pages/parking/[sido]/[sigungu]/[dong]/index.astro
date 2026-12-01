@@ -37,7 +37,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
 <BaseLayout tool="parking" title={`${place} 공영주차장 ${ls.length}곳 (무료 ${free}곳) | 요금·운영시간`} description={`${place} 공영주차장 ${ls.length}곳(무료 ${free}곳)의 요금, 2시간 주차 요금 비교, 운영시간을 한눈에 보세요.`} crumbs={crumbs} noindex={IS_MOCK}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(d.sido, d.sigungu, d.dong)} />
-  <h1 class="v-h1">{place} 공영주차장 {ls.length}곳</h1>
+  <h1 class="v-h1">{place} 공영주차장</h1>
   <Near class="mt-2" tool="parking" />
   <p class="mt-1 text-cap text-ink-3">무료 {free}곳 · 2시간 요금 {twoh.length ? `${w(Math.min(...twoh))} ~ ${w(Math.max(...twoh))}` : '계산 가능한 요금 없음'} · 주소의 법정동 기준이에요</p>
   {free > 0 && <FreeNote class="mt-3" />}

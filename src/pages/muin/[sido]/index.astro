@@ -35,7 +35,7 @@ const cell = (r: (typeof regions)[number], f: string, v: number) => (v > 0 ? `${
   description={sidoDescription(sido, totals)}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(regions.map((r) => ({ name: r.sigunguName, url: abs(regionPath(r.sido, r.sigungu)) })))]}>
   <PlaceBar levels={muinPlace(sido)} />
-  <h1 class="text-title font-bold text-ink">{sidoName(sido)} 무인민원발급기 {total.toLocaleString('ko-KR')}곳</h1>
+  <h1 class="text-title font-bold text-ink">{sidoName(sido)} 무인민원발급기</h1>
   <Near class="mt-2" tool="muin" />
   <div class="mt-3 rounded-2xl bg-bg p-5 text-body text-ink-2">
     {sidoSummary(sido, regions).map((t, i) => <p class={i ? 'mt-1.5' : ''}>{t}</p>)}

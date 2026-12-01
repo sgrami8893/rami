@@ -32,7 +32,7 @@ const NAME = ['시·도', '시·군·구', '동'];
           <div class="pop-recent" data-pop-recent hidden><p class="pop-sub">최근 본 곳</p><div class="pop-rchips"></div></div>
           {lv.all && <a href={lv.all.href} class="pop-all">{lv.all.label}<Icon name="chevron-right" size={16} /></a>}
           <div class="pop-grid" data-pop-grid>
-            {lv.items.map((it) => <a href={it.href} data-nm={it.label} data-al={it.alias?.length ? it.alias.join(' ') : undefined} aria-current={it.label === (lv.current ?? lv.label) ? 'page' : undefined}><span>{it.label}</span>{it.meta && <small>{it.meta}</small>}</a>)}
+            {lv.items.map((it) => <a href={it.href} data-nm={it.label} data-al={it.alias?.length ? it.alias.join(' ') : undefined} aria-current={it.label === (lv.current ?? lv.label) ? 'page' : undefined}><span>{it.label}</span></a>)}
           </div>
           <p class="pop-empty v-empty-pin" data-pop-empty hidden>찾는 지역이 없어요. 이름 일부나 초성으로 다시 찾아 보세요.</p>
         </div>

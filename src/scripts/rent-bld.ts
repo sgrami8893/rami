@@ -228,7 +228,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   let kind: 'j' | 'w' = pickKind(units.get(area)!);
   const btn = h('button', 'v-back', backLabel); btn.type = 'button'; btn.addEventListener('click', back);
   const title = h('h3', 'mt-1 text-h2 font-bold leading-snug text-ink', b.name || '이름 없는 건물'); title.tabIndex = -1;
-  const meta = h('p', 'mt-0.5 text-cap text-ink-3', `지번 ${b.jibun} · ${TYPE[b.t]}${b.by && !b.reg?.[0] ? ` · ${b.by}년 지음` : ''} · 최근 3년 ${b.n}건${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`);
+  const meta = h('p', 'mt-0.5 text-cap text-ink-3', `지번 ${b.jibun} · ${TYPE[b.t]}${b.by && !b.reg?.[0] ? ` · ${b.by}년 지음` : ''}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`);
   const facts = regFacts(b, f.reg);
   const k0 = rentMode().k;
   const al = areaLine(b, k0);
@@ -337,7 +337,7 @@ function mountTab() {
   let list: Bld[] = [];
   let shown = STEP;
   const count = root.querySelector<HTMLElement>('.bld-count');
-  const pick = () => { list = all.filter((b) => b.t === bldType()); if (count) count.textContent = bldType() === 3 ? '원룸·다가구는 건물별 거래가 없어요' : `최근 3년 3건 이상 거래된 ${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · 요즘 거래 많은 순`; };
+  const pick = () => { list = all.filter((b) => b.t === bldType()); if (count) count.textContent = bldType() === 3 ? '원룸·다가구는 건물별 거래가 없어요' : `${TYPE[bldType()]} · 요즘 거래 많은 순`; };
   let lastId: string | null = null;
   // 지도에서 겹친 알약(같은 자리 여러 건물)을 최대로 확대해도 안 풀리면 그 건물들만 목록으로
   let group: Set<string> | null = null;
@@ -358,7 +358,7 @@ function mountTab() {
       const name = h('button', 'n text-left', b.name || '이름 없는 건물'); name.type = 'button';
       name.addEventListener('click', () => open(b));
       name.addEventListener('mouseenter', () => document.dispatchEvent(new CustomEvent('rent:bld-hover', { detail: b.id })));
-      t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''} · 3년 ${b.n}건`));
+      t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`));
       const d = lastDeal(b);
       const v = h('div', 'val'); v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, b.last)} 계약`));
       row.append(t, v);

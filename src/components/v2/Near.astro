@@ -2,7 +2,7 @@
 // '내 주변'(2026-11-26, 2026-11-27 바뀜: 자동 표시 없음, 버튼을 눌렀을 때만 위치를 묻는다). auto는 이제 '눈에 띄는 큰 버튼'(홈), 아니면 작은 칩(깊은 화면).
 // 좌표는 기기 안에서만 쓴다(src/scripts/near.ts). 거부·실패면 조용히 원래 화면 그대로.
 import Icon from '../Icon.astro';
-interface Props { auto?: boolean; class?: string; tool?: 'home' | 'rent' | 'parking' | 'muin' }
+interface Props { auto?: boolean; class?: string; tool?: 'home' | 'rent' | 'parking' | 'muin' | 'pharmacy' | 'toilet' }
 const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
 ---
 <div class={`near-wrap ${cls}`} data-near-root data-tool={tool} data-auto={auto ? '1' : undefined}>
@@ -25,7 +25,7 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
       const box = root.querySelector<HTMLElement>('.near-box')!;
       const say = (t: string) => { status.textContent = t; status.hidden = !t; };
       const help = root.querySelector<HTMLElement>('.near-help')!;
-      const REGION: Record<string, [string, string]> = { rent: ['/rent/', '시·도부터 고르기'], parking: ['/parking/', '시·도부터 고르기'], muin: ['/muin/', '시·도부터 고르기'] };
+      const REGION: Record<string, [string, string]> = { rent: ['/rent/', '시·도부터 고르기'], parking: ['/parking/', '시·도부터 고르기'], muin: ['/muin/', '시·도부터 고르기'], pharmacy: ['/pharmacy/', '지역부터 고르기'], toilet: ['/toilet/', '지역부터 고르기'] };
       // 위치 실패 안내: 이유(거부·꺼짐·시간 초과)와 이 기기·브라우저에 맞는 단계 + 다시 시도 + 위치 없이 찾는 길
       const showHelp = () => {
         const h = geoHelp(lastGeoErr ?? 'denied');
@@ -42,8 +42,8 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
       };
       const tool = (root.dataset.tool || 'home') as NearTool;
       // 지도 화면(전월세·주차장)은 결과 카드 없이 지도만 내 위치로(2026-12-01 사용자 '내 위치 누르면 나오는 카드는 굳이 필요 없을 듯'). 홈은 지도가 없어 카드
-      const onMap = tool === 'parking' || tool === 'rent' || tool === 'muin'; // 발급기 지도도 같은 동작(2026-12-01 전체 점검)
-      const show = (r: Near) => { if (onMap) box.hidden = true; else renderNear(box, r, tool); btn.hidden = !onMap; say(''); if (root.dataset.auto || onMap) tellMap(tool === 'muin' ? { ...r, lots: [] } : r); }; // 발급기 지도엔 주차장 핀을 더하지 않는다
+      const onMap = tool !== 'home'; // 약국·화장실 지도도 같은 동작(2026-12-01) // 발급기 지도도 같은 동작(2026-12-01 전체 점검)
+      const show = (r: Near) => { if (onMap) box.hidden = true; else renderNear(box, r, tool); btn.hidden = !onMap; say(''); if (root.dataset.auto || onMap) tellMap(tool === 'parking' || tool === 'rent' ? r : { ...r, lots: [] }); }; // 발급기 지도엔 주차장 핀을 더하지 않는다
       const run = async (fromClick: boolean) => {
         if (last) { show(last); return; }
         btn.disabled = true; help.hidden = true; say('내 위치를 확인하고 있어요.');

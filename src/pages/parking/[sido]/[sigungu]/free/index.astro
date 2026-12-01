@@ -31,8 +31,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
   noindex={IS_MOCK || !st.indexable}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(sido, r.sigungu)} />
-  <h1 class="v-h1">{r.name} 무료주차장 {st.count}곳</h1>
-  <p class="mt-1 text-cap text-ink-3">{r.name} 공영주차장 {st.total}곳 중 무료 {st.count}곳</p>
+  <h1 class="v-h1">{r.name} 무료주차장</h1>
   <FreeNote class="mt-3" />
   <MapPill />
   <LotFilters total={free.length} free={false} sort={false} />

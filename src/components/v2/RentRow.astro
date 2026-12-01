@@ -8,14 +8,16 @@ const { a, name, href, sub, pre, mapKey } = Astro.props;
 const x = modeVals(a);
 const KIND_NOTE: Record<string, string> = { vj: '빌라 전세', vw: '빌라 월세', oj: '오피스텔 전세', ow: '오피스텔 월세', aj: '아파트 전세', aw: '아파트 월세', hj: '원룸·다가구 전세', hw: '원룸·다가구 월세' };
 const na = a.byType.apt?.n ?? 0, nh = a.byType.house?.n ?? 0;
+const FEW = 20;
 ---
 <div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-vhj={modeNum('hj', x)} data-vhw={modeNum('hw', x)} data-dvw={x.vw?.dep ?? ''} data-dow={x.ow?.dep ?? ''} data-daw={x.aw?.dep ?? ''} data-dhw={x.hw?.dep ?? ''} data-na={na} data-nh={nh} data-key={mapKey ?? a.dong ?? a.sigungu}>
   <div class="t">
     {href ? <a class="n" href={href}>{name}</a> : <span class="n">{name}</span>}
-    <span class="s">{sub ?? <>{pre ? `${pre} · ` : ''}<span class="rt-va">거래 {a.n.toLocaleString('ko-KR')}건</span><span class="rt-a">아파트 거래 {na.toLocaleString('ko-KR')}건</span><span class="rt-h">원룸·다가구 거래 {nh.toLocaleString('ko-KR')}건</span></>}</span>
+    {/* 2026-12-01 사용자 '그저 데이터인지 진짜 원하는 건지': 줄마다 '거래 11,776건' 대신, 거래가 적어 값이 흔들릴 때만 알려 준다 */}
+    {(sub || pre || a.n < FEW || na < FEW || nh < FEW) && <span class="s">{sub ?? <>{pre}{a.n < FEW && <span class="rt-va">{pre ? ' · ' : ''}거래 적어 참고만</span>}{na < FEW && <span class="rt-a">{pre ? ' · ' : ''}거래 적어 참고만</span>}{nh < FEW && <span class="rt-h">{pre ? ' · ' : ''}거래 적어 참고만</span>}</>}</span>}
   </div>
   <div class="val">
-    {MODES.map((m) => { const t = modeText(m, x); return <span class={`rm-${m}`}>{t ?? <span class="text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-3">거래 적음</span>}<span class="sr-only"> {KIND_NOTE[m]} 중위</span></span>; })}
+    {MODES.map((m) => { const t = modeText(m, x); return <span class={`rm-${m}`}>{t ?? <span class="text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-3">거래 적음</span>}<span class="sr-only"> {KIND_NOTE[m]} 시세</span></span>; })}
   </div>
   {href && <Icon name="chevron-right" size={18} class="chev" />}
 </div>

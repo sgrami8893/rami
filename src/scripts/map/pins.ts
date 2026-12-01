@@ -16,11 +16,14 @@ const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^
 const STAY_MIN = [30, 60, 120, 180, 600];
 /** 같은 장소 지도(전체 핀·지역 따라가기)를 쓰는 도구 */
 export const PLACE_TOOLS = ['parking', 'muin', 'pharmacy', 'toilet']; // parking-list.ts 머물 시간과 같은 값
-type Meta = { tone?: string; hours: Hours; f24: boolean };
+type Meta = { tone?: string; hours: Hours; f24: boolean; flags: string };
+// '평일|토요일|공휴일|일요일'(일요일 칸이 없으면 공휴일 값과 같다고 본다: 주차장 자료)
 const decodeHours = (s: string): Hours => {
-  const [wd, sat, hol] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
-  return { weekday: wd, sat, sun: hol, holiday: hol };
+  const [wd, sat, hol, sun] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
+  const four = (s || '').split('|').length >= 4;
+  return { weekday: wd, sat, sun: four ? sun : hol, holiday: hol };
 };
+const closeMin = (r?: readonly string[] | null) => { if (!r || r.length < 2) return -1; const [a, b] = r.map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))); return b <= a ? b + 1440 : b; };
 
 // 핀을 눌러 다른 주차장 상세로 넘어갈 때 지도 확대·위치를 이어 간다(2026-11-27 사용자 '누를 때마다 줌인이 반복'):
 // 페이지마다 지도를 새로 그리면서 16단계로 돌아가 묶음이 다시 생기고, 또 확대되던 문제.
@@ -43,24 +46,30 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? `<i class="kk-bdg" aria-hidden="true">${BADGE.parking}</i>` : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pin kk-p kk-${esc(t)}${mu ? ` kk-muin kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
+  // 묶음·멀리서 본 시·군·구 카드가 같이 쓰는 대표 값(2026-12-01: 시·군·구 카드의 'N곳' 개수 → 이 값. 사용자 '몇 곳 몇 곳, 이게 궁금하냐')
+  const repOf = (kids: { tone?: string; tag?: string }[]) => {
+    const n = kids.length;
+    const free = kids.filter((o) => o.tone === 'free').length;
+    // 묶음도 가격이 기본(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 안에서 가장 싼 곳의 요금 + '+N'(나머지 개수). 무료가 있으면 '무료'
+    const fees = kids.flatMap((o) => { const m = /^([\d,]+)원\/(\d+)분/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) / Number(m[2]) }] : []; }).sort((x, y) => x.v - y.v);
+    // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(5분 기준).
+    // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
+    const mid = fees[Math.floor((fees.length - 1) / 2)];
+    const tn = new Set(kids.map((o) => o.tone));
+    // 무인발급기 묶음: 요금이 없어 '24시간'(안의 절반 이상이 24시간이면) 또는 '발급기' + '+N'
+    // 발급기 묶음: 절반 이상 24시간이면 '24시간', 아니면 안에서 가장 늦게까지 여는 시각(예: ~22시) — '발급기'만으론 정보가 없었다(2026-12-01)
+    const lateEnd = Math.max(0, ...kids.map((o) => { const t = o.tag ?? ''; if (t.endsWith('자정')) return 24; const d = /새벽 (\d+)시/.exec(t); if (d) return 24 + Number(d[1]); const m = /~(\d+)(?::(\d+))?시?$/.exec(t); return m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : 0; }));
+    const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
+    const rep = HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+    return { rep, free };
+  };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
     showCoverageOnHover: false, maxClusterRadius: 90, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;
       const kids = c.getAllChildMarkers().map((m) => m.options as { tone?: string; tag?: string });
-      const free = kids.filter((o) => o.tone === 'free').length;
-      // 묶음도 가격이 기본(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 안에서 가장 싼 곳의 요금 + '+N'(나머지 개수). 무료가 있으면 '무료'
-      const fees = kids.flatMap((o) => { const m = /^([\d,]+)원\/(\d+)분/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) / Number(m[2]) }] : []; }).sort((x, y) => x.v - y.v);
-      // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(5분 기준).
-      // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
-      const mid = fees[Math.floor((fees.length - 1) / 2)];
-      const tn = new Set(kids.map((o) => o.tone));
-      // 무인발급기 묶음: 요금이 없어 '24시간'(안의 절반 이상이 24시간이면) 또는 '발급기' + '+N'
-      // 발급기 묶음: 절반 이상 24시간이면 '24시간', 아니면 안에서 가장 늦게까지 여는 시각(예: ~22시) — '발급기'만으론 정보가 없었다(2026-12-01)
-      const lateEnd = Math.max(0, ...kids.map((o) => { const t = o.tag ?? ''; if (t.endsWith('자정')) return 24; const d = /새벽 (\d+)시/.exec(t); if (d) return 24 + Number(d[1]); const m = /~(\d+)(?::(\d+))?시?$/.exec(t); return m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : 0; }));
-      const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
-      const rep = HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+      const { rep, free } = repOf(kids);
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
       return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? BADGE.parking}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
@@ -119,6 +128,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return (m: Meta) => {
       if (on.has('free') && m.tone !== 'free') return false;
       if (on.has('24h') && !m.f24) return false;
+      // 생활 지도 조건 칩(2026-12-01 사용자 '몇 곳 몇 곳 이게 궁금하냐' → 개수 대신 누르는 조건)
+      if (on.has('sun') && !m.hours.sun) return false;
+      if (on.has('wkend') && !m.hours.sat && !m.hours.sun && !m.f24) return false;
+      if (on.has('late') && closeMin(m.hours.weekday) < 21 * 60) return false;
+      for (const f of ['d', 'a']) if (on.has(`f-${f}`) && !m.flags.includes(f)) return false;
       if (on.has('open') || on.has('stay')) {
         if (isOpenAt(m.hours, now, holidays) !== true) return false;
         if (on.has('stay')) for (let x = 30; x <= STAY_MIN[si]; x += 30) if (isOpenAt(m.hours, kstNow(new Date(t0 + x * 60000)), holidays) !== true) return false;
@@ -128,7 +142,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const render = () => {
     const want = new Set<string>();
-    const on = isLot() && isParking() ? onFilters() : new Set<string>();
+    const on = isParking() ? onFilters() : new Set<string>();
     const ok = on.size ? matchOf(on) : null;
     for (const p of points) { const m = meta.get(p.href); if (ok && m ? ok(m) : !filterIds || filterIds.has(p.id)) want.add(p.href); }
     if (isParking()) for (const p of others) { if (freeOnly() && p.tone !== 'free') continue; const m = meta.get(p.href); if (!ok || (m && ok(m))) want.add(p.href); }
@@ -144,10 +158,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   points.forEach(ensure);
   render();
   map.addLayer(cluster);
-  if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?][]) => {
+  if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?, string?][]) => {
     others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
     othersReady = true;
-    for (const [, , , href, , tone, h, f24] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1 });
+    for (const [, , , href, , tone, h, f24, fl] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1, flags: fl ?? '' });
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);
     render();
     // 주차장 첫 화면(/parking/)처럼 이 화면 핀이 없고 지역도 없으면 수도권 전체 주차장 범위로
@@ -273,7 +287,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let namesP: Promise<Nm[]> | null = null;
   drawNames = async () => {
     if (!isParking()) return;
-    const far = map.getZoom() < Z_PIN && !active && !(isLot() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
+    const far = map.getZoom() < Z_PIN && !active && !(isParking() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
     map.getContainer().classList.toggle('pk-far', far); // 묶음 층을 떼었다 붙이면 불러오는 중 오류가 나서 숨김으로
     nameLayer.clearLayers();
     if (!far) { nameLayer.remove(); return; }
@@ -287,15 +301,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const v = map.getBounds().pad(0.1);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
     // 시·군·구마다 이 도구 개수(주소 /도구/시도/시군구/…로 센다). 카드 모양은 전월세 지도 가격 카드와 같은 것(2026-12-01 '지도 공통 통일')
-    const cnt = new Map<string, number>();
-    for (const p of others) { const [, , sd, sg] = p.href.split('/'); if (sd && sg) cnt.set(`${sd}__${sg}`, (cnt.get(`${sd}__${sg}`) ?? 0) + 1); }
-    for (const n of [...names].sort((a, b) => (cnt.get(b.f) ?? 0) - (cnt.get(a.f) ?? 0) || b.n - a.n)) {
+    const by = new Map<string, { tone?: string; tag?: string }[]>();
+    for (const p of others) { const [, , sd, sg] = p.href.split('/'); if (sd && sg) { const k = `${sd}__${sg}`; by.set(k, [...(by.get(k) ?? []), p]); } }
+    for (const n of [...names].sort((a, b) => (by.get(b.f)?.length ?? 0) - (by.get(a.f)?.length ?? 0) || b.n - a.n)) {
       if (!v.contains(n.l)) continue;
-      const c = cnt.get(n.f) ?? 0;
-      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-tl${c ? '' : ' is-zero'}"><s>${esc(n.nm)}</s><b>${c.toLocaleString('ko-KR')}<small>곳</small></b></span>` }) }); // 0곳도 같은 카드(흰 바탕), 2026-12-01 사용자 '크기·라벨 통일감' 시안 B
+      const kids = by.get(n.f) ?? [];
+      const c = kids.length;
+      const r0 = c ? repOf(kids).rep : '';
+      const rep = ['약국', '화장실', '발급기', '요금 확인'].includes(r0) ? '' : r0; // 알려 줄 값이 없으면 이름만
+      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-tl${c ? '' : ' is-zero'}"><s>${esc(n.nm)}</s>${rep ? `<b>${esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b>` : ''}</span>` }) }); // 0곳도 같은 카드(흰 바탕), 2026-12-01 사용자 '크기·라벨 통일감' 시안 B
       m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flashArea(L, areaLayer, n.g as GeoJSON.Geometry); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN); });
       m.addTo(nameLayer);
-      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN} ${c.toLocaleString('ko-KR')}곳, 눌러서 확대`);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN}${rep ? ` ${rep}` : ' 없음'}, 눌러서 확대`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
       if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
     }
