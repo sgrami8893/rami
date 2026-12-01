@@ -39,7 +39,9 @@ const tour = walkView(code, center);
 // 지도 핀(집값 ↔ 걸어서 둘러보기 전환, map/tour.ts): 근처 전부(가까운 순 20곳까지)
 const tourPts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
-const near = { market: tour.list.filter((r) => r.k === 'market').length, green: tour.list.filter((r) => r.k === 'park' || r.k === 'sight').length };
+// 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
+const first = (k: string) => tour.list.find((r) => r.k === k);
+const near = { water: first('water'), park: first('park') };
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
@@ -62,8 +64,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     {(life?.pop != null || tour.walk) && (
       <ul class="kokd-facts" aria-label="이 동네 한눈에">
         {life?.pop != null && <li>{nf0(life.pop)}명이 살아요</li>}
-        {near.market > 0 && <li>걸어서 시장 {near.market}곳</li>}
-        {near.green > 0 && <li>공원·볼거리 {near.green}곳</li>}
+        {near.water && <li>{near.water.n}까지 걸어서 약 {near.water.min}분</li>}
+        {near.park && <li>공원까지 걸어서 약 {near.park.min}분</li>}
       </ul>
     )}
     {tourPts.length > 0 && (

@@ -3,7 +3,9 @@
 import { nearest, clipNear, unflat, type StreamRow, type LL } from '../../scripts/lib/streams.ts';
 import { pickForDong, introLine, festDays, walkIntro, pickWalk, walkMin, normName, WALK_MAX, type TourRow, type WalkRow } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
-const data = files['../data/life/tour.json']?.default ?? null;
+const raw = files['../data/life/tour.json']?.default ?? null;
+// 2026-12-01 사용자 '차 있는 사람 많아, 시장은 그냥 빼자'(젊은 1인·신혼부부 세입자): 전통시장은 화면 어디에도 쓰지 않는다
+const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market') };
 const byDong = new Map<string, TourRow[]>();
 for (const r of data?.rows ?? []) byDong.set(r.d, [...(byDong.get(r.d) ?? []), r]);
 export const TOUR_AT = data?.at ?? null;
@@ -50,7 +52,7 @@ export function streamsNear(c: [number, number] | null | undefined): (WalkRow & 
   for (const r of cand) {
     const s = nearest(c, r), min = walkMin(s.d);
     if (min > WALK_MAX) continue;
-    out.push({ k: 'water', id: r.id, n: r.n, sub: `물길 약 ${r.km < 10 ? r.km : Math.round(r.km)}km`, lat: Math.round(s.q[0] * 1e5) / 1e5, lng: Math.round(s.q[1] * 1e5) / 1e5, d: '', min, row: r });
+    out.push({ k: 'water', id: r.id, n: r.n, sub: '', lat: Math.round(s.q[0] * 1e5) / 1e5, lng: Math.round(s.q[1] * 1e5) / 1e5, d: '', min, row: r });
   }
   return out.sort((a, b) => a.min - b.min).filter((r) => (seen.has(r.n) ? false : (seen.add(r.n), true)));
 }
