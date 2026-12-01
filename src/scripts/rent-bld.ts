@@ -21,10 +21,12 @@ export const BLD_MIN = 3;
 type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
 /** 매매(2026-11-30): 같은 건물·면적의 매매 실거래 [월 순번, 매매가(만원)] */
 export type SaleUnit = { area: number; deals: { m: number; p: number }[] };
-export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number };
+/** 전세 재계약 요약(2026-12-01): [건수, 보증금 변화율 중위 %, 그대로, 5% 넘게 오름, 내림]. 같은 건물 3건 이상일 때만 */
+export type Renew = [number, number, number, number, number];
+export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; rn: Renew | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number };
 /** 건축물대장 요약(2026-12-01): [사용승인 YYYYMM, 주용도, 구조, 세대, 가구, 호, 승강기, 주차|null, 동 수, 연면적] */
 export type Reg = [string, string, string, number, number, number, number, number | null, number, number];
-type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?][] };
+type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?, (Renew | 0)?][] };
 export type BldFile = { from: string; span: number; reg: string; list: Bld[] };
 
 const TYPE = ['빌라', '오피스텔', '아파트', '원룸·다가구'] as const;
@@ -35,11 +37,11 @@ export const bldId = (file: string, dong: string, jibun: string, t: number) => `
 export function loadBld(src: string, file: string): Promise<BldFile | null> {
   if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<Raw | null>) : null)).then((raw) => {
     if (!raw) return null;
-    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg]) => {
+    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg, rn]) => {
       const units = us.map((u) => { const deals = []; for (let i = 1; i + 2 < u.length; i += 3) deals.push({ m: u[i], dep: u[i + 1], mon: u[i + 2] }); return { area: u[0], deals }; });
       const sales = (ss || []).map((u) => { const deals = []; for (let i = 1; i + 1 < u.length; i += 2) deals.push({ m: u[i], p: u[i + 1] }); return { area: u[0], deals }; });
       const all = units.flatMap((u) => u.deals);
-      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, lat, lng, units, sales, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
+      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, rn: rn || null, lat, lng, units, sales, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
     }).filter((b) => b.n >= BLD_MIN);
     const span = (Number(raw.to.slice(0, 4)) - Number(raw.from.slice(0, 4))) * 12 + Number(raw.to.slice(5, 7)) - Number(raw.from.slice(5, 7));
     // 요즘 거래 많은 순(최근 3개월 계약 건수, '요즘 거래 많은 건물'과 같은 기준) → 최근 계약 → 3년 건수
@@ -205,6 +207,16 @@ function regFacts(b: Bld, updated: string): HTMLElement | null {
   return box;
 }
 
+const sgn = (v: number) => (v > 0 ? `+${v}%` : v < 0 ? `${v}%` : '0%');
+function renewBox([n, m, same, over5, down]: Renew) {
+  const box = h('div', 'bld-renew');
+  const t = h('p', 'bld-renew-t');
+  t.append(document.createTextNode('전세 재계약 '), h('b', 'num', `보통 ${sgn(m)}`), document.createTextNode(` · 3년 ${n}건`));
+  const parts = [same ? `그대로 ${same}건` : '', over5 ? `5% 넘게 올림 ${over5}건` : '', down ? `내림 ${down}건` : ''].filter(Boolean);
+  box.append(t, h('p', 'bld-renew-s', `${parts.length ? `${parts.join(' · ')} · ` : ''}같은 집 종전 계약과 견준 값`));
+  return box;
+}
+
 function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록', initArea?: number) {
   const units = new Map<number, Unit['deals']>();
   for (const u of b.units) { const k = Math.round(u.area); units.set(k, [...(units.get(k) ?? []), ...u.deals]); }
@@ -300,8 +312,10 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   };
   sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); band = null; draw(); });
   draw();
+  // 전세 재계약(2026-12-01): 같은 건물 갱신 계약이 종전 계약보다 얼마나 달라졌는지. 사실 숫자만
+  const renew = b.rn ? renewBox(b.rn) : null;
   const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
-  box.replaceChildren(btn, title, meta, ...(facts ? [facts] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
+  box.replaceChildren(btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }

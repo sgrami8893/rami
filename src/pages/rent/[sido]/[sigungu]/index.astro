@@ -16,6 +16,7 @@ import VList from '../../../../components/v2/VList.astro';
 import Fold from '../../../../components/v2/Fold.astro';
 import { HAS_HOUSE_TREND } from '../../../../lib/rent-trend.ts';
 import RentTrend from '../../../../components/rent/RentTrend.astro';
+import RentRenew from '../../../../components/rent/RentRenew.astro';
 import { HAS_BUILDINGS } from '../../../../lib/rent-buildings.ts';
 import MapPill from '../../../../components/v2/MapPill.astro';
 import { RENT_MAP, RENT_SOURCES, stats, dongsOf, hasDongPage, rentPath, subGuText, sigunguIndexable, IS_MOCK, rentDescription, allN, KINDS, type RentArea } from '../../../../lib/rent.ts';
@@ -39,6 +40,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentMode class="mt-3" />
   <RentAnswer a={a} />
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} name={a.sigunguName} cmp={{ name: SIDO[sido].aliases[0] }} />}
+  <RentRenew a={a} name={a.sigunguName} />
   <VList label={`${a.sigunguName} 동별 보통 전월세`} count={`동 ${main.length}곳`} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
     {main.map((d) => <RentRow a={d} name={d.dong!} href={hasDongPage(d) ? rentPath(sido, a.sigungu, d.dong) : null} />)}
   </VList>
