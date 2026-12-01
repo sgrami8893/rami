@@ -6,7 +6,6 @@
 // - 지도 없는 화면(가이드·소개 등)은 한 단(680px).
 // - 위치 줄(PlaceBar)이 빵부스러기를 대신한다. crumbs는 검색엔진용 BreadcrumbList(JSON-LD)로만 쓴다.
 import Icon from '../components/Icon.astro';
-import { LOOKS } from '../lib/look.ts';
 import '../styles/fonts/pretendard/pretendard.css'; // Pretendard Variable 동적 서브셋(OFL), 자체 호스팅
 import '../styles/global.css';
 import fontPreload from '../styles/fonts/pretendard/PretendardVariable.subset.91.woff2?url';
@@ -38,7 +37,7 @@ interface Props {
   sidebar?: boolean; canvas?: 'gray' | 'white';
 }
 const { title, description, noindex = false, jsonld = [], crumbs = [], wide = false, tool, ogImage } = Astro.props;
-const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=2`, Astro.site).href;
+const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=3`, Astro.site).href;
 const split = Astro.slots.has('map');
 const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -91,16 +90,6 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     )}
   </head>
   <body class="min-h-screen bg-card text-ink antialiased">
-    {/* 톤 비교 미리보기(?look=a·c·m, src/lib/look.ts). 톤이 정해지면 지울 것 */}
-    <script is:inline define:vars={{ LK: LOOKS }}>(function(){var k='dnkk:look:v2',q=/[?&]look=([acm])(&|$)/.exec(location.search),v=null;try{if(q)localStorage.setItem(k,q[1]);v=localStorage.getItem(k)}catch(e){v=q&&q[1]}var D=document.documentElement;if(!v||!/^[acm]$/.test(v))return;
-function pill(){if(document.getElementById('kk-look'))return;var w=document.createElement('div');w.id='kk-look';w.setAttribute('style','position:fixed;left:12px;bottom:'+(innerWidth<1024?84:12)+'px;z-index:2000;display:flex;gap:2px;padding:4px;border-radius:999px;background:#191F28;box-shadow:0 4px 14px rgb(0 0 0 / .2)');[['a','지금(자두)'],['c','맑은 코랄'],['m','맑은 민트']].forEach(function(o){var a=document.createElement('a'),on=o[0]===v;a.href=location.pathname+'?look='+o[0];a.textContent=o[1];if(on)a.setAttribute('aria-current','true');a.setAttribute('style','padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;'+(on?'background:#fff;color:#191F28':'color:#fff'));w.appendChild(a)});document.body.appendChild(w)}
-document.addEventListener('DOMContentLoaded',pill);var M=LK[v];if(!M)return;D.dataset.look=v;window.__kkD=M;
-var re=new RegExp(Object.keys(M).map(function(x){return x.replace(/[()]/g,'\\$&')}).join('|'),'gi'),X=function(s){return s.replace(re,function(h){return M[h.toUpperCase()]||M[h]||h})};
-document.querySelectorAll('style').forEach(function(s){s.textContent=X(s.textContent)});
-var A=['style','fill','stroke','stop-color'];function fix(el){for(var i=0;i<A.length;i++){var a=el.getAttribute(A[i]);if(a&&(a.indexOf('#')>-1||a.indexOf('rgb(')>-1)){var b=X(a);if(b!==a)el.setAttribute(A[i],b)}}}
-function walk(n){if(n.nodeType!==1||n.id==='kk-look')return;fix(n);n.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(fix)}
-new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(walk)})}).observe(D,{subtree:true,childList:true,attributes:true,attributeFilter:A});
-document.addEventListener('DOMContentLoaded',function(){walk(document.body)})})()</script>
     <a href="#main" class="sr-only z-[90] rounded-xl bg-ink px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">본문 바로가기</a>
     <header class="v-hd">
       <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={28} /><span class="wm">동네<b>콕콕</b></span></a>
