@@ -12,7 +12,7 @@ const ORDER: SheetState[] = ['peek', 'half', 'full'];
 const HEAD = 12; // 펼친 시트 위 여백(2026-12-01 구조 v3: 지도 화면엔 머리 줄이 없다)
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
-export const sheetWanted = () => !LG.matches && ['rent', 'parking', 'muin'].includes(document.documentElement.dataset.tool ?? '');
+export const sheetWanted = () => !LG.matches && ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(document.documentElement.dataset.tool ?? '');
 
 type Opts = { signal: AbortSignal; settle: (s: SheetState) => void; initial: () => SheetState };
 

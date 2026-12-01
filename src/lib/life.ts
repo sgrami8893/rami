@@ -48,5 +48,5 @@ export const LIFE_MEDIAN = (() => {
 
 /** 지도용 약국: [id, 이름, 위도, 경도, 동코드, 주소, 전화, 요일별 시간(월…일, 공휴일 'HHMM-HHMM' '|' 8칸)] */
 export const pharmacies = () => (pharm?.rows ?? []) as [string, string, number, number, string, string, string, string][];
-/** 지도용 공중화장실(좌표가 있는 곳만): [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화, 위도, 경도] */
-export const toilets = () => ((toilet?.rows ?? []) as string[][]).flatMap((r) => { const ll = toiletGeo[r[3]]; return ll ? [[...r, ll[0], ll[1]] as [...string[], number, number]] : []; });
+/** 공중화장실: all = [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화], geo = { 주소: [위도, 경도] }(PC에서 geo-toilets) */
+export const toilets = { all: (toilet?.rows ?? []) as string[][], geo: toiletGeo };

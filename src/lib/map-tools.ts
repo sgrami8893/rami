@@ -4,12 +4,15 @@ import { TOOLS } from '../config.ts';
 import { HAS_PAGES, SIDOS as RENT_SIDOS, sigunguOf, rentPath } from './rent.ts';
 import { SIDOS as PARKING_SIDOS, regionsOf, parkingPath, lots } from './parking.ts';
 import { SIDO_ORDER, regionsIn, regionPath } from './data.ts';
+import { PHARM, TOILET, LIFE_SIDOS, regions as lifeRegions, pharmPath, toiletPath } from './life-places.ts';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 
-export type ToolKey = 'rent' | 'parking' | 'muin';
+export type ToolKey = 'rent' | 'parking' | 'muin' | 'pharmacy' | 'toilet';
 type Table = { root: string; sido: Record<string, string>; sgg: Record<string, string> };
 const live = new Set<string>(TOOLS.filter((t) => t.status === 'live').map((t) => t.slug));
-export const TOOL_LABEL: Record<ToolKey, string> = { rent: '전월세', parking: '주차장', muin: '발급기' };
+export const TOOL_LABEL: Record<ToolKey, string> = { rent: '전월세', parking: '주차장', muin: '발급기', pharmacy: '약국', toilet: '화장실' };
+/** 생활 지도 한 칸으로 묶는 도구(2026-12-01 사용자 '메뉴 묶을 수 있는 건 묶으면서'): 안에서 칩으로 고른다 */
+export const LIFE_TOOLS: ToolKey[] = ['parking', 'muin', 'pharmacy', 'toilet'];
 
 let memo: Partial<Record<ToolKey, Table>> | null = null;
 export function toolTables() {
@@ -31,6 +34,12 @@ export function toolTables() {
     for (const s of SIDO_ORDER) { x.sido[s] = regionPath(s); for (const r of regionsIn(s)) x.sgg[`${s}__${r.sigungu}`] = regionPath(s, r.sigungu); }
     t.muin = x;
   }
+  for (const [k, list, path] of [['pharmacy', PHARM, pharmPath], ['toilet', TOILET, toiletPath]] as const) {
+    if (!list.length) continue;
+    const x: Table = { root: path(), sido: {}, sgg: {} };
+    for (const s of LIFE_SIDOS) { const rs = lifeRegions(list as { sido: SidoSlug; sg: string }[], s); if (!rs.length) continue; x.sido[s] = path(s); for (const r of rs) x.sgg[`${s}__${r.sg}`] = path(s, r.sg); }
+    t[k] = x;
+  }
   return (memo = t);
 }
 export function toolHref(tool: ToolKey, sido?: string | null, sgg?: string | null) {
@@ -38,4 +47,4 @@ export function toolHref(tool: ToolKey, sido?: string | null, sgg?: string | nul
   if (!x) return null;
   return (sido && sgg && x.sgg[`${sido}__${sgg}`]) || (sido && x.sido[sido]) || x.root;
 }
-export const toolKeys = () => (['rent', 'parking', 'muin'] as ToolKey[]).filter((k) => toolTables()[k]);
+export const toolKeys = () => (['rent', 'parking', 'muin', 'pharmacy', 'toilet'] as ToolKey[]).filter((k) => toolTables()[k]);
