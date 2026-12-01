@@ -3,12 +3,13 @@
 // - 거래가 적은 동(LOW건 미만)은 예산 안으로 세지 않아요(지도 '거래 적음' 회색과 같은 기준).
 // - 상태는 주소(?b=j&dep=…)에도 남겨서 동 상세로 갔다가 뒤로 와도 그대로예요.
 import { dv } from './dv.ts';
-export type M = (number | null)[]; // [빌라 전세, 빌라 월세, 빌라 월세 보증금, 오피 전세, 오피 월세, 오피 월세 보증금]
+export type M = (number | null)[]; // [전세, 월세, 월세 보증금] × 빌라·오피스텔·아파트·원룸(0·3·6·9)
 export type Kind = 'j' | 'w';
-export type BType = 'v' | 'o' | 'a';
+export type BType = 'v' | 'o' | 'h' | 'a'; // a = 빌라·오피스텔 전체, h = 원룸·다가구(2026-12-01 '공통적인 건 다 똑같이')
+type One = 'v' | 'o' | 'h';
 export type Budget = { kind: Kind; dep: number; mon: number; type: BType };
 export type Verdict =
-  | { s: 'ok'; room: number; t: 'v' | 'o'; d: number; w: number | null; diff: number }
+  | { s: 'ok'; room: number; t: One; d: number; w: number | null; diff: number }
   | { s: 'over' }
   | { s: 'low' };
 
@@ -28,7 +29,7 @@ export function parse(search: string): Budget | null {
     kind: k,
     dep: clamp(num(q.get('dep'), k === 'j' ? DEFAULT.dep : DEFAULT_W_DEP), MAX_DEP),
     mon: clamp(num(q.get('mon'), DEFAULT.mon), MAX_MON),
-    type: t === 'v' || t === 'o' ? t : 'a',
+    type: t === 'v' || t === 'o' || t === 'h' ? t : 'a',
   };
 }
 export function query(b: Budget, extra: Record<string, string | null> = {}) {
@@ -50,8 +51,8 @@ export const inRng = (v: number, [lo, hi]: Rng) => v >= lo && (hi === null || v 
 export const fits = (kind: Kind, dep: number, mon: number | null, r: PriceRange) => inRng(dep, r.dep) && (kind === 'j' || (mon !== null && inRng(mon, r.mon)));
 const capOf = (b: Budget): PriceRange => ({ dep: [0, b.dep], mon: [0, b.mon] });
 
-function one(m: M, t: 'v' | 'o', b: Budget): Verdict | null {
-  const o = t === 'v' ? 0 : 3;
+function one(m: M, t: One, b: Budget): Verdict | null {
+  const o = t === 'v' ? 0 : t === 'o' ? 3 : 9;
   if (b.kind === 'j') {
     const j = m[o];
     if (j === null) return null;
@@ -63,8 +64,9 @@ function one(m: M, t: 'v' | 'o', b: Budget): Verdict | null {
 }
 
 /** 한 지역(동)의 예산 판정. 거래 적음 → low, 고른 유형 값이 없음 → low */
-export function judge(p: { n: number; m: M }, low: number, b: Budget): Verdict {
-  if (p.n < low) return { s: 'low' };
+export function judge(p: { n: number; nh?: number; m: M }, low: number, b: Budget): Verdict {
+  // 원룸은 원룸 거래 수로(빌라·오피스텔 n과 따로 셈)
+  if ((b.type === 'h' ? p.nh ?? 0 : p.n) < low) return { s: 'low' };
   const vs = (b.type === 'a' ? (['v', 'o'] as const) : [b.type]).map((t) => one(p.m, t, b)).filter((x): x is Verdict => x !== null);
   if (!vs.length) return { s: 'low' };
   const ok = vs.filter((x): x is Extract<Verdict, { s: 'ok' }> => x.s === 'ok').sort((a, c) => c.room - a.room);
@@ -89,19 +91,19 @@ export const won = (v: number) => {
   const e = Math.floor(v / 10000), r = v % 10000;
   return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r ? `${r.toLocaleString('ko-KR')}만` : ''} 원`;
 };
-export const typeName = (t: 'v' | 'o') => (t === 'v' ? '빌라' : '오피스텔');
+export const typeName = (t: One) => (t === 'v' ? '빌라' : t === 'o' ? '오피스텔' : '원룸·다가구');
 export const budgetText = (b: Budget) => {
   const ty = b.type === 'a' ? '빌라·오피스텔' : typeName(b.type);
   return b.kind === 'j' ? `${ty} 전세 ${won(b.dep)} 이하` : `${ty} 월세 보증금 ${won(b.dep)}·월 ${b.mon}만 원 이하`;
 };
 
 // ---- 전체 동 목록(/geo/rent/dongs.json): 본문 목록·지도 시·군·구 집계가 함께 쓴다 ----
-export type DongRow = { f: string; k: string; n: number; m: M; h: string | null };
+export type DongRow = { f: string; k: string; n: number; m: M; h: string | null; nh: number };
 export type Index = { low: number; sgg: Record<string, [string, string, string | null]>; d: DongRow[] };
 let idx: Promise<Index> | null = null;
 export function loadIndex(src = '/geo/rent/'): Promise<Index> {
-  idx ??= fetch(dv(`${src}dongs.json`)).then((r) => r.json() as Promise<{ low: number; sgg: Index['sgg']; d: [string, string, number, M, string | null][] }>)
-    .then((x) => ({ low: x.low, sgg: x.sgg, d: x.d.map(([f, k, n, m, h]) => ({ f, k, n, m, h })) }))
+  idx ??= fetch(dv(`${src}dongs.json`)).then((r) => r.json() as Promise<{ low: number; sgg: Index['sgg']; d: [string, string, number, M, string | null, number?][] }>)
+    .then((x) => ({ low: x.low, sgg: x.sgg, d: x.d.map(([f, k, n, m, h, nh]) => ({ f, k, n, m, h, nh: nh ?? 0 })) }))
     .catch((e) => { idx = null; throw e; });
   return idx;
 }

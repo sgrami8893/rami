@@ -1476,3 +1476,12 @@ html.msheet .kk-toast.is-on, html.msheet .kk-toast.no-mo { transform: none; }
 @media (max-width: 1023.98px) {
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp.is-on { background: var(--kk-bg, #1D2026); color: #fff; }
 }
+
+/* 원룸·다가구 크기별 카드(2026-12-01): 건물 단계 거리에서 동 알약이 펼쳐짐. 흰 판 + 줄마다 '평 | 보증금/월세' */
+html .mv-lbl-wrap .kk-area.kk-card { align-items: stretch; gap: 2px; min-width: 132px; padding: 6px 10px 7px; border-radius: 12px; background: #fff; color: #17191E; box-shadow: var(--sh); }
+html .mv-lbl-wrap .kk-area.kk-card s { margin-bottom: 2px; font-size: calc(11px * var(--fs, 1)); font-weight: 700; color: #4E5968; }
+html .mv-lbl-wrap .kk-area.kk-card .r { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+html .mv-lbl-wrap .kk-area.kk-card .r i { font-style: normal; font-size: calc(11.5px * var(--fs, 1)); font-weight: 500; color: #6E7480; }
+html .mv-lbl-wrap .kk-area.kk-card .r b { font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; }
+html .mv-lbl-wrap .kk-area.kk-card.is-sel { background: #1D2026; color: #fff; }
+html .mv-lbl-wrap .kk-area.kk-card.is-sel s, html .mv-lbl-wrap .kk-area.kk-card.is-sel .r i { color: rgb(255 255 255 / .72); }

@@ -6,18 +6,23 @@
 import { buildingRows, buildingFiles } from './rent-buildings.ts';
 const fileOf = (sido: string, slug: string) => `${sido}__${slug}`; // rent-geo.ts와 같은 규칙(순환 import 피함)
 import { RENT_RULE } from '../../scripts/lib/rent.ts';
+import type { HouseTrendFile } from '../../scripts/lib/rent-house-trend.ts';
+// 원룸·다가구(h)는 건물 이력이 없어 수집 때 미리 계산한 파일을 붙인다(2026-12-01, scripts/lib/rent-house-trend.ts). 없으면 원룸 흐름 없음
+const HTF = Object.values(import.meta.glob('../data/rent-house-trend.json', { eager: true, import: 'default' }))[0] as HouseTrendFile | undefined;
 
 export const TREND_WIN = 3, TREND_N = 12;
 export const TREND_MIN = RENT_RULE.RANGE_MIN; // 범위 막대와 같은 잣대(10건)
 export const TREND_DRAW_MIN = 6;
-export type TKey = 'v' | 'o' | 'a';
+export type TKey = 'v' | 'o' | 'a' | 'h';
 export type Pt = { n: number; v: number | null };
 export type TSeries = { j: Pt[]; w: Pt[] };
 /** 1년 변화: 최근 12개월 중위 vs 그 전 12개월 중위(%, 소수 1자리). 두 해 모두 YOY_MIN건 이상일 때만 */
 export type Yoy = { j: number | null; w: number | null };
 export type Trend = { labels: string[]; ranges: string[]; byType: Partial<Record<TKey, TSeries>>; yoy: Partial<Record<TKey, Yoy>> };
 export const YOY_MIN = RENT_RULE.INDEX_MIN; // 지도 '거래 적음'과 같은 잣대(30건)
-const TK: TKey[] = ['v', 'o', 'a'];
+const TK = ['v', 'o', 'a'] as const; // 건물 이력에서 세는 유형(원룸 h는 아래 trendOf에서 파일로 붙임)
+/** 원룸 흐름 파일이 있는지 */
+export const HAS_HOUSE_TREND = !!HTF;
 
 const median = (xs: number[]) => { const s = xs.sort((a, b) => a - b); const i = (s.length - 1) / 2; return Math.round((s[Math.floor(i)] + s[Math.ceil(i)]) / 2); };
 const ymOf = (from: string, k: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + k; return `${String(Math.floor(t / 12)).slice(2)}.${String((t % 12) + 1).padStart(2, '0')}`; };
@@ -40,7 +45,7 @@ const cache = new Map<string, Trend | null>();
 
 /** 시·군·구 파일 하나 → 동별 + 전체 누적(한 번만 돈다) */
 function accumulate(files: string[], dong: string | null) {
-  const acc: Record<TKey, Acc> = { v: newAcc(), o: newAcc(), a: newAcc() };
+  const acc: Record<Exclude<TKey, 'h'>, Acc> = { v: newAcc(), o: newAcc(), a: newAcc() };
   let any = false;
   for (const file of files) {
     const g = buildingRows(file);
@@ -75,7 +80,18 @@ export function trendOf(sido: string, sigungu?: string, dong?: string | null): T
   const k = `${sido}|${sigungu ?? ''}|${dong ?? ''}`;
   if (cache.has(k)) return cache.get(k)!;
   const files = sigungu ? [fileOf(sido, sigungu)] : buildingFiles().filter((f) => f.startsWith(`${sido}__`));
-  const r = accumulate(files, dong ?? null);
+  let r: Trend | null = accumulate(files, dong ?? null);
+  const h = HTF?.a[k];
+  if (h && HTF) {
+    if (!r) { // 건물 이력이 없는 곳: 원룸 파일 기간으로 칸 이름을 만든다
+      const span = (Number(HTF.to.slice(0, 4)) - Number(HTF.from.slice(0, 4))) * 12 + Number(HTF.to.slice(5, 7)) - Number(HTF.from.slice(5, 7)) + 1, off = span - TREND_WIN * TREND_N;
+      const labels = Array.from({ length: TREND_N }, (_, w) => ymOf(HTF.from, off + w * TREND_WIN));
+      r = { labels, ranges: labels.map((l, w) => `${l}~${ymOf(HTF.from, off + w * TREND_WIN + TREND_WIN - 1).slice(3)}`), byType: {}, yoy: {} };
+    }
+    const pts = (ns: number[], vs: (number | null)[]): Pt[] => ns.map((n, i) => ({ n, v: vs[i] }));
+    r.byType.h = { j: pts(h[0], h[1]), w: pts(h[2], h[3]) };
+    r.yoy.h = { j: h[4], w: h[5] };
+  }
   cache.set(k, r);
   return r;
 }

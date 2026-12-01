@@ -13,6 +13,7 @@ import RentRange from '../../../../../components/rent/RentRange.astro';
 import RentBusy from '../../../../../components/rent/RentBusy.astro';
 import RentSummary from '../../../../../components/rent/RentSummary.astro';
 import RentQuarters from '../../../../../components/rent/RentQuarters.astro';
+import { HAS_HOUSE_TREND } from '../../../../../lib/rent-trend.ts';
 import RentTrend from '../../../../../components/rent/RentTrend.astro';
 import RentSale from '../../../../../components/rent/RentSale.astro';
 import { SALE_SOURCES } from '../../../../../lib/sale.ts';
@@ -67,7 +68,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
   {code && <a href={`/rent/compare/?d=${code}`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="columns-2" size={18} />{dong}, 옆 동네와 비교하기</a>}
-  {HAS_BUILDINGS && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
+  {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>

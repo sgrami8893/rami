@@ -146,3 +146,27 @@ test('원룸·다가구(단독/다가구): 계약면적 필드, 지번 버림, �
   assert.equal(b.buildings, 1);
   assert.equal(b.noJibun, 0);
 });
+
+test('원룸·다가구 흐름: 3개월 칸 12개, 10건 미만 칸 감춤, 시도·시군구·동 키, 1년 변화', async () => {
+  const { houseTrend } = await import('../lib/rent-house-trend.ts');
+  const base = { code: '11440', dong: '망원동', buildYear: null, renewal: null, usedRight: null, type: 'house' as const, deposit: 1000, area: 20, jibun: null };
+  const deals: Deal[] = [];
+  // 2024-06 ~ 2026-05 매달 월세 10건(앞 해 40만, 뒤 해 50만) → 1년 변화 +25%
+  for (let m = 0; m < 24; m++) {
+    const d = new Date(Date.UTC(2024, 5 + m, 1));
+    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    for (let i = 0; i < 10; i++) deals.push({ ...base, ym, monthly: m < 12 ? 40 : 50 });
+  }
+  deals.push({ ...base, ym: '2026-05', monthly: 0, deposit: 9000 });
+  const t = houseTrend(deals, { now: new Date(Date.UTC(2026, 5, 1)) });
+  const k = Object.keys(t.a).find((x) => x.endsWith('|망원동'))!;
+  assert.ok(k && t.a[k.replace('망원동', '')] && Object.keys(t.a).some((x) => x.endsWith('||')));
+  const [jN, jV, wN, wV, yj, yw] = t.a[k];
+  assert.equal(wN.length, 12);
+  assert.equal(wV.at(-1), 50);
+  assert.equal(jN.at(-1), 1);
+  assert.equal(jV.at(-1), null);
+  assert.equal(yw, 25);
+  assert.equal(yj, null);
+  assert.equal(wN.slice(0, 4).every((n) => n === 0), true);
+});
