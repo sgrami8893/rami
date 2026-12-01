@@ -1,0 +1,61 @@
+# 건물 정보(건축물대장 표제부) 나눠 받기(2026-12-01). 하루 호출 한도 안에서 거래 많은 건물부터 이어 받아 main에 커밋한다.
+# 처음 다 받기까지 약 3주(지번 약 17만 곳, 하루 9천 회). 그 뒤로는 새 건물·90일 지난 '없음' 지번만 부른다.
+# PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다.
+name: 건물 정보 받기
+on:
+  schedule:
+    - cron: '37 17 * * *' # 매일 02:37(한국 시각)
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: 이번에 부를 최대 횟수
+        default: '9000'
+  pull_request:
+    paths: ['scripts/fetch-bld.ts', '.github/workflows/bld-reg.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('bld-pr-{0}', github.ref) || 'data-refresh' }} # 커밋하는 실행만 자동 갱신과 차례를 맞춘다
+  cancel-in-progress: false
+jobs:
+  bld:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+
+      - name: 응답 형식 확인(PR)
+        if: github.event_name == 'pull_request'
+        run: npm run fetch-bld -- --sample
+
+      - name: 받기
+        if: github.event_name != 'pull_request'
+        run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '9000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
+
+      - name: main에 커밋
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src/data/bld-reg src/data/bld-reg.report.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "건물 정보 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - name: 요약
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          echo '### 건물 정보 받기' >> "$GITHUB_STEP_SUMMARY"
+          tail -3 bld.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cat src/data/bld-reg.report.json >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
