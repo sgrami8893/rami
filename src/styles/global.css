@@ -1580,3 +1580,58 @@ html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: tra
 /* 콕 라인 아이콘 방점(src/lib/icons.ts class="kd"): 평소엔 유칼립투스, 바탕이 칠해진 눌린·활성 자리에선 글자색(흰색)으로 */
 svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .bg-brand svg .kd, .bg-ink svg .kd, [aria-pressed="true"] svg .kd, [aria-current] svg .kd, [aria-selected="true"] svg .kd, .is-on svg .kd { fill: currentColor; }
+/* ==== 구조 v3(2026-12-01 사용자 '지도에 상단 한 줄 있는 구조가 싫어' → 추천 B안 선택) ====
+   PC(1024+): 머리말(.v-hd)이 왼쪽 세로 메뉴 80px. 로고 타일 · 도구(아이콘+글자) · 아래 찾기·소개. 지도는 위 끝까지.
+   PC 판 맨 위 위치 줄은 '동네 칸'(옅은 회색 판 + 오른쪽 찾기). 지도 위 칩 줄은 지도 칸 왼쪽 위 12px.
+   폰 지도 화면(msheet): 머리 줄 없음. 위치 줄이 '로고 + 동네 + 찾기' 둥근 칸(맨 위 12px), 칩 줄은 그 아래,
+   도구 탭(.v-stools)은 바텀시트 손잡이 바로 아래. 지도 없는 폰 화면은 머리 줄 그대로. */
+.v-rail-end, .v-stools, .v-place .pl-logo { display: none; }
+.v-tools a > svg { display: none; }
+.v-place .pl-find { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 12px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); cursor: pointer; }
+.v-place .pl-find:hover { background: #EBEFED; color: var(--color-ink); }
+@media (min-width: 1024px) {
+  body { padding-left: 80px; }
+  .v-hd, .v-hd { position: fixed; left: 0; top: 0; bottom: 0; width: 80px; height: auto; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 16px 0 14px; background: #F5F7F6; border: 0; }
+  .v-hd .v-logo { margin-bottom: 12px; }
+  .v-hd .v-logo .wm { display: none; }
+  .v-hd .v-logo .v-logo-tile { display: inline-grid; --s: 44px !important; }
+  .v-tools { flex: none; flex-direction: column; gap: 4px; margin: 0; }
+  .v-tools a, .v-rail-end > * { flex-direction: column; justify-content: center; gap: 4px; width: 64px; min-height: 64px; padding: 8px 0; border-radius: 16px; font-size: 12.5px; font-weight: 600; color: #5F6B78; }
+  .v-tools a > svg { display: block; }
+  .v-tools a:hover, .v-rail-end > *:hover { background: #EBEFED; color: var(--color-ink); }
+  .v-tools a[aria-current] { background: #E4EEEA; color: #2F5F54; font-weight: 800; }
+  .v-tools a[aria-current]::after { display: none; }
+  .v-hd .v-hsearch, .v-hd .v-hbtn.s { display: none !important; }
+  .v-rail-end { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: auto; }
+  .v-rail-end > * { display: flex; align-items: center; min-height: 58px; font-size: 11.5px; cursor: pointer; }
+  .map-pane { top: 0; height: 100vh; height: 100dvh; }
+  html.app-split .split-shell { height: 100vh; height: 100dvh; }
+  html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { top: 12px; left: 516px; max-width: calc(100vw - 516px - 76px); }
+  /* 판 맨 위 '동네 칸' */
+  .v-place { margin: 0 0 10px; min-height: 52px; padding: 4px 4px 4px 6px; border-radius: 15px; background: #F3F5F4; }
+  .v-place summary:hover, .v-place details[open] summary { background: #E8ECEA; }
+}
+@media (max-width: 1023px) {
+  html.msheet .v-hd { display: none; }
+  html.msheet #map-pane { top: 0; }
+  html.msheet .v-stools { display: flex; gap: 4px; margin: -4px -4px 8px; }
+  .v-stools a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 11px; border-radius: 11px; font-size: calc(14.5px * var(--fs, 1)); font-weight: 600; color: #5F6B78; }
+  .v-stools a[aria-current] { background: #E4EEEA; color: #2F5F54; font-weight: 800; }
+  html.msheet:not([data-sheet="full"]) #main .v-place { top: 12px; min-height: 48px; padding: 0 2px 0 6px; gap: 0 2px; }
+  html.msheet:not([data-sheet="full"]) #main .v-place .pl-logo { display: inline-flex; flex: none; margin-right: 4px; }
+  html.msheet:not([data-sheet="full"]) #main .v-place .pl-find { flex: none; width: 44px; padding: 0; justify-content: center; color: var(--color-ink); }
+  html.msheet:not([data-sheet="full"]) #main .v-place .pl-find > span { display: none; }
+  html.msheet[data-tool="rent"]:not([data-sheet="full"]) #main:has(.rm-cmp) .v-place { max-width: calc(100% - 24px - 56px); }
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp { top: 12px; width: 48px; min-height: 48px; padding: 0; justify-content: center; }
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode,
+  html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { top: 68px; }
+  html.msheet .map-pane .leaflet-top .leaflet-control { margin-top: 68px; }
+  html.msheet[data-tool="rent"] .map-pane .leaflet-top .leaflet-control, html.msheet[data-tool="parking"] .map-pane .leaflet-top .leaflet-control { margin-top: 120px; }
+  html.msheet .mv-nopins { top: 68px; }
+  html.msheet[data-tool="parking"] .mv-nopins { top: 120px; }
+}
+@media (max-width: 359.98px) {
+  html.msheet:not([data-sheet="full"]) #main .v-fbtn { top: 14px; }
+  html.msheet:not([data-sheet="full"]) #main .v-place .pl-logo { display: none; }
+}
