@@ -260,15 +260,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
   const nameLayer = L.layerGroup();
   let names: { l: [number, number]; nm: string; n: number }[] | null = null;
+  let namesP: Promise<{ l: [number, number]; nm: string; n: number }[]> | null = null;
   drawNames = async () => {
     if (!isParking()) return;
     const far = map.getZoom() < Z_PIN && !active && !(isLot() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
     map.getContainer().classList.toggle('pk-far', far); // 묶음 층을 떼었다 붙이면 불러오는 중 오류가 나서 숨김으로
     nameLayer.clearLayers();
     if (!far) { nameLayer.remove(); return; }
-    names ??= await fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : { features: [] }))
+    // 처음 그릴 때 이동·확대 이벤트가 겹쳐 두 번 불려도 한 번만 받는다(약속을 먼저 잡아 둔다)
+    namesP ??= fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : { features: [] }))
       .then((d: { features: { properties: { l: [number, number]; nm: string; n: number } }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n })))
       .catch(() => { netFail(); return []; });
+    names ??= await namesP;
     if (map.getZoom() >= Z_PIN) return;
     nameLayer.addTo(map);
     const v = map.getBounds().pad(0.1);

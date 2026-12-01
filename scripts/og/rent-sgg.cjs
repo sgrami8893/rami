@@ -9,7 +9,8 @@ const stats = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/rent-stats.js
 const SIDO = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
 const OUT = path.join(ROOT, 'public/og/rent');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
-const LOGO = '<svg width="64" height="64" viewBox="0 0 24 24"><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F2867A"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+// 로고 A1(scripts/og/brand.cjs·src/components/Logo.astro와 같은 비율)
+const LOGO = `<span style="display:inline-grid;place-items:center;flex:none;width:64px;height:64px;border-radius:15.4px;background:#3B7366;box-shadow:0 10px 22px rgba(59,115,102,.25)"><span style="display:grid;grid-template-columns:1fr 1fr;row-gap:7.7px;font-size:18.6px;font-weight:760;line-height:1;letter-spacing:-.01em;color:#fff;text-align:center"><b class="t">동</b><b class="t">네</b><b class="t d">콕</b><b class="t d">콕</b></span></span>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function svgOf(fc, W, H, pad) {
@@ -32,8 +33,8 @@ const html = (name, sd, n, svg) => `<!doctype html><html><head><meta charset="ut
 body{width:1200px;height:630px;overflow:hidden;font-family:"Pretendard Variable",sans-serif;letter-spacing:-.035em;color:#191F28;
  background:radial-gradient(900px 560px at 100% 0%,#E2EDEA 0%,rgba(226,237,234,0) 70%),#FFFFFF}
 .wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}
-.brand{display:flex;align-items:center;gap:18px}.brand svg{filter:drop-shadow(0 10px 18px rgba(59,115,102,.28))}
-.wm{font-size:46px;font-weight:900}.wm b{color:#3B7366;font-weight:900}
+.brand{display:flex;align-items:center;gap:18px}.t{position:relative;display:block;font-weight:inherit}.t.d::before{content:"";position:absolute;left:50%;top:-.22em;width:.13em;height:.13em;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+.wm{font-size:50px;font-weight:850;letter-spacing:-.02em;padding-top:10px}.wm b{color:#3B7366;font-weight:inherit}.wm i{position:relative;font-style:normal}.wm i::before{content:'';position:absolute;left:50%;top:-.06em;width:.2em;height:.2em;border-radius:50%;background:#3B7366;transform:translate(-50%,-50%)}
 .sd{margin-top:54px;font-size:30px;font-weight:700;color:#3B7366}
 h1{margin-top:8px;font-size:${name.length > 5 ? 76 : 88}px;line-height:1.1;font-weight:850;letter-spacing:-.045em}
 h1 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transparent 92%)}
@@ -42,7 +43,7 @@ h1 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transp
 .chip{height:52px;padding:0 22px;display:flex;align-items:center;border-radius:26px;background:#fff;box-shadow:0 2px 10px rgba(25,31,40,.07);font-size:24px;font-weight:700;color:#3B7366}
 .chip.k{background:#3B7366;color:#fff}
 .scene{position:absolute;right:56px;top:70px;width:460px;height:490px;border-radius:36px;background:#fff;box-shadow:0 30px 60px rgba(59,115,102,.16),0 4px 14px rgba(25,31,40,.06)}
-</style></head><body><div class="wrap"><div class="brand">${LOGO}<span class="wm">동네<b>콕콕</b></span></div>
+</style></head><body><div class="wrap"><div class="brand"><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></div>
 <p class="sd">${esc(sd)}</p><h1><span class="hl">${esc(name)}</span></h1><p class="sub">빌라·오피스텔 전월세 시세</p>
 <div class="chips"><span class="chip k">동별 비교</span><span class="chip">전세</span><span class="chip">월세</span></div></div>
 <div class="scene"><svg width="460" height="490" viewBox="0 0 460 490">${svg}</svg></div></body></html>`;

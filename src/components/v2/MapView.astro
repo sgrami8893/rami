@@ -17,7 +17,7 @@ const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;
 const show = MAP.enabled && (kind === 'rent' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
 const cfg = { url: MAP.url, attribution: MAP.attribution, maxZoom: MAP.maxZoom };
 const cleanFocus = Object.fromEntries(Object.entries(focus).filter(([, v]) => v));
-const src = kind === 'rent' ? '최근 12개월 실거래 중위값 · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
+const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중위값) · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
 ---
 {show && (
   <section id="map-pane" class="map-pane" aria-label={title}>
@@ -60,6 +60,11 @@ const src = kind === 'rent' ? '최근 12개월 실거래 중위값 · 경계: �
       {src}{src && MAP.name && ' · '}{MAP.name && <>배경지도 {MAP.policyUrl ? <a href={MAP.policyUrl} class="underline" target="_blank" rel="noopener noreferrer">{MAP.name}<span class="sr-only">(새 창)</span></a> : MAP.name} 오픈플랫폼 이용</>}
     </p>
   </section>
+)}
+{show && (
+  /* 폰 시트 처음 단·높이를 첫 그리기 전에 맞춘다(map/sheet.ts heights()·shell.ts initial()과 같은 식, 바꾸면 같이). 본문(#main)은 이미 읽힌 뒤라 찾을 수 있다.
+     아래 바(#v-bottom)는 아직 없어서 상세(핀 하나 고른 화면)는 길찾기 바 높이 76px로 어림한다. 스크립트가 붙으면 정확한 값으로 다시 잰다 */
+  <script is:inline define:vars={{ sk: kind, sf: !!focusId }}>(function(){var D=document.documentElement;if(!D.classList.contains('msheet'))return;var m=document.getElementById('main'),w=m&&m.querySelector('[data-sheet-start]'),s=w&&w.getAttribute('data-sheet-start');if(s!=='full'&&s!=='half')s=sk==='rent'?'peek':sf?'half':'peek';var vh=innerHeight,bb=sk!=='rent'&&sf?76:0,st=m&&m.querySelector(':scope > .v-stools'),tb=st?st.offsetHeight:0,pk=Math.min(Math.round(vh*.36),44+tb+(tb?8:0)+(sk==='rent'&&m&&m.querySelector('.v-ans .k')?70:35)),full=vh-20-bb,h=s==='full'?full:s==='half'?Math.min(full,Math.max(pk+120,Math.round(vh*.5)-bb)):pk;D.dataset.sheet=s;D.style.setProperty('--sh',h+'px');D.style.setProperty('--bb',bb+'px');if(s!=='full')D.style.setProperty('--shm',(h+bb)+'px')})()</script>
 )}
 
 <script>

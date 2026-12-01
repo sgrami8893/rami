@@ -89,6 +89,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return COLORS[Math.min(i, 5)];
   };
   const kindLabel = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'}`; };
+  const plainK = () => { const m = mode(); return `${T_NAME[m.t]} 보통 ${m.k === 'j' ? '전세' : '월세'}`; }; // 2026-12-01 쉬운 말: '아파트 전세 중위' → '아파트 보통 전세'
 
   // ---- 내 예산(처음 화면만) ----
   let budget: Budget | null = currentBudget();
@@ -243,8 +244,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
-      value: v === null ? undefined : chgOn() ? `${kindLabel()} 중위 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${kindLabel()} 중위 ${short(v)}` : `${kindLabel()} 중위 ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (chgOn() ? '최근 12개월과 그 전 12개월 중위 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN,
+      value: v === null ? undefined : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
+      sub: (chgOn() ? '최근 12개월과 그 전 12개월 보통 금액 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN,
       note: v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
@@ -283,7 +284,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (vl() !== 'bld' && !budget) {
         const p = f.properties;
         const nm = isDong ? (p as DongP).k : (p as SggP).nm;
-        if (outOf(p)) toast(`${nm}${josa(nm, '은', '는')} ${kindLabel()} 중위가 정한 가격 범위 밖이에요. 필터에서 범위를 넓히면 색이 보여요.`, { key: `area:${nm}` });
+        if (outOf(p)) toast(`${nm}${josa(nm, '은', '는')} ${plainK()}가 정한 가격 범위 밖이에요. 필터에서 범위를 넓히면 색이 보여요.`, { key: `area:${nm}` });
         else if (valueOf(p) === null) toast(chgOn() ? `${nm}${josa(nm, '은', '는')} 두 해 모두 ${kindLabel()} 거래가 30건을 넘지 않아 1년 변화를 보여 드리지 않아요.` : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 거래가 적어 가격을 보여 드리지 않아요.`, { key: `area:${nm}` });
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
@@ -334,15 +335,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       return;
     }
     if (chgOn()) {
-      title.textContent = `${kindLabel()} 중위 1년 변화`;
+      title.textContent = `${plainK()} 1년 변화`;
       bar.innerHTML = CHG_COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
       lo.textContent = '−5% 넘게'; hi.textContent = '+10% 넘게';
-      note.textContent = `최근 12개월과 그 전 12개월 중위 비교 · 가운데 회색 ±2% 안쪽 · 두 해 모두 거래 30건 넘는 곳만${priceRange() ? ' · 가격 범위 밖은 연회색' : ''}`;
+      note.textContent = `최근 12개월과 그 전 12개월 보통 금액 비교 · 가운데 회색 ±2% 안쪽 · 두 해 모두 거래 30건 넘는 곳만${priceRange() ? ' · 가격 범위 밖은 연회색' : ''}`;
       return;
     }
     const b = sgg.breaks[metric()] ?? [];
     const k = mode().k;
-    title.textContent = `${kindLabel()} 중위`;
+    title.textContent = `${plainK()}`;
     bar.innerHTML = COLORS.map((c) => `<span style="background:${c}"></span>`).join('');
     lo.textContent = b.length ? `${fmt(b[0], k)} 미만` : '';
     hi.textContent = b.length ? `${fmt(b[b.length - 1], k)} 이상` : '';

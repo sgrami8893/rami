@@ -61,7 +61,7 @@ export function mountSheet(o: Opts) {
     const cells = [...main().querySelectorAll<HTMLElement>('.v-ans .k')].filter((k) => k.getClientRects().length > 0 && val(k) && val(k) !== '-');
     const deal = [...main().querySelectorAll<HTMLElement>('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]')].map((e) => e.textContent?.trim()).find((t) => t === '전세' || t === '월세');
     const cell = cells.find((k) => deal && k.textContent?.includes(deal)) ?? cells[0];
-    const k = cell?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const k = (cell?.dataset.l ?? cell?.textContent)?.replace(/\s+/g, ' ').trim() ?? ''; // ⓘ 판 글자는 빼고 이름만(data-l)
     const v = cell?.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     p.innerHTML = '';
     const a = document.createElement('p'); a.className = 'sh-peek-t'; a.textContent = h1; p.append(a);
@@ -95,9 +95,11 @@ export function mountSheet(o: Opts) {
     html.classList.add('msheet');
     decorate();
     set(o.initial(), false);
+    // 첫 그리기 전에 켠 시트(sh-pre, BaseLayout): 이번 높이까지는 움직임 없이 맞추고 그다음부터 애니메이션
+    requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove('sh-pre')));
   };
   const off = () => {
-    html.classList.remove('msheet', 'sh-drag');
+    html.classList.remove('msheet', 'sh-drag', 'sh-pre');
     delete html.dataset.sheet;
     main().querySelectorAll(':scope > .sh-handle, :scope > .sh-peek').forEach((e) => e.remove());
   };
@@ -122,6 +124,8 @@ export function mountSheet(o: Opts) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab') kb = true; }, sig);
   document.addEventListener('pointerdown', () => { kb = false; }, sig);
   document.addEventListener('focusin', (e) => {
+    // 키보드로 지도(핀·확대 버튼)에 들어갔는데 시트가 펼쳐져 지도를 덮고 있으면 접어서 초점이 보이게(WCAG 2.4.11)
+    if (sheetOn() && kb && (state === 'full' || state === 'half') && (e.target as Element).closest?.('#map-pane')) { set('peek'); return; }
     if (!sheetOn() || state === 'full' || !kb) return;
     const t = e.target as Element;
     if (!t.closest?.('#main') || t.closest('.sh-handle, .v-place')) return;

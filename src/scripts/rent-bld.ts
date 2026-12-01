@@ -126,7 +126,7 @@ export function sparkSvg(b: Bld, k: 'j' | 'w', span: number, w = 200, hgt = 44):
   const x = (i: number) => 4 + (i / Math.max(1, q - 1)) * (w - 8), y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (hgt - 12);
   const line = pts.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const [li, lv] = pts[pts.length - 1];
-  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#3B7366" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#F2867A" stroke="#fff" stroke-width="1.5"/></svg>`;
+  return `<svg class="bld-spark" viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#3B7366" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(lv).toFixed(1)}" r="3.5" fill="#24483F" stroke="#fff" stroke-width="1.5"/></svg>`;
 }
 
 /** 월세 보증금 구간(고정, 2026-11-30 제미나이 합의): 5천만 미만 / 5천만~1억 / 1억 이상. 점 색은 살구 → 베리 → 자두 */
@@ -174,9 +174,9 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
   const grid = h('div', 'bs-grid');
   const cell = (label: string, val: string, sub: string) => { const c = h('div', 'bs-c'); c.append(h('span', 'l', label), h('b', 'v num', val), h('span', 's', sub)); return c; };
   if (!sd.length) { box.replaceChildren(head, emptyBox({ art: 'nodata', size: 'inline', title: '이 면적은 최근 3년 매매 신고가 없어요' })); return; }
-  grid.append(sm !== null ? cell(s1.length > 1 ? '매매 중위' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
-  if (sm !== null && jm !== null) grid.append(cell('전세가율', `${Math.round((jm / sm) * 100)}%`, `같은 면적 전세 중위 ${short(jm)}(${j1.length}건)`));
-  else grid.append(cell('전세가율', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
+  grid.append(sm !== null ? cell(s1.length > 1 ? '보통 매매가' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
+  if (sm !== null && jm !== null) grid.append(cell('집값 대비 전세금', `${Math.round((jm / sm) * 100)}%`, `같은 넓이 보통 전세 ${short(jm)}(${j1.length}건)`));
+  else grid.append(cell('집값 대비 전세금', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
   const recent = h('p', 'bs-list');
   recent.append(h('span', 'k', '최근 3년 매매'), ...sd.slice(0, 4).map((d) => h('span', 'd num', `${ymText(f.from, d.m).slice(2)} ${short(d.p)}`)), ...(sd.length > 4 ? [h('span', 'd', `외 ${sd.length - 4}건`)] : []));
   const cap = h('p', 'bs-cap', '같은 건물·같은 면적의 다른 집 거래끼리 나눈 값이에요. 층·향·수리 상태에 따라 실제 집값과 달라요.');
@@ -220,7 +220,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const facts = regFacts(b, f.reg);
   const k0 = rentMode().k;
   const al = areaLine(b, k0);
-  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `면적별 ${k0 === 'j' ? '전세' : '월세'} 중위(3년): ${al}` : '');
+  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 보통 ${k0 === 'j' ? '전세' : '월세'}(3년): ${al}` : '');
   sum.hidden = !al;
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');

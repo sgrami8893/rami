@@ -41,7 +41,7 @@ const info: [string, string][] = [
 <BaseLayout tool="parking" title={pageTitle} description={desc} crumbs={crumbs} noindex={IS_MOCK || !lotIndexable(l) || twin}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(l.sido, l.sigungu, l.dong)} />
-  <p class="mt-3 text-cap font-semibold text-ink-3">{FEE_LABEL[l.fee.type]} · {l.kind === 'private' ? '민영 · ' : ''}{LOT_TYPE[l.lotType]}{l.spaces !== null && ` · ${l.spaces}면`}</p>
+  <p class="mt-3 text-cap font-semibold text-ink-3">{FEE_LABEL[l.fee.type]} · {l.kind === 'private' ? '민영 · ' : ''}{LOT_TYPE[l.lotType]}{l.spaces !== null && ` · ${l.spaces}칸`}</p>
   <h1 class="v-h1 mt-1">{l.name}</h1>
   <p class="mt-2 text-body text-ink-2">{l.roadAddress || l.jibunAddress}</p>
   {/* PC: 하단 바가 없으니 주소 바로 아래에 같은 링크(모바일은 하단 고정 바) */}
