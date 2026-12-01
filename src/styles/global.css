@@ -1991,14 +1991,15 @@ html.msheet .ex-chips { top: 76px; }
 .pd-chk .pc { margin-top: 12px; }
 .pd-note { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 
-/* 폰 건물 상세 = 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 지도·위 검색칸·아래 메뉴를 덮는 한 장.
+/* 폰 긴 상세 = 전체 화면 공용 틀(html.m-full + 맨 위 .bld-top 머리). 건물 이력(rent-bld.ts)이 처음 씀. 다른 화면도 열 때 html에 m-full, 닫을 때 뺀다.
+   폰 건물 상세 = 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 지도·위 검색칸·아래 메뉴를 덮는 한 장.
    맨 위 고정 머리 [‹ 건물 이름], 휴대폰 '뒤로'로도 닫힌다(rent-bld.ts pushState). PC는 그대로 왼쪽 칸 */
 .bld-top { display: none; }
 @media (max-width: 1023px) {
-  html.msheet.bld-card #main { top: 0; bottom: 0; height: auto !important; z-index: 90; border-radius: 0; box-shadow: none; overflow-y: auto; transition: none; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-  html.msheet.bld-card #main > .sh-handle, html.msheet.bld-card #main > .sh-peek, html.msheet.bld-card #main .v-place { display: none !important; }
+  html.msheet.m-full #main { top: 0; bottom: 0; height: auto !important; z-index: 90; border-radius: 0; box-shadow: none; overflow-y: auto; transition: none; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  html.msheet.m-full #main > .sh-handle, html.msheet.m-full #main > .sh-peek, html.msheet.m-full #main .v-place, html.msheet.m-full #main .v-rentmode, html.msheet.m-full #main .v-filters > .v-mapf { display: none !important; }
   html.msheet.bld-card #rent-bld .bld-hist > .v-back { display: none; }
-  html.msheet.bld-card .bld-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; margin: 0 -20px 4px; padding: 0 16px 0 6px; padding-top: env(safe-area-inset-top); box-sizing: content-box; background: var(--color-card); box-shadow: 0 1px 0 rgb(25 31 40 / .06); }
+  html.msheet.m-full .bld-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; margin: 0 -20px 4px; padding: 0 16px 0 6px; padding-top: env(safe-area-inset-top); box-sizing: content-box; background: var(--color-card); box-shadow: 0 1px 0 rgb(25 31 40 / .06); }
   /* 이름은 머리에 있으니 큰 제목은 화면 읽기·초점용으로만 */
   html.msheet.bld-card #rent-bld .bld-hist > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   html.msheet.bld-card #rent-bld .bld-hist > h3 + p { margin-top: 8px; }
@@ -2010,7 +2011,7 @@ html.msheet .ex-chips { top: 76px; }
 /* 폰 건물 전체 화면 위쪽 정리(2026-12-01 사용자 '상단도 더 깔끔하게'): 머리 두 줄(이름 / 동 지번 · 유형 · 연도) → 답 하나 → 고르기 한 줄 */
 .bld-ans { display: none; }
 @media (max-width: 1023px) {
-  html.msheet.bld-card .bld-top { height: 60px; }
+  html.msheet.m-full .bld-top { height: 60px; }
   .bld-top-c { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
   .bld-top-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
   html.msheet.bld-card .bld-ans { display: block; margin-top: 12px; }

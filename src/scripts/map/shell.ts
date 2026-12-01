@@ -157,7 +157,7 @@ function setup() {
   // 건물 카드(2026-11-27 제미나이 13:45 합의): 모바일 시트에서 건물 하나를 열면 시트 내용을 통째로 '이 건물'로(반 높이).
   // 동 페이지 나머지는 숨겼다가 '← 동 전체'(rent:bld-focus null)로 돌아온다. 본문 HTML은 그대로, 숨김 표시만.
   const unfocus = () => {
-    document.documentElement.classList.remove('bld-card');
+    document.documentElement.classList.remove('bld-card', 'm-full');
     document.querySelectorAll('[data-bf-hide]').forEach((e) => e.removeAttribute('data-bf-hide'));
   };
   let bfPrev: SheetState | null = null; // 건물 전체 화면 열기 전 시트 높이(닫으면 그대로)
@@ -173,7 +173,7 @@ function setup() {
           if (sib !== el && !sib.matches('.sh-handle, .v-place')) sib.setAttribute('data-bf-hide', '');
         }
       }
-      document.documentElement.classList.add('bld-card');
+      document.documentElement.classList.add('bld-card', 'm-full');
     }
     // 폰 건물 화면은 전체 화면(2026-12-01 사용자 '호갱처럼 상세 전환'): 열면 끝까지, 닫으면 반으로(지도는 그대로 밑에 있어 같은 자리)
     const was = document.documentElement.dataset.sheet;
