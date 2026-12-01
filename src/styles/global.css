@@ -135,6 +135,10 @@ input[type="search"]:focus-visible { outline: none; }
 .map-pane path.leaflet-interactive:focus, .map-pane path.leaflet-interactive:focus-visible, .map-pane svg:focus, .map-pane svg *:focus { outline: none; }
 /* 지금 보는 시·군·구 테두리·고른 동: 파란 빛 테(검은 선 대신) */
 .leaflet-container path.rm-sel { filter: drop-shadow(0 0 6px rgb(59 115 102 / 0.45)) drop-shadow(0 2px 8px rgb(15 23 42 / 0.18)); }
+/* 고른 지역 테두리: 한 번 보여 주고 흐려짐(2026-12-01 사용자, base.ts flashArea) */
+.leaflet-container path.rm-flash { animation: rm-flash 2.1s ease-in forwards; }
+@keyframes rm-flash { 0%, 57% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .leaflet-container path.rm-flash { animation-timing-function: steps(1, end); } }
 /* 지역 틀(map-frame.ts): 중간 회청색 외곽선에 아주 옅은 그림자(검은 선·파란 빛 없음) */
 
 /* 지도 화면 안 이동(soft-nav.ts): 본문 맨 위 '이전 화면으로' 버튼, 불러오는 동안 본문을 살짝 흐리게 */

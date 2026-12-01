@@ -13,7 +13,7 @@
 import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, edgeStyle, parentStyle, lineStyle, selTint, flyNext } from './base.ts';
+import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -114,25 +114,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 칸 색칠 없앰(2026-12-01 사용자): 가격 숫자는 카드가 말하니 칸은 옅은 경계선만. 고른 곳·예산 안 곳만 포인트 색으로 살짝 칠한다.
   // 칸은 누를 수 없다(카드만 누름, 2026-12-01 사용자 '클릭도 그냥 카드 클릭으로')
   const edge = edgeStyle; // 모든 지도 같은 경계선(base.ts)
-  const tint = (o: number): Leaflet.PathOptions => ({ ...edge(), fillOpacity: o, opacity: 0.45 });
-  const picked = (): Leaflet.PathOptions => ({ ...edge(), fillOpacity: 0.16, weight: 2.5, opacity: 0.9 });
+  const tint = (o: number): Leaflet.PathOptions => ({ ...edge(), fillOpacity: o }); // 칠만(경계선은 고른 곳만, 2026-12-01)
+  const picked = (): Leaflet.PathOptions => ({ ...edge(), fillOpacity: 0.16 }); // 고른 동은 옅은 칠만(선은 고를 때 한 번 번쩍, flashArea)
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
-    // 동이 깔린 시·군·구는 테두리만 조금 굵게(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return p.f === fileOf() ? parentStyle() : { ...edge(), weight: 1.2 * (LG.matches ? 1 : 0.7), opacity: 0.28 };
+    // 경계선은 평소 없음(2026-12-01 사용자 '포커스용으로만'): 고른 지역 선은 drawSel이 따로 그린다
     if (budget && level() === 'home' && vl() === 'sgg') return (counts?.get(p.f) ?? 0) > 0 ? tint(0.1) : edge();
     return edge();
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
     if (kokOn() && kokHit) return kokPick().includes(p.c) ? picked() : (kokHit[p.c] ?? 0) > 0 ? tint(0.08) : edge();
     if (cmpOn()) return cmpPick().includes(p.c) ? picked() : edge();
-    if (focus.dong === p.k) return tint(selTint(map.getZoom()));
+    // 고른 동도 평소엔 칠·선 없음: 고를 때 한 번 보여 주고 사라진다(2026-12-01 사용자, drawSel)
     return edge();
   };
 
   // 강조선(마우스·고른 동): 맨 위 칸에 흰 3px + 그림자. 누를 수 없음
   const lines = L.layerGroup().addTo(map);
   let ghost: Leaflet.Layer | null = null;
-  let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
     style: lineStyle(sel) });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
@@ -251,8 +249,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.getContainer().addEventListener('mouseleave', closeTips);
   function goArea(lyr: Leaflet.Path, isDong: boolean) {
       const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
+      if (isDong && (kokOn() || cmpOn())) flashArea(L, flashes, f.geometry, 'v2-line');
       if (isDong && kokOn()) { const p = f.properties as DongP; kk('콕보기: 동 카드 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('kok:pick', { detail: { c: p.c, k: p.k } })); return; }
       if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 카드 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
+      flashArea(L, flashes, f.geometry, 'v2-line');
       kk('지역 카드 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
       // 회색 칸을 눌렀을 때 왜 가격이 없는지(2026-12-01 사용자 '안 되는 이유를 토스트로'). 건물 단계는 알약 사이를 누르는 일이 잦아 알리지 않는다
       if (vl() !== 'bld' && !budget) {
@@ -325,11 +325,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
 
   const drawSel = () => {
-    if (selLine) lines.removeLayer(selLine);
-    selLine = null;
+    // 경계선은 고른 지역만, 고를 때 한 번 보여 주고 사라진다(2026-12-01 사용자 '전체 경계 지우고 포커스용으로만 … 자연스럽게 사라지게').
+    // 고른 동, 동을 안 골랐으면 고른 시·군·구. 지도를 움직여 따라간 지역(조용한 따라가기)은 번쩍이지 않는다(wantFlash)
+    if (!wantFlash) return;
     const d = focus.dong ? dongByK.get(focus.dong) : null;
-    if (d) selLine = outline(d.feature.geometry, true).addTo(lines);
+    const s = !d && level() === 'sgg' ? sggByF.get(fileOf() ?? '') : null;
+    const g = d?.feature.geometry ?? s?.feature.geometry;
+    if (g) { wantFlash = false; flashArea(L, flashes, g, 'v2-line'); }
   };
+  const flashes = L.layerGroup().addTo(map);
+  let wantFlash = true; // 처음 연 화면의 고른 지역도 한 번
+  let flashAt: [number, number] | null = null; // 동네 찾기 목록에서 고른 동: 날아간 뒤 그 동을 한 번
 
   // ---- 건물 알약(동 단계에서 항상, 2026-11-27 사용자 '건물별 거래 활용이 어려워' → 제미나이 13:45 합의) ----
   // - 흰 알약 'N건'(최근 3년 계약 건수). 3건 미만 건물은 원래대로 안 찍는다(목록 기준과 같음).
@@ -563,6 +569,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld();
+      if (flashAt) { const pt: [number, number] = [flashAt[1], flashAt[0]]; flashAt = null; for (const l of dongAll.values()) if (inPoly(pt, l.feature.geometry)) { flashArea(L, flashes, l.feature.geometry, 'v2-line'); break; } }
       tellBounds();
       void sync();
     }, 140);
@@ -591,7 +598,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; restyle(); }, sig);
   document.addEventListener('kok:redraw', () => restyle(), sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
-  document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.5 }); }, sig);
+  document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; flashAt = ll; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.9, easeLinearity: 0.2 }); }, sig); // 동네 찾기로 찾은 동: 부드럽게 날아가 한 번 번쩍(2026-12-01 사용자)
   document.addEventListener('kok:ask', tellBounds, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
@@ -609,7 +616,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       focus = f; showGhost(null);
       // 지도를 움직여 바뀐 페이지: 위치는 그대로, 테두리·이름표만 새 초점으로
       if (quiet || syncing) { void drawDongs().then(() => { sggLayer.setStyle((x) => sggStyle((x as Feat<SggP>).properties)); drawSel(); drawLabels(); }); return; }
-      touched = false; void apply(true);
+      touched = false; wantFlash = true; void apply(true);
     },
     hover(key) {
       if (!key) { showGhost(null); return; }
