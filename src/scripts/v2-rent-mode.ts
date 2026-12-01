@@ -1,10 +1,12 @@
 // 전월세 보기 상태(빌라/오피스텔/아파트 · 전세/월세). 아파트는 주소에도 ?t=apt로 남긴다(공유·새로고침, 2026-11-27 제미나이 13:55) — RentMode.astro. 버튼은 본문이 바뀌어도(soft-nav) 문서 위임으로 동작한다.
 import { announce } from './copy.ts';
 const KEY = 'dnkk:rm:v1';
-export type RentModeState = { t: 'v' | 'o' | 'a'; k: 'j' | 'w' };
+export type RentModeState = { t: 'v' | 'o' | 'a' | 'h'; k: 'j' | 'w' };
+/** 유형 이름(원룸 = 단독·다가구, 2026-12-01) */
+export const T_NAME = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
 export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
-  return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : 'a', k: d.rk === 'w' ? 'w' : 'j' }; // 기본은 아파트(2026-11-30 사용자)
+  return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'w' ? 'w' : 'j' }; // 기본은 아파트(2026-11-30 사용자)
 };
 const paint = () => {
   const m = rentMode();
@@ -14,10 +16,10 @@ const paint = () => {
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
   document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
 };
-/** 기본(아파트)이 아니면 주소에 ?t=villa|officetel, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
+/** 기본(아파트)이 아니면 주소에 ?t=villa|officetel|house, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
-  if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', m.t === 'v' ? 'villa' : 'officetel');
+  if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
   if (u.href === location.href) return;
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
@@ -47,6 +49,6 @@ export function initRentMode() {
     paint();
     syncUrl(m);
     document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
-    announce(`${m.t === 'v' ? '빌라' : m.t === 'o' ? '오피스텔' : '아파트'} ${m.k === 'j' ? '전세' : '월세'} 기준으로 바꿨어요.`);
+    announce(`${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'} 기준으로 바꿨어요.`);
   });
 }

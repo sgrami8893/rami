@@ -3,9 +3,9 @@
 import { amt } from '../../lib/rent-view.ts';
 import { periodShort } from '../../lib/rent-period.ts';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
-interface Props { a: RentArea; compare?: { v?: string; o?: string; a?: string } }
+interface Props { a: RentArea; compare?: { v?: string; o?: string; a?: string; h?: string } }
 const { a, compare = {} } = Astro.props;
-const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트']] as const;
+const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트'], ['h', 'house', '원룸·다가구']] as const;
 ---
 <div class="v-ans" aria-live="polite">
   {T.map(([k, key, label]) => { const s = a.byType[key]; return (

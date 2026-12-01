@@ -29,8 +29,9 @@ export function neededPlaces(deals: Deal[]) {
 export function buildBuildings(all: Deal[], coord: (code: string, dong: string, jibun: string) => [number, number] | null, { months = BUILDING_MONTHS, isMock = false, now = new Date() } = {}) {
   const { from, to, deals } = lastMonths(all, months, now);
   const groups = new Map<string, { sido: SidoSlug; slug: string; ds: Deal[] }>();
-  let noJibun = 0, unknown = 0;
+  let noJibun = 0, unknown = 0, house = 0;
   for (const d of deals) {
+    if (d.type === 'house') { house++; continue; } // 원룸·다가구는 건물별 이력 없음(지번 일부 비공개)
     if (!d.jibun) { noJibun++; continue; }
     const r = regionOfDeal(d.code, d.dong);
     if (!r) { unknown++; continue; }
@@ -56,7 +57,7 @@ export function buildBuildings(all: Deal[], coord: (code: string, dong: string, 
     files.set(sido, f);
   }
   for (const f of files.values()) f.b.sort((a, b) => `${a[0]}/${a[1]}/${a[2]}`.localeCompare(`${b[0]}/${b[1]}/${b[2]}`, 'ko'));
-  return { from, to, files: [...files.values()], buildings: groups.size, located, deals: deals.length - noJibun - unknown, noJibun, unknown };
+  return { from, to, files: [...files.values()], buildings: groups.size, located, deals: deals.length - noJibun - unknown - house, noJibun, unknown };
 }
 
 /** 지난번 건물 파일의 좌표로 찾기(2026-11-27, 자동 갱신용). 주소정보 DB가 없는 곳(GitHub Actions)에서도
