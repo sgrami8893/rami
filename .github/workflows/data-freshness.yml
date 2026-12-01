@@ -34,6 +34,7 @@ jobs:
           node-version-file: .node-version
 
       - name: 공휴일 받기
+        id: holidays
         if: github.event_name != 'pull_request'
         continue-on-error: true
         run: |
@@ -50,6 +51,8 @@ jobs:
           exit 1
 
       - name: 신선도 점검
+        env:
+          HOLIDAYS_OUTCOME: ${{ steps.holidays.outcome }}
         run: |
           npm run -s data-freshness -- --out report.md --json result.json
           cat report.md >> "$GITHUB_STEP_SUMMARY"

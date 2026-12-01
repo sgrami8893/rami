@@ -254,6 +254,8 @@ export function reportMarkdown(r: ReturnType<typeof judge>, today: string): stri
 export function parseHolidays(raw: string): string[] {
   let j;
   try { j = JSON.parse(raw); } catch { throw new Error(`JSON이 아니에요: ${raw.replace(/\s+/g, ' ').slice(0, 160)}`); }
+  const e = j?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (e) throw new Error(`API 오류 ${e.returnReasonCode} ${e.errMsg}`);
   const h = j?.response?.header;
   if (h && h.resultCode !== '00') throw new Error(`API 오류 ${h.resultCode} ${h.resultMsg}`);
   const it = j?.response?.body?.items?.item;

@@ -63,5 +63,6 @@ test('특일 정보 API 응답 읽기', () => {
   assert.deepEqual(parseHolidays(many), ['2027-03-01']);
   const empty = JSON.stringify({ response: { header: { resultCode: '00' }, body: { items: '' } } });
   assert.deepEqual(parseHolidays(empty), []);
+  assert.throws(() => parseHolidays('{"OpenAPI_ServiceResponse":{"cmmMsgHeader":{"errMsg":"SERVICE_KEY_IS_NOT_REGISTERED_ERROR","returnReasonCode":"30"}}}'), /API 오류 30/);
   assert.throws(() => parseHolidays('<OpenAPI_ServiceResponse><cmmMsgHeader><returnReasonCode>30</returnReasonCode></cmmMsgHeader></OpenAPI_ServiceResponse>'), /JSON이 아니에요/);
 });
