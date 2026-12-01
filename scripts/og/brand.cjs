@@ -22,8 +22,8 @@ const PAGES = [
   ['og-muin', '무인민원발급기,<br><span class="hl">가까운 곳</span>', '수도권 위치 · 운영시간 · 발급 서류', ['24시간', '주말', '등기부'], 'muin'],
 ];
 const css = `*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;font-family:"Pretendard Variable",sans-serif;letter-spacing:-.035em;color:#191F28;background:radial-gradient(900px 560px at 100% 0%,#E2EDEA 0%,rgba(226,237,234,0) 70%),#fff}
-.wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}.brand{display:flex;align-items:center;gap:18px}.brand>span{box-shadow:0 10px 22px rgba(59,115,102,.25)}
-.wm{font-size:44px;font-weight:900}.wm b{color:#3B7366;font-weight:900}h1{margin-top:40px;font-size:58px;line-height:1.18;white-space:nowrap;font-weight:850;letter-spacing:-.045em}
+.wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}.brand{display:flex;align-items:center;gap:18px}
+.wm{font-size:50px;font-weight:850;letter-spacing:-.02em;padding-top:10px}.wm b{color:#3B7366;font-weight:inherit}.wm i{position:relative;font-style:normal}.wm i::before{content:'';position:absolute;left:50%;top:-.06em;width:.2em;height:.2em;border-radius:50%;background:#3B7366;transform:translate(-50%,-50%)}h1{margin-top:40px;font-size:58px;line-height:1.18;white-space:nowrap;font-weight:850;letter-spacing:-.045em}
 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transparent 92%)}.sub{margin-top:22px;font-size:29px;font-weight:600;color:#4E5968}
 .chips{margin-top:auto;display:flex;gap:12px}.chip{height:52px;padding:0 22px;display:flex;align-items:center;border-radius:26px;background:#F2F4F6;font-size:24px;font-weight:700;color:#333D4B}.chip.k{background:#3B7366;color:#fff}
 .scene{position:absolute;right:56px;top:70px;width:460px;height:490px;border-radius:36px;overflow:hidden;background:#EEF1F4;box-shadow:0 30px 60px rgba(59,115,102,.14),0 4px 14px rgba(25,31,40,.06)}
@@ -37,7 +37,7 @@ const roads = '<div class="pk" style="left:300px;top:150px;width:140px;height:11
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
   const tmp = path.join(ROOT, 'public', '.og-tmp.html');
   for (const [name, h1, sub, chips, sc] of PAGES) {
-    fs.writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${font}"><style>${css}${tileCss}</style></head><body><div class="wrap"><div class="brand">${logo(92)}</div><h1>${h1}</h1><p class="sub">${sub}</p><div class="chips">${chips.map((c, i) => `<span class="chip${i ? '' : ' k'}">${c}</span>`).join('')}</div></div><div class="scene">${roads}${SC[sc]}</div></body></html>`);
+    fs.writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${font}"><style>${css}${tileCss}</style></head><body><div class="wrap"><div class="brand"><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></div><h1>${h1}</h1><p class="sub">${sub}</p><div class="chips">${chips.map((c, i) => `<span class="chip${i ? '' : ' k'}">${c}</span>`).join('')}</div></div><div class="scene">${roads}${SC[sc]}</div></body></html>`);
     await p.goto('file://' + tmp); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(ROOT, 'public', `${name}.png`) }); console.log(name);
   }
