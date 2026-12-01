@@ -190,13 +190,17 @@ export function aggregate(all: Deal[], { months = 12, isMock = false, now = new 
 export const RENT_RULE = { PAGE_MIN: 10, INDEX_MIN: 30, MAX_SHARE: 0.9, SIGUNGU_INDEX_MIN: 30, MIN_DONGS_IN_SIGUNGU: 4, RANGE_MIN: 10 };
 export const sigunguAreas = (s: RentStats) => s.areas.filter((a) => a.dong === null);
 export const dongAreasOf = (s: RentStats, sido: string, sigungu: string) => s.areas.filter((a) => a.dong !== null && a.sido === sido && a.sigungu === sigungu);
-export function dongPages(s: RentStats) { return s.areas.filter((a) => a.dong !== null && a.n >= RENT_RULE.PAGE_MIN); }
+/** 모든 유형을 합친 거래 수. a.n은 빌라·오피스텔만이라(처음 만든 기준), 아파트·원룸이 들어온 뒤로는 페이지·목록 기준에 이걸 쓴다
+ *  (2026-12-01 정합성 점검: 기본 유형이 아파트인데 빌라·오피스텔 수로 잘라 광명 하안동(아파트 3,117건) 같은 동이 페이지 없이 '거래 적은 동'에 들어가 있었음) */
+export const allN = (a: RentArea) => a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0);
+export function dongPages(s: RentStats) { return s.areas.filter((a) => a.dong !== null && allN(a) >= RENT_RULE.PAGE_MIN); }
 export function dongIndexable(s: RentStats, a: RentArea) {
-  const total = s.areas.find((x) => x.dong === null && x.sido === a.sido && x.sigungu === a.sigungu)?.n ?? a.n;
-  const pagesInSigungu = s.areas.filter((x) => x.dong !== null && x.sido === a.sido && x.sigungu === a.sigungu && x.n >= RENT_RULE.PAGE_MIN).length;
-  return a.n >= RENT_RULE.INDEX_MIN && a.n / total <= RENT_RULE.MAX_SHARE && pagesInSigungu >= RENT_RULE.MIN_DONGS_IN_SIGUNGU;
+  const sg = s.areas.find((x) => x.dong === null && x.sido === a.sido && x.sigungu === a.sigungu);
+  const total = sg ? allN(sg) : allN(a);
+  const pagesInSigungu = s.areas.filter((x) => x.dong !== null && x.sido === a.sido && x.sigungu === a.sigungu && allN(x) >= RENT_RULE.PAGE_MIN).length;
+  return allN(a) >= RENT_RULE.INDEX_MIN && allN(a) / total <= RENT_RULE.MAX_SHARE && pagesInSigungu >= RENT_RULE.MIN_DONGS_IN_SIGUNGU;
 }
-export const sigunguIndexable = (a: RentArea) => a.n >= RENT_RULE.SIGUNGU_INDEX_MIN;
+export const sigunguIndexable = (a: RentArea) => allN(a) >= RENT_RULE.SIGUNGU_INDEX_MIN;
 /** 사이트맵에서 뺄 경로: 페이지의 noindex 기준과 같다(색인 기준 미달 시·군·구, 동) */
 export function rentNoindexPaths(s: RentStats) {
   const out = new Set<string>();

@@ -38,7 +38,7 @@ const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
-type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
+type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
 type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
@@ -239,7 +239,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const key = isDong ? (p as DongP).k : sggKey((p as SggP).f);
     if (!isDong && budget && level() === 'home') {
       const c = counts?.get((p as SggP).f) ?? 0;
-      return { key, title: name, value: c ? `예산 안 동네 ${c}곳` : '예산 안 동네 없음', sub: `최근 12개월 거래 ${p.n.toLocaleString('ko-KR')}건`, href: p.h };
+      return { key, title: name, value: c ? `예산 안 동네 ${c}곳` : '예산 안 동네 없음', sub: `최근 12개월 ${budget.type === 'h' ? '원룸·다가구 ' : ''}거래 ${(budget.type === 'h' ? p.nh ?? 0 : p.n).toLocaleString('ko-KR')}건`, href: p.h };
     }
     const v = valueOf(p);
     const m = mode();

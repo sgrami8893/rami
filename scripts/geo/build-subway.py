@@ -26,9 +26,12 @@ def capital(row):
     addr = str(row[12] or '')
     if any(k in str(row[11] or '') for k in NOT_CAPITAL) or any(k in str(row[3] or '') for k in NOT_CAPITAL):
         return False
-    if addr:
-        return addr.startswith(('서울', '인천', '경기'))
-    return 36.9 < row[9] < 38.3 and 126.3 < row[10] < 127.9
+    if addr.startswith(('서울', '인천', '경기')):
+        return True
+    if re.match(r'\S+(시|도)\s|(충남|충북|충청|강원|경북|경남|경상|전북|전남|전라|제주|세종|대전|대구|부산|울산|광주)', addr):
+        return False  # 다른 시·도 주소(성환 '충남 천안시 …' 등)
+    # 주소가 없거나 '인창동 679-8 일원'처럼 동부터 적힌 역(구리도시공사 8호선 동구릉·장자호수공원)은 좌표로
+    return 36.9 < float(row[9]) < 38.3 and 126.3 < float(row[10]) < 127.9
 
 def norm(n):
     n = re.sub(r'\(.*?\)', '', str(n)).strip()
@@ -63,6 +66,27 @@ def short_line(ln, op):
     if ln == '김포도시철도': return '김포골드라인'
     return ln
 
+# ───── 손 보정(2026-12-01 정합성 점검) ─────
+# 좌표로 앞뒤 역을 잇는 규칙은 끝 역·갈래 역에서 먼 역을 잘못 잇고, 운영기관이 바뀌는 곳(4호선 남태령↔선바위 등)은 못 잇는다.
+# 아래 표로 바로잡는다. 노선은 화면용 짧은 이름, 시간은 다른 구간과 같은 '정차 포함 평균 속도'로 낸다.
+FIX_COORD = {('양원', '경의중앙선'): (37.60648, 127.10770)}  # 원본 좌표가 경북 봉화 양원역(36.96, 129.09)으로 잘못 들어 있음. 주소(중랑구 송림길 147) 기준 어림
+# 경원선 용산~왕십리 구간은 1호선이 아니라 경의중앙선 열차가 다닌다
+GYEONGWON_JUNGANG = {'용산', '이촌', '서빙고', '한남', '옥수', '응봉', '왕십리'}
+CUT = [  # 실제로는 이어지지 않은 구간
+    ('1호선', '용산', '녹천'), ('1호선', '세류', '서동탄'), ('1호선', '세마', '서동탄'), ('1호선', '세마', '오산'), ('1호선', '관악', '광명'),
+    ('경의중앙선', '용산', '녹천'), ('경의중앙선', '광운대', '가좌'), ('경의중앙선', '청량리', '서울'), ('경의중앙선', '서울', '효창공원앞'), ('경의중앙선', '망우', '구리'),
+    ('경의중앙선', '왕십리', '청량리'),  # 경원선 청량리(1호선 쪽 역)에 붙은 것 → 아래 ADD로 경의중앙선 청량리에 다시 잇는다
+    ('인천지하철 1호선', '인천시청', '송도달빛축제공원'), ('신분당선', '동천', '광교'),
+]
+ADD = [  # 빠진 구간(운영기관·원본 노선이 바뀌는 곳, 갈래)
+    ('1호선', '서울', '남영'), ('1호선', '구로', '구일'), ('1호선', '금천구청', '광명'), ('1호선', '병점', '세마'),
+    ('4호선', '남태령', '선바위'), ('4호선', '불암산', '별내별가람'), ('7호선', '온수', '까치울'), ('9호선', '신논현', '언주'),
+    ('수인분당선', '수원', '고색'), ('8호선', '암사역사공원', '장자호수공원'), ('8호선', '장자호수공원', '구리'), ('8호선', '구리', '동구릉'),
+    ('8호선', '동구릉', '다산'), ('경의중앙선', '망우', '양원'), ('경의중앙선', '양원', '구리'), ('경의중앙선', '용산', '효창공원앞'), ('경의중앙선', '왕십리', '청량리'),
+]
+# 같은 노선이 원본에서 둘로 나뉜 역(운영기관 경계): 갈아타지 않고 그대로 지나가므로 0초로 잇는다
+THROUGH = [('1호선', '청량리'), ('3호선', '지축')]
+
 def main():
     wb = openpyxl.load_workbook(SRC / 'station-info-20260630.xlsx', read_only=True)
     rows = [r for r in list(wb.active.iter_rows(values_only=True))[1:] if r[9] and r[10] and capital(r)]
@@ -74,7 +98,9 @@ def main():
         key = (nm, ln)
         if key in seen: continue
         seen[key] = len(st)
-        st.append([nm, short_line(ln, r[11]), round(float(r[9]), 5), round(float(r[10]), 5), ln, str(r[11] or '')])
+        line = '경의중앙선' if ln == '경원선' and nm in GYEONGWON_JUNGANG else short_line(ln, r[11])
+        la, lo = FIX_COORD.get((nm, line), (float(r[9]), float(r[10])))
+        st.append([nm, line, round(la, 5), round(lo, 5), ln, str(r[11] or '')])
 
     edges = {}
     DWELL = 20  # 원본 소요시간은 달리는 시간만(강남→잠실 6역 9분) → 역마다 서는 시간 20초를 더한다
@@ -150,6 +176,30 @@ def main():
             d = hav(st[i][2:4], st[j][2:4])
             if (st[i][0] == st[j][0] and d < 0.7) or d < 0.25:
                 edges[(i, j)] = -1
+
+    # 4) 손 보정 적용
+    def ids(line, nm): return [i for i, x in enumerate(st) if x[1] == line and x[0] == nm]
+    names = lambda nm: [i for i, x in enumerate(st) if x[0] == nm]
+    for _line, a, b in CUT:  # 이름만으로 지운다(끝 역의 노선 이름이 서로 다를 수 있음)
+        for i in names(a):
+            for j in names(b):
+                edges.pop((min(i, j), max(i, j)), None)
+    for line, a, b in ADD:
+        cand = [(hav(st[i][2:4], st[j][2:4]), i, j) for i in ids(line, a) for j in ids(line, b)]
+        if not cand: print('보정 구간의 역을 못 찾음:', line, a, b, file=sys.stderr); continue
+        d, i, j = min(cand)
+        link(i, j, round(A + d * B))
+    for line, nm in THROUGH:
+        g = ids(line, nm)
+        for x in range(len(g)):
+            for y in range(x + 1, len(g)):
+                edges[(min(g[x], g[y]), max(g[x], g[y]))] = 0
+    # 5) 점검: 다른 역과 이어지지 않은 역, 노선 하나 안에서 떨어진 덩어리
+    deg = [0] * len(st)
+    for (a, b), t in edges.items():
+        deg[a] += 1; deg[b] += 1
+    lonely = [f'{x[0]}/{x[1]}' for i, x in enumerate(st) if not deg[i]]
+    if lonely: print('이어지지 않은 역:', lonely, file=sys.stderr)
 
     out = {
         'v': 1,

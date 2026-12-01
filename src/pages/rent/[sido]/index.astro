@@ -19,7 +19,8 @@ import type { SidoSlug } from '../../../../scripts/lib/regions.ts';
 export function getStaticPaths() { return SIDOS.map((sido) => ({ params: { sido } })); }
 const sido = Astro.params.sido as SidoSlug;
 const list = sigunguOf(sido);
-const total = list.reduce((s, a) => s + a.n, 0);
+// 보이는 유형의 거래 수(목록 줄 RentRow와 같은 방식, 2026-12-01: 아파트를 보는데 빌라·오피스텔 수가 나오던 것)
+const total = list.reduce((s, a) => s + a.n, 0), totalA = list.reduce((s, a) => s + (a.byType.apt?.n ?? 0), 0), totalH = list.reduce((s, a) => s + (a.byType.house?.n ?? 0), 0);
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: sidoShort(sido), href: rentPath(sido) }];
 ---
 <BaseLayout title={`${sidoName(sido)} ${KINDS} 전월세 실거래 시세 | 시·군·구별`} description={`${sidoName(sido)} ${list.length}개 시·군·구의 ${KINDS} 전월세 실거래 ${list.reduce((s, x) => s + allN(x), 0).toLocaleString('ko-KR')}건(${periodText()})을 시·군·구별 전세·월세 중위값으로 비교해요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
@@ -27,7 +28,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <PlaceBar levels={rentPlace(sido)} />
   <h1 class="v-h1">{sidoName(sido)} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
-  <p class="mt-1 text-cap text-ink-3">{periodText()} 신고된 거래 {total.toLocaleString('ko-KR')}건</p>
+  <p class="mt-1 text-cap text-ink-3">{periodText()} 신고된 <span class="rt-va">빌라·오피스텔 거래 {total.toLocaleString('ko-KR')}건</span><span class="rt-a">아파트 거래 {totalA.toLocaleString('ko-KR')}건</span><span class="rt-h">원룸·다가구 거래 {totalH.toLocaleString('ko-KR')}건</span></p>
   <RentMode class="mt-3" />
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} name={sidoShort(sido)} />}
   <VList label={`${sidoName(sido)} 시·군·구별 보통 전월세`} count={`시·군·구 ${list.length}곳`} limit={15} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
