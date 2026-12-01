@@ -87,19 +87,22 @@ async function fetchPop() {
   let ym = '';
   for (const back of [1, 2, 3]) { // 지난달 자료가 아직 없으면 그 전달
     const y = ymOf(back);
-    const t = await call(SRC.pop({ stdgCd: `${sgg5[0]}00000`, srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '10', pageNo: '1' }));
-    if (t.items.length) { ym = y; break; }
+    const t = await call(SRC.pop({ stdgCd: '1111000000', srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '10', pageNo: '1' })).catch(() => null); // 종로구로 그달 자료가 나왔는지
+    if (t?.items.length) { ym = y; break; }
   }
   if (!ym) throw new Error('최근 3개월 인구 자료가 없어요');
   const d: Record<string, [number, number]> = {};
   const codes = new Set(Object.values(emdFiles).flat().map((f) => f.properties.c)); // 동은 8자리, 읍·면의 리는 10자리
+  const noData: string[] = [];
   let n = 0;
   for (const s of sgg5) {
     // 동은 lv 3(읍·면·동), 읍·면 아래 리는 lv 4. 리 경계가 있는 시·군만 lv 4를 더 부른다
     const lvs = [...codes].some((c) => c.length === 10 && c.startsWith(s)) ? ['3', '4'] : ['3'];
     for (const lv of lvs) {
       await sleep(DELAY);
-      const { items } = await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20);
+      let items: Record<string, unknown>[] = [];
+      try { items = (await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20)).items; }
+      catch (e) { if (!/NODATA/.test((e as Error).message)) throw e; noData.push(`${s}/lv${lv}`); continue; } // 자료 없는 시·군·구(개편으로 코드가 바뀐 곳 등)는 건너뛴다
       for (const it of items) {
         const code = pick(it, 'stdgCd');
         if (!/^\d{10}$/.test(code)) continue;
@@ -112,7 +115,7 @@ async function fetchPop() {
       }
     }
   }
-  return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n };
+  return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n, noData };
 }
 
 /** 1인 세대: 행정동 → 법정동(넓이 비율). hdong 표는 src/data/geo/hdong.json */
