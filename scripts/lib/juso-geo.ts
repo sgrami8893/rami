@@ -189,6 +189,21 @@ export function parseRoadAddress(addr: string) {
   if (!m) return null;
   return { area: m[1].split(' ').filter(Boolean), road: m[2], under: m[3] ? '1' : '0', main: Number(m[4]), sub: Number(m[5] || 0) };
 }
+/** 지번주소 → { area, dong, jibun }. '서울특별시 마포구 노고산동49-64', '서울특별시 종로구 신문로 1가 58-36', '경기도 이천시 부발읍 아미리 산12'
+ *  (주차장 자료에 도로명주소 없이 지번만 있는 곳, 2026-12-01). 읍·면 아래 리는 '읍 리'로 붙인다(내비게이션용DB 키와 같게). */
+export function parseJibunAddress(addr: string) {
+  const s = addr.replace(/\(.*?\)/g, ' ').replace(/,.*$/, '').replace(/(\S)\s+(\d+가)(?=\s|$)/g, '$1$2').replace(/\s+/g, ' ').trim();
+  const m = /^(.*?)\s*([가-힣0-9]+?(?:동|가|리))\s*(산\s*)?(\d+(?:-\d+)?)(?:\s|$)/.exec(s);
+  if (!m) return null;
+  const jibun = jibunKey(`${m[3] ? '산' : ''}${m[4]}`);
+  if (!jibun) return null;
+  const area = m[1].split(' ').filter(Boolean);
+  let dong = m[2];
+  if (/리$/.test(dong) && /(읍|면)$/.test(area[area.length - 1] ?? '')) dong = `${area.pop()} ${dong}`;
+  return { area, dong, jibun };
+}
+/** 주소 첫 낱말 → 시·도 코드 2자리(서울 11·인천 28·경기 41) */
+export const sidoCode = (w: string | undefined) => (/^서울/.test(w ?? '') ? '11' : /^인천/.test(w ?? '') ? '28' : /^경기/.test(w ?? '') ? '41' : '');
 const CAPITAL_ROAD = /^(11|41|28)/; // 서울·경기·인천 도로명코드 앞 2자리
 export interface RoadGeo { files: string[]; roads: number; buildings: number; lookup(addr: string): { ll: [number, number] } | { miss: string } }
 export async function loadRoadGeo(dir: string, log: (s: string) => void = () => {}): Promise<RoadGeo> {
@@ -224,7 +239,9 @@ export async function loadRoadGeo(dir: string, log: (s: string) => void = () => 
       if (!codes.length) return { miss: `도로명 '${a.road}' 없음` };
       // 주소의 시·군·구 글자가 모두 그 도로명코드 지역 글자에 들어 있는 것만(시·도 글자는 '경기도'·'서울특별시' 등 표기가 달라 빼고 비교)
       const words = a.area.filter((w) => /(시|군|구)$/.test(w) && !/(특별시|광역시)$/.test(w));
-      const fit = codes.filter((c) => { const s = areaOf.get(c.slice(0, 5)); return !!s && words.every((w) => s.has(w)); });
+      // 시·도도 맞춘다: '중구'·'서구'처럼 서울·인천에 같은 이름이 있으면 시·도 없이는 못 가린다(2026-12-01 주차장)
+      const sd = sidoCode(a.area[0]);
+      const fit = codes.filter((c) => { const s = areaOf.get(c.slice(0, 5)); return (!sd || c.startsWith(sd)) && !!s && words.every((w) => s.has(w)); });
       const cands = (fit.length ? fit : codes.length === 1 ? codes : []).map((c) => bxy.get(`${c}/${a.under}/${a.main}/${a.sub}`)).filter((x): x is [number, number] => !!x);
       if (!cands.length) return { miss: fit.length || codes.length === 1 ? '건물번호 없음' : '같은 도로명이 여러 지역(가릴 수 없음)' };
       const lls = cands.map(toLL);

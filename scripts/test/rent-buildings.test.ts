@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { jibunKey, utmkToWgs84, wgs84ToUtmk, parseJusoLine } from '../lib/juso-geo.ts';
+import { jibunKey, utmkToWgs84, wgs84ToUtmk, parseJusoLine, parseJibunAddress, sidoCode } from '../lib/juso-geo.ts';
 import { buildBuildings, monthIndex } from '../lib/rent-buildings.ts';
 import { normalizeDeal, type Deal } from '../lib/rent.ts';
 
@@ -80,4 +80,13 @@ test('캐시용 슬림 항목: 층·계약일 제거', async () => {
   const s = slimItem({ sggCd: '11680', umdNm: '역삼동', dealYear: '2026', dealMonth: '10', dealDay: '3', floor: '4', deposit: '1,000', monthlyRent: '50', excluUseAr: '30', jibun: '1', mhouseNm: 'A', contractTerm: '26.01~28.01' });
   assert.equal('floor' in s, false); assert.equal('dealDay' in s, false); assert.equal('contractTerm' in s, false);
   assert.equal(s.deposit, '1,000'); assert.equal(s.mhouseNm, 'A');
+});
+
+test('지번주소 읽기(도로명주소 없는 주차장)', () => {
+  assert.deepEqual(parseJibunAddress('서울특별시 마포구 노고산동49-64'), { area: ['서울특별시', '마포구'], dong: '노고산동', jibun: '49-64' });
+  assert.deepEqual(parseJibunAddress('서울특별시 종로구 신문로 1가 58-36'), { area: ['서울특별시', '종로구'], dong: '신문로1가', jibun: '58-36' });
+  assert.deepEqual(parseJibunAddress('경기도 용인시 수지구 풍덕천동 59-13'), { area: ['경기도', '용인시', '수지구'], dong: '풍덕천동', jibun: '59-13' });
+  assert.deepEqual(parseJibunAddress('경기도 이천시 부발읍 아미리 산12'), { area: ['경기도', '이천시'], dong: '부발읍 아미리', jibun: '산12' });
+  assert.equal(parseJibunAddress('서울특별시 중구 다산로36가길 13'), null);
+  assert.equal(sidoCode('인천광역시'), '28');
 });
