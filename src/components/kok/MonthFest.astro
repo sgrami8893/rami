@@ -21,9 +21,7 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
   <section class="mf mt-5" aria-labelledby="mf-h" data-mf data-items={JSON.stringify(items)} hidden>
     <h2 id="mf-h" class="v-sec mf-h"><span class="mf-ic" aria-hidden="true"></span><span data-mf-title>이번 달, 동네에서 열리는 일</span></h2>
     <ul class="mf-list mt-2" data-mf-list></ul>
-    <button type="button" class="v-btn sec mf-map mt-2" aria-pressed="false" data-mf-map><Icon name="map" size={18} /><span>축제 지도로 보기</span></button>
-    {/* 폰 시트가 내려가 있을 때도 보이게: 시트 맨 위 한 줄 오른쪽에 같은 버튼(map/sheet.ts fillPeek가 복사) */}
-    <button type="button" class="mf-chip" aria-pressed="false" data-mf-map data-peek-act hidden><Icon name="flag" size={16} /><span data-mf-chip>축제 지도</span></button>
+    {/* '축제 지도로 보기' 버튼·시트 칩은 뺐어요(2026-12-01 사용자 '이 부분도 메인 개편에 녹여 줘'): 첫 화면 지도 위 '축제' 칩이 같은 일을 해요(map/explore.ts) */}
     <p class="kok-note mt-2">이번 달에 시작하는 것부터 날짜 순이에요. 한국관광공사·지자체 축제 자료이고, 날짜는 바뀔 수 있어요.</p>
   </section>
 )}
@@ -75,14 +73,12 @@ const items = FESTS.filter((r) => { const k = r.n.replace(/\s/g, ''); if (seen.h
     all.sort((a, b) => Number(a.s < `${ym}-01`) - Number(b.s < `${ym}-01`) || a.s.localeCompare(b.s));
     if (!all.length) return;
     sec.hidden = false;
-    sec.querySelector('[data-mf-title]')!.textContent = `${m}월, 동네에서 열리는 일 ${all.length}개`;
+    sec.querySelector('[data-mf-title]')!.textContent = `${m}월, 동네에서 열리는 일`;
     sec.querySelector('.mf-ic')!.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SEASON[m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3]}</svg>`;
     const link = (r: It) => `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}`;
     sec.querySelector('[data-mf-list]')!.innerHTML = all.slice(0, 3).map((r) => `<li><a ${link(r)}><span class="mf-d">${span(r.s, r.e)}</span><b>${esc(r.n)}</b><small>${esc(r.place.replace(/^\S+ /, '') || '지도에서 보기')}</small>${r.ext ? '<span class="sr-only">(카카오맵, 새 창)</span>' : ''}</a></li>`).join('');
     const dot = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
     const pts: TourPt[] = all.map((r) => ({ n: r.n, k: 'fest', lat: r.lat, lng: r.lng, t: r.s === r.e ? dot(r.s) : `${dot(r.s)}~${dot(r.e)}`, href: r.href, ext: r.ext }));
-    const chip = sec.querySelector<HTMLElement>('[data-peek-act]')!;
-    chip.hidden = false; chip.querySelector('[data-mf-chip]')!.textContent = `${m}월 축제 지도`;
     cur = { pts, m };
     document.dispatchEvent(new CustomEvent('sheet:refresh'));
   });

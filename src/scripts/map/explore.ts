@@ -71,7 +71,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const el = card(`<b>${esc(s[2])}</b>${s[3] ? `<s>${esc(s[3])}</s>` : ''}`, [s[0], s[1]], `${s[2]}${s[3] ? `, ${s[3]}` : ''}. 눌러서 확대`, () => map.flyTo([s[0], s[1]], Z_DONG + 1, { animate: !reduced() }));
         push(el, [s[0], s[1]]);
       }
-    } else if (z < Z_PIN || kind === 'all') {
+    } else if (kind === 'all' && z < Z_PIN) {
       for (const d of idx!.dong) {
         if (!v.contains([d[0], d[1]])) continue;
         const near = z >= Z_PIN;
@@ -80,7 +80,28 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       }
     }
     placeLabels(items);
+    // 핀이 겹치면 앞(먼저 그린 것)만 남기고 남은 핀에 '+N'(tour.ts와 같은 방식)
+    requestAnimationFrame(() => {
+      const kept: { b: DOMRect; el: HTMLElement; n: number }[] = [];
+      pins.eachLayer((l) => {
+        const el = (l as Leaflet.Marker).getElement()?.firstElementChild as HTMLElement | null;
+        if (!el) return;
+        el.style.visibility = '';
+        const b = el.getBoundingClientRect();
+        const hit = kept.find((q) => b.left < q.b.right + 2 && b.right > q.b.left - 2 && b.top < q.b.bottom + 2 && b.bottom > q.b.top - 2);
+        if (hit) { el.style.visibility = 'hidden'; hit.n++; } else kept.push({ b, el, n: 0 });
+      });
+      for (const k of kept) { const t = k.el.querySelector<HTMLElement>('.tp-n'); if (t) { t.hidden = !k.n; t.textContent = `+${k.n}`; } }
+    });
+    // 핀 단계(15~)에선 동 이름표가 숨겨지니(kk-detail) 가운데 동의 카드를 아래에 띄운다: [동네 소개 보기]
+    if (z >= Z_PIN && kind === 'all') {
+      const c = map.getCenter();
+      let best: Dg | null = null, bd = Infinity;
+      for (const d of idx!.dong) { const k = (d[0] - c.lat) ** 2 + ((d[1] - c.lng) * 0.8) ** 2; if (k < bd) { bd = k; best = d; } }
+      if (best && best !== lastDong) { lastDong = best; pickDong(best); }
+    } else lastDong = null;
   };
+  let lastDong: Dg | null = null;
   map.on('zoomend moveend', () => void draw());
   // 첫 화면 '이번 달 축제'의 '축제 지도로 보기'(MonthFest → setTour): 축제 칩을 켜고 그 축제들이 다 보이게
   const onTour = () => {

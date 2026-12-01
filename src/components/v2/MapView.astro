@@ -14,10 +14,10 @@ interface Props { kind: 'rent' | 'pins' | 'explore'; title?: string; focus?: Rec
 const { kind, title = kind === 'rent' ? '전월세 시세 지도' : '지도', focus = {}, points = [], focusId, keepView = false, note, emptyNote, missNote, all = false, area } = Astro.props;
 // 핀이 하나도 없는 지역(좌표 없는 공공데이터)도 지도 칸은 둔다: PC 오른쪽이 빈 칸으로 남지 않게, '내 주변'으로 가까운 핀을 더할 수 있게(2026-11-27)
 const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;
-const show = MAP.enabled && (kind === 'rent' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
+const show = MAP.enabled && (kind === 'rent' || kind === 'explore' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
 const cfg = { url: MAP.url, attribution: MAP.attribution, maxZoom: MAP.maxZoom };
 const cleanFocus = Object.fromEntries(Object.entries(focus).filter(([, v]) => v));
-const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중위값) · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
+const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중위값) · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : kind === 'explore' ? '시장: 전국전통시장표준데이터 · 공원: 전국도시공원정보표준데이터 · 축제: 한국관광공사·전국문화축제표준데이터 · 볼거리: 한국관광공사' : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
 ---
 {show && (
   <section id="map-pane" class="map-pane" aria-label={title}>

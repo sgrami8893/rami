@@ -17,7 +17,7 @@ const monthEnd = `${kst.slice(0, 8)}31`;
 const GRAVE = /묘|추모|납골|봉안|장례/;
 const clean = (n: string) => n.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
 const stores = (r: TourRow) => Number(/점포\s*([\d,]+)/.exec(r.sub ?? '')?.[1]?.replace(/,/g, '') ?? 0);
-const festNow = (r: TourRow) => r.k === 'fest' && (r.s ?? '') <= monthEnd && (r.e ?? r.s ?? '') >= kst;
+const festNow = (r: TourRow) => r.k === 'fest' && (r.s ?? '') <= monthEnd && (r.e ?? r.s ?? '') >= kst && !(r.s && r.e && (Date.parse(r.e) - Date.parse(r.s)) / 864e5 > 60);
 
 /** 시·군·구 5자리 코드(법정동 코드 앞자리)마다 대표 한 줄 */
 function topOf(list: TourRow[]): string | null {
@@ -60,6 +60,7 @@ export function exploreIndex() {
 }
 /** 동 단계 핀: [위도, 경도, 이름, 종류, 한 줄(점포 수·날짜), 시작, 끝]. 지난 축제·묘지 공원은 뺀다 */
 export function explorePins() {
-  return rows.filter((r) => !(r.k === 'fest' && (r.e ?? r.s ?? '') < kst) && !(r.k === 'park' && GRAVE.test(r.n)))
+  const long = (r: TourRow) => !!r.s && !!r.e && (Date.parse(r.e) - Date.parse(r.s)) / 864e5 > 60; // 1년 내내 하는 상설 공연은 축제 핀에서 뺀다(MonthFest와 같은 기준)
+  return rows.filter((r) => !(r.k === 'fest' && ((r.e ?? r.s ?? '') < kst || long(r))) && !(r.k === 'park' && GRAVE.test(r.n)))
     .map((r) => [Math.round(r.lat * 1e5) / 1e5, Math.round(r.lng * 1e5) / 1e5, clean(r.n), r.k, r.k === 'fest' ? '' : r.k === 'market' ? (r.sub ?? '') : (r.sub ?? ''), r.s ?? '', r.e ?? '']);
 }

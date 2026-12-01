@@ -384,7 +384,7 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 .mv-card-link { margin-top: 12px; width: 100%; }
 .mv-card-link[hidden] { display: none; }
 .map-pane .v-pill.mv-back { position: absolute; z-index: 1002; display: inline-flex; }
-@media (min-width: 1024px) { .mv-card { display: none !important; } }
+@media (min-width: 1024px) { .mv-card { display: none !important; } .map-canvas[data-kind="explore"] ~ .mv-card:not([hidden]), .map-pane:has([data-kind="explore"]) .mv-card:not([hidden]) { display: block !important; left: auto; right: 16px; bottom: 24px; width: 340px; } }
 /* 홈 v2: 큰 찾기 버튼 · 도구 카드 */
 .v-search-big { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 56px; padding: 0 18px; border-radius: 16px; color: var(--color-ink-3);
   font-size: calc(17px * var(--fs, 1)); font-weight: 600; text-align: left; }
