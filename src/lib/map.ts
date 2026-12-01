@@ -18,11 +18,14 @@ export const validPoints = <T extends { lat: number | null; lng: number | null }
 
 export const mapOn = (ps: { lat: number | null; lng: number | null }[]) => MAP.enabled && validPoints(ps).length > 0;
 
+const hh = (t: string) => { const [h, m] = t.split(':'); return `${Number(h)}${m && m !== '00' ? `:${m}` : ''}`; };
+const hhRange = (r: [string, string]) => (r[1].startsWith('24') ? `${hh(r[0])}시~자정` : `${hh(r[0])}~${hh(r[1])}시`);
 /** 무인민원발급기 → 지도 핀 */
 export const kioskPoint = (k: Kiosk): MapPoint => ({
   id: k.id, name: k.name, lat: k.lat as number, lng: k.lng as number, href: kioskPath(k),
   badge: k.is24h ? '24시간' : undefined,
-  tag: k.is24h ? '24시간' : '발급기', tone: 'info',
+  // 핀 글자: 24시간이 아니면 평일 운영시간(예: 9~18시) — '발급기'만 적힌 핀은 정보가 없어 밋밋했다(2026-12-01 사용자)
+  tag: k.is24h ? '24시간' : (k.hoursConfidence !== 'unknown' && k.hours.weekday ? hhRange(k.hours.weekday) : '발급기'), tone: 'info',
   meta: [k.hoursConfidence === 'unknown' ? '운영시간 확인 필요' : hoursLine(k.hours), k.locationDetail].filter(Boolean).join(' · '),
   addr: k.roadAddress || undefined,
 });
