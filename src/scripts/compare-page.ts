@@ -6,6 +6,7 @@ import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
+import { emptyBox, failBox } from './ui/empty.ts';
 import { rentMode } from './v2-rent-mode.ts';
 
 const MAX = 3;
@@ -13,7 +14,7 @@ type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
 type Index = { period: string; d: Row[] };
 let index: Promise<Index> | null = null;
-const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
+const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }).catch((e) => { index = null; throw e; }));
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const won = (v: number | null) => {
@@ -116,7 +117,7 @@ function mount(root: HTMLElement) {
       <thead><tr><td></td>${picked.map((r, i) => `<th scope="col"><span class="no" aria-hidden="true">${'①②③'[i]}</span><a href="${esc(r[4])}">${esc(r[1])}</a></th>`).join('')}</tr></thead>
       <tbody>
         ${grp(`${TN[t]} 전세`)}
-        ${row('중위', (r) => won(m(r)[0]))}
+        ${row('보통 금액', (r) => won(m(r)[0]))}
         ${row('1년 변화', (r) => pct(r[6][ti * 2]))}
         ${row('거래', (r) => `${m(r)[1].toLocaleString('ko-KR')}건`)}
         ${grp(`${TN[t]} 월세`)}
@@ -124,7 +125,7 @@ function mount(root: HTMLElement) {
         ${row('1년 변화', (r) => pct(r[6][ti * 2 + 1]))}
         ${row('거래', (r) => `${m(r)[4].toLocaleString('ko-KR')}건`)}
         ${grp('생활')}
-        ${row('공영주차장', (r) => link(r[7][0], '곳', r[7][2], `<small>${r[7][1].toLocaleString('ko-KR')}면</small>`))}
+        ${row('공영주차장', (r) => link(r[7][0], '곳', r[7][2], `<small>${r[7][1].toLocaleString('ko-KR')}칸</small>`))}
         ${row('무인발급기', (r) => link(r[8][0], '곳', r[8][2], r[8][1] ? `<small>24시간 ${r[8][1]}곳</small>` : ''))}
       </tbody>`;
   };
@@ -149,7 +150,8 @@ function mount(root: HTMLElement) {
     hits.hidden = false;
     hits.innerHTML = found.length
       ? found.map((r) => `<button type="button" data-c="${r[0]}"><b>${esc(r[1])}</b><span>${esc(r[2])} ${esc(r[3])}</span></button>`).join('')
-      : '<p>찾는 동네가 없어요. 최근 12개월 전월세 거래가 있는 동만 있어요.</p>';
+      : '';
+    if (!found.length) hits.append(emptyBox({ art: 'search', size: 'inline', title: `'${s}'는 찾지 못했어요`, desc: '최근 12개월 전월세 거래가 있는 동만 있어요. 이름 일부로 찾아 보세요.' }));
   };
   q.addEventListener('input', find);
   hits.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('button[data-c]'); if (b && add(b.dataset.c!)) { q.value = ''; find(); } });
@@ -166,7 +168,7 @@ function mount(root: HTMLElement) {
   const off = () => { if (document.getElementById('cmp') === root) return; document.removeEventListener('rent:cmp-pick', onPick); document.removeEventListener('rent:mode', onMode); document.removeEventListener('dnkk:swap', off); document.removeEventListener('click', onExit, true); };
   document.addEventListener('dnkk:swap', off);
 
-  load(root.dataset.src!).then((x) => {
+  const get = () => load(root.dataset.src!).then((x) => {
     if (document.getElementById('cmp') !== root) return;
     rows = x?.d ?? [];
     byCode = new Map(rows.map((r) => [r[0], r]));
@@ -180,7 +182,8 @@ function mount(root: HTMLElement) {
       const [, , sido, slug] = first[4].split('/');
       document.dispatchEvent(new CustomEvent('dnkk:swap', { detail: { focus: { sido, slug }, url: location.href, remount: false, quiet: false } }));
     }
-  }).catch(() => { $<HTMLElement>('.cmp-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+  }).catch(() => { const el = $<HTMLElement>('.cmp-loading'); el.replaceChildren(failBox('동네 숫자를 불러오지 못했어요', () => { el.textContent = '동네 숫자 불러오는 중'; void get(); })); });
+  void get();
 }
 
 export function initComparePage() {

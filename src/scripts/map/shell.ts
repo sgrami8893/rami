@@ -8,6 +8,7 @@
 import { initSoftNav, type SwapDetail } from '../soft-nav.ts';
 import { LG, reduced } from './base.ts';
 import { toast } from '../ui/toast.ts';
+import { emptyBox, ES_ICONS, type EmptyAction } from '../ui/empty.ts';
 import { mountSheet, sheetOn, type SheetState } from './sheet.ts';
 
 export type Focus = Record<string, string | undefined>;
@@ -124,7 +125,13 @@ function setup() {
   })().catch((err) => {
     console.error('[map]', err);
     const el = canvas.querySelector('.map-loading');
-    if (el) { el.textContent = '지도를 불러오지 못했어요. 목록을 이용해 주세요.'; el.classList.add('is-err'); }
+    // 지도 칸을 흰 판으로 덮고 다시 시도·목록 보기(2026-12-01 빈 화면 B안). 폰은 '목록 보기'가 시트를 끝까지 올린다
+    if (el) {
+      const acts: EmptyAction[] = [{ label: '다시 시도', primary: true, icon: ES_ICONS.retry, onClick: () => location.reload() }];
+      if (sheetOn()) acts.push({ label: '목록 보기', onClick: () => sheet?.set('full') });
+      el.replaceChildren(emptyBox({ art: 'fail', title: '지도를 불러오지 못했어요', desc: navigator.onLine === false ? '인터넷 연결이 끊겨 있어요. 목록은 그대로 볼 수 있어요.' : '인터넷 연결이 잠시 불안정했을 수 있어요. 목록은 그대로 볼 수 있어요.', actions: acts }));
+      el.classList.add('is-err');
+    }
     toast(navigator.onLine === false ? '인터넷 연결이 끊겨 지도를 불러오지 못했어요. 목록은 그대로 볼 수 있어요.' : '지도를 불러오지 못했어요. 목록은 그대로 볼 수 있어요.', { key: 'map-fail' });
     throw err;
   }));

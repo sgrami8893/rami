@@ -1,6 +1,7 @@
 ---
 // 계약 정보(분기별 중위값 표는 2026-11-30 RentTrend '최근 3년 시세 흐름'으로 옮김)(v2 동·시군구 접힘). 지금 보는 유형만(.rt-v/.rt-o).
 import { amt } from '../../lib/rent-view.ts';
+import EmptyState from '../ui/EmptyState.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 interface Props { a: RentArea }
 const { a } = Astro.props;
@@ -13,6 +14,6 @@ const qLabel = (q: string) => `${q.slice(2, 4)}년 ${q.slice(6)}분기`;
       <>
         {(s.newCount + s.renewCount > 0 || s.buildYearMedian) && <p class="mt-2">{s.newCount + s.renewCount > 0 ? `신규 계약 ${s.newCount}건 · 갱신 계약 ${s.renewCount}건${s.usedRightCount ? ` (계약갱신요구권 사용 ${s.usedRightCount}건)` : ''}` : ''}{s.newCount + s.renewCount > 0 && s.buildYearMedian ? ' · ' : ''}{s.buildYearMedian ? `건축년도 중위 ${s.buildYearMedian}년` : ''}</p>}
       </>
-    ) : <p>{nm} 거래가 없어요.</p>}
+    ) : <EmptyState size="inline" art="nodata" title={`${nm} 거래가 없어요`} />}
   </div>
 ); })}

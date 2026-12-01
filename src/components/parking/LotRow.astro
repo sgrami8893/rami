@@ -16,7 +16,7 @@ const mapped = validPoints([l]).length > 0; // 지도에 핀이 있는 곳만 �
 <article data-name={l.name} data-map-id={mapped ? l.id : undefined} data-f24={is24hLot(l) ? '1' : ''} data-free={l.fee.type === 'free' ? '1' : ''} data-hours={JSON.stringify(lotHours(l))} data-fee2={Number.isFinite(sortValue(two)) ? sortValue(two) : ''} data-fees={JSON.stringify(fees)} class="lot v-row">
   <div class="t">
     <H class="contents"><a href={lotPath(l)} class="n">{l.name}</a></H>
-    <span class="s"><span class="p-open badge invisible bg-off-bg text-off">운영시간 확인 중</span> 평일 {dayText(l, 'weekday')} · {l.kind === 'private' ? '민영 ' : ''}{LOT_TYPE[l.lotType]}{l.spaces !== null && ` · ${l.spaces}면`}</span>
+    <span class="s"><span class="p-open badge invisible bg-off-bg text-off">운영시간 확인 중</span> 평일 {dayText(l, 'weekday')} · {l.kind === 'private' ? '민영 ' : ''}{LOT_TYPE[l.lotType]}{l.spaces !== null && ` · ${l.spaces}칸`}</span>
     <span class="s truncate">{l.roadAddress || l.jibunAddress}</span>
   </div>
   <div class="val">

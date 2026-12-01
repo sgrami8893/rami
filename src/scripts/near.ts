@@ -6,6 +6,7 @@
 // - 지도를 내 위치로 옮기면 배경지도 조각을 브라우저가 브이월드에서 받는다(개인정보처리방침에 적음).
 // 표시는 사실 숫자만(중위값·거리). 위험·안전·추천 표현 없음.
 import { dv } from './dv.ts';
+import { emptyBox } from './ui/empty.ts';
 import { rentMode, T_NAME } from './v2-rent-mode.ts';
 
 type Pt = { lat: number; lng: number };
@@ -117,7 +118,7 @@ export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   const ans = el('div', 'v-ans-row');
   const cell = (k: string, v: string | string[]) => { const d = el('div'), p = el('p', 'v'); (Array.isArray(v) ? v : [v]).forEach((x, i) => { if (i) p.append(' '); p.append(el('span', 'nw', x)); }); d.append(el('p', 'k', k), p); return d; };
   if (ok && (r.m[o] !== null || r.m[o + 1] !== null)) {
-    ans.append(cell(`${kind} 전세 중위`, r.m[o] !== null ? short(r.m[o]!) : '-'), cell(`${kind} 월세 중위`, r.m[o + 1] !== null && r.m[o + 2] !== null ? [`${short(r.m[o + 2]!)} /`, `${r.m[o + 1]}만`] : '-'));
+    ans.append(cell(`${kind} 보통 전세`, r.m[o] !== null ? short(r.m[o]!) : '-'), cell(`${kind} 보통 월세`, r.m[o + 1] !== null && r.m[o + 2] !== null ? [`${short(r.m[o + 2]!)} /`, `${r.m[o + 1]}만`] : '-'));
   }
   const note = el('p', 'note', ok ? `최근 12개월 ${side ? `${kind} ` : ''}실거래 ${nn.toLocaleString('ko-KR')}건 기준` : `최근 12개월 ${side ? `${kind} ` : ''}거래가 ${nn}건이라 숫자를 비교하지 않아요.`);
   const card = el('div', 'v-ans near-card');
@@ -129,7 +130,7 @@ export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   if (tool === 'parking') {
     const h = el('p', 'near-place'); h.append(el('span', 'k', '내 주변'), el('b', '', place));
     parts.push(h);
-    if (!r.lots.length) parts.push(el('p', 'text-body text-ink-2', '3km 안에 공영주차장이 없어요.'));
+    if (!r.lots.length) parts.push(emptyBox({ art: 'search', size: 'inline', title: '3km 안에 공영주차장이 없어요', desc: '위 지역 줄에서 시·군·구 전체 목록을 볼 수 있어요.' }));
   }
   if (r.lots.length && tool !== 'rent') {
     if (tool !== 'parking') parts.push(el('h2', 'v-cap', '가까운 공영주차장'));

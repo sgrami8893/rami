@@ -16,7 +16,7 @@ export const IS_MOCK = !real?.length;
 // 원천 자료에 좌표가 없는 곳(마포구 등): PC에서 주소정보 DB로 찾은 건물 중심 좌표(npm run geo-kiosks → parking-geo.json)를 도로명주소로 붙인다(2026-12-01)
 const pgeo = (Object.values(import.meta.glob('../data/parking-geo.json', { eager: true, import: 'default' }))[0] ?? {}) as Record<string, [number, number]>;
 export const PARKING_GEO_N = Object.keys(pgeo).length;
-const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null && l.roadAddress ? pgeo[l.roadAddress] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
+const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null ? pgeo[l.roadAddress || l.jibunAddress || ''] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
 export const lots: ParkingLot[] = !IS_MOCK && (LIVE || PARKING_PREVIEW)
   ? dedupeLots(real!.map(withGeo)).lots.map(withAmbiguousDays)
   : PARKING_PREVIEW ? (mock as unknown as ParkingLot[]) : [];
@@ -38,13 +38,14 @@ export const regionsOf = (s: SidoSlug) => {
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 };
 export const FEE_LABEL = { free: '무료', paid: '유료', mixed: '무료·유료 혼합', unknown: '요금 확인 필요' } as const;
-export const LOT_TYPE = { onStreet: '노상', offStreet: '노외', attached: '부설', unknown: '유형 미상' } as const;
+// 2026-12-01 쉬운 말: 공공데이터 말(노상·노외·부설) 대신 보이는 모습으로
+export const LOT_TYPE = { onStreet: '길가 주차', offStreet: '주차장 부지', attached: '건물 부설', unknown: '유형 미상' } as const;
 export const hoursText = (h: DayHours, ambiguous = false) => (h === null ? '정보 없음' : h === '24h' ? (ambiguous ? '확인 필요' : '24시간') : `${h[0]}~${h[1]}`);
 export const dayText = (l: ParkingLot, k: DayKey) => hoursText(l.hours[k], !!l.ambiguousDays?.includes(k));
 export const won = (v: number | null) => (v === null ? '-' : `${v.toLocaleString('ko-KR')}원`);
 export const toPoint = (l: ParkingLot) => ({
   id: l.id, name: l.name, lat: l.lat as number, lng: l.lng as number, href: lotPath(l), badge: FEE_LABEL[l.fee.type],
-  meta: [`평일 ${dayText(l, 'weekday')}`, l.spaces !== null ? `${l.spaces}면` : ''].filter(Boolean).join(' · '),
+  meta: [`평일 ${dayText(l, 'weekday')}`, l.spaces !== null ? `${l.spaces}칸` : ''].filter(Boolean).join(' · '),
   addr: l.roadAddress || l.jibunAddress || undefined,
   // 핀 알약(2026-11-26 사용자 '핀·클러스터 맘에 안 듦'): 무료 / 기본요금(300원/5분) / 유료
   tag: l.fee.type === 'free' ? '무료' : l.fee.baseFee && l.fee.baseMin ? `${l.fee.baseFee.toLocaleString('ko-KR')}원/${l.fee.baseMin}분` : l.fee.type === 'paid' || l.fee.type === 'mixed' ? '유료' : '요금 확인',

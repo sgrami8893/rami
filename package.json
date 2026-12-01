@@ -18,8 +18,15 @@
     "geo-kiosks": "node --max-old-space-size=6144 scripts/geo-kiosks.ts",
     "mock-rent": "node scripts/mock-rent.ts",
     "check-data": "node scripts/check-data.ts",
+    "site-health": "node scripts/site-health.ts",
     "test": "node --test scripts/test/*.test.ts",
-    "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts"
+    "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts",
+    "fetch-life": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-life.ts",
+    "build-toilet": "node scripts/build-toilet.ts",
+    "geo-toilets": "node --max-old-space-size=6144 scripts/geo-toilets.ts",
+    "data-freshness": "node scripts/data-freshness.ts",
+    "pc-refresh": "node --env-file-if-exists=.env scripts/pc-refresh.ts",
+    "fetch-holidays": "node --env-file-if-exists=.env scripts/fetch-holidays.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

@@ -1,0 +1,19 @@
+---
+// 쉬운 말 ⓘ(2026-12-01 사용자 '어려운 문구는 쉽게, 직관적으로' → 시안 '눌러서 그림 한 장').
+// 호버가 아니라 눌러서 연다(details). 폰·PC 모두 같은 작은 판, 바깥을 누르거나 Esc로 닫힌다(scripts/ui/term.ts).
+// 말은 src/lib/terms.ts 한 곳에서 가져온다(사이트 전체 같은 이름).
+import Icon from '../Icon.astro';
+import { TERMS, type TermKey } from '../../lib/terms.ts';
+interface Props { k: TermKey }
+const t = TERMS[Astro.props.k];
+---
+<details class="term" data-term={Astro.props.k}>
+  <summary aria-label={`'${t.name}' 뜻 보기`}><Icon name="info" size={16} /></summary>
+  <span class="term-pop" role="note">
+    <b class="term-t">{t.name}</b>
+    {t.pic === 'median' && <span class="term-pic tp-med" aria-hidden="true">{[20, 28, 34, 40, 46, 52, 58, 66, 76, 100].map((h, i) => <i style={`height:${h}%`} class={i === 5 ? 'm' : undefined}></i>)}<em><span>싼 거래</span><b>가운데 = 보통</b><span>비싼 거래</span></em></span>}
+    {t.pic === 'range' && <span class="term-pic tp-rng" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i class={i === 0 || i === 9 ? 'x' : undefined}></i>)}</span>}
+    <span class="term-d">{t.desc}</span>
+  </span>
+</details>
+<script>import { initTerms } from '../../scripts/ui/term.ts'; initTerms();</script>
