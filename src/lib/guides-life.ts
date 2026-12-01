@@ -15,6 +15,9 @@ const S: Record<string, Source> = {
   rtms: { name: '부동산거래관리시스템(주택 임대차 신고)', url: 'https://rtms.molit.go.kr' },
   bok: { name: '한국은행 기준금리', url: 'https://www.bok.or.kr/portal/singl/baseRate/list.do?dataSeCd=01&menuNo=200643' },
   elis: { name: '자치법규정보시스템(지자체 주차장 조례 찾기)', url: 'https://www.elis.go.kr' },
+  rt: { name: '국토교통부 실거래가 공개시스템', url: 'https://rt.molit.go.kr' },
+  realty: { name: '부동산 공시가격 알리미(공동주택가격)', url: 'https://www.realtyprice.kr' },
+  hug: { name: '주택도시보증공사(전세보증금반환보증 안내)', url: 'https://www.khug.or.kr' },
   parkingData: { name: '공공데이터포털 전국주차장정보표준데이터', url: 'https://www.data.go.kr/data/15012896/standard.do' },
 };
 const won = (x: number) => `${Math.round(x / 1000) * 1000 > 0 ? (Math.round(x / 1000) * 1000).toLocaleString('ko-KR') : x.toLocaleString('ko-KR')}원`;
@@ -100,6 +103,35 @@ export const LIFE_GUIDES: LifeGuide[] = [
     ],
     related: () => [],
     sources: [S.lease, S.iros, S.gov24, S.easylaw],
+  },
+  {
+    tool: 'rent',
+    slug: 'villa-officetel-jeonse-price-check',
+    title: '빌라·오피스텔 전세 시세, 계약 전에 확인하는 순서',
+    description: '빌라·오피스텔은 아파트처럼 정리된 시세가 드물어요. 동네 보통 금액, 같은 건물의 3년 실거래, 같은 건물 매매가, 공시가격을 어떤 순서로 보면 되는지 정리했어요.',
+    summary: '동네 보통 금액 → 같은 건물·같은 면적 실거래 → 같은 건물 매매가 → 공시가격·등기부 순서로 보면 돼요.',
+    published: '2026-12-01', modified: '2026-12-01',
+    blocks: () => [
+      { h2: '먼저 알아 두세요', p: ['이 글은 공개된 실거래 자료를 어떤 순서로 보면 되는지 정리한 일반 정보예요. 금액이 적당한지, 계약해도 되는지는 판단해 드리지 않아요. 판단이 필요하면 공인중개사나 공식 상담 창구의 안내를 받으세요.'] },
+      { h2: '내놓은 값과 실거래가는 달라요', p: [
+        '앱에 올라온 금액은 집주인이 <strong>내놓은 값</strong>이에요. 실거래가는 실제로 계약하고 신고한 금액이에요. 국토교통부 실거래가 공개시스템이 원본을 공개해요.',
+        '주택 임대차는 계약 뒤 30일 안에 신고하기 때문에, <strong>가장 최근 한 달</strong>은 거래가 덜 잡혀 있을 수 있어요.',
+      ] },
+      { h2: '1. 동네 보통 금액부터', p: ['<a href="/rent/">전월세 시세</a>에서 동을 고르면 최근 12개월 빌라·오피스텔 전세와 월세의 보통 금액(중위값), 넓이별 금액이 나와요. 보려는 집이 이 범위의 어디쯤인지 먼저 봐 두면 다음 단계가 쉬워요.'] },
+      { h2: '2. 같은 건물, 같은 넓이의 3년 실거래', p: [
+        '동 화면의 <strong>건물별 거래</strong>에서 건물 이름이나 지번으로 찾으면, 그 건물에서 최근 3년 동안 신고된 전세·월세를 넓이(전용면적)별로 볼 수 있어요.',
+        '같은 건물이라도 층, 방향, 수리 상태에 따라 금액이 달라요. 한 건보다 여러 건의 흐름을 보는 게 좋아요.',
+      ] },
+      { h2: '3. 같은 건물의 매매 실거래', p: ['같은 화면에서 같은 건물·같은 넓이의 매매 실거래가 있으면 전세 금액과 나란히 보여 드려요. 같은 집끼리 비교한 값은 아니라서 참고용 숫자예요. 매매 신고가 없는 건물도 많아요.'] },
+      { h2: '4. 공시가격과 등기부', ul: [
+        '<strong>공시가격</strong>: 부동산 공시가격 알리미에서 공동주택가격을 볼 수 있어요. 빌라·오피스텔도 대부분 공동주택가격이 공시돼요.',
+        '<strong>전세보증금반환보증</strong>: 가입할 수 있는지와 기준은 주택도시보증공사 같은 보증기관 안내에서 확인하세요. 기준은 바뀔 수 있어요.',
+        '<strong>등기사항증명서</strong>: 소유자와 근저당 같은 권리를 확인하는 서류예요. 떼는 곳은 <a href="/guide/documents-before-lease/">전월세 계약 전에 보는 서류</a>에 정리해 두었어요.',
+      ] },
+      { h2: '계약하고 나서는', p: ['전입신고·확정일자·임대차 신고 마감일은 <a href="/guide/move-in-and-fixed-date/">전입신고와 확정일자</a> 글과 <a href="/rent/move/">계약하고 꼭 할 일</a>에서 볼 수 있어요.'] },
+    ],
+    related: () => [],
+    sources: [S.rt, S.realty, S.hug, S.iros, S.dealReport],
   },
   {
     tool: 'parking',
