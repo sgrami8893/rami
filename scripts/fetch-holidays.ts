@@ -14,11 +14,14 @@ if (!KEY) { console.error('✗ 환경변수 DATA_GO_KR_KEY 가 없어요'); proc
 
 const url = (y: number, m: string) => `https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo?serviceKey=${K}&solYear=${y}&solMonth=${m}&numOfRows=50&_type=json`;
 
+let firstRaw = '';
 async function year(y: number): Promise<string[]> {
   const out: string[] = [];
   for (let m = 1; m <= 12; m++) {
     const r = await fetch(url(y, String(m).padStart(2, '0')), { signal: AbortSignal.timeout(30_000) });
-    out.push(...parseHolidays(await r.text()));
+    const raw = await r.text();
+    firstRaw ||= `HTTP ${r.status} ${raw.replace(/\s+/g, ' ').slice(0, 300)}`;
+    out.push(...parseHolidays(raw));
   }
   return [...new Set(out)].sort();
 }
@@ -37,6 +40,8 @@ try {
   const next: Record<string, unknown> = { _source: `한국천문연구원 특일 정보 API(공공데이터포털 15012690), ${kst.toISOString().slice(0, 10)} 받음. 매주 자동(data-freshness.yml).` };
   for (const y of [Y, Y + 1]) {
     const got = await year(y);
+    // 올해 공휴일이 하나도 없으면 응답이 이상한 것(빈 응답·형식 변경) → 저장하지 않고 실패로 알린다
+    if (y === Y && !got.length) throw new Error(`${Y}년 공휴일이 0일로 왔어요. 첫 응답: ${firstRaw}`);
     next[String(y)] = got.length ? got : cur[String(y)] ?? [];
     console.log(`${y}년 공휴일 ${got.length}일${got.length ? '' : ' (아직 없음 → 기존 목록 유지)'}`);
   }
