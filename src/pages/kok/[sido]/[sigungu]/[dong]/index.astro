@@ -37,8 +37,10 @@ const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: s
 const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath);
 const year = Number((stats.to || '2026').slice(0, 4));
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
+// 받침 있으면 '으로'(ㄹ 받침은 '로'): '망원동으로', '종로1가로'(KWCAG 제목 제공 점검 2026-12-01)
+const ro = ((c) => (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'))(dong.charCodeAt(dong.length - 1) - 0xac00);
 ---
-<BaseLayout title={`${a.sigunguName} ${dong}로 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}로 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title={`${a.sigunguName} ${dong}${ro} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}${ro} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
   <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
@@ -61,9 +63,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <section class="mt-5" aria-labelledby="kokd-pr">
         <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데값</small></h2>
         <dl class="kokd-3 mt-2">
-          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><p>수도권 동 가운데 {amt(main.cap.j)}</p></div>
-          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><p>{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</p></div>
-          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><p>수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</p></div>
+          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><dd class="cap">수도권 동 가운데 {amt(main.cap.j)}</dd></div>
+          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><dd class="cap">{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</dd></div>
+          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><dd class="cap">수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</dd></div>
         </dl>
         {rows.length > 1 && (
           <details class="kokd-more mt-2">

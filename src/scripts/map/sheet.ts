@@ -88,7 +88,7 @@ export function mountSheet(o: Opts) {
     if (s !== 'full' && s !== 'card') html.style.setProperty('--shm', `${H[s] + bb()}px`);
     label();
     clearTimeout(settleT);
-    settleT = window.setTimeout(() => o.settle(s), animate && !reduced() ? 240 : 0);
+    settleT = window.setTimeout(() => { o.settle(s); document.dispatchEvent(new Event('kk:sheet')); }, animate && !reduced() ? 240 : 0); // kk:sheet → 지도 핀 Tab 대상 다시 계산(base.ts)
   };
 
   const on = () => {
@@ -125,7 +125,12 @@ export function mountSheet(o: Opts) {
   document.addEventListener('pointerdown', () => { kb = false; }, sig);
   document.addEventListener('focusin', (e) => {
     // 키보드로 지도(핀·확대 버튼)에 들어갔는데 시트가 펼쳐져 지도를 덮고 있으면 접어서 초점이 보이게(WCAG 2.4.11)
-    if (sheetOn() && kb && (state === 'full' || state === 'half') && (e.target as Element).closest?.('#map-pane')) { set('peek'); return; }
+    if (sheetOn() && kb && (state === 'full' || state === 'half') && (e.target as Element).closest?.('#map-pane')) {
+      // 이미 보이는 핀·버튼이면 그대로 둔다(접으면 지도 위 버튼이 내려와 방금 고른 핀을 덮을 수 있다, 2026-12-01 접근성 점검)
+      const el = e.target as HTMLElement; const r = (el.getBoundingClientRect().height ? el : (el.firstElementChild as HTMLElement) ?? el).getBoundingClientRect();
+      if (state === 'full' || r.bottom > main().getBoundingClientRect().top) set('peek');
+      return;
+    }
     // 손가락으로 시트 안 글자 칸(콕보기 역 찾기·건물 이름 찾기)을 누르면 키보드가 아래 절반을 덮는다 → 시트를 끝까지 올려 칸이 키보드 위에 오게(2026-12-01 점검)
     const tx = e.target as Element;
     if (sheetOn() && !kb && state !== 'full' && tx.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea') && tx.closest('#main') && !tx.closest('.v-place')) { set('full'); return; }
