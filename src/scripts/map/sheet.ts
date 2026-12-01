@@ -9,7 +9,7 @@ import { LG, reduced } from './base.ts';
 
 export type SheetState = 'peek' | 'half' | 'full' | 'card';
 const ORDER: SheetState[] = ['peek', 'half', 'full'];
-const HEAD = 52; // 모바일 머리줄 높이(global.css .v-hd)
+const HEAD = 12; // 펼친 시트 위 여백(2026-12-01 구조 v3: 지도 화면엔 머리 줄이 없다)
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
 export const sheetWanted = () => !LG.matches && ['rent', 'parking', 'muin'].includes(document.documentElement.dataset.tool ?? '');
@@ -27,7 +27,8 @@ export function mountSheet(o: Opts) {
   const heights = () => {
     const vh = innerHeight, b = bb();
     const peekEl = main().querySelector<HTMLElement>('.sh-peek');
-    const peek = Math.min(Math.round(vh * 0.32), 44 + (peekEl?.offsetHeight ?? 76));
+    const tabs = main().querySelector<HTMLElement>(':scope > .v-stools')?.offsetHeight ?? 0; // 도구 탭(시트 맨 위)
+    const peek = Math.min(Math.round(vh * 0.36), 44 + tabs + (tabs ? 8 : 0) + (peekEl?.offsetHeight ?? 76));
     const full = vh - HEAD - 8 - b;
     return { peek, half: Math.min(full, Math.max(peek + 120, Math.round(vh * 0.5) - b)), full, card: 0 } as Record<SheetState, number>;
   };
@@ -44,6 +45,10 @@ export function mountSheet(o: Opts) {
       p.className = 'sh-peek'; p.setAttribute('aria-hidden', 'true');
       h.after(p);
     }
+    // 도구 탭은 손잡이 바로 아래(한 줄 답 위)
+    const st = m.querySelector<HTMLElement>(':scope > .v-stools');
+    const hd = m.querySelector(':scope > .sh-handle');
+    if (st && hd && hd.nextElementSibling !== st) hd.after(st);
     fillPeek();
   };
   const fillPeek = () => {

@@ -1,6 +1,8 @@
 ---
 // 사이트 공통 틀 v2(2026-11-26 사용자·제미나이 합의 'UX 처음부터 다시').
 // - 머리말 한 줄: 로고 · 도구 탭(전월세·주차장·발급기, 메인인 전월세가 먼저) · 검색(검색 시트 안에 글자 크기).
+// - 구조 v3(2026-12-01 사용자 '지도 위에 상단 한 줄 있는 구조가 싫어' → B안): PC는 이 머리말이 왼쪽 세로 메뉴(80px)가 되고 지도는 위 끝까지.
+//   폰 지도 화면은 머리 줄을 숨기고, 위치 줄(PlaceBar)이 '로고 + 동네 + 찾기' 둥근 칸, 도구 탭은 바텀시트 맨 위(.v-stools).
 // - 'map' 슬롯을 채운 찾는 화면: PC(1024px+) 왼쪽 420px 패널(본문 전부, 패널만 스크롤) + 오른쪽 큰 지도. 상세 화면도 같은 틀.
 //   모바일은 본문 한 줄 흐름 + 화면 아래 가운데 '지도' 알약(MapPill) → 전체 화면 지도.
 // - 지도 없는 화면(가이드·소개 등)은 한 단(680px).
@@ -49,8 +51,11 @@ if (Astro.props.sources) sources.splice(0, sources.length, ...Astro.props.source
 // 도구 탭: 메인인 전월세가 먼저(2026-11-26 합의)
 const ORDER = ['rent', 'parking', 'muin'];
 const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '전월세' };
+const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'home' };
 const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
-const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
+// 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
+const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === 'BreadcrumbList');
+const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
 <html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE ? '1' : undefined}>
@@ -79,7 +84,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <meta property="og:site_name" content={SITE_NAME} />
     <meta name="twitter:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} 가이드`} href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} 생활 가이드`} href="/rss.xml" />
     {Astro.url.pathname === '/' && SITE_VERIFICATION.google && <meta name="google-site-verification" content={SITE_VERIFICATION.google} />}
     {Astro.url.pathname === '/' && SITE_VERIFICATION.naver && <meta name="naver-site-verification" content={SITE_VERIFICATION.naver} />}
     <link rel="preload" href={fontPreload} as="font" type="font/woff2" crossorigin />
@@ -94,14 +99,23 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <header class="v-hd">
       <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
       <nav aria-label="도구" class="v-tools">
-        {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}>{SHORT[t.slug] ?? t.name}</a>)}
+        {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       </nav>
+      {/* PC 세로 메뉴 아래쪽(2026-12-01 구조 v3): 찾기(검색 시트 안에 글자 크기)·소개 */}
+      <div class="v-rail-end">
+        <button type="button" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={22} /><span>찾기·글자</span></button>
+        <a href="/about/"><Icon name="info" size={22} /><span>소개</span></a>
+      </div>
       <button type="button" class="v-hsearch" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={18} />{JUSO.enabled ? '동네 이름·주소로 찾기' : '동네·지역 이름으로 찾기'}</button>
       <button type="button" class="v-hbtn s" data-sheet-open aria-haspopup="dialog" aria-label="검색·글자 크기"><Icon name="search" size={22} /></button>
     </header>
     {split ? (
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <main id="main" tabindex="-1" class="split-main min-w-0 px-5 pb-6 pt-4 tabular-nums focus:outline-none lg:border-r lg:border-line lg:px-6 lg:pt-5">
+        {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
+        <nav class="v-stools" aria-label="도구">
+          {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
+        </nav>
         <slot />
         <SiteFooter sources={sources} muin={tool === 'muin'} />
         <div class="v-pill-space" aria-hidden="true"></div>
