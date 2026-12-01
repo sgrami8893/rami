@@ -36,7 +36,7 @@ export function getStaticPaths() { return DONG_PAGES.map((a) => ({ params: { sid
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
 const sg = stats.areas.find((x) => x.dong === null && x.sido === a.sido && x.sigungu === a.sigungu)!;
-// 시·군·구와 비교(사실 비교만, 판단 없음): 보통 전세 두 값을 막대 + 금액 차이 한 줄로(RentAnswer, 2026-12-01 쉬운 말)
+// 시·군·구와 비교(사실 비교만, 판단 없음): 전세 시세 두 값을 막대 + 금액 차이 한 줄로(RentAnswer, 2026-12-01 쉬운 말)
 const cmp = (t: 'villa' | 'officetel' | 'apt' | 'house') => {
   const x = a.byType[t]?.jeonse?.median, y = sg.byType[t]?.jeonse?.median;
   if (!x || !y) return undefined;
@@ -79,7 +79,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     <h2 class="sr-only">{dong} 시세</h2>
     <RentRange a={a} />
     {bs.many > 0 && <RentBusy file={file} dong={dong} />}
-    <p class="v-cap">넓이별 보통 금액</p>
+    <p class="v-cap">넓이별 시세</p>
     <RentBands a={a} />
     <div class="v-folds" style="margin-top:12px"><Fold title="계약 정보"><RentQuarters a={a} /></Fold></div>
   </section>
@@ -96,7 +96,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
           ))}</div>
           <p class="bld-msg v-cap" hidden></p>
           <button type="button" class="bld-more v-more" hidden></button>
-          {bs.few > 0 && <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">거래가 1~2건인 건물 {bs.few.toLocaleString('ko-KR')}곳은 건물별 금액을 보여 주지 않아요. 위 동네 보통 금액에는 포함돼요.</p>}
+          {bs.few > 0 && <p class="mt-4 rounded-xl bg-bg px-4 py-3 text-cap text-ink-2">거래가 1~2건인 건물 {bs.few.toLocaleString('ko-KR')}곳은 건물별 금액을 보여 주지 않아요. 위 동네 시세에는 포함돼요.</p>}
         </div>
         <div class="bld-hist" hidden></div>
       </div>

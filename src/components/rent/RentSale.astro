@@ -10,8 +10,8 @@ const ds = dongSale(sido, sigungu, dong);
 const eok = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
 const TYPES = [[0, 'v', '빌라는'], [1, 'o', '오피스텔은'], [2, 'a', '아파트는']] as const;
 const rows = TYPES.map(([t, k, nm]) => ({ k, nm, s: ds?.[t] as DongSale | undefined }));
-// 2026-12-01 쉬운 말: '전세가율 62% · 매매 중위 8.5억' → '집값 보통 8.5억 중 62%'
-const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 보여요' : s.ratio !== null && s.med !== null ? `집값 보통 ${eok(s.med)} 중 ${s.ratio}%` : s.ratio !== null ? `전세금이 집값의 ${s.ratio}%` : s.med !== null ? `집값 보통 ${eok(s.med)}` : '최근 1년 매매가 적어요';
+// 2026-12-01 쉬운 말: '전세가율 62% · 매매 중위 8.5억' → '집값 시세 8.5억 중 62%'
+const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 보여요' : s.ratio !== null && s.med !== null ? `집값 시세 ${eok(s.med)} 중 ${s.ratio}%` : s.ratio !== null ? `전세금이 집값의 ${s.ratio}%` : s.med !== null ? `집값 시세 ${eok(s.med)}` : '최근 1년 매매가 적어요';
 ---
 {ds && (
   <details class="v-trend v-sale">
@@ -30,7 +30,7 @@ const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 
             <>
               <div class="bs-grid">
                 <div class="bs-c"><span class="l">집값 대비 전세금</span><b class="v num">{r.s.ratio !== null ? `${r.s.ratio}%` : '-'}</b><span class="s">{r.s.ratio !== null ? `같은 건물·넓이 ${r.s.pairs}곳의 가운데 값` : `같은 건물·넓이 짝이 ${PAIR_MIN}곳 안 돼요`}</span></div>
-                <div class="bs-c"><span class="l">보통 매매가</span><b class="v num">{r.s.med !== null ? eok(r.s.med) : '-'}</b><span class="s"><span class="nw">{`최근 1년 ${r.s.n.toLocaleString('ko-KR')}건`}</span>{r.s.med !== null && r.s.area && <span class="nw"> · 실사용 {r.s.area}㎡ 안팎</span>}</span></div>
+                <div class="bs-c"><span class="l">매매 시세</span><b class="v num">{r.s.med !== null ? eok(r.s.med) : '-'}</b><span class="s"><span class="nw">{`최근 1년 ${r.s.n.toLocaleString('ko-KR')}건`}</span>{r.s.med !== null && r.s.area && <span class="nw"> · 실사용 {r.s.area}㎡ 안팎</span>}</span></div>
               </div>
               {r.s.ratio !== null && r.s.med !== null && <div class="bs-bar" aria-hidden="true"><i style={`width:${Math.min(100, r.s.ratio)}%`}><span>전세 약 {eok(Math.round((r.s.med * r.s.ratio) / 100))}</span></i><span class="t">집값 {eok(r.s.med)}</span></div>}
               {r.s.lo !== null && <p class="bs-range">건물·넓이마다 보면 절반이 <b class="num">{r.s.lo}~{r.s.hi}%</b> 사이예요.</p>}
@@ -38,7 +38,7 @@ const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 
           ) : <p class="tr-none">{dong} {r.nm} 최근 1년 매매가 적어 숫자를 안 보여요.</p>}
         </div>
       ))}
-      <p class="tr-note">같은 건물·같은 넓이 집끼리 최근 1년 보통 전세금을 보통 매매가로 나눈 값(전세가율)이에요. 같은 집끼리 비교한 게 아니라서 층·방향·수리 상태에 따라 실제 집과 달라요. 계약 전에는 그 집 등기부등본에서 먼저 잡혀 있는 빚(근저당 같은 선순위 권리)이 있는지 꼭 확인하세요.</p>
+      <p class="tr-note">같은 건물·같은 넓이 집끼리 최근 1년 전세 시세를 매매 시세로 나눈 값(전세가율)이에요. 같은 집끼리 비교한 게 아니라서 층·방향·수리 상태에 따라 실제 집과 달라요. 계약 전에는 그 집 등기부등본에서 먼저 잡혀 있는 빚(근저당 같은 선순위 권리)이 있는지 꼭 확인하세요.</p>
       <a class="bs-link" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={16} /></a>
     </div>
   </details>

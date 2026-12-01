@@ -38,7 +38,7 @@ const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath)
 const share = rentShare(dong, a);
 // '망원동으로', '신림로' 처럼 받침에 맞는 조사(받침 없거나 ㄹ이면 '로')
 const ro = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
-const dongRo = ro(dong); // 공유 미리보기: '망원동 빌라 보통 전세 2억 4,000만 원'
+const dongRo = ro(dong); // 공유 미리보기: '망원동 빌라 전세 시세 2억 4,000만 원'
 const year = Number((stats.to || '2026').slice(0, 4));
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
 ---

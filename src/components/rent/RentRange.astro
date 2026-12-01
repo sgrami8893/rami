@@ -31,8 +31,8 @@ import Term from '../v2/Term.astro';
           {x.s ? (
             <div class="v-rangebox" data-pos-box data-kind={kk} data-k={JSON.stringify(x.k)} data-n={x.n} data-x0={x.x0} data-x1={x.x1} data-what={`${kind} ${kk === 'j' ? '전세' : '월세'}`} data-bands={JSON.stringify(bands)}>
               <div class="v-cap" style="margin-top:2px">{x.label} 거래 {x.s.pct === '80%' ? '10건 중 8건' : x.s.pct}이 이 사이예요{x.s.pct === '80%' && <Term k="range" />}</div>
-              <div class="v-range" role="img" aria-label={`${x.label} 거래 ${x.s.pct}가 ${x.lo}에서 ${x.hi} 사이, 보통 ${x.med}`}>
-                <span class="lab" style={`left:${x.pos}%`}>보통 {x.med}</span><span class="dot" style={`left:${x.pos}%`}></span>
+              <div class="v-range" role="img" aria-label={`${x.label} 거래 ${x.s.pct}가 ${x.lo}에서 ${x.hi} 사이, 시세 ${x.med}`}>
+                <span class="lab" style={`left:${x.pos}%`}>시세 {x.med}</span><span class="dot" style={`left:${x.pos}%`}></span>
                 <span class="mine" hidden aria-hidden="true"><b></b></span>
               </div>
               <div class="v-range-ends"><span>{x.lo}</span><span>{x.hi}</span></div>
