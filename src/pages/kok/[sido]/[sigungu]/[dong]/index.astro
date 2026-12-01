@@ -1,0 +1,99 @@
+---
+// 동네 콕보기 동 페이지(2026-12-01). "이 동네로 이사 가면?"에 답부터: ① 출퇴근·예산(주소의 조건으로, 브라우저에서 계산) ② 집값 숫자 3개(수도권 동 가운데값과 나란히)
+// ③ 옆 동네 ④ 생활(주차장·발급기, 생활 자료는 들어오는 대로). 사실 숫자만, 좋다·나쁘다·순위 없음.
+import BaseLayout from '../../../../../layouts/BaseLayout.astro';
+import MapView from '../../../../../components/v2/MapView.astro';
+import MapPill from '../../../../../components/v2/MapPill.astro';
+import Icon from '../../../../../components/Icon.astro';
+import { RENT_MAP, RENT_SOURCES, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
+import { KOK_PAGES, kokPath, capitalMid, neighbors } from '../../../../../lib/kok.ts';
+import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
+import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
+export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
+const { a } = Astro.props as { a: RentArea };
+const sido = a.sido as SidoSlug, dong = a.dong!;
+const code = dongCode(sido, a.sigungu, dong);
+const TYPES = [['villa', '빌라', 'v'], ['officetel', '오피스텔', 'o'], ['apt', '아파트', 'a'], ['house', '원룸·다가구', 'h']] as const;
+const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+const rows = TYPES.map(([t, name, k]) => {
+  const x = a.byType[t]; const cap = capitalMid(t);
+  return x ? { t, name, k, n: x.n, j: x.jeonse?.median ?? null, jn: x.jeonse?.n ?? 0, wd: x.wolse?.deposit?.median ?? null, wm: x.wolse?.monthly?.median ?? null, wn: x.wolse?.n ?? 0, by: x.buildYearMedian, cap } : null;
+}).filter((r): r is NonNullable<typeof r> => !!r && r.n > 0).sort((x, y) => y.n - x.n);
+const main = rows[0];
+const nb = neighbors(code);
+const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
+const k24 = ks.list.filter((k) => k.is24h).length;
+const year = Number((stats.to || '2026').slice(0, 4));
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 콕보기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
+---
+<BaseLayout title={`${a.sigunguName} ${dong} 동네 콕보기 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}로 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
+  <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
+    <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 콕보기</a>
+    <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
+    <h1 class="v-h1">{dong}</h1>
+
+    <!-- ① 내 조건으로(주소에 조건이 있을 때만 채움) -->
+    <section class="kokd-me mt-3" aria-label="내 조건으로 본 숫자" hidden>
+      <p class="kokd-me-t"></p>
+      <div class="kokd-me-n"></div>
+      <div class="kokd-me-a mt-2">
+        <button type="button" class="kok-add" data-add={code ?? ''} aria-pressed="false">후보에 담기</button>
+        <a class="kok-open" data-route target="_blank" rel="noopener" hidden>카카오맵 길 찾기<span class="sr-only">(새 창)</span></a>
+      </div>
+    </section>
+    <a class="kokd-ask mt-3" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
+
+    <!-- ② 집값 -->
+    {main && (
+      <section class="mt-5" aria-labelledby="kokd-pr">
+        <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데값</small></h2>
+        <dl class="kokd-3 mt-2">
+          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><p>수도권 동 가운데 {amt(main.cap.j)}</p></div>
+          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><p>{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</p></div>
+          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><p>수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</p></div>
+        </dl>
+        {rows.length > 1 && (
+          <details class="kokd-more mt-2">
+            <summary>집 종류별로 보기</summary>
+            <div class="kok-cand mt-2" tabindex="0" role="region" aria-label="집 종류별 숫자(옆으로 밀어 볼 수 있어요)">
+              <table class="kok-t">
+                <thead><tr><td></td><th scope="col">전세</th><th scope="col">월세</th><th scope="col">거래</th></tr></thead>
+                <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th><td>{amt(r.j)}<small> / 수도권 {amt(r.cap.j)}</small></td><td>{r.wm == null ? '–' : `${amt(r.wd)} / ${r.wm}만`}</td><td>{r.n.toLocaleString('ko-KR')}건</td></tr>)}</tbody>
+              </table>
+            </div>
+          </details>
+        )}
+        <a class="kokd-link mt-2" href={rentPath(sido, a.sigungu, dong)}>건물별 거래·면적별 시세 자세히<Icon name="chevron-right" size={18} /></a>
+      </section>
+    )}
+
+    <!-- ③ 옆 동네 -->
+    {nb.length > 0 && (
+      <section class="mt-5" aria-labelledby="kokd-nb">
+        <h2 id="kokd-nb" class="kokd-h">옆 동네 <small>{main ? `${main.name} 전세 가운데값` : ''}</small></h2>
+        <ul class="kokd-nb mt-2">
+          {nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0]; return (
+            <li><a href={href} data-keep-q><b>{r[1]}</b><span>{d.toFixed(1)}km</span><em>{amt(m?.[0] ?? null)}</em></a></li>
+          ); })}
+        </ul>
+      </section>
+    )}
+
+    <!-- ④ 생활 -->
+    <section class="mt-5" aria-labelledby="kokd-life">
+      <h2 id="kokd-life" class="kokd-h">생활</h2>
+      <ul class="kokd-life mt-2">
+        <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
+        <li><Icon name="file-text" size={20} /><span>무인민원발급기</span><b>{ks.list.length ? `${ks.list.length}곳${k24 ? ` · 24시간 ${k24}` : ''}` : '없음'}</b>{ks.href && <a href={ks.href}>보기</a>}</li>
+      </ul>
+      <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
+    </section>
+    <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>
+  </div>
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 지도`} />}
+</BaseLayout>
+<script>
+  import { initKokDong } from '../../../../../scripts/kok-dong.ts';
+  initKokDong();
+</script>

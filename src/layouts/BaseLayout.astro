@@ -53,6 +53,7 @@ if (Astro.props.sources) sources.splice(0, sources.length, ...Astro.props.source
 // 도구 탭: 메인인 전월세가 먼저(2026-11-26 합의)
 const ORDER = ['rent', 'parking', 'muin'];
 const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '전월세' };
+const isKok = Astro.url.pathname.startsWith('/kok/');
 const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'home' };
 const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
 // 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
@@ -102,7 +103,9 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <header class="v-hd">
       <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
       <nav aria-label="도구" class="v-tools">
-        {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
+        {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
+        <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={24} /><span>콕보기</span></a>
+        {liveTools.map((t) => <a href={t.path} aria-current={!isKok && tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       </nav>
       {/* PC 세로 메뉴 아래쪽(2026-12-01 구조 v3): 찾기(검색 시트 안에 글자 크기)·소개 */}
       <div class="v-rail-end">
@@ -119,7 +122,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {sheetTool && <button type="button" class="sh-handle" aria-controls="main" aria-label="목록 펼치기" aria-expanded="false"><i aria-hidden="true"></i></button>}
         {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
         <nav class="v-stools" aria-label="도구">
-          {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
+          <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={18} />콕보기</a>
+          {liveTools.map((t) => <a href={t.path} aria-current={!isKok && tool === t.slug ? 'page' : undefined}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
         </nav>
         {sheetTool && <div class="sh-peek" aria-hidden="true"></div>}
         <slot />

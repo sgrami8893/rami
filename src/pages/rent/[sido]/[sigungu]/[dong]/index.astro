@@ -66,7 +66,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
-  {code && <a href={`/rent/compare/?d=${code}`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="columns-2" size={18} />{dong}, 옆 동네와 비교하기</a>}
+  {code && <a href={`/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`} class="v-btn sec cmp-go mt-2 w-full" data-dong-code={code}><Icon name="columns-2" size={18} />{dong} 동네 콕보기 · 출퇴근·옆 동네</a>}
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
   <Tabs tabs={tabs} label={`${dong} 전월세 보기`} />

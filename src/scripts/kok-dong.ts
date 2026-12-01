@@ -1,0 +1,82 @@
+// 동네 콕보기 동 페이지: 주소의 조건(?by=&to=&k=&dep=&mon=&ht=, /kok/ 목록에서 넘어옴)으로 출퇴근·예산 안 거래를 이 브라우저에서 계산해 맨 위에 보여 준다.
+// 조건이 없으면 '출퇴근 시간과 내 예산으로 보기' 한 줄만. 출퇴근 곳은 어디로도 보내지 않는다.
+import { dv } from './dv.ts';
+import { onPage } from './soft-nav.ts';
+import { announce } from './copy.ts';
+import { toast } from './ui/toast.ts';
+import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { loadSubway, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
+
+const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
+const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
+const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+type Hist = { d: Record<string, Partial<Record<KokType, KokHist>>> };
+type Row = [string, string, string, string, string, unknown, unknown, unknown, unknown, [number, number] | null];
+let histP: Promise<Hist | null> | null = null, rowsP: Promise<{ d: Row[] }> | null = null;
+const get = <T,>(u: string) => fetch(dv(u)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; });
+
+function mount(root: HTMLElement) {
+  root.dataset.ready = '1';
+  const code = root.dataset.code!, name = root.dataset.name!;
+  const P = new URLSearchParams(location.search);
+  const qs = location.search;
+  // 목록·옆 동네로 갈 때 조건을 그대로
+  root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-kok-back], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
+  const add = root.querySelector<HTMLButtonElement>('[data-add]')!;
+  let cand: string[] = [];
+  try { cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
+  const paintAdd = () => { const on = cand.includes(code); add.setAttribute('aria-pressed', String(on)); add.textContent = on ? '담음' : '후보에 담기'; };
+  paintAdd();
+  add.addEventListener('click', () => {
+    if (cand.includes(code)) { cand = cand.filter((c) => c !== code); announce(`${name} 후보에서 뺐어요.`); }
+    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. 동네 콕보기의 '담은 후보'에서 한 곳을 빼 주세요.`); return; }
+    else { cand = [...cand, code]; announce(`${name} 후보에 담았어요.`); }
+    try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 그대로 */ }
+    paintAdd();
+  });
+
+  const to = P.get('to') ?? '', by = P.get('by') === 'c' ? 'c' : 's';
+  const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
+  const t = (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : 'v') as KokType;
+  if (!to && !dep) return;
+  const me = root.querySelector<HTMLElement>('.kokd-me')!;
+  root.querySelector<HTMLElement>('[data-ask]')!.hidden = true;
+  me.hidden = false;
+  const lines: string[] = [];
+  const paint = () => { me.querySelector('.kokd-me-n')!.innerHTML = lines.join(''); };
+  rowsP ??= get('/geo/rent/compare.json');
+  histP ??= get('/geo/kok.json');
+  Promise.all([rowsP, histP]).then(async ([rows, hist]) => {
+    const self = rows.d.find((r) => r[0] === code);
+    if (dep && hist) {
+      const [h, all] = countIn(hist.d[code]?.[t], k, dep, mon);
+      const b = k === 'j' ? `전세 ${won(dep)}까지` : `월세 ${won(dep)} / ${mon}만까지`;
+      lines.push(`<div class="kokd-me-i"><span>${esc(b)} ${TN[t]}</span><b>${h.toLocaleString('ko-KR')}건</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중</small></div>`);
+    }
+    if (to && self?.[9]) {
+      let place: { n: string; ll: [number, number] } | null = null;
+      if (to[0] === 'd') { const r = rows.d.find((x) => x[0] === to.slice(1)); if (r?.[9]) place = { n: r[1], ll: r[9] }; }
+      const g = await loadSubway().catch(() => null);
+      if (to[0] === 's' && g) { const [nm, lat] = to.slice(1).split('@'); const s = g.s.find((x) => x[0] === nm && x[2].toFixed(3) === lat); if (s) place = { n: `${s[0]}역`, ll: [s[2], s[3]] }; }
+      if (place) {
+        let txt = '';
+        if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
+        else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${x.min}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) txt += `<small>${esc(x.st!)}역에서 · 어림</small>`; }
+        lines.unshift(`<div class="kokd-me-i"><span>${esc(place.n)}까지</span><b>${txt}</b>${by === 'c' ? `<small>직선 ${km(self[9], place.ll).toFixed(1)}km · 출근 시간 어림</small>` : ''}</div>`);
+        const r = me.querySelector<HTMLAnchorElement>('[data-route]')!; r.hidden = false; r.href = routeLinks(`${root.dataset.sg} ${name}`, place.n).kakao;
+      }
+    }
+    me.querySelector('.kokd-me-t')!.textContent = '내 조건으로';
+    paint();
+  }).catch(() => { toast('내 조건 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
+}
+
+export function initKokDong() {
+  onPage(() => {
+    const root = document.getElementById('kokd');
+    // 지도가 옆 동으로 따라갈 때 전월세 화면 대신 콕보기 동 페이지로(map/rent.ts sync)
+    if (root) document.documentElement.dataset.kokd = '1'; else delete document.documentElement.dataset.kokd;
+    if (root && !root.dataset.ready) mount(root);
+  });
+}
