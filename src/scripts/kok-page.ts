@@ -13,7 +13,7 @@ type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType
 type Place = { n: string; sub: string; ll: [number, number]; id: string };
 type Commute = { txt: string; sort: number; aria: string };
 
-const MAX = 3, PAGE = 20, KOK_Z = 12, CAND_KEY = 'dnkk:kok:cand:v1';
+const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 12, CAND_KEY = 'dnkk:kok:cand:v1';
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const TI: Record<KokType, number> = { v: 0, o: 1, a: 2, h: 3 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -64,7 +64,6 @@ function mount(root: HTMLElement) {
   cand = cand.slice(0, MAX);
   let rows: Row[] = [], byCode = new Map<string, Row>(), hist: Hist | null = null, sub: Subway | null = null;
   let places: Place[] = [];
-  let bounds: { s: number; w: number; n: number; e: number } | null = null;
   let place: Place | null = null;
   let commuteOf: ((r: Row) => Commute | null) = () => null;
   let flownTo = '';
@@ -200,8 +199,31 @@ function mount(root: HTMLElement) {
     if (h.rt !== st.t || h.rk !== st.k) { h.rt = st.t; h.rk = st.k; document.dispatchEvent(new CustomEvent('rent:mode', { detail: { t: st.t, k: st.k } })); }
     setMap(hit, cand);
   };
-  const inView = (r: Row) => !bounds || (r[9] && r[9][0] >= bounds.s && r[9][0] <= bounds.n && r[9][1] >= bounds.w && r[9][1] <= bounds.e);
   const budgetTxt = () => (st.k === 'j' ? `전세 ${won(st.dep)}까지` : `월세 ${won(st.dep)} / ${st.mon}만까지`);
+  // 맨 위 '조건에 맞는 동네 3곳'(2026-12-01 사용자 '여러 지역 고를 필요 없게', '지역 추천해 주고').
+  // 지도를 옮기지 않아도 수도권 전체에서 고른다. 좋고 나쁨 판정 없이, 고른 기준을 화면에 그대로 적는다:
+  // 출퇴근 곳이 있으면 '예산 안 거래 TOP_MIN건 이상' 중 출퇴근 짧은 순, 없으면 예산 안 거래 많은 순.
+  const topOf = (ok: Row[]) => {
+    const many = (r: Row) => hit[r[0]] ?? 0;
+    if (!place) return { why: `예산 안 거래가 가장 많은 ${TOP}곳이에요.`, top: [...ok].sort((a, b) => many(b) - many(a)).slice(0, TOP) };
+    const t = (r: Row) => commuteOf(r)?.sort ?? 1e12;
+    const enough = ok.filter((r) => many(r) >= TOP_MIN).sort((a, b) => t(a) - t(b) || many(b) - many(a));
+    if (enough.length >= TOP) return { why: `예산 안 거래가 ${TOP_MIN}건 이상인 동네 중 출퇴근이 가장 짧은 ${TOP}곳이에요.`, top: enough.slice(0, TOP) };
+    const rest = ok.filter((r) => !enough.includes(r)).sort((a, b) => t(a) - t(b));
+    return { why: `예산 안 거래가 있는 동네 중 출퇴근이 짧은 ${TOP}곳이에요.`, top: [...enough, ...rest].slice(0, TOP) };
+  };
+  const topCard = (r: Row) => {
+    const [h] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
+    const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
+    return `<li class="kok-top-i">
+      <button type="button" class="kok-top-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기"><b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
+      <p class="kok-top-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n"><b>${h.toLocaleString('ko-KR')}건</b> 예산 안</span></p>
+      <div class="kok-top-a">
+        ${href ? `<a class="kok-top-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
+        <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}">${on ? '담음' : '담기'}</button>
+      </div>
+    </li>`;
+  };
   const item = (r: Row) => {
     const [h, all] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
     const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
@@ -222,15 +244,20 @@ function mount(root: HTMLElement) {
     const sortBtn = $<HTMLButtonElement>('[data-sort="near"]');
     sortBtn.disabled = !place; if (!place && st.sort === 'near') st.sort = 'many';
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
-    const view = rows.filter(inView), ok = view.filter((r) => (hit[r[0]] ?? 0) > 0);
+    const okAll = rows.filter((r) => (hit[r[0]] ?? 0) > 0);
+    const { why, top } = topOf(okAll);
+    $('.kok-top').hidden = !top.length;
+    $('.kok-top-why').textContent = why;
+    $('.kok-top-l').innerHTML = top.map(topCard).join('');
+    const ok = okAll.filter((r) => !top.includes(r));
     const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : (r: Row) => -(hit[r[0]] ?? 0);
     ok.sort((a, b) => key(a) - key(b) || (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0));
     if (st.focus) { const i = ok.findIndex((r) => r[0] === st.focus); if (i > 0) ok.unshift(...ok.splice(i, 1)); }
-    $('.kok-scope').textContent = view.length
-      ? `지도 안 ${view.length.toLocaleString('ko-KR')}개 동 중 예산 안 거래가 있는 동 ${ok.length.toLocaleString('ko-KR')}곳`
-      : '지도 안에 동이 없어요. 지도를 줄이거나 옮겨 보세요.';
+    $('.kok-scope').textContent = okAll.length
+      ? `서울·경기·인천에서 예산 안 거래가 있는 동네 ${okAll.length.toLocaleString('ko-KR')}곳`
+      : '';
     $('.kok-list').innerHTML = ok.slice(0, st.shown).map(item).join('')
-      || (view.length ? `<li class="kok-empty">지도 안에는 ${esc(budgetTxt())} ${TN[st.t]} 거래가 없어요. 예산을 바꾸거나 지도를 넓혀 보세요.</li>` : '');
+      || (okAll.length ? '' : `<li class="kok-empty">서울·경기·인천에 ${esc(budgetTxt())} ${TN[st.t]} 거래가 최근 12개월에 없어요. 예산이나 집 종류를 바꿔 보세요.</li>`);
     const more = $<HTMLButtonElement>('.kok-morebtn');
     more.hidden = ok.length <= st.shown; more.textContent = `더 보기 (${(ok.length - st.shown).toLocaleString('ko-KR')}곳)`;
     const cb = $<HTMLButtonElement>('.kok-cand-btn');
@@ -262,13 +289,7 @@ function mount(root: HTMLElement) {
     st.focus = d.c; renderList();
     root.closest('.v-sheet, [data-sheet]')?.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
-  const onBounds = (e: Event) => {
-    if (document.getElementById('kok') !== root) return;
-    const b = (e as CustomEvent<{ s: number; w: number; n: number; e: number }>).detail;
-    bounds = b; if (st.step === 'list') renderList();
-  };
   document.addEventListener('kok:pick', onPick);
-  document.addEventListener('kok:bounds', onBounds);
 
   // ── 담은 후보(옛 '동네 비교') ──
   const renderCand = () => {
@@ -296,7 +317,7 @@ function mount(root: HTMLElement) {
 
   const off = () => {
     if (document.getElementById('kok') === root) return;
-    document.removeEventListener('kok:pick', onPick); document.removeEventListener('kok:bounds', onBounds); document.removeEventListener('dnkk:swap', off);
+    document.removeEventListener('kok:pick', onPick); document.removeEventListener('dnkk:swap', off);
   };
   document.addEventListener('dnkk:swap', off);
   setMap(null, cand);
