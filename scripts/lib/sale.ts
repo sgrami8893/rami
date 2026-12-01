@@ -1,6 +1,6 @@
 // 매매 실거래(2026-11-30, 세입자용 '매매가·전세가율'). 별도 매매 지도는 만들지 않고, 전월세 건물·동 화면 옆에 사실 숫자로만 붙인다.
 // 원천: 국토교통부 매매 실거래가 API(공공데이터포털, 이용허락 '제한 없음')
-//   - 연립다세대 매매 15126467 · 오피스텔 매매 15126464 · 아파트 매매 15126469
+//   - 연립다세대 매매 15126467(주소 끝 2: RTMSDataSvcRHTrade2, 2026-12-01 확인) · 오피스텔 매매 15126464 · 아파트 매매 15126469
 // 개인정보 원칙(전월세와 같음): 층·동·호, 계약일(일), 매수·매도자 구분, 중개사 소재지는 읽지도 저장하지도 않는다.
 //   해제(취소)된 거래는 뺀다. 위험·안전 판정 없음.
 // 파일: src/data/sale-buildings/{sido}.json  [시군구 slug, 법정동, 지번, 유형(0 빌라·1 오피스텔·2 아파트), 면적들]
@@ -14,7 +14,7 @@ import { monthIndex, BUILDING_MONTHS } from './rent-buildings.ts';
 import type { SidoSlug } from './regions.ts';
 
 export const SALE_API: Record<HouseType, string> = {
-  villa: 'https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade',
+  villa: 'https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2',
   officetel: 'https://apis.data.go.kr/1613000/RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade',
   apt: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',
 };
