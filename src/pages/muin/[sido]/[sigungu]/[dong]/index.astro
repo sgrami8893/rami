@@ -1,4 +1,5 @@
 ---
+import { dongPlace } from '../../../../../lib/gu.ts';
 import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import Near from '../../../../../components/v2/Near.astro';
 import { muinPlace } from '../../../../../lib/muin-place.ts';
@@ -25,7 +26,7 @@ const sido = d.sido as SidoSlug;
 const st = d.st;
 const parent = statsFor(sido, d.sigungu);
 const ks = d.kiosks;
-const place = `${d.sigunguName} ${d.dong}`;
+const place = dongPlace(sido, d.sigungu, d.sigunguName, d.dong); // 일반구 있는 시는 '수원시 영통구 ○○동'
 const title = `${place} 무인민원발급기 ${ks.length}곳 위치·운영시간${st.is24h ? ` (24시간 ${st.is24h}곳)` : ''}`;
 const description = `${sidoName(sido)} ${place} 무인민원발급기 ${ks.length}곳의 운영시간과 발급 서류 안내. 24시간 ${st.is24h}곳, 주말·공휴일 ${st.openWeekend}곳, 등기부등본 ${st.docs.registry ?? 0}곳, 가족관계증명서 ${st.docs.family ?? 0}곳이에요.`;
 const crumbs = [
