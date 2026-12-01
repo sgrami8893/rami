@@ -1990,3 +1990,19 @@ html.msheet .ex-chips { top: 76px; }
 .pd-act .v-btn { flex: 1; gap: 6px; }
 .pd-chk .pc { margin-top: 12px; }
 .pd-note { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+
+/* 폰 건물 상세 = 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 지도·위 검색칸·아래 메뉴를 덮는 한 장.
+   맨 위 고정 머리 [‹ 건물 이름], 휴대폰 '뒤로'로도 닫힌다(rent-bld.ts pushState). PC는 그대로 왼쪽 칸 */
+.bld-top { display: none; }
+@media (max-width: 1023px) {
+  html.msheet.bld-card #main { top: 0; bottom: 0; height: auto !important; z-index: 90; border-radius: 0; box-shadow: none; overflow-y: auto; transition: none; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  html.msheet.bld-card #main > .sh-handle, html.msheet.bld-card #main > .sh-peek, html.msheet.bld-card #main .v-place { display: none !important; }
+  html.msheet.bld-card #rent-bld .bld-hist > .v-back { display: none; }
+  html.msheet.bld-card .bld-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px; height: 56px; margin: 0 -20px 4px; padding: 0 16px 0 6px; padding-top: env(safe-area-inset-top); box-sizing: content-box; background: var(--color-card); box-shadow: 0 1px 0 rgb(25 31 40 / .06); }
+  /* 이름은 머리에 있으니 큰 제목은 화면 읽기·초점용으로만 */
+  html.msheet.bld-card #rent-bld .bld-hist > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html.msheet.bld-card #rent-bld .bld-hist > h3 + p { margin-top: 8px; }
+  .bld-top-b { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; color: var(--color-ink); flex: none; }
+  .bld-top-b:focus-visible { outline: 2px solid var(--kk-act, #3B7366); outline-offset: -2px; }
+  .bld-top-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+}

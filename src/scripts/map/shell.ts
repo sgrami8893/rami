@@ -160,6 +160,7 @@ function setup() {
     document.documentElement.classList.remove('bld-card');
     document.querySelectorAll('[data-bf-hide]').forEach((e) => e.removeAttribute('data-bf-hide'));
   };
+  let bfPrev: SheetState | null = null; // 건물 전체 화면 열기 전 시트 높이(닫으면 그대로)
   document.addEventListener('rent:bld-focus', (ev) => {
     if (!sheetOn()) return;
     const d = (ev as CustomEvent<{ id: string } | null>).detail;
@@ -174,7 +175,11 @@ function setup() {
       }
       document.documentElement.classList.add('bld-card');
     }
-    sheet?.set('half');
+    // 폰 건물 화면은 전체 화면(2026-12-01 사용자 '호갱처럼 상세 전환'): 열면 끝까지, 닫으면 반으로(지도는 그대로 밑에 있어 같은 자리)
+    const was = document.documentElement.dataset.sheet;
+    if (d && was !== 'full' && !bfPrev) bfPrev = was as SheetState;
+    sheet?.set(d ? 'full' : bfPrev ?? 'half');
+    if (!d) bfPrev = null;
     requestAnimationFrame(() => { m.scrollTop = 0; });
   }, sig);
   // 겹친 알약 목록(rent:bld-group): 시트를 반으로 올리고 건물 목록을 맨 위에
