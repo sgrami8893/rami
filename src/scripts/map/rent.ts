@@ -14,6 +14,7 @@ import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
+import { mountLifeOverlay } from './life-overlay.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
@@ -528,6 +529,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     layoutBld();
   };
   const ac = new AbortController();
+  // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
+  const lifeOv = location.pathname.startsWith('/rent/') ? mountLifeOverlay(ctx, L, map, ac.signal) : null;
   const sig = { signal: ac.signal };
   let bldPrev: { c: Leaflet.LatLng; z: number } | null = null;
   document.addEventListener('rent:bld-focus', (e) => {
@@ -687,6 +690,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
       if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
     },
-    destroy() { ac.abort(); releaseMap(map); },
+    destroy() { ac.abort(); lifeOv?.destroy(); releaseMap(map); },
   };
 }

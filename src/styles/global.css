@@ -2102,3 +2102,16 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* 전월세 지도 오른쪽 생활 툴바(2026-12-02 사용자 '통합에서는 그냥 있다 정도, 조그만 핀, 아이콘 예쁘게', map/life-overlay.ts).
+   켜진 칸은 브랜드 색(검정 아님). 핀은 흰 판 + 콕 라인 아이콘, 모서리 콕(--kk-corner), 가격 카드보다 작고 아래 층 */
+.map-pane .lo-bar { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 14px; background: #fff; box-shadow: 0 1px 6px rgb(25 31 40 / .14); }
+.map-pane .lo-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; min-height: 50px; border-radius: 10px; color: var(--color-ink-2); font-size: calc(11px * var(--fs, 1)); font-weight: 700; line-height: 1.1; }
+.map-pane .lo-btn svg { color: var(--kk-act, #3B7366); }
+.map-pane .lo-btn[aria-pressed="true"] { background: var(--kk-act, #3B7366); color: #fff; }
+.map-pane .lo-btn[aria-pressed="true"] svg { color: #fff; }
+.map-pane .lo-btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+.lo-wrap { background: none; border: 0; }
+.lo-pin { position: absolute; left: 0; top: 0; transform: translate(-2px, -100%); display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--kk-corner, 12px 12px 12px 0); background: #fff; color: var(--kk-act, #3B7366); box-shadow: 0 0 0 1.5px rgb(59 115 102 / .55), 0 2px 6px rgb(25 31 40 / .18); cursor: pointer; }
+.lo-wrap:focus-visible .lo-pin { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.lo-more a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 700; color: var(--kk-act, #3B7366); text-decoration: underline; text-underline-offset: 3px; }
