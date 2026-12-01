@@ -7,11 +7,9 @@
 // - 위치 줄(PlaceBar)이 빵부스러기를 대신한다. crumbs는 검색엔진용 BreadcrumbList(JSON-LD)로만 쓴다.
 import Icon from '../components/Icon.astro';
 import { LOOKS } from '../lib/look.ts';
-// 글꼴(2026-12-01 아이덴티티 B '골목 종이'): IBM Plex Sans KR(OFL) 자체 호스팅, 글자 묶음별로 필요한 것만 받는다(fontsource 서브셋)
-import '@fontsource/ibm-plex-sans-kr/400.css';
-import '@fontsource/ibm-plex-sans-kr/600.css';
-import '@fontsource/ibm-plex-sans-kr/700.css';
+import '../styles/fonts/pretendard/pretendard.css'; // Pretendard Variable 동적 서브셋(OFL), 자체 호스팅
 import '../styles/global.css';
+import fontPreload from '../styles/fonts/pretendard/PretendardVariable.subset.91.woff2?url';
 import { JUSO, MAP, SITE_NAME, SITE_URL, ADSENSE, DATA_SOURCES, TOOLS, NOINDEX_ALL, SITE_VERIFICATION, type ToolSlug } from '../config.ts';
 import Logo from '../components/Logo.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -85,20 +83,21 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} 가이드`} href="/rss.xml" />
     {Astro.url.pathname === '/' && SITE_VERIFICATION.google && <meta name="google-site-verification" content={SITE_VERIFICATION.google} />}
     {Astro.url.pathname === '/' && SITE_VERIFICATION.naver && <meta name="naver-site-verification" content={SITE_VERIFICATION.naver} />}
-    <meta name="theme-color" content="#FFFDF8" />
+    <link rel="preload" href={fontPreload} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#FFFFFF" />
     {[...jsonld, ...crumbLd].map((j) => <script type="application/ld+json" set:html={safeJsonLd(j)} />)}
     {ADSENSE.client && (
       <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.client}`} crossorigin="anonymous" />
     )}
   </head>
   <body class="min-h-screen bg-card text-ink antialiased">
-    {/* 아이덴티티 비교 미리보기(?look=b·d·e, src/lib/look.ts). 톤이 정해지면 지울 것 */}
-    <script is:inline define:vars={{ LK: LOOKS }}>(function(){var k='dnkk:look:v1',q=/[?&]look=([bde])(&|$)/.exec(location.search),v=null;try{if(q)localStorage.setItem(k,q[1]);v=localStorage.getItem(k)}catch(e){v=q&&q[1]}var D=document.documentElement;if(!v||!/^[bde]$/.test(v))return;
-function pill(){if(document.getElementById('kk-look'))return;var w=document.createElement('div');w.id='kk-look';w.setAttribute('style','position:fixed;left:12px;bottom:'+(innerWidth<1024?84:12)+'px;z-index:2000;display:flex;gap:2px;padding:4px;border-radius:999px;background:#1B1C1F;box-shadow:0 4px 14px rgb(0 0 0 / .2)');[['b','골목 종이'],['d','모던'],['e','따뜻한 모던']].forEach(function(o){var a=document.createElement('a'),on=o[0]===v;a.href=location.pathname+'?look='+o[0];a.textContent=o[1];if(on)a.setAttribute('aria-current','true');a.setAttribute('style','padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;'+(on?'background:#fff;color:#1B1C1F':'color:#fff'));w.appendChild(a)});document.body.appendChild(w)}
-document.addEventListener('DOMContentLoaded',pill);var L=LK[v];if(!L)return;D.dataset.look=v;var M=L.m;window.__kkD=M;
-var re=new RegExp(Object.keys(M).join('|'),'gi'),X=function(s){return s.replace(re,function(h){return M[h.toUpperCase()]||h}).replace(/rgb\(60 50 30/g,L.sh).replace(/sepia\(\.22\) saturate\(\.82\) brightness\(1\.01\)/g,'none')};
+    {/* 톤 비교 미리보기(?look=a·c·m, src/lib/look.ts). 톤이 정해지면 지울 것 */}
+    <script is:inline define:vars={{ LK: LOOKS }}>(function(){var k='dnkk:look:v2',q=/[?&]look=([acm])(&|$)/.exec(location.search),v=null;try{if(q)localStorage.setItem(k,q[1]);v=localStorage.getItem(k)}catch(e){v=q&&q[1]}var D=document.documentElement;if(!v||!/^[acm]$/.test(v))return;
+function pill(){if(document.getElementById('kk-look'))return;var w=document.createElement('div');w.id='kk-look';w.setAttribute('style','position:fixed;left:12px;bottom:'+(innerWidth<1024?84:12)+'px;z-index:2000;display:flex;gap:2px;padding:4px;border-radius:999px;background:#191F28;box-shadow:0 4px 14px rgb(0 0 0 / .2)');[['a','지금(자두)'],['c','맑은 코랄'],['m','맑은 민트']].forEach(function(o){var a=document.createElement('a'),on=o[0]===v;a.href=location.pathname+'?look='+o[0];a.textContent=o[1];if(on)a.setAttribute('aria-current','true');a.setAttribute('style','padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;'+(on?'background:#fff;color:#191F28':'color:#fff'));w.appendChild(a)});document.body.appendChild(w)}
+document.addEventListener('DOMContentLoaded',pill);var M=LK[v];if(!M)return;D.dataset.look=v;window.__kkD=M;
+var re=new RegExp(Object.keys(M).map(function(x){return x.replace(/[()]/g,'\\$&')}).join('|'),'gi'),X=function(s){return s.replace(re,function(h){return M[h.toUpperCase()]||M[h]||h})};
 document.querySelectorAll('style').forEach(function(s){s.textContent=X(s.textContent)});
-var A=['style','fill','stroke','stop-color'];function fix(el){for(var i=0;i<A.length;i++){var a=el.getAttribute(A[i]);if(a&&a.indexOf('#')>-1){var b=X(a);if(b!==a)el.setAttribute(A[i],b)}}}
+var A=['style','fill','stroke','stop-color'];function fix(el){for(var i=0;i<A.length;i++){var a=el.getAttribute(A[i]);if(a&&(a.indexOf('#')>-1||a.indexOf('rgb(')>-1)){var b=X(a);if(b!==a)el.setAttribute(A[i],b)}}}
 function walk(n){if(n.nodeType!==1||n.id==='kk-look')return;fix(n);n.querySelectorAll('[style],[fill],[stroke],[stop-color]').forEach(fix)}
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(walk)})}).observe(D,{subtree:true,childList:true,attributes:true,attributeFilter:A});
 document.addEventListener('DOMContentLoaded',function(){walk(document.body)})})()</script>
