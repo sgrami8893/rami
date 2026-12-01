@@ -38,6 +38,17 @@ export const RENT_SOURCES = ([...(['rentVilla', 'rentOffi', 'rentApt'] as const)
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */
 /** 아파트까지 합친 실거래 건수(a.n은 빌라·오피스텔만, 아파트는 byType.apt). 페이지 규칙과 같은 함수 */
 export { allN };
+/** 공유 미리보기용 핵심 숫자(2026-12-01 '카톡 공유에 핵심 숫자'): 빌라 → 오피스텔 → 아파트 순으로 거래가 있는 유형의 보통 전세(가운데값). 사실만, 판단 없음 */
+export function rentShare(place: string, a: RentArea) {
+  const L = { villa: '빌라', officetel: '오피스텔', apt: '아파트' } as const;
+  const k = (['villa', 'officetel', 'apt'] as const).find((t) => a.byType[t]?.jeonse?.median);
+  const t = k ? a.byType[k]! : undefined;
+  const head = k ? `${place} ${L[k]} 보통 전세 ${manwon(t!.jeonse!.median)}` : null;
+  const w = (['villa', 'officetel', 'apt'] as const).map((x) => a.byType[x]?.wolse).find((x) => x?.deposit && x.monthly);
+  const desc = [`최근 12개월 실제 계약 ${allN(a).toLocaleString('ko-KR')}건의 가운데값이에요.`, w ? `월세는 보증금 ${manwon(w.deposit!.median)}에 월 ${manwon(w.monthly!.median)}.` : '', '건물마다 3년 거래 이력도 봐요.'].filter(Boolean).join(' ');
+  return { title: head, desc };
+}
+
 export function rentDescription(place: string, a: RentArea) {
   const v = a.byType.villa, o = a.byType.officetel;
   const facts: string[] = [];
