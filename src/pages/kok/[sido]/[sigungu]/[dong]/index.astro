@@ -5,6 +5,8 @@ import BaseLayout from '../../../../../layouts/BaseLayout.astro';
 import MapView from '../../../../../components/v2/MapView.astro';
 import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
+import DongTour from '../../../../../components/kok/DongTour.astro';
+import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, capitalMid, neighbors } from '../../../../../lib/kok.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
@@ -39,6 +41,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
     <h1 class="v-h1">{dong}</h1>
+    <p class="kokd-intro">망원시장과 망원한강공원이 있는 동네예요.</p>
 
     <!-- ① 내 조건으로(주소에 조건이 있을 때만 채움) -->
     <section class="kokd-me mt-3" aria-label="내 조건으로 본 숫자" hidden>
@@ -87,6 +90,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </section>
     )}
 
+    <DongTour dong={dong} places={[{ k: 'market', kind: '전통시장', name: '망원시장', sub: '점포 80여 곳' }, { k: 'park', kind: '공원', name: '망원한강공원', sub: '한강 따라 걷는 길' }, { k: 'sight', kind: '볼거리', name: '망원정', sub: '조선 시대 정자' }, { k: 'fest', kind: '축제 · 12월', name: '예시 축제 이름', sub: '날짜·장소 안내' }]} />
+    <DongVote qs={[{ q: '밤에 조용한 편이에요?', state: 'done', yes: 72, n: 46, mine: 'y' }, { q: '걸어 다닐 때 언덕이 많아요?', state: 'open' }, { q: '장보기 편해요?', state: 'few', n: 6 }]} />
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">
       <h2 id="kokd-life" class="kokd-h">생활</h2>

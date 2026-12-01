@@ -1,0 +1,40 @@
+---
+// [시안] 동네 둘러보기: 전통시장·도시공원 표준데이터 + 한국관광공사 TourAPI(관광지·문화시설·축제). 자료 들어오기 전 예시 값.
+interface Place { k: 'market' | 'park' | 'sight' | 'fest'; kind: string; name: string; sub: string }
+interface Props { dong: string; places: Place[] }
+const { dong, places } = Astro.props;
+const ICON: Record<string, string> = {
+  market: '<path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M3 10l2-6h14l2 6Z"/><path d="M10 20v-5h4v5"/>',
+  park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
+  sight: '<path d="M3 20h18M5 20V11M19 20V11M9 20v-6h6v6"/><path d="M3 11l9-6 9 6Z"/>',
+  fest: '<path d="M5 21V4"/><path d="M5 4l14 4-14 5"/>',
+};
+---
+<section class="mt-5" aria-labelledby="kokd-tour">
+  <h2 id="kokd-tour" class="kokd-h">동네 둘러보기</h2>
+  <ul class="dt-list mt-2">
+    {places.map((p) => (
+      <li><a href="#" class={`dt dt-${p.k}`}>
+        <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICON[p.k]} /></span>
+        <span class="dt-k">{p.kind}</span>
+        <b class="dt-n">{p.name}</b>
+        <span class="dt-s">{p.sub}</span>
+      </a></li>
+    ))}
+  </ul>
+  <p class="kok-note mt-2">전통시장·공원은 행정안전부 표준데이터, 볼거리·축제는 한국관광공사 자료예요. 축제는 날짜가 다가올 때만 보여요.</p>
+</section>
+<style is:global>
+  .kokd-intro { margin-top: 4px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
+</style>
+<style>
+  .dt-list { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; scrollbar-width: none; }
+  @media (min-width: 1024px) { .dt-list { grid-auto-columns: 40%; } }
+  .dt-list li { scroll-snap-align: start; }
+  .dt { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 14px; border-radius: 16px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
+  .dt-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 12px; background: #fff; color: #3B7366; }
+  .dt-fest .dt-ic { color: #8A5A12; }
+  .dt-k { font-size: 13px; font-weight: 600; color: var(--color-ink-3); }
+  .dt-n { font-size: 16px; font-weight: 800; line-height: 1.3; }
+  .dt-s { font-size: 13px; color: var(--color-ink-2); }
+</style>
