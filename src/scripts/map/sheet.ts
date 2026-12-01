@@ -12,7 +12,7 @@ const ORDER: SheetState[] = ['peek', 'half', 'full'];
 const HEAD = 12; // 펼친 시트 위 여백(2026-12-01 구조 v3: 지도 화면엔 머리 줄이 없다)
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
-export const sheetWanted = () => !LG.matches && ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(document.documentElement.dataset.tool ?? '');
+export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
 
 type Opts = { signal: AbortSignal; settle: (s: SheetState) => void; initial: () => SheetState };
 
@@ -22,7 +22,8 @@ export function mountSheet(o: Opts) {
   let state: SheetState = 'peek';
   let before: SheetState = 'peek'; // 카드를 닫으면 돌아갈 단
   const main = () => document.getElementById('main')!;
-  const bb = () => (document.querySelector<HTMLElement>('#v-bottom [data-bottom-bar]')?.offsetHeight ?? 0);
+  // 아래 고정된 것들 높이: 상세 길찾기 바 + 폰 메뉴 줄(구조 v4). 시트는 그 위에 앉는다
+  const bb = () => (document.querySelector<HTMLElement>('#v-bottom [data-bottom-bar]')?.offsetHeight ?? 0) + (document.querySelector<HTMLElement>('.v-tab')?.offsetHeight ?? 0);
 
   const heights = () => {
     const vh = innerHeight, b = bb();

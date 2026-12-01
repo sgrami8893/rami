@@ -13,7 +13,7 @@ import RentRow from '../../components/v2/RentRow.astro';
 import VList from '../../components/v2/VList.astro';
 import MapPill from '../../components/v2/MapPill.astro';
 import MapView from '../../components/v2/MapView.astro';
-import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats, allN, KINDS, HAS_HOUSE } from '../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats, allN, KINDS, HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
 import { rentPlace } from '../../lib/rent-view.ts';
 import { sigunguAreas } from '../../../scripts/lib/rent.ts';
 export function getStaticPaths() { return HAS_PAGES ? [{ params: { index: undefined } }] : []; }
@@ -31,10 +31,10 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     <button type="button" data-entry-v="region" aria-pressed="true">지역으로 보기</button>
     <button type="button" data-entry-v="budget" aria-pressed="false">내 예산으로 찾기</button>
   </div>
-  <div data-rent-regions>
+  <div data-rent-regions class="rent-regions">
     <PlaceBar levels={rentPlace()} />
     <RentMode class="mt-3" />
-    <VList label="수도권 시·군·구별 보통 전월세" count={`시·군·구 ${all.length}곳`} limit={10} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
+    <VList label="수도권 시·군·구별 전월세 시세" count={`시·군·구 ${all.length}곳`} limit={10} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
       {all.map((a) => <RentRow a={a} name={a.sigunguName} pre={sidoShort(a.sido)} href={rentPath(a.sido, a.sigungu)} mapKey={`${a.sido}__${a.sigungu}`} />)}
     </VList>
   </div>

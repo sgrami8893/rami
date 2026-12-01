@@ -1,4 +1,5 @@
 ---
+import { dongPlace, sggWithGu } from '../../../../../lib/gu.ts';
 // 동네 콕보기 동 페이지(2026-12-01). "이 동네로 이사 가면?"에 답부터: ① 출퇴근·예산(주소의 조건으로, 브라우저에서 계산) ② 집값 숫자 3개(수도권 동 가운데값과 나란히)
 // ③ 옆 동네 ④ 생활(주차장·발급기, 생활 자료는 들어오는 대로). 사실 숫자만, 좋다·나쁘다·순위 없음.
 import BaseLayout from '../../../../../layouts/BaseLayout.astro';
@@ -7,13 +8,13 @@ import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
 import DongTour from '../../../../../components/kok/DongTour.astro';
 import DongVote from '../../../../../components/kok/DongVote.astro';
-import { RENT_MAP, RENT_SOURCES, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, capitalMid, neighbors } from '../../../../../lib/kok.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
-import { tourOf } from '../../../../../lib/tour.ts';
+import { tourOf, tourSources } from '../../../../../lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -35,15 +36,18 @@ const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
 const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath);
+const share = rentShare(dong, a);
+// '망원동으로', '신림로' 처럼 받침에 맞는 조사(받침 없거나 ㄹ이면 '로')
+const ro = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
+const dongRo = ro(dong); // 공유 미리보기: '망원동 빌라 전세 시세 2억 4,000만 원'
 const year = Number((stats.to || '2026').slice(0, 4));
-const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${a.sigunguName} ${dong}`, href: kokPath(sido, a.sigungu, dong) }];
-// 받침 있으면 '으로'(ㄹ 받침은 '로'): '망원동으로', '종로1가로'(KWCAG 제목 제공 점검 2026-12-01)
-const ro = ((c) => (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'))(dong.charCodeAt(dong.length - 1) - 0xac00);
+const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${a.sigunguName} ${dong}${ro} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${a.sigunguName} ${dong}${ro} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title={`${sgName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...tourSources(tour.cards)]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
   <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
-    <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {a.sigunguName}</p>
+    <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
     <h1 class="v-h1">{dong}</h1>
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
 
@@ -94,7 +98,7 @@ const ro = ((c) => (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : 
       </section>
     )}
 
-    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={`${a.sigunguName} ${dong}`} />
+    <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} />
     <DongVote code={code} />
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">

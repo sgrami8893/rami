@@ -80,10 +80,11 @@ const jsonld = [
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
 ];
 ---
-<BaseLayout title={`${SITE_NAME} | 빌라·오피스텔·아파트 전월세 실거래 지도, 공영주차장·무인발급기`} description={`서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool={undefined}>
+<BaseLayout title={`${SITE_NAME} | 세입자 편에서 보는 동네 지도 · 빌라·오피스텔·아파트 전월세 실거래`} description={`내놓은 값 말고 실제 계약된 값으로 살고 싶은 동네를 찾아요. 서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool={undefined}>
   <p class="v-eyebrow mt-1"><Icon name="map-pin" size={14} />서울·경기·인천</p>
-  <h1 class="v-h1 mt-2">빌라·오피스텔도<br class="sm:hidden" /> 건물마다 <span class="hl">실거래 전월세</span></h1>
-  <p class="mt-1 text-cap text-ink-3">건물별 3년 거래 이력부터 전환·중개보수 계산, 주차장·발급기까지. 설치·로그인 없이 바로 써요.</p>
+  {/* 2026-12-01 사용자 '우리 정체성을 살리는 메인 문구로' → 2번 선택 */}
+  <h1 class="v-h1 mt-2">세입자 편에서 보는<br class="sm:hidden" /> <span class="hl">동네 지도</span></h1>
+  <p class="mt-1 text-cap text-ink-3">내놓은 값 말고 실제 계약된 값으로, 살고 싶은 동네를 찾아요.</p>
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네·주소·건물 이름으로 찾기' : '동네·지역 이름으로 찾기'}</button>
   {/* 2026-12-01 사용자 '떠 있는 버튼이 내용을 가린다' → 폰 홈의 '전월세 지도' 알약을 떠 있지 않게 '내 주변 보기' 옆 칸으로(PC는 지도가 늘 옆에 있어 숨김) */}
   <div class="home-acts mt-3">

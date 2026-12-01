@@ -117,7 +117,7 @@ function mount(root: HTMLElement) {
       <thead><tr><td></td>${picked.map((r, i) => `<th scope="col"><span class="no" aria-hidden="true">${'①②③'[i]}</span><a href="${esc(r[4])}">${esc(r[1])}</a></th>`).join('')}</tr></thead>
       <tbody>
         ${grp(`${TN[t]} 전세`)}
-        ${row('보통 금액', (r) => won(m(r)[0]))}
+        ${row('시세', (r) => won(m(r)[0]))}
         ${row('1년 변화', (r) => pct(r[6][ti * 2]))}
         ${row('거래', (r) => `${m(r)[1].toLocaleString('ko-KR')}건`)}
         ${grp(`${TN[t]} 월세`)}

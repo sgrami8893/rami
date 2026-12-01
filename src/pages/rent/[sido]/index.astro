@@ -31,7 +31,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <p class="mt-1 text-cap text-ink-3">{periodText()} 신고된 <span class="rt-va">빌라·오피스텔 거래 {total.toLocaleString('ko-KR')}건</span><span class="rt-a">아파트 거래 {totalA.toLocaleString('ko-KR')}건</span><span class="rt-h">원룸·다가구 거래 {totalH.toLocaleString('ko-KR')}건</span></p>
   <RentMode class="mt-3" />
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} name={sidoShort(sido)} />}
-  <VList label={`${sidoName(sido)} 시·군·구별 보통 전월세`} count={`시·군·구 ${list.length}곳`} limit={15} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
+  <VList label={`${sidoName(sido)} 시·군·구별 전월세 시세`} count={`시·군·구 ${list.length}곳`} limit={15} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>
     {list.map((a) => <RentRow a={a} name={a.sigunguName} href={rentPath(sido, a.sigungu)} />)}
   </VList>
   <div class="v-folds"><RentNotes /></div>

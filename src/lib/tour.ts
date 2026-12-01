@@ -14,3 +14,17 @@ export function tourOf(code: string | null | undefined) {
 }
 export { festDays };
 export type { TourRow };
+
+/** 동 페이지 바닥 '자료 출처'에 붙일 것(그 동에 보이는 종류만). 이용허락: 전통시장·도시공원·문화축제 표준데이터 모두 '저작자표시'(2026-12-01 사용자 확인) */
+const PORTAL = (q: string) => `https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=${encodeURIComponent(q)}`;
+export function tourSources(cards: TourRow[]) {
+  if (!cards.length) return [];
+  const has = (k: string) => cards.some((r) => r.k === k);
+  const date = TOUR_AT ?? '미상';
+  return [
+    has('market') && { name: '전국전통시장표준데이터(공공데이터포털, 이용허락 저작자표시)', url: PORTAL('전국전통시장표준데이터'), label: '수집일', date },
+    has('park') && { name: '전국도시공원정보표준데이터(공공데이터포털, 이용허락 저작자표시)', url: 'https://www.data.go.kr/data/15012890/standard.do', label: '수집일', date },
+    cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && { name: '전국문화축제표준데이터(공공데이터포털, 이용허락 저작자표시)', url: 'https://www.data.go.kr/data/15013104/standard.do', label: '수집일', date },
+    cards.some((r) => r.id.startsWith('t')) && { name: '한국관광공사 국문 관광정보 서비스(TourAPI), 사진 공공누리 제1유형', url: 'https://www.data.go.kr/data/15101578/openapi.do', label: '수집일', date },
+  ].filter(Boolean) as { name: string; url: string; label: string; date: string }[];
+}

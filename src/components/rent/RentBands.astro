@@ -13,8 +13,8 @@ const label = (key: string, fb: string) => bandPy(AREA_BANDS.find((x) => x.key =
   <div class={`rt-${k}`}>
     {s && s.bands.length ? (
       <table class="v-tbl">
-        <caption class="sr-only">{nm} {k === 'h' ? '계약면적' : '전용면적'}별 보통 금액</caption>
-        <thead><tr><th scope="col">{k === 'h' ? '계약면적' : '전용면적'}</th><th scope="col" class="r"><span class="rk-j">보통 전세</span><span class="rk-w">월세 중위(보증금/월)</span></th><th scope="col" class="r">건수</th></tr></thead>
+        <caption class="sr-only">{nm} {k === 'h' ? '계약면적' : '전용면적'}별 시세</caption>
+        <thead><tr><th scope="col">{k === 'h' ? '계약면적' : '전용면적'}</th><th scope="col" class="r"><span class="rk-j">전세 시세</span><span class="rk-w">월세 중위(보증금/월)</span></th><th scope="col" class="r">건수</th></tr></thead>
         <tbody>{s.bands.map((b) => (
           <tr><th scope="row">{label(b.key, b.label)}</th>
             <td class="r b num"><span class="rk-j">{b.jeonseMedian !== null ? amt(b.jeonseMedian) : '-'}</span><span class="rk-w">{b.wolseMonthlyMedian !== null ? `${amt(b.wolseDepositMedian)}/${b.wolseMonthlyMedian}만` : '-'}</span></td>

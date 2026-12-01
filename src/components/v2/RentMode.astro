@@ -5,7 +5,7 @@
 // 2026-11-30 지도 위 정리: 이 줄은 [유형][전세·월세][필터]만. 가격·면적·1년 변화는 필터 시트(FilterSheet), '동네 비교'는 폰에선 지역 줄 오른쪽.
 import Icon from '../Icon.astro';
 import FilterSheet from './FilterSheet.astro';
-import { HAS_HOUSE } from '../../lib/rent.ts';
+import { HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
 interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: string }
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---

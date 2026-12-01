@@ -56,6 +56,7 @@ async function checkPage(page, size, path) {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflow + o.overflowY + o.overflowX)) { const q = p.getBoundingClientRect(); if (cy < q.top || cy > q.bottom || cx < q.left || cx > q.right) { clipped = true; break; } } }
       if (clipped) continue;
       const hit = document.elementFromPoint(cx, cy);
+      if (hit?.closest('.v-tab') && document.scrollingElement.scrollHeight > innerHeight) continue; // 폰 아래 메뉴 줄(고정) 밑은 스크롤하면 닿는다(구조 v4)
       const lab = el.tagName === 'INPUT' && el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(lab && (lab === hit || lab.contains(hit))) && !(el.tagName === 'INPUT' && hit.closest('label')?.contains(el)))
         out.covered.push(`${name(el)} ← ${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}`);

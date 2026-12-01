@@ -1,5 +1,5 @@
 ---
-// ② 답 카드(전월세, 2026-11-26 v2): 고른 유형의 보통 전세 · 보통 월세. 유형 전환은 CSS(.rt-v/.rt-o/.rt-a/.rt-h)로.
+// ② 답 카드(전월세, 2026-11-26 v2): 고른 유형의 전세 시세 · 월세 시세. 유형 전환은 CSS(.rt-v/.rt-o/.rt-a/.rt-h)로.
 // 2026-12-01 쉬운 말: '중위' → '보통'(ⓘ로 가운데 값 그림), 시·군·구 비교는 막대 두 줄 + 금액 한 줄 결론(사실 비교만, 판정어 없음).
 import { amt } from '../../lib/rent-view.ts';
 import { periodShort } from '../../lib/rent-period.ts';
@@ -18,14 +18,14 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
       {s ? (
         <>
           <div class="v-ans-row">
-            <div><div class="k" data-l="보통 전세">보통 전세<Term k="median" /></div><p class="v num">{s.jeonse ? amt(s.jeonse.median) : '-'}</p></div>
-            <div><div class="k" data-l="보통 월세">보통 월세 <span class="font-normal">(보증금/월)</span></div><p class="v num">{s.wolse?.deposit && s.wolse.monthly ? <><span class="nw">{amt(s.wolse.deposit.median)}<small> /</small></span> <span class="nw">{s.wolse.monthly.median}<small>만</small></span></> : '-'}</p></div>
+            <div><div class="k" data-l="전세 시세">전세 시세<Term k="median" /></div><p class="v num">{s.jeonse ? amt(s.jeonse.median) : '-'}</p></div>
+            <div><div class="k" data-l="월세 시세">월세 시세 <span class="font-normal">(보증금/월)</span></div><p class="v num">{s.wolse?.deposit && s.wolse.monthly ? <><span class="nw">{amt(s.wolse.deposit.median)}<small> /</small></span> <span class="nw">{s.wolse.monthly.median}<small>만</small></span></> : '-'}</p></div>
           </div>
           {c && (() => { const d = c.x - c.y, same = Math.abs(d) / c.y < 0.03, mx = Math.max(c.x, c.y); return (
             <div class="v-cmp">
               <div class="cb" aria-hidden="true"><span>{c.here}</span><i style={`width:${Math.round((c.x / mx) * 100)}%`}></i><em>{eok(c.x)}</em></div>
               <div class="cb g" aria-hidden="true"><span>{c.name}</span><i style={`width:${Math.round((c.y / mx) * 100)}%`}></i><em>{eok(c.y)}</em></div>
-              <p class="cmpt">{same ? <>{c.name} 보통 전세({amt(c.y)})와 <b>거의 같아요</b></> : <>{c.name} 보통 전세보다 <b>{amt(Math.abs(d))} 원 {d < 0 ? '낮아요' : '높아요'}</b></>}</p>
+              <p class="cmpt">{same ? <>{c.name} 전세 시세({amt(c.y)})와 <b>거의 같아요</b></> : <>{c.name} 전세 시세보다 <b>{amt(Math.abs(d))} 원 {d < 0 ? '낮아요' : '높아요'}</b></>}</p>
             </div>
           ); })()}
           <p class="note">최근 1년 실제 계약 {label} {s.n.toLocaleString('ko-KR')}건 · {periodShort()}</p>

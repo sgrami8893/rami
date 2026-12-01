@@ -21,10 +21,12 @@ export const BLD_MIN = 3;
 type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
 /** 매매(2026-11-30): 같은 건물·면적의 매매 실거래 [월 순번, 매매가(만원)] */
 export type SaleUnit = { area: number; deals: { m: number; p: number }[] };
-export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number };
+/** 전세 재계약 요약(2026-12-01): [건수, 보증금 변화율 중위 %, 그대로, 5% 넘게 오름, 내림]. 같은 건물 3건 이상일 때만 */
+export type Renew = [number, number, number, number, number];
+export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; rn: Renew | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number };
 /** 건축물대장 요약(2026-12-01): [사용승인 YYYYMM, 주용도, 구조, 세대, 가구, 호, 승강기, 주차|null, 동 수, 연면적] */
 export type Reg = [string, string, string, number, number, number, number, number | null, number, number];
-type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?][] };
+type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?, (Renew | 0)?][] };
 export type BldFile = { from: string; span: number; reg: string; list: Bld[] };
 
 const TYPE = ['빌라', '오피스텔', '아파트', '원룸·다가구'] as const;
@@ -35,11 +37,11 @@ export const bldId = (file: string, dong: string, jibun: string, t: number) => `
 export function loadBld(src: string, file: string): Promise<BldFile | null> {
   if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<Raw | null>) : null)).then((raw) => {
     if (!raw) return null;
-    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg]) => {
+    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg, rn]) => {
       const units = us.map((u) => { const deals = []; for (let i = 1; i + 2 < u.length; i += 3) deals.push({ m: u[i], dep: u[i + 1], mon: u[i + 2] }); return { area: u[0], deals }; });
       const sales = (ss || []).map((u) => { const deals = []; for (let i = 1; i + 1 < u.length; i += 2) deals.push({ m: u[i], p: u[i + 1] }); return { area: u[0], deals }; });
       const all = units.flatMap((u) => u.deals);
-      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, lat, lng, units, sales, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
+      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, rn: rn || null, lat, lng, units, sales, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
     }).filter((b) => b.n >= BLD_MIN);
     const span = (Number(raw.to.slice(0, 4)) - Number(raw.from.slice(0, 4))) * 12 + Number(raw.to.slice(5, 7)) - Number(raw.from.slice(5, 7));
     // 요즘 거래 많은 순(최근 3개월 계약 건수, '요즘 거래 많은 건물'과 같은 기준) → 최근 계약 → 3년 건수
@@ -174,8 +176,8 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
   const grid = h('div', 'bs-grid');
   const cell = (label: string, val: string, sub: string) => { const c = h('div', 'bs-c'); c.append(h('span', 'l', label), h('b', 'v num', val), h('span', 's', sub)); return c; };
   if (!sd.length) { box.replaceChildren(head, emptyBox({ art: 'nodata', size: 'inline', title: '이 면적은 최근 3년 매매 신고가 없어요' })); return; }
-  grid.append(sm !== null ? cell(s1.length > 1 ? '보통 매매가' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
-  if (sm !== null && jm !== null) grid.append(cell('집값 대비 전세금', `${Math.round((jm / sm) * 100)}%`, `같은 넓이 보통 전세 ${short(jm)}(${j1.length}건)`));
+  grid.append(sm !== null ? cell(s1.length > 1 ? '매매 시세' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
+  if (sm !== null && jm !== null) grid.append(cell('집값 대비 전세금', `${Math.round((jm / sm) * 100)}%`, `같은 넓이 전세 시세 ${short(jm)}(${j1.length}건)`));
   else grid.append(cell('집값 대비 전세금', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
   const recent = h('p', 'bs-list');
   recent.append(h('span', 'k', '최근 3년 매매'), ...sd.slice(0, 4).map((d) => h('span', 'd num', `${ymText(f.from, d.m).slice(2)} ${short(d.p)}`)), ...(sd.length > 4 ? [h('span', 'd', `외 ${sd.length - 4}건`)] : []));
@@ -205,6 +207,16 @@ function regFacts(b: Bld, updated: string): HTMLElement | null {
   return box;
 }
 
+const sgn = (v: number) => (v > 0 ? `+${v}%` : v < 0 ? `${v}%` : '0%');
+function renewBox([n, m, same, over5, down]: Renew) {
+  const box = h('div', 'bld-renew');
+  const t = h('p', 'bld-renew-t');
+  t.append(document.createTextNode('전세 재계약 '), h('b', 'num', `보통 ${sgn(m)}`), document.createTextNode(` · 3년 ${n}건`));
+  const parts = [same ? `그대로 ${same}건` : '', over5 ? `5% 넘게 올림 ${over5}건` : '', down ? `내림 ${down}건` : ''].filter(Boolean);
+  box.append(t, h('p', 'bld-renew-s', `${parts.length ? `${parts.join(' · ')} · ` : ''}같은 집 종전 계약과 견준 값`));
+  return box;
+}
+
 function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록', initArea?: number) {
   const units = new Map<number, Unit['deals']>();
   for (const u of b.units) { const k = Math.round(u.area); units.set(k, [...(units.get(k) ?? []), ...u.deals]); }
@@ -220,7 +232,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const facts = regFacts(b, f.reg);
   const k0 = rentMode().k;
   const al = areaLine(b, k0);
-  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 보통 ${k0 === 'j' ? '전세' : '월세'}(3년): ${al}` : '');
+  const sum = h('p', 'mt-3 text-cap text-ink-2', al ? `넓이별 ${k0 === 'j' ? '전세' : '월세'} 시세(3년): ${al}` : '');
   sum.hidden = !al;
   const ctl = h('div', 'mt-3 flex flex-wrap items-center gap-2');
   const seg = h('div', 'v-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '전세·월세');
@@ -300,8 +312,10 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   };
   sel.addEventListener('change', () => { area = Number(sel.value); kind = pickKind(units.get(area)!); band = null; draw(); });
   draw();
+  // 전세 재계약(2026-12-01): 같은 건물 갱신 계약이 종전 계약보다 얼마나 달라졌는지. 사실 숫자만
+  const renew = b.rn ? renewBox(b.rn) : null;
   const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
-  box.replaceChildren(btn, title, meta, ...(facts ? [facts] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
+  box.replaceChildren(btn, title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
@@ -357,7 +371,11 @@ function mountTab() {
     more.hidden = hits.length <= shown;
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
+  // 건물을 고르면 위 동 요약(답 카드·흐름·전세가율·재계약)을 접어 건물 이력이 맨 위에 오게(2026-12-01 사용자). 목록으로 돌아가면 다시 보임
+  const bldOn = (on: boolean) => document.documentElement.classList.toggle('bld-on', on);
+  document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
   const back = () => {
+    bldOn(false);
     hist.hidden = true; hist.replaceChildren(); listBox.hidden = false;
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
@@ -367,6 +385,7 @@ function mountTab() {
     if (!ff) return;
     lastId = b.id;
     listBox.hidden = true; hist.hidden = false;
+    bldOn(true);
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea);
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
@@ -415,7 +434,7 @@ function mountTab() {
     const ids = raw.filter((id) => list.some((b) => b.id === id));
     if (!ids.length) { if (raw.length) onOpen(new CustomEvent('rent:bld-open', { detail: raw[0] })); return; }
     document.querySelector<HTMLElement>('[role="tab"][aria-controls="tab-bld"]')?.click();
-    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
+    if (!hist.hidden) { bldOn(false); hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
     group = new Set(ids); q.value = ''; shown = STEP; draw();
     announce(`지도에서 고른 자리의 건물 ${ids.length}곳을 보여 줘요.`);
     // PC는 왼쪽 목록이 화면 밖일 수 있어 그 목록 머리로 옮긴다(모바일은 시트가 따로 올린다)

@@ -1,4 +1,5 @@
 ---
+import { dongPlace } from '../../../../../lib/gu.ts';
 // 주차장 동 페이지: 같은 동 5곳 이상·시·군·구의 85% 이하(scripts/lib/parking.ts parkingDongs)
 import { parkingNav, PARKING_MAP_FILTERS as PF } from '../../../../../lib/parking.ts';
 import Near from '../../../../../components/v2/Near.astro';
@@ -30,12 +31,13 @@ const pts = ls.filter((l) => l.lat !== null && l.lng !== null);
 const base = parkingPath(d.sido, d.sigungu);
 const self = `${base}${encodeURIComponent(d.dong)}/`;
 const others = parkingDongs(lots).filter((x) => x.sido === d.sido && x.sigungu === d.sigungu && x.dong !== d.dong);
+const place = dongPlace(d.sido, d.sigungu, d.sigunguName, d.dong); // 일반구 있는 시는 구까지
 const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/parking/' }, { name: sidoShort(d.sido), href: parkingPath(d.sido) }, { name: d.sigunguName, href: base }, { name: d.dong, href: self }];
 ---
-<BaseLayout tool="parking" title={`${d.sigunguName} ${d.dong} 공영주차장 ${ls.length}곳 (무료 ${free}곳) | 요금·운영시간`} description={`${d.sigunguName} ${d.dong} 공영주차장 ${ls.length}곳(무료 ${free}곳)의 요금, 2시간 주차 요금 비교, 운영시간을 한눈에 보세요.`} crumbs={crumbs} noindex={IS_MOCK}>
+<BaseLayout tool="parking" title={`${place} 공영주차장 ${ls.length}곳 (무료 ${free}곳) | 요금·운영시간`} description={`${place} 공영주차장 ${ls.length}곳(무료 ${free}곳)의 요금, 2시간 주차 요금 비교, 운영시간을 한눈에 보세요.`} crumbs={crumbs} noindex={IS_MOCK}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(d.sido, d.sigungu, d.dong)} />
-  <h1 class="v-h1">{d.sigunguName} {d.dong} 공영주차장 {ls.length}곳</h1>
+  <h1 class="v-h1">{place} 공영주차장 {ls.length}곳</h1>
   <Near class="mt-2" tool="parking" />
   <p class="mt-1 text-cap text-ink-3">무료 {free}곳 · 2시간 요금 {twoh.length ? `${w(Math.min(...twoh))} ~ ${w(Math.max(...twoh))}` : '계산 가능한 요금 없음'} · 주소의 법정동 기준이에요</p>
   {free > 0 && <FreeNote class="mt-3" />}

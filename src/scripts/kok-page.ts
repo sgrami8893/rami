@@ -13,7 +13,7 @@ type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType
 type Place = { n: string; sub: string; ll: [number, number]; id: string };
 type Commute = { txt: string; sort: number; aria: string };
 
-const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 12, CAND_KEY = 'dnkk:kok:cand:v1';
+const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 13, /* 동 카드가 보이는 확대(base.ts DONG_CARD_Z와 같게) */ CAND_KEY = 'dnkk:kok:cand:v1';
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const TI: Record<KokType, number> = { v: 0, o: 1, a: 2, h: 3 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -54,7 +54,7 @@ function mount(root: HTMLElement) {
     k: (P.get('k') === 'w' ? 'w' : 'j') as 'j' | 'w',
     dep: Number(P.get('dep')) || 0,
     mon: Number(P.get('mon')) || 0,
-    t: (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : 'v') as KokType,
+    t: (['v', 'o', 'a'].includes(P.get('ht') ?? '') || (P.get('ht') === 'h' && document.querySelector('#kok [data-t="h"], [data-t="h"]')) ? P.get('ht') : 'v') as KokType, // 원룸 버튼이 없으면(2026-12-01 참고 한 줄로) h는 빌라로
     sort: (P.get('sort') === 'many' ? 'many' : 'near') as 'near' | 'many',
     shown: PAGE,
     focus: '',

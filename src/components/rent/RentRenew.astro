@@ -1,0 +1,77 @@
+---
+// 재계약하면 얼마나 올랐나(2026-12-01, '대기업이 구조상 못 하는 것' 2번). 전세가율 접힘 바로 아래 같은 모양.
+// 원천: 국토부 전월세 실거래의 계약구분(갱신)·종전 계약 보증금·월세. 같은 집의 앞뒤 금액이라 시세 흐름과 다르다.
+// 사실 숫자만: 변화율 중위값과 그대로·내림·5% 넘게 오른 건수. '싸다·비싸다·유리' 같은 판정, 경고 색 없음(잉크 한 색).
+// 지금 고른 유형(.rt-v/.rt-o/.rt-a/.rt-h) 하나만 보인다. 종전 금액 있는 갱신 RENEW_MIN건 미만이면 그 유형은 '적어서 안 보여요'.
+import Icon from '../Icon.astro';
+import { RENEW_MIN, type RentArea, type ChangeDist, type RenewStats } from '../../../scripts/lib/rent.ts';
+import { IS_MOCK } from '../../lib/rent.ts';
+interface Props { a: RentArea; name: string }
+const { a, name } = Astro.props;
+const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트'], ['h', 'house', '원룸·다가구']] as const;
+const rows = T.map(([k, key, nm]) => ({ k, nm, r: a.byType[key]?.renew as RenewStats | null | undefined }));
+const any = rows.some((x) => x.r);
+const n = (v: number) => v.toLocaleString('ko-KR');
+const sg = (v: number) => (v > 0 ? `+${v}%` : v < 0 ? `${v}%` : '0%');
+const word = (v: number) => (v > 0 ? `${v}% 올렸어요` : v < 0 ? `${-v}% 내렸어요` : '그대로였어요');
+const line = (r?: RenewStats | null) => (r?.jeonse ? `전세 재계약 보통 ${sg(r.jeonse.median)} · ${n(r.jeonse.n)}건` : r?.wolse ? `월세 재계약 보통 ${sg(r.wolse.median)} · ${n(r.wolse.n)}건` : '재계약 기록이 적어 숫자를 안 보여요');
+/** 막대 네 칸: 내림 · 그대로 · 0~5% 올림 · 5% 넘게 */
+const parts = (d: ChangeDist) => { const up5 = d.n - d.down - d.same - d.over5; return [['내림', d.down], ['그대로', d.same], ['5% 이하로 올림', up5], ['5% 넘게 올림', d.over5]] as const; };
+const pc = (x: number, t: number) => Math.round((x / t) * 100);
+---
+{any && (
+  <details class="v-trend v-renew">
+    <summary>
+      <span class="tt">
+        <b>재계약하면 얼마나 올랐나?</b>
+        {rows.map((x) => <span class={`sub rt-${x.k}`}>{line(x.r)}</span>)}
+      </span>
+      {IS_MOCK && <span class="mock">예시 숫자</span>}
+      <Icon name="chevron-down" size={18} class="chev" />
+    </summary>
+    <div class="body">
+      {rows.map(({ k, nm, r }) => (
+        <div class={`rt-${k}`}>
+          {r ? (
+            <>
+              {r.jeonse && (
+                <>
+                  <div class="bs-grid">
+                    <div class="bs-c"><span class="l">전세 재계약 보증금</span><b class="v num">보통 {sg(r.jeonse.median)}</b><span class="s"><span class="nw">최근 1년 {n(r.jeonse.n)}건</span><br /><span class="nw">절반이 {sg(r.jeonse.p25)}~{sg(r.jeonse.p75)}</span></span></div>
+                    {r.market2y ? (
+                      <div class="bs-c"><span class="l">새 전세 계약</span><b class="v num">2년 새 {sg(r.market2y.pct)}</b><span class="s">같은 넓이 새 계약끼리<br />견준 값(같은 집 아님)</span></div>
+                    ) : (
+                      <div class="bs-c"><span class="l">그대로 둔 계약</span><b class="v num">{n(r.jeonse.same)}건</b><span class="s">보증금을 안 바꾸고 재계약</span></div>
+                    )}
+                  </div>
+                  <div class="rn-bar" aria-hidden="true">
+                    {parts(r.jeonse).map(([l, x], i) => x > 0 && <i class={`p${i}`} style={`flex:${x}`}><span>{pc(x, r.jeonse!.n) >= 12 ? `${pc(x, r.jeonse!.n)}%` : ''}</span></i>)}
+                  </div>
+                  <ul class="rn-key">
+                    {parts(r.jeonse).map(([l, x], i) => <li><i class={`p${i}`}></i>{l} <b class="num">{n(x)}</b></li>)}
+                  </ul>
+                  {r.usedRight && <p class="bs-range">계약갱신요구권을 쓴 재계약 {n(r.usedRight.n)}건은 보통 <b class="num">{word(r.usedRight.median)}</b>.</p>}
+                </>
+              )}
+              {r.wolse && <p class="bs-range">보증금은 그대로 두고 월세만 바꾼 재계약 {n(r.wolse.n)}건은 월세를 보통 <b class="num">{word(r.wolse.median)}</b>.</p>}
+            </>
+          ) : <p class="tr-none">{name} {nm} 재계약 기록이 {RENEW_MIN}건이 안 돼 숫자를 안 보여요.</p>}
+        </div>
+      ))}
+      <p class="tr-note">국토부 전월세 실거래 신고에서 '갱신'으로 적힌 계약을 종전 계약 금액과 견준 값이에요(최근 1년). 같은 집, 같은 세입자의 앞뒤 금액이라 새로 계약하는 시세와는 달라요. 계약갱신요구권을 쓰면 올릴 수 있는 폭은 5%까지예요(주택임대차보호법 제7조).</p>
+    </div>
+  </details>
+)}
+<style>
+  .rn-bar { display: flex; height: 28px; margin-top: 12px; overflow: hidden; border-radius: 8px; background: #fff; }
+  .rn-bar i { display: flex; align-items: center; justify-content: center; min-width: 4px; font-style: normal; }
+  .rn-bar span { font-size: calc(12px * var(--fs, 1)); font-weight: 700; }
+  .p0 { background: #DCE6E3; color: var(--color-ink); }
+  .p1 { background: #B7CEC8; color: var(--color-ink); }
+  .p2 { background: #8FB3AA; color: var(--color-ink); }
+  .p3 { background: #3B7366; color: #fff; }
+  .rn-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+  .rn-key li { display: inline-flex; align-items: center; gap: 5px; }
+  .rn-key li i { width: 10px; height: 10px; border-radius: 3px; }
+  .rn-key b { color: var(--color-ink); font-weight: 700; }
+</style>

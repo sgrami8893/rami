@@ -6,6 +6,7 @@ import { SIDOS as PARKING_SIDOS, regionsOf as parkingRegionsOf, parkingPath } fr
 import { HAS_PAGES, SIDOS as RENT_SIDOS, sigunguOf as rentSigunguOf, rentPath, DONG_PAGES } from '../lib/rent.ts';
 import { TOOLS } from '../config.ts';
 import { hdongOf } from '../lib/hdong.ts';
+import { guOf } from '../lib/gu.ts';
 
 const ALIAS: Record<string, string> = {
   'gyeonggi/seongnam-si': '판교 위례 분당', 'gyeonggi/hwaseong-si': '동탄 봉담', 'gyeonggi/suwon-si': '광교', 'gyeonggi/anyang-si': '평촌', 'gyeonggi/gunpo-si': '산본',
@@ -32,7 +33,8 @@ export function GET() {
     const has = new Set(DONG_PAGES.map((a) => `${a.sido}/${a.sigungu}/${a.dong}`));
     for (const a of DONG_PAGES) {
       const hd = hdongOf(a.sido, a.sigungu, a.dong!, (d) => has.has(`${a.sido}/${a.sigungu}/${d}`));
-      rows.push([a.dong!, `${SIDO[a.sido as SidoSlug].aliases[0]} ${a.sigunguName}`, hd.join(' '), { r: rentPath(a.sido, a.sigungu, a.dong) }, hd.length ? 1 : undefined]);
+      const gu = guOf(a.sido, a.sigungu, a.dong); // 일반구 있는 시는 '경기 수원시 영통구'처럼 구까지(설명 칸도 검색되므로 '영통구'로도 찾힘)
+      rows.push([a.dong!, `${SIDO[a.sido as SidoSlug].aliases[0]} ${a.sigunguName}${gu ? ` ${gu}` : ''}`, hd.join(' '), { r: rentPath(a.sido, a.sigungu, a.dong) }, hd.length ? 1 : undefined]);
     }
   }
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
