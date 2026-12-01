@@ -37,6 +37,9 @@ const cmpPick = () => (document.documentElement.dataset.cmpPick ?? '').split(','
 const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
+// 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
+type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null };
+let kokInfo: KokInfo | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
 type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
@@ -199,6 +202,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const pi = cmpOn() ? cmpPick().indexOf(p.c) : -1;
         const mine = cmpOn() ? pi >= 0 : key === `${fileOf()}|${focus.dong}`;
         if (kokOn() && kokHit && !((kokHit[p.c] ?? 0) > 0)) continue; // 콕보기: 예산 안 거래가 없는 동은 이름표 없이
+        if (kokOn() && kokInfo && !bld) {
+          const ti = kokInfo.top.indexOf(p.c), t = kokInfo.lab?.[p.c];
+          if (t || ti >= 0) { addLabel(p.l, ti >= 0 ? `${'①②③'[ti]} ${p.k}` : p.k, t ?? (outOf(p) ? null : valueOf(p) === null ? null : valTxt(p, valueOf(p)!, k)), (ti >= 0 ? 2e9 - ti : 0) + p.n, false, lyr, true, ti >= 0); continue; }
+        }
         const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
@@ -598,6 +605,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     restyle(); for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); }, sig);
   document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; restyle(); }, sig);
   document.addEventListener('kok:redraw', () => restyle(), sig);
+  let destM: Leaflet.Marker | null = null;
+  document.addEventListener('kok:info', (e) => {
+    kokInfo = (e as CustomEvent<KokInfo | null>).detail;
+    if (destM) { destM.remove(); destM = null; }
+    const d = kokInfo?.dest;
+    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i>${esc(d.n)}</span>` }) }).addTo(map);
+    if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
+  }, sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
   document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; flashAt = ll; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.9, easeLinearity: 0.2 }); }, sig); // 동네 찾기로 찾은 동: 부드럽게 날아가 한 번 번쩍(2026-12-01 사용자)
   document.addEventListener('kok:ask', tellBounds, sig);
@@ -608,8 +623,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.on('click', () => { /* 빈 곳: 아무것도 안 함 */ });
   let meMarker: Leaflet.Marker | null = null;
   let touched = false;
+  // 공유 링크로 결과를 바로 열면 kok:go가 지도보다 먼저 나간다 → 지도가 뜨면 남겨 둔 자리로(2026-12-01 다듬기: 수도권 전체에 멈춰 있었다)
+  {
+    const last = (window as unknown as { __kok?: { hit: Record<string, number> | null; info: KokInfo | null } }).__kok; if (kokOn() && last) { kokHit = last.hit; document.dispatchEvent(new CustomEvent('kok:info', { detail: last.info })); if ((map as unknown as { _loaded?: boolean })._loaded) restyle(); } }
   watchTouch(map, () => { touched = true; }, ac.signal);
   await apply(false);
+  // 처음 맞춤(fit)이 끝난 뒤에 남겨 둔 출퇴근 곳 자리로(맞춤이 날아가던 자리를 덮어썼다)
+  { const h = document.documentElement.dataset; const at = h.kokAt?.split(',').map(Number); delete h.kokAt; if (kokOn() && at?.length === 3 && at.every(Number.isFinite)) { touched = true; map.setView([at[0], at[1]], at[2], { animate: false }); } }
   tellBounds();
   mountTour(L, map, ac.signal); // 둘러보기·축제 핀(켜져 있을 때만 그린다, 처음 맞춤 뒤에)
 

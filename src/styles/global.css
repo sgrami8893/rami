@@ -1520,6 +1520,41 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-t tbody td { font-weight: 700; color: var(--color-ink); }
 .kok-t a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
 .kok-x { display: inline-flex; align-items: center; min-height: 32px; margin-top: 4px; padding: 0 10px; border-radius: 8px; background: var(--color-bg); font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+/* 동네 찾기 다듬기(2026-12-01): 바로 고르기·지금 고른 곳·조건 두 칸·같은 모양 카드·지도 출퇴근 핀 */
+.kok-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kok-chips button { min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-bg); font-size: calc(14.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink); }
+.kok-chips button:hover { background: #ECEEF1; }
+.kok-cur { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: var(--color-brand-weak); font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); text-align: left; }
+.kok-cur b { color: var(--color-ink); font-weight: 800; }
+.kok-cur-go { flex: none; font-weight: 700; color: var(--kk-act); }
+.kok-cur-go::after { content: ' ›'; }
+#kok .kok-sum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 6px; }
+.kok-sum-c { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; min-height: 52px; padding: 6px 12px; border-radius: 14px; background: var(--color-bg); text-align: left; font-size: calc(14px * var(--fs, 1)); line-height: 1.35; color: var(--color-ink-2); }
+.kok-sum-c > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kok-sum-c b { color: var(--color-ink); font-weight: 700; }
+.kok-sum-k { font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+.kok-sum-k::after { content: ' · 바꾸기'; font-weight: 500; color: var(--color-ink-3); }
+.kok-sum-c:hover { background: #ECEEF1; }
+.kok-top-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kok-top-hd .kok-cand-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: calc(13.5px * var(--fs, 1)); }
+.kok-top-hd .kok-cand-btn svg { width: 16px; height: 16px; fill: currentColor; }
+.kok-rest-h { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+#kok .kok-top-l { gap: 8px; }
+#kok .kok-it-top { padding: 12px 12px 12px 14px; border-radius: 14px; background: var(--color-brand-weak); box-shadow: none; }
+.kok-rk { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-right: 2px; border-radius: 7px; background: var(--kk-act); color: #fff; font-style: normal; font-size: 13px; font-weight: 800; align-self: center; }
+#kok .kok-it-go { align-items: baseline; }
+#kok .kok-it-a { flex-direction: row; align-items: center; gap: 4px; }
+#kok .kok-add { display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; background: transparent; color: #A3ABB5; }
+#kok .kok-it-top .kok-add { background: transparent; }
+#kok .kok-add[aria-pressed="true"] { color: var(--kk-act); background: transparent; }
+#kok .kok-add[aria-pressed="true"] svg { fill: currentColor; }
+#kok .kok-open { min-height: 44px; padding: 0 12px; border-radius: 12px; background: #fff; text-decoration: none; font-weight: 700; color: var(--kk-act); box-shadow: inset 0 0 0 1px var(--color-line); }
+#kok .kok-it:not(.kok-it-top) .kok-open { background: var(--color-bg); box-shadow: none; }
+.kok-n b { font-weight: 800; color: var(--kk-act); }
+.kok-dest-wrap { width: 0; height: 0; }
+.kok-dest { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; padding: 4px 10px 5px; border-radius: 10px; background: #fff; color: var(--color-ink); font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px var(--kk-act), 0 6px 16px rgb(16 18 22 / .18); }
+.kok-dest i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--kk-act); }
+.kok-dest::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--kk-act); box-shadow: 0 0 0 3px #fff; }
 /* 콕보기 동 페이지 */
 .kokd-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 .kokd-h small { margin-left: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
