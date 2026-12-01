@@ -13,7 +13,7 @@ import RentRow from '../../components/v2/RentRow.astro';
 import VList from '../../components/v2/VList.astro';
 import MapPill from '../../components/v2/MapPill.astro';
 import MapView from '../../components/v2/MapView.astro';
-import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats, allN, KINDS, HAS_HOUSE } from '../../lib/rent.ts';
+import { RENT_MAP, RENT_SOURCES, IS_MOCK, HAS_PAGES, SIDOS, sidoShort, sigunguOf, rentPath, periodText, stats, allN, KINDS, HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
 import { rentPlace } from '../../lib/rent-view.ts';
 import { sigunguAreas } from '../../../scripts/lib/rent.ts';
 export function getStaticPaths() { return HAS_PAGES ? [{ params: { index: undefined } }] : []; }

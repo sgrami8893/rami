@@ -35,8 +35,9 @@ if (ap && ap.n >= 10) G.push({ t: '아파트', n: `${n(ap.n)}건`, rows: [
   ...(ap.jeonse ? [{ k: '전세 시세', v: amt(ap.jeonse.median) }] : []),
   ...(ap.wolse?.monthly && ap.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ap.wolse.deposit.median)} / 월 ${ap.wolse.monthly.median}만` }] : []),
 ] });
+// 동 화면엔 RentHouseLine(참고 한 줄)이 따로 있어서 시·군·구 화면에서만
 const ho = a.byType.house;
-if (ho && ho.n >= 10) G.push({ t: '원룸·다가구(참고)', n: `${n(ho.n)}건`, rows: [
+if (ho && ho.n >= 10 && !parent) G.push({ t: '원룸·다가구(참고)', n: `${n(ho.n)}건`, rows: [
   ...(ho.jeonse ? [{ k: '전세 시세', v: amt(ho.jeonse.median) }] : []),
   ...(ho.wolse?.monthly && ho.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ho.wolse.deposit.median)} / 월 ${ho.wolse.monthly.median}만` }] : []),
 ] });
