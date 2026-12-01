@@ -24,20 +24,20 @@ if (a.n) {
     const j = t.jeonse?.n ?? 0, w = t.wolse?.n ?? 0;
     if (j + w) rows.push({ k: '전세 : 월세', v: `${Math.round((j / (j + w)) * 100)}% : ${Math.round((w / (j + w)) * 100)}%`, s: `${lb} 거래 기준` });
     const band = [...t.bands].sort((x, y) => y.n - x.n)[0];
-    if (band?.n) rows.push({ k: '가장 많은 넓이', v: band.label, s: `${n(band.n)}건` });
+    if (band?.n) rows.push({ k: '가장 많은 넓이', v: band.label });
     const nr = t.newCount + t.renewCount;
     if (nr >= 30) rows.push({ k: '갱신 계약', v: `${Math.round((t.renewCount / nr) * 100)}%`, s: '계약 구분이 적힌 거래 중' });
   }
-  G.push({ t: '빌라·오피스텔', n: `${n(a.n)}건${v && o ? ` (빌라 ${n(v.n)} · 오피스텔 ${n(o.n)})` : ''}`, rows });
+  G.push({ t: '빌라·오피스텔', rows }); // 건수는 뺌(2026-12-01 '그저 데이터')
 }
 const ap = a.byType.apt;
-if (ap && ap.n >= 10) G.push({ t: '아파트', n: `${n(ap.n)}건`, rows: [
+if (ap && ap.n >= 10) G.push({ t: '아파트', rows: [
   ...(ap.jeonse ? [{ k: '전세 시세', v: amt(ap.jeonse.median) }] : []),
   ...(ap.wolse?.monthly && ap.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ap.wolse.deposit.median)} / 월 ${ap.wolse.monthly.median}만` }] : []),
 ] });
 // 동 화면엔 RentHouseLine(참고 한 줄)이 따로 있어서 시·군·구 화면에서만
 const ho = a.byType.house;
-if (ho && ho.n >= 10 && !parent) G.push({ t: '원룸·다가구(참고)', n: `${n(ho.n)}건`, rows: [
+if (ho && ho.n >= 10 && !parent) G.push({ t: '원룸·다가구(참고)', rows: [
   ...(ho.jeonse ? [{ k: '전세 시세', v: amt(ho.jeonse.median) }] : []),
   ...(ho.wolse?.monthly && ho.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ho.wolse.deposit.median)} / 월 ${ho.wolse.monthly.median}만` }] : []),
 ] });
@@ -54,7 +54,7 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
   {top.length > 0 && (
     <div class="sg">
       <p class="sg-t">거래 많은 동</p>
-      <ol class="sg-top">{top.map((d, i) => <li><span>{i + 1}</span>{d.dong}<small>{n(d.n)}건</small></li>)}</ol>
+      <ol class="sg-top">{top.map((d, i) => <li><span>{i + 1}</span>{d.dong}</li>)}</ol>
     </div>
   )}
 </section>

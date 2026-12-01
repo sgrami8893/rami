@@ -104,7 +104,7 @@ const short = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; r
 const el = (tag: string, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 /** 결과 그리기(홈 카드·깊은 화면 패널 공통). 글자는 textContent만 */
-export type NearTool = 'home' | 'rent' | 'parking' | 'muin';
+export type NearTool = 'home' | 'rent' | 'parking' | 'muin' | 'pharmacy' | 'toilet';
 /** tool: 전월세 화면은 전월세만, 주차장 화면은 주차장만, 홈은 둘 다(2026-11-26 사용자 '주차장에서 내 주변 보기에 전월세가 왜 떠') */
 export function renderNear(box: HTMLElement, r: Near, tool: NearTool = 'home') {
   const m = rentMode();

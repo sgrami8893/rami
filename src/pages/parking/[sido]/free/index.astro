@@ -28,8 +28,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
 <BaseLayout tool="parking" title={`${sidoShort(sido)} 무료 공영주차장 ${st.count.toLocaleString("ko-KR")}곳 | 시·군·구별 위치`} description={`${sidoName(sido)} 무료 공영주차장 ${st.count.toLocaleString("ko-KR")}곳을 시·군·구별로 모았어요. 지금 운영시간 내인 곳만 골라 볼 수 있어요.`} crumbs={crumbs} noindex={IS_MOCK || !st.indexable}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(sido)} />
-  <h1 class="v-h1">{sidoShort(sido)} 무료 공영주차장 {st.count.toLocaleString("ko-KR")}곳</h1>
-  <p class="mt-1 text-cap text-ink-3">{sidoName(sido)} 전체 {st.total.toLocaleString("ko-KR")}곳 중 {st.count.toLocaleString("ko-KR")}곳 · {st.regions}개 시·군·구</p>
+  <h1 class="v-h1">{sidoShort(sido)} 무료 공영주차장</h1>
   <FreeNote class="mt-3" />
   {free.length <= LIST_MAX && (
   <nav aria-label="시·군·구별 무료주차장" class="mt-4 flex flex-wrap gap-2">

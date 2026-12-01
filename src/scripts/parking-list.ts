@@ -55,7 +55,8 @@ function bind() {
       r.dataset.stay = stay ? '1' : '';
       const b = r.querySelector<HTMLElement>('.p-open');
       if (b) {
-        b.textContent = open === true ? '운영시간 내' : open === false ? '운영시간 외' : '운영시간 확인 필요';
+        b.hidden = open === null; // 시간을 모르는 곳은 배지 없이(2026-12-01)
+        b.textContent = open === true ? '운영시간 내' : open === false ? '운영시간 외' : '';
         b.className = `p-open badge ${open === true ? 'bg-ok-bg text-ok' : 'bg-off-bg text-off'}`;
       }
     }

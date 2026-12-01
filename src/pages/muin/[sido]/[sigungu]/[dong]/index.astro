@@ -48,7 +48,7 @@ const summary = [
 <BaseLayout tool="muin" canvas="white" title={title} description={description} crumbs={crumbs}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(ks.map((k) => ({ name: k.name, url: abs(kioskPath(k)) })))]}>
   <PlaceBar levels={muinPlace(sido, d.sigungu, d.dong)} />
-  <h1 class="text-title font-bold text-ink">{place} 무인민원발급기 {ks.length}곳</h1>
+  <h1 class="text-title font-bold text-ink">{place} 무인민원발급기</h1>
   <p class="mt-1 text-cap text-ink-3">{sidoName(sido)} · 데이터 기준일 {st.latestBaseDate ?? '미상'} · 주소의 법정동 기준이라 행정동(예: ○○1동)과 범위가 다를 수 있어요</p>
   <Near class="mt-2" tool="muin" />
   <StatCards st={st} />

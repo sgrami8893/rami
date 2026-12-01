@@ -7,7 +7,7 @@ const { count, sorts = [], limit = 10, label, id } = Astro.props;
 ---
 <section class="v-listbox" data-vlist data-limit={limit} aria-label={label} id={id}>
   <div class="v-listhead">
-    <span class="v-count">{count}</span>
+    <span class="v-count" data-c={count}></span>{/* 처음엔 개수를 쓰지 않고(2026-12-01 '그저 데이터'), 가격 조건을 켰을 때만 맞는 곳 수를 보여 준다(v2-list.ts) */}
   </div>
   {sorts.length > 1 && (
     <div class="v-sortchips" role="group" aria-label="정렬" hidden>

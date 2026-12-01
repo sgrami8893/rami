@@ -39,19 +39,15 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
   noindex={IS_MOCK || !regionIndexable(ls.length)}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(sido, r.sigungu)} />
-  <h1 class="v-h1">{r.name} 공영주차장 {ls.length}곳</h1>
+  <h1 class="v-h1">{r.name} 공영주차장</h1>
   <Near class="mt-2" tool="parking" />
-  <div class="v-ans"><div class="v-ans-row">
-    <div><p class="k">전체</p><p class="v">{ls.length}<small>곳</small></p></div>
-    <div><p class="k">무료</p><p class="v">{freeN}<small>곳</small></p></div>
-    <div><p class="k">유료 2시간 최저</p><p class="v">{twoh.length ? w(Math.min(...twoh)) : '-'}</p></div>
-  </div>{freeN > 0 && <p class="note"><a class="underline" href={`${parkingPath(sido, r.sigungu)}free/`}>무료 주차장 {freeN}곳만 보기</a></p>}</div>
+  {twoh.length > 0 && <p class="mt-1 text-body text-ink-2">유료 2시간 가장 싼 곳 <b class="text-ink">{w(Math.min(...twoh))}</b></p>}
   <FreeNote class="mt-2" />
   <MapPill />
   <LotFilters total={ls.length} />
   {groups.filter(([d]) => d !== '기타').length >= 3 && (
     <nav id="dong-jump" class="v-dongjump" aria-label="동으로 바로 가기">
-      {groups.filter(([d]) => d !== '기타').map(([d, g]) => <a href={`#${d}`}>{d}<span>{g.length}</span></a>)}
+      {groups.filter(([d]) => d !== '기타').map(([d, g]) => <a href={`#${d}`}>{d}</a>)}
     </nav>
   )}
   <button type="button" class="v-dongjump-more" aria-expanded="false" aria-controls="dong-jump" hidden>동 모두 보기</button>
@@ -59,7 +55,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/p
     {groups.map(([d, g]) => (
       <section class="lot-group scroll-mt-20" id={d}>
         <div class="flex items-baseline justify-between gap-3">
-          <h2 class="v-cap !m-0">{d === '기타' ? '기타 지역' : d} 공영주차장 <span class="g-count font-medium text-ink-3">{g.length}곳</span></h2>
+          <h2 class="v-cap !m-0">{d === '기타' ? '기타 지역' : d}</h2>
           {dongPages.has(d) && <a href={dpath(d)} class="-my-2 flex min-h-11 shrink-0 items-center text-cap font-semibold text-ink-2 underline">{d}만 보기 ›</a>}
         </div>
         <div data-lots>{g.map((l) => <LotRow l={l} />)}</div>
