@@ -6,6 +6,7 @@ import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from '
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { judge, reportMarkdown, kstToday, type Ctx } from './lib/data-sources.ts';
+import { checkAll, consistencyMarkdown } from './lib/consistency.ts';
 
 const args = process.argv.slice(2);
 const arg = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : ''; };
@@ -30,9 +31,12 @@ const files = walk('src/data').filter((p) => tracked.has(p));
 const r = judge(ctx, files);
 // 워크플로가 넘겨주는 공휴일 받기 결과(활용신청 전이면 실패)
 if (process.env.HOLIDAYS_OUTCOME === 'failure') r.findings.push({ id: 'holidays', name: '공휴일(영업 중 표시)', mode: 'auto', how: '공공데이터포털에서 한국천문연구원_특일 정보(15012690) 활용신청 — 승인되면 매주 자동으로 받아요', text: '공휴일 API에서 받지 못했어요(등록되지 않은 키면 활용신청 필요)' });
-const md = reportMarkdown(r, ctx.today);
-const count = r.findings.length + r.unowned.length;
-const fingerprint = [...r.findings.map((f) => `${f.id}:${f.text.replace(/\d+/g, '#')}`), ...r.unowned].sort().join('|');
+// 자료 정합성(2026-12-01 사용자 "검사 꾸준히"): 자료끼리 맞지 않는 것도 같은 이슈에 적는다(scripts/lib/consistency.ts)
+let cons: ReturnType<typeof checkAll> = [];
+try { cons = checkAll().filter((c) => c.n > 0); } catch (e) { cons = [{ id: 'consistency-crash', level: 'error', title: '정합성 점검이 실행되지 않음', n: 1, samples: [String((e as Error).message).slice(0, 200)] }]; }
+const md = consistencyMarkdown(cons) + (cons.length ? '\n' : '') + reportMarkdown(r, ctx.today);
+const count = r.findings.length + r.unowned.length + cons.length;
+const fingerprint = [...r.findings.map((f) => `${f.id}:${f.text.replace(/\d+/g, '#')}`), ...r.unowned, ...cons.map((c) => `cons:${c.id}`)].sort().join('|');
 
 if (arg('--out')) writeFileSync(arg('--out'), md + '\n');
 if (arg('--json')) writeFileSync(arg('--json'), JSON.stringify({ count, fingerprint, pc: r.findings.filter((f) => f.mode === 'pc').map((f) => f.id) }) + '\n');
