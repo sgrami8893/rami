@@ -1,4 +1,5 @@
 ---
+import MapView from '../../components/v2/MapView.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SIDO_ORDER, regionsIn, sidoName, regionPath, kiosks, MUIN_CRUMBS } from '../../lib/data.ts';
 import { homeTitle, homeDescription } from '../../lib/copy.ts';
@@ -70,6 +71,8 @@ const cards = SIDO_ORDER.map((s) => ({ s, regions: regionsIn(s) })).filter((x) =
   ))}
   <div class="band -mx-5 mt-10 lg:mx-0 lg:rounded-lg" aria-hidden="true"></div>
   <GuideList />
+  {/* 무인발급기 지도(2026-12-01): 주차장 첫 화면과 같은 틀. 핀은 지도가 수도권 전체 목록(/geo/muin.json)을 받아 그린다 */}
+  <MapView slot="map" kind="pins" points={[]} all title="수도권 무인민원발급기 지도" />
 </BaseLayout>
 
 <script>

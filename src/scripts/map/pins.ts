@@ -49,16 +49,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
       const mid = fees[Math.floor((fees.length - 1) / 2)];
       const tn = new Set(kids.map((o) => o.tone));
-      const rep = free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+      // 무인발급기 묶음: 요금이 없어 '24시간'(안의 절반 이상이 24시간이면) 또는 '발급기' + '+N'
+      const rep = T === 'muin' ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : '발급기') : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
-      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">주차장 ${n}곳${rep ? `, 대표 요금 ${rep}` : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && T !== 'muin' ? `, 대표 요금 ${rep}` : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   cluster.on('clusterclick', (e) => kk('주차장 묶음 누름 → 확대', { 개수: (e as unknown as { layer: { getChildCount(): number } }).layer.getChildCount() }));
   // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):
   // 주차장 화면이면 이 화면 핀 + 수도권 공영주차장 전체를 한 묶음 층에 올린다. 멀리서는 묶음(가장 싼 요금 +N), 확대하면 하나씩.
   // 같은 주차장은 주소(href) 하나에 핀 하나. 화면이 바뀌어도 핀을 지우고 다시 만들지 않는다(깜빡임 없음).
-  const isParking = () => location.pathname.startsWith('/parking/');
-  const freeOnly = () => /\/free\/$/.test(location.pathname);
+  // 도구(2026-12-01 무인발급기도 주차장과 같은 지도): 확대 따라 접히는 전체 핀·지역 이름·지도 따라 화면 이동은 이 두 도구에서 같게
+  const T = canvas.dataset.tool ?? '';
+  const NOUN = T === 'muin' ? '무인발급기' : '주차장';
+  const isParking = () => (T === 'parking' || T === 'muin') && location.pathname.startsWith(`/${T}/`);
+  const isLot = () => T === 'parking';
+  const freeOnly = () => isLot() && /\/free\/$/.test(location.pathname);
   let byId = new Map(points.map((p) => [p.id, p]));
   const ptBy = new Map<string, Pt>(); // href → 최신 정보(이 화면 핀이 전체 목록 줄보다 우선)
   const markers = new Map<string, Leaflet.Marker>(); // href → 핀
@@ -111,7 +116,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const render = () => {
     const want = new Set<string>();
-    const on = isParking() ? onFilters() : new Set<string>();
+    const on = isLot() && isParking() ? onFilters() : new Set<string>();
     const ok = on.size ? matchOf(on) : null;
     for (const p of points) { const m = meta.get(p.href); if (ok && m ? ok(m) : !filterIds || filterIds.has(p.id)) want.add(p.href); }
     if (isParking()) for (const p of others) { if (freeOnly() && p.tone !== 'free') continue; const m = meta.get(p.href); if (!ok || (m && ok(m))) want.add(p.href); }
@@ -127,7 +132,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   points.forEach(ensure);
   render();
   map.addLayer(cluster);
-  if (isParking()) void fetch(dv('/geo/parking.json')).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?][]) => {
+  if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?][]) => {
     others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
     for (const [, , , href, , tone, h, f24] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1 });
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);
@@ -185,7 +190,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!active && refit) {
       const b = sel.getBounds();
       for (const p of points) b.extend([p.lat, p.lng]);
-      map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16 });
+      map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16, animate: false }); // 움직임 없이 바로: 애니메이션 중엔 확대값이 옛값이라 아래 pinZoom이 못 고쳤다(모바일 시·군·구가 11.75로 열려 이름만 보임)
       pinZoom();
     }
   };
@@ -206,7 +211,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (points.length === 1) { map.setView(b.getCenter(), 16); return; }
     // 수도권 전체(지역을 고르지 않은 첫 화면)는 범위 한가운데를 화면 가운데로(전월세 지도와 같은 방식)
     if (!area) { map.setView(land(b).getCenter(), Math.min(16, map.getBoundsZoom(land(b), false, L.point(88, 104)))); return; }
-    map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16 });
+    map.fitBounds(land(b), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16, animate: false }); // 움직임 없이 바로: 애니메이션 중엔 확대값이 옛값이라 아래 pinZoom이 못 고쳤다(모바일 시·군·구가 11.75로 열려 이름만 보임)
     pinZoom();
   };
   fit();
@@ -230,8 +235,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const lv = syncLevel(map.getZoom()); // 전월세와 같은 단계 값(base.ts SYNC_Z)
     const f = fc.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
-    let href = '/parking/';
-    if (f && lv !== 'home') { const [sd, sg] = f.split('__'); href = lv === 'sido' ? `/parking/${sd}/` : `/parking/${sd}/${sg}/`; }
+    let href = `/${T}/`;
+    if (f && lv !== 'home') { const [sd, sg] = f.split('__'); href = lv === 'sido' ? `/${T}/${sd}/` : `/${T}/${sd}/${sg}/`; }
     // 동 단계: 같은 시·군·구 화면에 있으면 가운데 동 화면으로(따로 화면이 없는 동이면 시·군·구에 머문다)
     let wantDong = false;
     if (f && lv === 'dong' && location.pathname.startsWith(href)) {
@@ -251,7 +256,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let names: { l: [number, number]; nm: string; n: number }[] | null = null;
   drawNames = async () => {
     if (!isParking()) return;
-    const far = map.getZoom() < Z_PIN && !active && !onFilters().size; // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
+    const far = map.getZoom() < Z_PIN && !active && !(isLot() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
     map.getContainer().classList.toggle('pk-far', far); // 묶음 층을 떼었다 붙이면 불러오는 중 오류가 나서 숨김으로
     nameLayer.clearLayers();
     if (!far) { nameLayer.remove(); return; }
@@ -267,7 +272,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-nm"><b>${esc(n.nm)}</b></span>` }) });
       m.on('click', () => { touched = true; kk('시·군·구 이름 누름 → 확대', { 이름: n.nm }); map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
       m.addTo(nameLayer);
-      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} 주차장 보기`);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN} 보기`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
       if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
     }

@@ -41,7 +41,9 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
         help.hidden = false;
       };
       const tool = (root.dataset.tool || 'home') as NearTool;
-      const show = (r: Near) => { renderNear(box, r, tool); btn.hidden = true; say(''); if (root.dataset.auto || tool === 'parking' || tool === 'rent') tellMap(r); }; // 지도 위 위치 버튼으로 눌렀으니 지도도 내 동네로
+      // 지도 화면(전월세·주차장)은 결과 카드 없이 지도만 내 위치로(2026-12-01 사용자 '내 위치 누르면 나오는 카드는 굳이 필요 없을 듯'). 홈은 지도가 없어 카드
+      const onMap = tool === 'parking' || tool === 'rent';
+      const show = (r: Near) => { if (onMap) box.hidden = true; else renderNear(box, r, tool); btn.hidden = !onMap; say(''); if (root.dataset.auto || onMap) tellMap(r); };
       const run = async (fromClick: boolean) => {
         if (last) { show(last); return; }
         btn.disabled = true; help.hidden = true; say('내 위치를 확인하고 있어요.');
@@ -56,7 +58,7 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
         last = r; show(r);
       };
       btn.addEventListener('click', () => { void run(true); });
-      document.addEventListener('rent:mode', () => { if (last && document.contains(box) && !box.hidden) renderNear(box, last, tool); });
+      document.addEventListener('rent:mode', () => { if (!onMap && last && document.contains(box) && !box.hidden) renderNear(box, last, tool); });
       // 어느 화면이든 처음엔 전체를 보여 주고 '내 주변'은 버튼을 눌렀을 때만(2026-11-27 사용자 '지역 선택해도 내 주변 나오는 건 헷갈려',
       // '위치 동의했어도 바로 내 주변보다는 전체를'). 위치 허용 창도 버튼을 누를 때 뜬다. 이미 허용돼 있으면 한 번 눌러 바로 보인다
       btn.hidden = false;

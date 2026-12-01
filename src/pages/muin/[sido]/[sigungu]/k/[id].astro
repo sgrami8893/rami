@@ -1,10 +1,12 @@
 ---
 import { dongPage, dongPath } from '../../../../../lib/dongs.ts';
+import MapView from '../../../../../components/v2/MapView.astro';
+import { mapOn, validPoints, kioskPoint } from '../../../../../lib/map.ts';
 import BaseLayout from '../../../../../layouts/BaseLayout.astro';
 import KioskRow from '../../../../../components/KioskRow.astro';
 import AdSlot from '../../../../../components/AdSlot.astro';
 import {
-  kiosks, byId, hasDetail, hasCoords, sidoShort, regionPath, kioskPath, MUIN_CRUMBS, type Kiosk,
+  kiosks, kiosksIn, byId, hasDetail, hasCoords, sidoShort, regionPath, kioskPath, MUIN_CRUMBS, type Kiosk,
 } from '../../../../../lib/data.ts';
 import { fmtRange, hoursLine, sortDocs, docLabel, kakaoTo, kakaoSearch, naverSearch, reportUrl } from '../../../../../lib/format.ts';
 import Icon from '../../../../../components/Icon.astro';
@@ -214,6 +216,7 @@ const kakaoHref = byCoords ? kakaoTo(k.name, k.lat!, k.lng!) : kakaoSearch(k.roa
   </div>
 
   <BottomActionBar slot="bottom" name={k.name} address={k.roadAddress} lat={k.lat} lng={k.lng} />
+  {mapOn([k]) && <MapView slot="map" kind="pins" points={validPoints(kiosksIn(k.sido, k.sigungu)).map(kioskPoint)} focusId={k.id} title={`${k.name} 주변 지도`} area={{ sido: k.sido, slug: k.sigungu, dong: k.dong }} />}
 </BaseLayout>
 
 <script>

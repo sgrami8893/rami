@@ -5,6 +5,7 @@
 import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
+import { toast } from './ui/toast.ts';
 import { rentMode } from './v2-rent-mode.ts';
 
 const MAX = 3;
@@ -23,6 +24,7 @@ const won = (v: number | null) => {
 const pct = (v: number | null) => (v === null ? '<span class="cmp-na">거래 적음</span>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
 const TI = { v: 0, o: 1, a: 2 } as const;
 const TN = { v: '빌라', o: '오피스텔', a: '아파트' } as const;
+const neun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}은` : `${w}는`; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 
 const setPick = (codes: string[]) => {
@@ -58,7 +60,7 @@ function mount(root: HTMLElement) {
   const recent = () => {
     let rec: { h: string; t: string }[] = [];
     try { rec = JSON.parse(localStorage.getItem('dnkk:recent:v1') || '[]'); } catch { /* 없음 */ }
-    const byHref = new Map(rows.map((r) => [decodeURIComponent(r[4]), r]));
+    const byHref = new Map(rows.filter((r) => r[4].split('/').filter(Boolean).length === 4).map((r) => [decodeURIComponent(r[4]), r]));
     return [...new Set(rec.filter((x) => x.t === 'rent').map((x) => byHref.get(decodeURIComponent(x.h))).filter((r): r is Row => !!r))].slice(0, 4);
   };
   const nearest = () => {
@@ -70,7 +72,20 @@ function mount(root: HTMLElement) {
       .sort((a, b) => a.d - b.d).slice(0, 4).map((x) => x.r);
   };
 
+  // 담을 수 없을 때 이유를 공통 토스트로(2026-12-01 사용자 '안 되는 이유를 토스트로, 모든 곳에'). 화면 읽기에도 role=status로 읽힌다
+  const warn = (msg: string) => toast(msg);
+  // 끝내기: 이 탭에서 다른 화면을 거쳐 왔으면 그 화면으로 되돌아가고, 아니면 첫 동(없으면 전월세 첫 화면)으로
+  const exitHref = () => byCode.get(codes[0] ?? '')?.[4] ?? '/rent/';
+  const onExit = (e: Event) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('[data-cmp-exit]');
+    if (!a || document.getElementById('cmp') !== root) return;
+    if (Number(history.state?.depth) > 0) { e.preventDefault(); e.stopPropagation(); history.back(); return; }
+    a.href = exitHref();
+  };
+  document.addEventListener('click', onExit, true);
+
   const render = () => {
+    document.querySelectorAll<HTMLAnchorElement>('[data-cmp-exit]').forEach((a) => { a.href = exitHref(); });
     const picked = codes.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
     // 칸 ①②③
     slots.forEach((el, i) => {
@@ -115,11 +130,12 @@ function mount(root: HTMLElement) {
   };
 
   const commit = () => { setUrl(codes); setPick(codes); render(); };
-  const add = (c: string) => {
+  const add = (c: string, k = '') => {
     const r = byCode.get(c);
-    if (!r) { announce('이 동은 거래가 적어 비교 숫자가 없어요.'); return false; }
+    if (!rows.length) { warn('동네 숫자를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return false; }
+    if (!r) { warn(`${k ? `${neun(k)} ` : '이 동은 '}최근 12개월 전월세 거래가 없어 비교할 숫자가 없어요.`); return false; }
     if (codes.includes(c)) { codes = codes.filter((x) => x !== c); commit(); announce(`${eun(r[1])} 뺐어요. 지금 ${codes.length}곳이에요.`); return true; }
-    if (codes.length >= MAX) { announce(`3곳까지 넣을 수 있어요. 한 곳을 빼고 눌러 주세요.`); slots.forEach((s) => s.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 240 })); return false; }
+    if (codes.length >= MAX) { warn('3곳까지 넣을 수 있어요. 칸의 ✕로 한 곳을 빼고 눌러 주세요.'); slots.forEach((s) => s.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 240 })); return false; }
     codes = [...codes, c]; commit();
     announce(`${eun(r[1])} ${codes.length}번에 넣었어요.`);
     return true;
@@ -133,7 +149,7 @@ function mount(root: HTMLElement) {
     hits.hidden = false;
     hits.innerHTML = found.length
       ? found.map((r) => `<button type="button" data-c="${r[0]}"><b>${esc(r[1])}</b><span>${esc(r[2])} ${esc(r[3])}</span></button>`).join('')
-      : '<p>찾는 동네가 없어요. 최근 12개월 거래 10건 이상인 동만 있어요.</p>';
+      : '<p>찾는 동네가 없어요. 최근 12개월 전월세 거래가 있는 동만 있어요.</p>';
   };
   q.addEventListener('input', find);
   hits.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('button[data-c]'); if (b && add(b.dataset.c!)) { q.value = ''; find(); } });
@@ -143,11 +159,11 @@ function mount(root: HTMLElement) {
     if (x) add(x.dataset.c!);
   });
   root.querySelector<HTMLButtonElement>('.cmp-copy')?.addEventListener('click', (e) => { void copyText(location.href, e.currentTarget as HTMLElement); });
-  const onPick = (e: Event) => { if (document.getElementById('cmp') !== root) return; const d = (e as CustomEvent<{ c: string }>).detail; add(d.c); };
+  const onPick = (e: Event) => { if (document.getElementById('cmp') !== root) return; const d = (e as CustomEvent<{ c: string; k?: string }>).detail; add(d.c, d.k); };
   const onMode = () => { if (document.getElementById('cmp') === root) render(); };
   document.addEventListener('rent:cmp-pick', onPick);
   document.addEventListener('rent:mode', onMode);
-  const off = () => { if (document.getElementById('cmp') === root) return; document.removeEventListener('rent:cmp-pick', onPick); document.removeEventListener('rent:mode', onMode); document.removeEventListener('dnkk:swap', off); };
+  const off = () => { if (document.getElementById('cmp') === root) return; document.removeEventListener('rent:cmp-pick', onPick); document.removeEventListener('rent:mode', onMode); document.removeEventListener('dnkk:swap', off); document.removeEventListener('click', onExit, true); };
   document.addEventListener('dnkk:swap', off);
 
   load(root.dataset.src!).then((x) => {
