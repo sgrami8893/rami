@@ -25,3 +25,31 @@ jobs:
       - name: 자료 정합성 점검 표
         if: always()
         run: npm run -s check-consistency -- --out consistency.md; s=$?; cat consistency.md >> "$GITHUB_STEP_SUMMARY"; exit $s
+
+  # 웹 접근성(KWCAG 2.2, 2026-12-01 사용자 "웹접근성 고려해줘"): 사이트를 만들어 폰·PC로 열고 axe + 키보드 + 누르는 크기를 본다.
+  # 항목별 상태와 돌리는 법은 docs/accessibility.md. playwright·axe-core는 이 작업에서만 설치(저장소 의존성 아님).
+  a11y:
+    name: 웹 접근성
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0 axe-core@4.10.3
+      - run: npx playwright install --with-deps chromium
+      - name: 사이트 만들기
+        run: npm run build
+      - name: 접근성 점검(폰·PC)
+        run: |
+          npx astro preview --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4321/ > /dev/null && break; sleep 1; done
+          node scripts/e2e/a11y.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-report
+          path: scripts/e2e/out/a11y.json

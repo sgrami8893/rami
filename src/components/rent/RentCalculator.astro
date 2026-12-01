@@ -7,7 +7,7 @@ interface Props { deposit?: number; monthly?: number; officetel?: boolean; wolse
 const { deposit = 10000, monthly = 0, officetel = false, wolse, note = '처음 값은 이 동네 전세 시세 금액이에요. 바꿔서 계산해 보세요.', fill = true } = Astro.props;
 const first = brokerFee(deposit, monthly, officetel ? 'officetel-qualified' : 'house');
 const rate = conversionRate();
-const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font-semibold text-ink focus:outline-2 focus:outline-ink';
+const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font-semibold text-ink';
 ---
 <div class="rent-calc" data-base-rate={BASE_RATE}>
   <p class="text-cap text-ink-3">{note}</p>

@@ -90,9 +90,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <section class="mt-5" aria-labelledby="kokd-pr">
         <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데값</small></h2>
         <dl class="kokd-3 mt-2">
-          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><p>수도권 동 가운데 {amt(main.cap.j)}</p></div>
-          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><p>{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</p></div>
-          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><p>수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</p></div>
+          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><dd class="cap">수도권 동 가운데 {amt(main.cap.j)}</dd></div>
+          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><dd class="cap">{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</dd></div>
+          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><dd class="cap">수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</dd></div>
         </dl>
         {rows.length > 1 && (
           <details class="kokd-more mt-2">

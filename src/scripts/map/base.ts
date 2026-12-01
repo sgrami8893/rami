@@ -35,6 +35,31 @@ export async function createMap(canvas: HTMLElement) {
   L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
   // 기록: 지도 위를 누르면 맨 위에서 받은 요소와 확대 단계(좌표는 남기지 않음). 점검·자동 테스트용으로 지도 객체도 전역에 둔다
   (window as unknown as { kkMap: typeof map }).kkMap = map;
+  // 키보드 접근성(KWCAG 2.1.2 초점 이동과 표시, 2026-12-01 점검): Leaflet은 화면 밖·시트 밑에 깔린 핀까지 Tab으로 다 돈다.
+  // 보이는 지도 칸 안(폰 시트 위쪽) 핀만 Tab에 넣고 나머지는 tabindex=-1. 지도를 화살표로 옮기면 다시 계산한다.
+  let kbRaf = 0;
+  const kbSync = () => { clearTimeout(kbRaf); kbRaf = window.setTimeout(() => { // 이름표 자리 잡기(placeLabels)·떠 있는 버튼이 끝난 뒤에 잰다
+    const c = canvas.getBoundingClientRect();
+    const sheet = document.documentElement.classList.contains('msheet') ? document.getElementById('main')?.getBoundingClientRect().top ?? innerHeight : innerHeight;
+    const top = Math.max(c.top, 0), bottom = Math.min(c.bottom, innerHeight, sheet), left = Math.max(c.left, 0), right = Math.min(c.right, innerWidth);
+    const ctl = [...canvas.querySelectorAll<HTMLElement>('.leaflet-control')].map((q) => q.getBoundingClientRect()).filter((q) => q.width);
+    for (const m of canvas.querySelectorAll<HTMLElement>('.leaflet-marker-icon[tabindex]')) {
+      const k = (m.firstElementChild ?? m) as HTMLElement;
+      const r = k.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      // 겹쳐서 숨긴 이름표(placeLabels가 visibility:hidden)는 보이지 않으므로 Tab에서도 뺀다
+      let ok = r.width > 0 && getComputedStyle(k).visibility !== 'hidden' && x > left + 8 && x < right - 8 && y > top + 8 && y < bottom - 8;
+      // 지도 위 버튼(확대·내 주변·출처)과 겹치면 뺀다
+      if (ok) ok = !ctl.some((q) => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top);
+      if (ok) { const h = document.elementFromPoint(x, y); ok = !!h && (m.contains(h) || (!!h.closest('.leaflet-marker-icon, .leaflet-pane') && !h.closest('.leaflet-control'))); }
+      m.tabIndex = ok ? 0 : -1;
+    }
+  }, 150); };
+  map.on('moveend zoomend layeradd resize', kbSync);
+  // setIcon 등으로 핀 요소를 새로 만들면 Leaflet이 tabindex=0을 다시 붙인다 → 핀 칸이 바뀔 때마다 다시 잰다
+  new MutationObserver(kbSync).observe(map.getPane('markerPane')!, { childList: true });
+  document.addEventListener('kk:sheet', kbSync);
+  document.addEventListener('kk:pins', kbSync);
   const { kk, tagOf } = await import('./log.ts');
   canvas.addEventListener('click', (e) => { const t = e.target as Element; kk('지도 누름', { 받은요소: tagOf(t), 알약: tagOf(t.closest('.leaflet-marker-icon')), 이름: t.closest('[aria-label]')?.getAttribute('aria-label') ?? '', 확대: map.getZoom() }); }, true);
   map.on('zoomend', () => kk('확대 단계', { 확대: map.getZoom() }));
@@ -127,8 +152,10 @@ export function placeLabels(items: { el: HTMLElement; x: number; y: number; w: n
     const box = { l: it.x - it.w / 2 - 3, t: it.y - it.h / 2 - 3, r: it.x + it.w / 2 + 3, b: it.y + it.h / 2 + 3 };
     const hit = placed.some((p) => box.l < p.r && box.r > p.l && box.t < p.b && box.b > p.t);
     it.el.style.visibility = hit ? 'hidden' : '';
+    const w = it.el.closest<HTMLElement>('.leaflet-marker-icon[tabindex]'); if (w && hit) w.tabIndex = -1; // 숨긴 이름표는 Tab에서도 뺀다
     if (!hit) placed.push(box);
   }
+  document.dispatchEvent(new Event('kk:pins')); // 보이는 이름표만 Tab에 넣기(createMap의 kbSync)
 }
 
 /** 내 위치 표시 = 로고 '콕 핀'(2026-11-27 브랜드 B). 처음 찍힐 때 한 번만 퍼지는 고리(600ms, 움직임 줄이기면 없음). 꼬리 끝이 좌표 */
