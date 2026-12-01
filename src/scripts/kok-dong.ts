@@ -80,11 +80,12 @@ function tourSeg(root: HTMLElement) {
   const seg = root.querySelector<HTMLElement>('[data-tour-seg]');
   if (!seg) return;
   const pts = JSON.parse(seg.dataset.pts || '[]') as TourPt[], center = JSON.parse(seg.dataset.center || 'null') as [number, number] | null;
+  const lines = JSON.parse(seg.dataset.lines || '[]') as [number, number][][];
   const btns = [...seg.querySelectorAll<HTMLButtonElement>('[data-seg]')];
   const set = (tour: boolean) => {
     btns.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'tour') === tour)));
     if (tour) document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); // 폰: 지도가 보이게
-    setTour(tour ? { pts, center: center ?? undefined, label: `${root.dataset.name} 걸어서 둘러보기` } : null);
+    setTour(tour ? { pts, lines, center: center ?? undefined, label: `${root.dataset.name} 걸어서 둘러보기` } : null);
     announce(tour ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
   };
   btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg === 'tour')));

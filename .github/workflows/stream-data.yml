@@ -1,4 +1,4 @@
-# 천(하천) 물길 받기(2026-12-01). OpenStreetMap(Overpass)에서 수도권 '…천' 물길을 받아 src/data/life/streams.json에 커밋한다.
+# 천(하천) 물길 받기(2026-12-01). OpenStreetMap(Geofabrik 한국 파일)에서 수도권 '…천' 물길을 받아 src/data/life/streams.json에 커밋한다.
 # 물길은 거의 바뀌지 않아 매달 1일 06:41(한국 시각) 한 번. PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게).
 name: 천 물길 자료 받기
 on:
@@ -31,9 +31,19 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.day.outputs.go
+      - name: 한국 OSM 파일 받아 물길만 거르기(Geofabrik, 하루 한 번 새로 나옴)
+        if: steps.day.outputs.go
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+          curl -sSfL -m 900 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          ls -lh kr.osm.pbf
+          osmium extract -b 126.2,36.85,127.9,38.35 kr.osm.pbf -o metro.osm.pbf
+          osmium tags-filter metro.osm.pbf w/waterway=river,stream,canal -o ways.osm.pbf
+          osmium export ways.osm.pbf -f geojsonseq -o ways.geojsonseq --geometry-types=linestring
+          wc -l ways.geojsonseq
       - name: 받기
         if: steps.day.outputs.go
-        run: npm run fetch-streams 2>&1 | tee streams.log; exit ${PIPESTATUS[0]}
+        run: npm run fetch-streams -- --file ways.geojsonseq 2>&1 | tee streams.log; exit ${PIPESTATUS[0]}
       - name: 커밋
         if: steps.day.outputs.go && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |

@@ -67,7 +67,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </ul>
     )}
     {tourPts.length > 0 && (
-      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-center={JSON.stringify(center)}>
+      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
         <button type="button" aria-pressed="true" data-seg="price">집값</button>
         <button type="button" aria-pressed="false" data-seg="tour">걸어서 둘러보기</button>
       </div>

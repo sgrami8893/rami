@@ -13,14 +13,15 @@ const ICON: Record<string, string> = {
   park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
   sight: '<path d="M3 20h18M5 20V11M19 20V11M9 20v-6h6v6"/><path d="M3 11l9-6 9 6Z"/>',
   fest: '<path d="M5 21V4"/><path d="M5 4l14 4-14 5"/>',
+  water: '<path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2.5-2 4.5-2S19 9 21 9"/><path d="M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/><path d="M6 20h12"/>',
 };
-const label = (r: TourRow) => (r.k === 'market' ? '전통시장' : r.k === 'park' ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
-const sub = (r: TourRow) => (r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
+const label = (r: TourRow) => (r.k === 'water' ? '천 · 산책·러닝' : r.k === 'market' ? '전통시장' : r.k === 'park' ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
+const sub = (r: TourRow) => (r.k === 'water' || r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
 // 축제는 공식 홈페이지(없으면 이름 검색), 나머지는 카카오맵 그 자리
 const map = (r: TourRow) => (r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`);
 const where = (r: TourRow) => (r.k === 'fest' ? `축제 ${festLink(r).label}` : '카카오맵');
 const has = (k: string) => cards.some((r) => r.k === k);
-const src = [has('market') && '전통시장은 전국전통시장표준데이터(공공데이터포털, 저작자표시)', has('park') && '공원은 전국도시공원정보표준데이터(저작자표시)', hasTourApi && '볼거리·축제·사진은 한국관광공사', cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && '지자체 축제는 전국문화축제표준데이터'].filter(Boolean);
+const src = [has('market') && '전통시장은 전국전통시장표준데이터(공공데이터포털, 저작자표시)', has('park') && '공원은 전국도시공원정보표준데이터(저작자표시)', hasTourApi && '볼거리·축제·사진은 한국관광공사', has('water') && '천은 © OpenStreetMap 기여자(ODbL)', cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && '지자체 축제는 전국문화축제표준데이터'].filter(Boolean);
 ---
 {cards.length > 0 && (
 <section class="mt-5" aria-labelledby="kokd-tour" data-tour>
@@ -39,7 +40,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
       </a></li>
     ))}
   </ul>
-  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{walk && ' 걸리는 시간은 직선거리로 어림한 값이에요.'}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
+  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 곳(시장·공원·볼거리·축제): `}>빠진 곳이나 축제 알려 주기</button>}
 </section>
 )}
@@ -62,6 +63,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
   .dt-ic svg { width: 30px; height: 30px; }
   .dt-img { width: 100%; height: 84px; margin-bottom: 8px; border-radius: 10px; object-fit: cover; background: #E6ECEA; }
   .dt-fest .dt-ic { color: #8A5A12; }
+  .dt-water .dt-ic { color: #3F7F73; background: linear-gradient(#fff 55%, #E3EFEC); }
   .dt-k { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
   .dt-n { font-size: calc(16px * var(--fs, 1)); font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .dt-ask { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; }

@@ -8,8 +8,9 @@ import { FEST_IC } from '../../../scripts/lib/tour.ts';
 export { FEST_IC };
 
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
-export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
-export type TourView = { pts: TourPt[]; center?: [number, number]; label: string };
+export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
+/** lines: 함께 그릴 천 물길(동 가까운 부분만) */
+export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][] };
 
 let cur: TourView | null = null;
 export const tourNow = () => cur;
@@ -28,6 +29,7 @@ export const TOUR_IC: Record<string, string> = {
   park: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
   sight: '<path d="M3 20h18M5 20V11M19 20V11M9 20v-6h6v6"/><path d="M3 11l9-6 9 6Z"/>',
   fest: FEST_IC.fest,
+  water: '<path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2.5-2 4.5-2S19 9 21 9"/><path d="M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/><path d="M6 20h12"/>',
 };
 
 /** rent.ts가 부른다: 지도·L을 받아 둘러보기 핀 층을 붙이고, 지우는 함수를 돌려준다 */
@@ -57,6 +59,8 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     shown = v;
     group.clearLayers();
     if (!v) return;
+    // 천 물길: 핀 아래 부드러운 띠(유칼립투스 옅게). 누를 수 없음
+    for (const ln of v.lines ?? []) L.polyline(ln, { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
       const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${FEST_IC[p.ic ?? ''] ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
       const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html }) }).addTo(group);

@@ -3,10 +3,11 @@
 //   덮인 물길(복개·암거: tunnel·covered)은 걸을 수 있는 천변이 아니라 뺀다. 이어진 조각 합이 2km 안 되는 짧은 도랑도 뺀다.
 //   공공 하천망(브이월드)은 약관상 내려받아 저장할 수 없어서(19조 6항) 쓰지 않는다.
 // 결과 src/data/life/streams.json: { at, rows: [{ id, n, km, w: [[위도,경도,위도,경도,…], …] }] } (선은 약 12m로 줄임)
-// 실행: GitHub Actions(stream-data.yml, 매달). 클라우드 개발 환경은 Overpass에 못 닿는다.
-//   npm run fetch-streams            # 수도권 전체
+// 실행: GitHub Actions(stream-data.yml, 매달). 클라우드 개발 환경은 OSM 서버에 못 닿는다.
+//   npm run fetch-streams -- --file ways.geojsonseq  # Geofabrik 한국 파일을 osmium으로 거른 것(워크플로가 만든다, 기본)
+//   npm run fetch-streams            # 파일 없이 Overpass로(크면 공용 서버가 502를 내기도 함)
 //   npm run fetch-streams -- --sample  # 마포 근처만(형식 확인, 저장 안 함)
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { simplify, keepWay, clusterWays, lenKm, type Way } from './lib/streams.ts';
 
 const sample = process.argv.includes('--sample');
@@ -31,7 +32,22 @@ async function get(): Promise<El[]> {
   throw new Error(`Overpass에서 받지 못했어요: ${last}`);
 }
 
-const els = await get();
+// osmium export -f geojsonseq 결과: 줄마다 LineString 하나(좌표는 [경도, 위도])
+function fromFile(f: string): El[] {
+  const out: El[] = [];
+  for (const line of readFileSync(f, 'utf8').split('\n')) {
+    const t = line.replace(/^\x1e/, '').trim();
+    if (!t) continue;
+    const g = JSON.parse(t) as { geometry?: { type: string; coordinates: number[][] }; properties?: Record<string, string> };
+    if (g.geometry?.type !== 'LineString') continue;
+    const geo = g.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })).filter((q) => q.lat >= BOX[0] && q.lat <= BOX[2] && q.lon >= BOX[1] && q.lon <= BOX[3]);
+    out.push({ id: out.length, tags: g.properties ?? {}, geometry: geo });
+  }
+  console.log(`${f} → ${out.length}개`);
+  return out;
+}
+const fi = process.argv.indexOf('--file');
+const els = fi > 0 ? fromFile(process.argv[fi + 1]) : await get();
 const ways: Way[] = els.filter((e) => e.geometry && e.geometry.length > 1 && keepWay(e.tags ?? {}))
   .map((e) => ({ n: (e.tags!['name:ko'] || e.tags!.name).trim(), p: e.geometry!.map((g) => [g.lat, g.lon] as [number, number]) }));
 console.log(`덮이지 않은 물길 조각 ${ways.length}/${els.length}`);
