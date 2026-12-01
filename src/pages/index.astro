@@ -64,7 +64,11 @@ const features: Record<string, { icon: IconName; label: string }[]> = {
 // 2026-11-26 PC 홈 = 전월세 지도 화면(사용자·제미나이 합의): 1024px+ 왼쪽 400px 패널(지금 홈 내용 그대로) + 오른쪽 전월세 단계구분도.
 // 모바일은 카드 홈 그대로 + '전월세 지도로 보기' 버튼(전체 화면). 홈 HTML 본문은 그대로라 검색엔진에는 변화 없음.
 const rentMap = MAP.enabled && rentReady && live.some((t) => t.slug === 'rent');
-const jsonld = [{ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: `${SITE_URL}/` }];
+// 검색 결과의 사이트 이름(WebSite)과 로고(Organization). 로고는 112px 이상 정사각형이어야 해서 apple-touch-icon(180px)을 쓴다
+const jsonld = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['동네 콕콕', 'dongnekokkok'], url: `${SITE_URL}/`, inLanguage: 'ko-KR' },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
+];
 ---
 <BaseLayout title={`${SITE_NAME} | 빌라·오피스텔·아파트 전월세 실거래 지도, 공영주차장·무인발급기`} description={`서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool={undefined}>
   <p class="v-eyebrow mt-1"><Icon name="map-pin" size={14} />서울·경기·인천</p>
