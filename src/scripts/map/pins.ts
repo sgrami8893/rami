@@ -6,7 +6,7 @@ import { netFail } from '../ui/toast.ts';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
-import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z } from './base.ts';
+import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, KK, parentStyle, lineStyle, selTint, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -170,8 +170,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   type Area = { sido: string; slug?: string; dong?: string | null };
   let area = JSON.parse(canvas.dataset.area || 'null') as Area | null;
   const areaLayer = L.layerGroup().addTo(map);
+  let selArea: Leaflet.GeoJSON | null = null;
+  map.on('zoomend', () => selArea?.setStyle({ fillOpacity: selTint(map.getZoom()) }));
   const drawArea = async (refit = true) => {
-    areaLayer.clearLayers();
+    areaLayer.clearLayers(); selArea = null;
     const a = area;
     if (!a) return;
     const want = JSON.stringify(a);
@@ -195,10 +197,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 바깥 옅게: 수도권을 넉넉히 덮는 사각형에 고른 지역을 구멍으로
     const rings = (g: GeoJSON.Geometry) => (g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : []);
     const world = [[118, 30], [136, 30], [136, 44], [118, 44], [118, 30]]; // 지도 범위보다 넉넉히(가장자리가 회색 판으로 보이지 않게)
-    // 주차장은 다른 지역 주차장도 보이니 바깥 막 없이 경계선만(2026-11-30 사용자)
-    if (!isParking()) L.geoJSON({ type: 'Polygon', coordinates: [world, ...rings(target)] } as GeoJSON.Polygon, { interactive: false, style: { stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.3 } }).addTo(areaLayer); // 바깥은 옅은 흰 막(2026-11-27 사용자 '회색이라 어두움')
-    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#3B7366', weight: 1.5, opacity: 0.28, fill: false, className: 'rm-edge' } }).addTo(areaLayer);
-    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { color: '#3B7366', weight: 2.5, opacity: 0.7, fillColor: '#3B7366', fillOpacity: 0.05, className: 'rm-sel' } }).addTo(areaLayer);
+    // 바깥 막 없이 경계선만(2026-11-30 사용자, 주차장에서 정한 것을 2026-12-01 모든 지도로). 선·칠 값은 전월세 지도와 같은 것(base.ts)
+    if (parent) L.geoJSON(parent as GeoJSON.GeoJsonObject, { interactive: false, style: parentStyle() }).addTo(areaLayer);
+    const sel = L.geoJSON(target as GeoJSON.GeoJsonObject, { interactive: false, style: { ...lineStyle(true), fill: true, fillColor: KK, fillOpacity: selTint(map.getZoom()) } }).addTo(areaLayer);
+    selArea = sel;
     // 목록 화면은 고른 지역 전체(경계 + 핀)가 보이게 맞춘다. 상세 화면(active)은 그 핀 자리 그대로
     if (!active && refit) {
       const b = sel.getBounds();
@@ -266,8 +268,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
   const nameLayer = L.layerGroup();
-  let names: { l: [number, number]; nm: string; n: number }[] | null = null;
-  let namesP: Promise<{ l: [number, number]; nm: string; n: number }[]> | null = null;
+  type Nm = { l: [number, number]; nm: string; n: number; f: string; g: GeoJSON.Geometry };
+  let names: Nm[] | null = null;
+  let namesP: Promise<Nm[]> | null = null;
   drawNames = async () => {
     if (!isParking()) return;
     const far = map.getZoom() < Z_PIN && !active && !(isLot() && onFilters().size); // 조건을 켜면 멀리서도 맞는 곳이 바로 보이게(묶음)
@@ -276,19 +279,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!far) { nameLayer.remove(); return; }
     // 처음 그릴 때 이동·확대 이벤트가 겹쳐 두 번 불려도 한 번만 받는다(약속을 먼저 잡아 둔다)
     namesP ??= fetch(dv('/geo/rent/sgg.json')).then((r) => (r.ok ? r.json() : { features: [] }))
-      .then((d: { features: { properties: { l: [number, number]; nm: string; n: number } }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n })))
+      .then((d: { features: { properties: { l: [number, number]; nm: string; n: number; f: string }; geometry: GeoJSON.Geometry }[] }) => d.features.map((f) => ({ l: f.properties.l, nm: f.properties.nm, n: f.properties.n, f: f.properties.f, g: f.geometry })))
       .catch(() => { netFail(); return []; });
     names ??= await namesP;
     if (map.getZoom() >= Z_PIN) return;
     nameLayer.addTo(map);
     const v = map.getBounds().pad(0.1);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
-    for (const n of [...names].sort((a, b) => b.n - a.n)) {
+    // 시·군·구마다 이 도구 개수(주소 /도구/시도/시군구/…로 센다). 카드 모양은 전월세 지도 가격 카드와 같은 것(2026-12-01 '지도 공통 통일')
+    const cnt = new Map<string, number>();
+    for (const p of others) { const [, , sd, sg] = p.href.split('/'); if (sd && sg) cnt.set(`${sd}__${sg}`, (cnt.get(`${sd}__${sg}`) ?? 0) + 1); }
+    for (const n of [...names].sort((a, b) => (cnt.get(b.f) ?? 0) - (cnt.get(a.f) ?? 0) || b.n - a.n)) {
       if (!v.contains(n.l)) continue;
-      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-nm"><b>${esc(n.nm)}</b></span>` }) });
-      m.on('click', () => { touched = true; kk('시·군·구 이름 누름 → 확대', { 이름: n.nm }); map.flyTo(n.l, Z_PIN + 0.75, { animate: !reduced(), duration: 0.5 }); });
+      const c = cnt.get(n.f) ?? 0;
+      const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: c ? `<span class="kk-area kk-tl"><s>${esc(n.nm)}</s><b>${c.toLocaleString('ko-KR')}<small>곳</small></b></span>` : `<span class="kk-area is-muted"><s>${esc(n.nm)}</s></span>` }) });
+      m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN); });
       m.addTo(nameLayer);
-      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN} 보기`);
+      const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN}${c ? ` ${c.toLocaleString('ko-KR')}곳` : ''}, 눌러서 확대`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');
       if (sp) { const pt = map.latLngToContainerPoint(n.l); items.push({ el: sp, x: pt.x, y: pt.y, w: sp.offsetWidth, h: sp.offsetHeight }); }
     }

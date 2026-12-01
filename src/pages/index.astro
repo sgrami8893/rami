@@ -67,7 +67,7 @@ const features: Record<string, { icon: IconName; label: string }[]> = {
 const lifeParts = toolKeys().filter((k) => LIFE_TOOLS.includes(k));
 const lifeTotal = (lifeParts.includes('parking') ? parkingLots.length : 0) + (lifeParts.includes('muin') ? kiosks.length : 0) + (lifeParts.includes('pharmacy') ? PHARM.length : 0) + (lifeParts.includes('toilet') ? TOILET.length : 0);
 const cards: { t: string; href: string; icon: IconName; title: string; num: string; ft: string }[] = [
-  ...(rentReady ? [{ t: 'kok', href: '/kok/', icon: 'navigation' as IconName, title: '동네 콕보기', num: '출퇴근 시간과 예산으로', ft: '이사 갈 동네 찾기 · 후보 나란히 보기' }] : []),
+  ...(rentReady ? [{ t: 'kok', href: '/kok/', icon: 'navigation' as IconName, title: '동네 찾기', num: '출퇴근 시간과 예산으로', ft: '이사 갈 동네 고르기 · 후보 나란히 보기' }] : []),
   ...live.filter((t) => t.slug === 'rent').map((t) => ({ t: 'rent', href: t.path, icon: 'home' as IconName, title: '아파트·빌라·오피스텔 전월세', num: counts.rent ?? '', ft: features.rent.map((f) => f.label).join(' · ') })),
   ...(lifeParts.length ? [{ t: 'life', href: toolHref(lifeParts[0])!, icon: 'map-life' as IconName, title: '생활 지도', num: `수도권 ${n(lifeTotal)}곳`, ft: lifeParts.map((k) => TOOL_LABEL[k]).join(' · ') }] : []),
 ];
@@ -88,7 +88,7 @@ const jsonld = [
   <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네·주소·건물 이름으로 찾기' : '동네·지역 이름으로 찾기'}</button>
   <Near auto />
   <h2 class="v-sec">무엇을 찾을까요</h2>
-  {/* 2026-12-01 최종 점검: 메뉴(콕보기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
+  {/* 2026-12-01 최종 점검: 메뉴(동네 찾기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
   <div class="grid gap-2">
     {cards.map((c) => (
       <a href={c.href} class="v-tool" data-t={c.t}>

@@ -1,0 +1,21 @@
+---
+// 장소 목록 줄의 '길찾기 · 주소 복사'(2026-12-01 사용자 '약국·화장실은 길찾기 왜 없어, 다 공통 맞춰'):
+// 무인발급기·약국·공중화장실 줄이 같은 이 한 줄을 쓴다. 상세 화면 하단 바(BottomActionBar)와 같은 카카오맵 주소 규칙.
+// 줄 전체가 링크인 곳(stretched link) 위에서도 눌리게 relative z-10. 복사는 scripts/copy.ts.
+import Icon from './Icon.astro';
+import { kakaoTo, kakaoSearch } from '../lib/format.ts';
+interface Props { name: string; address?: string | null; lat?: number | null; lng?: number | null; tel?: string | null; class?: string }
+const { name, address, lat, lng, tel, class: cls = '' } = Astro.props;
+const byXY = lat != null && lng != null;
+const kakao = byXY ? kakaoTo(name, lat!, lng!) : kakaoSearch(address || name);
+const btn = 'relative z-10 -my-2 flex min-h-11 shrink-0 items-center gap-1 px-2 text-[length:calc(16px*var(--fs,1))] font-semibold text-brand';
+---
+<div class={`kk-way flex items-center ${cls}`}>
+  {tel && <a href={`tel:${tel}`} class={btn} aria-label={`${name} 전화 걸기`}><Icon name="phone" size={16} />전화</a>}
+  {address && <button type="button" data-copy={address} class={btn} aria-label={`${name} 주소 복사`}><Icon name="copy" size={16} /><span>주소 복사</span></button>}
+  <a href={kakao} target="_blank" rel="noopener noreferrer" class={`${btn} -mr-2`} aria-label={`${name} 카카오맵 길찾기`}><Icon name="direction-sign" size={16} />길찾기</a>
+</div>
+<script>
+  import { initCopy } from '../scripts/copy.ts';
+  initCopy(); // 여러 번 불러도 한 번만 붙는다
+</script>
