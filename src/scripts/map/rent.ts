@@ -32,6 +32,11 @@ const chgOn = () => document.documentElement.dataset.rc === '1';
 // 지도를 움직여도 동 화면으로 바뀌지 않는다(sync 멈춤). html[data-cmp="1"], 고른 코드는 html[data-cmp-pick="코드,코드"]
 const cmpOn = () => document.documentElement.dataset.cmp === '1';
 const cmpPick = () => (document.documentElement.dataset.cmpPick ?? '').split(',').filter(Boolean);
+// 동네 콕보기(/kok/, 2026-12-01): html[data-kok="1"]. 예산 안 거래가 없는 동은 회색·이름표 없음, 동 칸을 누르면 그 동 카드(kok:pick).
+// 지도를 움직이면 범위를 알려 목록이 따라온다(kok:bounds). 지도가 동 화면으로 따라가지 않는다(sync 멈춤). 담은 동은 html[data-kok-pick]
+const kokOn = () => document.documentElement.dataset.kok === '1';
+const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
+let kokHit: Record<string, number> | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M };
 type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
@@ -137,6 +142,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const out = outOf(p);
     const v = out ? null : valueOf(p);
     const sel = focus.dong === p.k;
+    if (kokOn() && kokHit) { const on = kokPick().includes(p.c), hit = (kokHit[p.c] ?? 0) > 0; const fc = hit ? colorOf(v) : OVER; return { fillColor: on ? '#3B7366' : fc, fillOpacity: on ? 0.3 : (hit ? 0.24 : 0.22) * mf(), ...line(on ? '#3B7366' : fc), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? '#3B7366' : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? '#3B7366' : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     if (out && vl() !== 'bld') return { fillColor: OVER, fillOpacity: (sel ? 0.42 : 0.3) * mf(), ...line(OVER) };
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
@@ -208,6 +214,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (!inView(p.l) && !(mode().t === 'h' && map.getZoom() >= Z_BLD && inPoly([map.getCenter().lng, map.getCenter().lat], lyr.feature.geometry))) continue;
         const pi = cmpOn() ? cmpPick().indexOf(p.c) : -1;
         const mine = cmpOn() ? pi >= 0 : key === `${fileOf()}|${focus.dong}`;
+        if (kokOn() && kokHit && !((kokHit[p.c] ?? 0) > 0)) continue; // 콕보기: 예산 안 거래가 없는 동은 이름표 없이
         const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
@@ -277,6 +284,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     lyr.on('mouseout', () => { map.closeTooltip(areaTip); showGhost(null); ctx.hovered(null); });
     lyr.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
+      if (isDong && kokOn()) { const p = f.properties as DongP; kk('콕보기: 동 칸 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('kok:pick', { detail: { c: p.c, k: p.k } })); return; }
       if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 칸 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
       kk('지역 칸 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
       // 회색 칸을 눌렀을 때 왜 가격이 없는지(2026-12-01 사용자 '안 되는 이유를 토스트로'). 건물 단계는 알약 사이를 누르는 일이 잦아 알리지 않는다
@@ -586,7 +594,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let lastVl = '';
   let syncing = false;
   const sync = async () => {
-    if (!touched || budget || cmpOn()) return;
+    if (!touched || budget || cmpOn() || kokOn()) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
@@ -613,10 +621,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld();
+      tellBounds();
       void sync();
     }, 140);
   });
 
+  const tellBounds = () => { if (!kokOn()) return; const b = map.getBounds(); document.dispatchEvent(new CustomEvent('kok:bounds', { detail: { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast(), z: map.getZoom() } })); };
   // ---- 다시 그리기 ----
   // 화면에 깔린 모든 시·군·구의 동 칸을 다시 칠한다(지금 페이지 시·군·구만 칠하면 이웃 동 색이 옛 값으로 남았다, 2026-11-30)
   const restyle = () => { sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties)); for (const l of dongLayers.values()) l.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); drawLabels(); drawLegend(); };
@@ -636,6 +646,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게
     if (cmpOn() && vl() === 'bld') map.setZoom(Z_DONG + 1, { animate: !reduced() });
     restyle(); for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); }, sig);
+  document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; restyle(); }, sig);
+  document.addEventListener('kok:redraw', () => restyle(), sig);
+  // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
+  document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.5 }); }, sig);
+  document.addEventListener('kok:ask', tellBounds, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도를 예산 안 동네 수로 칠했어요.'); });
@@ -645,6 +660,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let touched = false;
   watchTouch(map, () => { touched = true; }, ac.signal);
   await apply(false);
+  tellBounds();
 
   return {
     focus(f, quiet) {

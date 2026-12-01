@@ -1,0 +1,339 @@
+// 동네 콕보기 화면(/kok/). 설계 메모는 src/pages/kok/index.astro 머리말.
+// 상태는 모두 주소(?by=&to=&k=&dep=&mon=&ht=&sort=)와 이 브라우저에만. 출퇴근 곳은 서버·분석으로 보내지 않는다.
+import { dv } from './dv.ts';
+import { onPage, noteUrl } from './soft-nav.ts';
+import { announce, copyText } from './copy.ts';
+import { toast } from './ui/toast.ts';
+import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
+
+type Med = [number | null, number, number | null, number | null, number];
+type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
+type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
+type Place = { n: string; sub: string; ll: [number, number]; id: string };
+type Commute = { txt: string; sort: number; aria: string };
+
+const MAX = 3, PAGE = 20, KOK_Z = 12, CAND_KEY = 'dnkk:kok:cand:v1';
+const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
+const TI: Record<KokType, number> = { v: 0, o: 1, a: 2, h: 3 };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const won = (v: number | null) => {
+  if (v === null) return '–';
+  const e = Math.floor(v / 10000), r = v % 10000;
+  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`;
+};
+const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
+const kokHref = (r: Row) => { const p = r[4].split('/').filter(Boolean); return p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : null; };
+
+let rowsP: Promise<{ period: string; d: Row[] }> | null = null;
+let histP: Promise<Hist | null> | null = null;
+const getJSON = <T,>(u: string) => fetch(dv(u)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; });
+
+const html = document.documentElement.dataset;
+const setMap = (hit: Record<string, number> | null, pick: string[]) => {
+  html.kok = '1'; html.kokPick = pick.join(',');
+  document.dispatchEvent(new CustomEvent('kok:counts', { detail: hit }));
+};
+let prevMode: { rt?: string; rk?: string } | null = null; // 콕보기에 들어오기 전 전월세 보기(나가면 되돌림)
+const clearMap = () => {
+  if (html.kok !== '1') return;
+  delete html.kok; delete html.kokPick;
+  if (prevMode) { for (const k of ['rt', 'rk'] as const) { if (prevMode[k] === undefined) delete html[k]; else html[k] = prevMode[k]; } prevMode = null; document.dispatchEvent(new CustomEvent('rent:mode')); }
+  document.dispatchEvent(new CustomEvent('kok:counts', { detail: null }));
+};
+
+function mount(root: HTMLElement) {
+  root.dataset.ready = '1';
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
+  const P = new URLSearchParams(location.search);
+  const st = {
+    step: 'to' as 'to' | 'price' | 'list' | 'cand',
+    by: (P.get('by') === 'c' ? 'c' : 's') as 's' | 'c',
+    to: P.get('to') ?? '',
+    k: (P.get('k') === 'w' ? 'w' : 'j') as 'j' | 'w',
+    dep: Number(P.get('dep')) || 0,
+    mon: Number(P.get('mon')) || 0,
+    t: (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : 'v') as KokType,
+    sort: (P.get('sort') === 'many' ? 'many' : 'near') as 'near' | 'many',
+    shown: PAGE,
+    focus: '',
+  };
+  let cand: string[] = [];
+  try { cand = (P.get('d') ?? '').split(',').filter((c) => /^\d{8}$/.test(c)); if (!cand.length) cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
+  cand = cand.slice(0, MAX);
+  let rows: Row[] = [], byCode = new Map<string, Row>(), hist: Hist | null = null, sub: Subway | null = null;
+  let places: Place[] = [];
+  let bounds: { s: number; w: number; n: number; e: number } | null = null;
+  let place: Place | null = null;
+  let commuteOf: ((r: Row) => Commute | null) = () => null;
+  let flownTo = '';
+
+  const save = () => { try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
+  const setUrl = () => {
+    const u = new URL(location.href);
+    const q = u.searchParams;
+    for (const k of ['by', 'to', 'k', 'dep', 'mon', 'ht', 'sort', 'd']) q.delete(k);
+    if (st.to) { q.set('by', st.by); q.set('to', st.to); }
+    if (st.dep) { q.set('k', st.k); q.set('dep', String(st.dep)); if (st.k === 'w') q.set('mon', String(st.mon)); }
+    if (st.t !== 'v') q.set('ht', st.t);
+    if (st.sort !== 'near') q.set('sort', st.sort);
+    if (st.step === 'cand' && cand.length) q.set('d', cand.join(','));
+    history.replaceState(history.state, '', u.href.replace(/%2C/gi, ','));
+    noteUrl();
+  };
+
+  // ── 단계 바꾸기 ──
+  const go = (step: typeof st.step) => {
+    st.step = step;
+    $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
+    if (step === 'list') {
+      paintMap(); renderList();
+      // 처음 목록을 열면 지도를 출퇴근 곳 둘레(동이 보이는 단계)로: 목록은 지도 범위를 따라온다
+      if (place && flownTo !== place.id) { flownTo = place.id; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
+      else document.dispatchEvent(new CustomEvent('kok:ask'));
+    }
+    else if (step === 'cand') renderCand();
+    else setMap(null, cand);
+    setUrl();
+    const h = $(`.kok-step[data-step="${step}"]`).querySelector<HTMLElement>('h1, h2:not(.sr-only), .kok-sum-t');
+    h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true });
+    root.closest('.v-sheet, [data-sheet]')?.scrollTo?.({ top: 0 });
+  };
+
+  // ── ① 출퇴근 ──
+  const press = (sel: string, on: (b: HTMLButtonElement) => boolean) => $$<HTMLButtonElement>(sel).forEach((b) => b.setAttribute('aria-pressed', String(on(b))));
+  const q = $<HTMLInputElement>('#kok-q'), hits = $('#kok-hits');
+  press('[data-by]', (b) => b.dataset.by === st.by);
+  root.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-by]');
+    if (b) { st.by = b.dataset.by as 's' | 'c'; press('[data-by]', (x) => x === b); if (place) setCommute(); }
+  });
+  const find = () => {
+    const s = q.value.trim().replace(/\s+/g, '').replace(/역$/, '');
+    if (!s) { hits.hidden = true; hits.innerHTML = ''; return; }
+    if (!places.length) { hits.hidden = false; hits.innerHTML = '<p>찾을 곳을 불러오는 중이에요.</p>'; return; }
+    const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s))
+      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, 8);
+    hits.hidden = false;
+    hits.innerHTML = f.length
+      ? f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('')
+      : '<p>찾는 곳이 없어요. 역 이름이나 동 이름으로 찾아 주세요(서울·경기·인천).</p>';
+  };
+  q.addEventListener('input', find);
+  hits.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
+    const p = b && places.find((x) => x.id === b.dataset.id);
+    if (!p) return;
+    place = p; st.to = p.id; q.value = ''; find(); setCommute();
+    announce(`${eun(p.n)} 출퇴근하는 곳으로 정했어요.`);
+    go(st.dep ? 'list' : 'price');
+  });
+  $('[data-skip-to]').addEventListener('click', () => { place = null; st.to = ''; setCommute(); go(st.dep ? 'list' : 'price'); });
+
+  const setCommute = () => {
+    if (!place) { commuteOf = () => null; return; }
+    const to = place.ll;
+    if (st.by === 'c') {
+      commuteOf = (r) => { if (!r[9]) return null; const [a, b] = carMin(r[9], to); return { txt: `자차 ${a}~${b}분`, sort: a, aria: `자차로 약 ${a}분에서 ${b}분` }; };
+      return;
+    }
+    if (!sub) { commuteOf = () => ({ txt: '지하철 계산 중', sort: 1e9, aria: '' }); return; }
+    const f = fromPlace(sub, to);
+    const memo = new Map<string, Commute | null>();
+    commuteOf = (r) => {
+      if (!r[9]) return null;
+      if (memo.has(r[0])) return memo.get(r[0])!;
+      const x = f(r[9]);
+      const c: Commute = x.min === null
+        ? { txt: `가까운 역 ${x.near}km`, sort: 1e8 + x.near, aria: `가장 가까운 역까지 ${x.near}킬로미터` }
+        : x.walk ? { txt: `걸어서 ${x.min}분`, sort: x.min, aria: `걸어서 약 ${x.min}분` }
+          : { txt: `지하철 ${x.min}분`, sort: x.min, aria: `지하철로 약 ${x.min}분, ${x.st}역에서` };
+      memo.set(r[0], c);
+      return c;
+    };
+  };
+
+  // ── ② 집값 ──
+  const setK = (k: 'j' | 'w') => {
+    st.k = k; press('[data-k]', (b) => b.dataset.k === k);
+    $('.kok-j').hidden = k !== 'j'; $('.kok-w').hidden = k !== 'w'; $('.kok-custom').hidden = true;
+  };
+  setK(st.k);
+  root.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const k = t.closest<HTMLButtonElement>('[data-k]'); if (k) { setK(k.dataset.k as 'j' | 'w'); return; }
+    const d = t.closest<HTMLButtonElement>('[data-dep]'); if (d) { st.k = 'j'; st.dep = Number(d.dataset.dep); st.shown = PAGE; go('list'); return; }
+    if (t.closest('[data-dep-more]')) { $('.kok-custom').hidden = false; $<HTMLInputElement>('#kok-dep').focus(); return; }
+    const wd = t.closest<HTMLButtonElement>('[data-wdep]'); if (wd) { press('[data-wdep]', (x) => x === wd); return; }
+    const wm = t.closest<HTMLButtonElement>('[data-mon]'); if (wm) { press('[data-mon]', (x) => x === wm); return; }
+    const g = t.closest<HTMLElement>('[data-go]'); if (g) { go(g.dataset.go as typeof st.step); return; }
+  });
+  // 월세: 보증금·월세 기본값(보통 많이 고르는 1천만/60만)을 눌린 채로 두어 한 번에 '보기'
+  press('[data-wdep]', (b) => Number(b.dataset.wdep) === (st.k === 'w' && st.dep ? st.dep : 1000));
+  press('[data-mon]', (b) => Number(b.dataset.mon) === (st.k === 'w' && st.mon ? st.mon : 60));
+  $('[data-w-go]').addEventListener('click', () => {
+    st.k = 'w';
+    st.dep = Number($('[data-wdep][aria-pressed="true"]').dataset.wdep);
+    st.mon = Number($('[data-mon][aria-pressed="true"]').dataset.mon);
+    st.shown = PAGE; go('list');
+  });
+  $('[data-custom-go]').addEventListener('click', () => {
+    const v = Math.round(Number($<HTMLInputElement>('#kok-dep').value));
+    if (!(v > 0)) { toast('보증금을 만 원 단위 숫자로 넣어 주세요. 예: 2억이면 20000'); return; }
+    st.k = 'j'; st.dep = v; st.shown = PAGE; go('list');
+  });
+
+  // ── 결과 ──
+  const counts = () => {
+    const out: Record<string, number> = {};
+    if (!hist) return out;
+    for (const r of rows) out[r[0]] = countIn(hist.d[r[0]]?.[st.t], st.k, st.dep, st.mon)[0];
+    return out;
+  };
+  let hit: Record<string, number> = {};
+  // 지도 이름표·범례도 같은 집 종류·전세/월세로(지도는 html[data-rt|rk]를 읽는다)
+  const paintMap = () => {
+    hit = counts();
+    const h = document.documentElement.dataset;
+    prevMode ??= { rt: h.rt, rk: h.rk };
+    if (h.rt !== st.t || h.rk !== st.k) { h.rt = st.t; h.rk = st.k; document.dispatchEvent(new CustomEvent('rent:mode', { detail: { t: st.t, k: st.k } })); }
+    setMap(hit, cand);
+  };
+  const inView = (r: Row) => !bounds || (r[9] && r[9][0] >= bounds.s && r[9][0] <= bounds.n && r[9][1] >= bounds.w && r[9][1] <= bounds.e);
+  const budgetTxt = () => (st.k === 'j' ? `전세 ${won(st.dep)}까지` : `월세 ${won(st.dep)} / ${st.mon}만까지`);
+  const item = (r: Row) => {
+    const [h, all] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
+    const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
+    return `<li class="kok-it${st.focus === r[0] ? ' is-focus' : ''}" data-c="${r[0]}">
+      <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기"><b>${esc(r[1])}</b><span>${esc(r[2])} ${esc(r[3])}</span></button>
+      <p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n"><b>${h.toLocaleString('ko-KR')}건</b> 예산 안<small> · 전체 ${all.toLocaleString('ko-KR')}건</small></span></p>
+      <div class="kok-it-a">
+        <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}">${on ? '담음' : '후보에 담기'}</button>
+        ${href ? `<a class="kok-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
+      </div>
+    </li>`;
+  };
+  const renderList = () => {
+    if (!rows.length || !hist) return;
+    $('.kok-sum-txt').innerHTML = `${place ? `<b>${esc(place.n)}</b>까지 ${st.by === 'c' ? '자차' : '지하철'} · ` : ''}<b>${esc(budgetTxt())}</b> · ${TN[st.t]}`;
+    press('[data-sort]', (b) => b.dataset.sort === st.sort);
+    press('[data-t]', (b) => b.dataset.t === st.t);
+    const sortBtn = $<HTMLButtonElement>('[data-sort="near"]');
+    sortBtn.disabled = !place; if (!place && st.sort === 'near') st.sort = 'many';
+    press('[data-sort]', (b) => b.dataset.sort === st.sort);
+    const view = rows.filter(inView), ok = view.filter((r) => (hit[r[0]] ?? 0) > 0);
+    const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : (r: Row) => -(hit[r[0]] ?? 0);
+    ok.sort((a, b) => key(a) - key(b) || (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0));
+    if (st.focus) { const i = ok.findIndex((r) => r[0] === st.focus); if (i > 0) ok.unshift(...ok.splice(i, 1)); }
+    $('.kok-scope').textContent = view.length
+      ? `지도 안 ${view.length.toLocaleString('ko-KR')}개 동 중 예산 안 거래가 있는 동 ${ok.length.toLocaleString('ko-KR')}곳`
+      : '지도 안에 동이 없어요. 지도를 줄이거나 옮겨 보세요.';
+    $('.kok-list').innerHTML = ok.slice(0, st.shown).map(item).join('')
+      || (view.length ? `<li class="kok-empty">지도 안에는 ${esc(budgetTxt())} ${TN[st.t]} 거래가 없어요. 예산을 바꾸거나 지도를 넓혀 보세요.</li>` : '');
+    const more = $<HTMLButtonElement>('.kok-morebtn');
+    more.hidden = ok.length <= st.shown; more.textContent = `더 보기 (${(ok.length - st.shown).toLocaleString('ko-KR')}곳)`;
+    const cb = $<HTMLButtonElement>('.kok-cand-btn');
+    cb.hidden = !cand.length; cb.textContent = `담은 후보 ${cand.length}`;
+  };
+  $('.kok-morebtn').addEventListener('click', () => { st.shown += PAGE; renderList(); });
+  root.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many'; st.shown = PAGE; setUrl(); renderList(); return; }
+    const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; setUrl(); paintMap(); renderList(); announce(`${TN[st.t]}로 바꿨어요.`); return; }
+    const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); } return; }
+    const a = t.closest<HTMLButtonElement>('[data-add]'); if (a) { toggle(a.dataset.add!); return; }
+    const x = t.closest<HTMLButtonElement>('[data-del]'); if (x) { toggle(x.dataset.del!); renderCand(); return; }
+  });
+  const toggle = (c: string) => {
+    const r = byCode.get(c); if (!r) return;
+    if (cand.includes(c)) { cand = cand.filter((x) => x !== c); announce(`${eun(r[1])} 후보에서 뺐어요.`); }
+    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. '담은 후보'에서 한 곳을 빼고 담아 주세요.`); return; }
+    else { cand = [...cand, c]; announce(`${eun(r[1])} 후보에 담았어요. 지금 ${cand.length}곳이에요.`); }
+    save(); setMap(hit, cand); if (st.step === 'list') renderList();
+  };
+
+  // 지도에서 동 칸을 누르면 그 동을 목록 맨 위로
+  const onPick = (e: Event) => {
+    if (document.getElementById('kok') !== root || st.step !== 'list') return;
+    const d = (e as CustomEvent<{ c: string; k: string }>).detail;
+    const r = byCode.get(d.c);
+    if (!r || !(hit[d.c] > 0)) { toast(`${d.k}에는 ${budgetTxt()} ${TN[st.t]} 거래가 최근 12개월에 없어요.`); return; }
+    st.focus = d.c; renderList();
+    root.closest('.v-sheet, [data-sheet]')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  };
+  const onBounds = (e: Event) => {
+    if (document.getElementById('kok') !== root) return;
+    const b = (e as CustomEvent<{ s: number; w: number; n: number; e: number }>).detail;
+    bounds = b; if (st.step === 'list') renderList();
+  };
+  document.addEventListener('kok:pick', onPick);
+  document.addEventListener('kok:bounds', onBounds);
+
+  // ── 담은 후보(옛 '동네 비교') ──
+  const renderCand = () => {
+    const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
+    $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 출퇴근 · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요. 최대 ${MAX}곳.` : '';
+    const box = $('.kok-cand');
+    if (!picked.length) { box.innerHTML = '<p class="kok-empty">아직 담은 동네가 없어요. 목록에서 \'후보에 담기\'를 눌러 주세요.</p>'; return; }
+    const ti = TI[st.t];
+    const row = (label: string, f: (r: Row) => string) => `<tr><th scope="row">${label}</th>${picked.map((r) => `<td>${f(r)}</td>`).join('')}</tr>`;
+    const pct = (v: number | null | undefined) => (v == null ? '<small>거래 적음</small>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
+    box.innerHTML = `<table class="kok-t"><caption class="sr-only">담은 후보 나란히 보기</caption>
+      <thead><tr><td></td>${picked.map((r) => `<th scope="col"><b>${esc(r[1])}</b><small>${esc(r[3])}</small><button type="button" class="kok-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></th>`).join('')}</tr></thead>
+      <tbody>
+        ${place ? row(`${esc(place.n)}까지`, (r) => esc(commuteOf(r)?.txt ?? '–')) : ''}
+        ${row('예산 안 거래', (r) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return `<b>${h}건</b><small> / ${a}건</small>`; })}
+        ${row(`${TN[st.t]} 전세 중위`, (r) => won(r[5][ti]?.[0] ?? null))}
+        ${row(`${TN[st.t]} 월세 중위`, (r) => { const m = r[5][ti]; return m?.[2] == null ? '–' : `${won(m[2])} / ${m[3]}만`; })}
+        ${row('전세 1년 변화', (r) => pct(r[6][ti * 2]))}
+        ${row('공영주차장', (r) => (r[7][0] ? `${r[7][0]}곳<small> · ${r[7][1].toLocaleString('ko-KR')}면</small>` : '없음'))}
+        ${row('무인발급기', (r) => (r[8][0] ? `${r[8][0]}곳` : '없음'))}
+        ${place ? row('길 찾기', (r) => `<a href="${esc(routeLinks(`${r[3]} ${r[1]}`, place!.n).kakao)}" target="_blank" rel="noopener">카카오맵<span class="sr-only">(새 창)</span></a>`) : ''}
+      </tbody></table>`;
+  };
+  $('.kok-copy').addEventListener('click', (e) => { setUrl(); void copyText(location.href, e.currentTarget as HTMLElement); });
+
+  const off = () => {
+    if (document.getElementById('kok') === root) return;
+    document.removeEventListener('kok:pick', onPick); document.removeEventListener('kok:bounds', onBounds); document.removeEventListener('dnkk:swap', off);
+  };
+  document.addEventListener('dnkk:swap', off);
+  setMap(null, cand);
+
+  // ── 자료 불러오기 ──
+  rowsP ??= getJSON(root.dataset.src!);
+  histP ??= getJSON<Hist | null>(root.dataset.hsrc!);
+  Promise.all([rowsP, histP]).then(([x, h]) => {
+    if (document.getElementById('kok') !== root) return;
+    rows = x?.d ?? []; hist = h; byCode = new Map(rows.map((r) => [r[0], r]));
+    cand = cand.filter((c) => byCode.has(c));
+    places = rows.filter((r) => r[9]).map((r) => ({ n: r[1], sub: `${r[2]} ${r[3]}`, ll: r[9]!, id: `d${r[0]}` }));
+    $('.kok-loading').hidden = true;
+    return loadSubway().then((g) => {
+      sub = g;
+      const seen: Place[] = [];
+      g.s.forEach((s) => {
+        if (seen.some((p) => p.n === `${s[0]}역` && km(p.ll, [s[2], s[3]]) < 0.8)) { const p = seen.find((p) => p.n === `${s[0]}역`)!; if (!p.sub.includes(s[1])) p.sub += ` · ${s[1]}`; return; }
+        seen.push({ n: `${s[0]}역`, sub: s[1], ll: [s[2], s[3]], id: `s${s[0]}@${s[2].toFixed(3)}` });
+      });
+      places = [...seen, ...places];
+    }).catch(() => { toast('지하철 자료를 불러오지 못했어요. 자차로 보거나 잠시 뒤 다시 시도해 주세요.'); });
+  }).then(() => {
+    if (document.getElementById('kok') !== root) return;
+    place = places.find((p) => p.id === st.to) ?? null;
+    if (!place) st.to = '';
+    setCommute();
+    if (q.value) find();
+    if (st.dep) go('list'); else if (st.to) go('price');
+    else if (P.get('d')) go('cand');
+  }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+}
+
+export function initKokPage() {
+  onPage(() => {
+    const root = document.getElementById('kok');
+    if (!root) { clearMap(); return; }
+    if (!root.dataset.ready) mount(root);
+  });
+}

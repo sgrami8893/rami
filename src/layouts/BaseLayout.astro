@@ -49,6 +49,7 @@ if (Astro.props.sources) sources.splice(0, sources.length, ...Astro.props.source
 // 도구 탭: 메인인 전월세가 먼저(2026-11-26 합의)
 const ORDER = ['rent', 'parking', 'muin'];
 const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '전월세' };
+const isKok = Astro.url.pathname.startsWith('/kok/');
 const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
 // 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
 const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === 'BreadcrumbList');
@@ -96,7 +97,9 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <header class="v-hd">
       <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
       <nav aria-label="도구" class="v-tools">
-        {liveTools.map((t) => <a href={t.path} aria-current={tool === t.slug ? 'page' : undefined}>{SHORT[t.slug] ?? t.name}</a>)}
+        {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
+        <a href="/kok/" aria-current={isKok ? 'page' : undefined}>동네 콕보기</a>
+        {liveTools.map((t) => <a href={t.path} aria-current={!isKok && tool === t.slug ? 'page' : undefined}>{SHORT[t.slug] ?? t.name}</a>)}
       </nav>
       <button type="button" class="v-hsearch" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={18} />{JUSO.enabled ? '동네 이름·주소로 찾기' : '동네·지역 이름으로 찾기'}</button>
       <button type="button" class="v-hbtn s" data-sheet-open aria-haspopup="dialog" aria-label="검색·글자 크기"><Icon name="search" size={22} /></button>

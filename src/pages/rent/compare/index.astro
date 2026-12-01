@@ -1,56 +1,24 @@
 ---
-// 동네 비교(2026-11-30, 같은 날 사용자 '어려워·더 직관적이어야'로 다시 설계): 지도에서 동을 누르면 바로 칸에 들어가고 표가 늘어난다.
-// - 칸 3개(① ② ③)가 늘 보인다: 무엇을 하면 되는지 한눈에. 빈 칸 = '지도에서 동을 눌러요'
-// - '가까운 동네' 한 번 누름으로 더하기(지도를 헤매지 않게), 이름 찾기는 보조
-// - 주소 ?d=법정동코드,… 로 공유(로그인·저장 없음). 숫자만 나란히, 판정·순위 없음. 검색엔진 색인 안 함
-import BaseLayout from '../../../layouts/BaseLayout.astro';
-import MapView from '../../../components/v2/MapView.astro';
-import MapPill from '../../../components/v2/MapPill.astro';
-import RentMode from '../../../components/v2/RentMode.astro';
-import Icon from '../../../components/Icon.astro';
-import { RENT_MAP, RENT_SOURCES, HAS_PAGES } from '../../../lib/rent.ts';
-const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '동네 비교', href: '/rent/compare/' }];
+// 옛 '동네 비교'(/rent/compare/)는 2026-12-01 '동네 콕보기'의 '담은 후보'로 합쳤다(사용자 '동네 비교는 콕보기에 자연스럽게 녹여야').
+// 옛 링크·공유 주소(?d=코드,…)는 고른 동을 그대로 들고 /kok/의 담은 후보로 옮겨 간다. 검색엔진 색인 안 함.
 ---
-<BaseLayout title="동네 비교 | 전월세 시세·1년 변화·주차장·발급기" description="지도에서 동네를 눌러 최대 3곳의 전월세 실거래 중위값, 1년 변화, 거래 수, 공영주차장, 무인민원발급기 수를 한 표로 나란히 봐요. 주소로 공유해요." crumbs={crumbs} noindex tool="rent" sources={RENT_SOURCES}>
-  <div class="cmp-head">
-    <h1 class="v-h1">동네 비교</h1>
-    <a href="/rent/" class="cmp-exit" data-cmp-exit><Icon name="x" size={18} />끝내기</a>
-  </div>
-  <RentMode class="mt-3" kind={false} cmp="on" />
-  {HAS_PAGES ? (
-    <div id="cmp" data-sheet-start="half" data-src="/geo/rent/compare.json">
-      <p class="cmp-lead mt-1">지도에서 동네를 눌러 3곳까지 넣어요</p>
-      <ol class="cmp-slots mt-3" aria-label="비교할 동네">
-        {[0, 1, 2].map((i) => (
-          <li class="cmp-slot is-empty" data-i={i}>
-            <span class="no" aria-hidden="true">{'①②③'[i]}</span>
-            <span class="nm">지도에서 누르기</span>
-            <button type="button" class="x" aria-label="빼기" hidden><Icon name="x" size={16} /></button>
-          </li>
-        ))}
-      </ol>
-      <p class="cmp-hint mt-2 text-cap text-ink-3" aria-live="polite">구·시를 누르면 동이 보이고, 동을 누르면 여기에 들어와요.</p>
-      <div class="cmp-near mt-3" hidden>
-        <p class="text-cap font-semibold text-ink-2">가까운 동네 바로 넣기</p>
-        <div class="cmp-near-list mt-1.5 flex flex-wrap gap-2"></div>
-      </div>
-      <details class="cmp-find mt-3">
-        <summary class="text-cap font-semibold text-ink-2">이름으로 찾기</summary>
-        <label class="v-input mt-2" style="min-height:48px"><Icon name="search" size={20} class="text-ink-3" /><span class="sr-only">동네 이름</span><input id="cmp-q" type="search" autocomplete="off" placeholder="예: 망원동, 정자동" style="font-size:calc(16px*var(--fs,1));font-weight:500" aria-controls="cmp-hits" /></label>
-        <div id="cmp-hits" class="cmp-hits" role="group" aria-label="찾은 동네" hidden></div>
-      </details>
-      <p class="cmp-loading v-cap" role="status">동네 숫자 불러오는 중</p>
-      <div class="cmp-wrap mt-5" hidden>
-        <div class="cmp-scroll" tabindex="0" role="region" aria-label="동네 비교 표(옆으로 밀어 볼 수 있어요)"><table class="cmp-t"></table></div>
-        <p class="mt-2 text-cap text-ink-3">금액은 만 원, <span class="cmp-period"></span> 실거래 중위값이에요. 1년 변화는 최근 12개월과 그 전 12개월 차이(두 해 모두 30건 이상일 때만), 주차장·발급기는 그 동 주소인 곳의 수예요.</p>
-        <button type="button" class="v-btn sec cmp-copy mt-4 w-full"><Icon name="copy" size={18} /><span>비교 주소 복사</span></button>
-      </div>
-    </div>
-  ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}
-  <MapPill />
-  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="동네 비교 지도" />}
-</BaseLayout>
-<script>
-  import { initComparePage } from '../../../scripts/compare-page.ts';
-  initComparePage();
-</script>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>동네 콕보기로 옮겼어요</title>
+    <link rel="canonical" href="/kok/" />
+    <script is:inline>
+      (function () {
+        var d = (new URLSearchParams(location.search).get('d') || '').split(',').filter(function (c) { return /^\d{8}$/.test(c); }).slice(0, 3);
+        location.replace('/kok/' + (d.length ? '?d=' + d.join(',') : ''));
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/kok/" /></noscript>
+  </head>
+  <body>
+    <p><a href="/kok/">동네 비교는 '동네 콕보기'로 옮겼어요. 여기를 눌러 주세요.</a></p>
+  </body>
+</html>
