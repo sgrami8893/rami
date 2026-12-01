@@ -42,7 +42,7 @@ const spark = (s: Pt[]) => {
 };
 const modes = tr ? MODES.map(([k, kk, nm]) => {
   const s = tr.byType[k as TKey]?.[kk], c = ct?.byType[k as TKey]?.[kk] ?? null;
-  const what = `${nm} ${kk === 'j' ? '전세 중위 보증금' : '월세 중위'}`;
+  const what = `${nm} 보통 ${kk === 'j' ? '전세 보증금' : '월세'}`;
   if (!s || !drawable(s)) return { k, kk, what, ok: false as const };
   const cOk = c && c.filter((p) => p.v !== null).length >= 2 ? c : null;
   const g = chart(s, cOk);
@@ -51,9 +51,10 @@ const modes = tr ? MODES.map(([k, kk, nm]) => {
   const yy = tr.yoy[k as TKey]?.[kk] ?? null;
   const read = s.map((p, i) => [`${tr.ranges[i]} · ${p.v !== null ? `${fmt(kk, p.v)} · ${p.n.toLocaleString('ko-KR')}건` : `거래 ${p.n}건이라 감춤`}`, cOk ? `${cmp!.name} 전체 ${cOk[i].v !== null ? fmt(kk, cOk[i].v!) : '-'}` : '']);
   const lastV = g.last.p.v!;
-  const alt = `${name} ${what} 최근 3년 흐름. ${tr.ranges[0]} ${s[0].v !== null ? fmt(kk, s[0].v) : '감춤'}에서 ${tr.ranges[g.last.i]} ${fmt(kk, lastV)}.${y1 ? ` 1년 전 같은 석 달보다 ${signed(kk, y1.d)}(${pctTxt(y1.pct)}).` : ''} 자세한 숫자는 아래 표에 있어요.`;
+  const alt = `${name} ${what} 최근 3년 흐름. ${tr.ranges[0]} ${s[0].v !== null ? fmt(kk, s[0].v) : '감춤'}에서 ${tr.ranges[g.last.i]} ${fmt(kk, lastV)}.${y1 ? ` 1년 전 같은 3개월보다 ${signed(kk, y1.d)}(${pctTxt(y1.pct)}).` : ''} 자세한 숫자는 아래 표에 있어요.`;
   return { k, kk, what, ok: true as const, s, c: cOk, g, y1, y2, yy, read, lastV, alt, sp: spark(s) };
 }) : [];
+const rg = (r: string) => r.replace(/^(\d\d)\.(\d\d)~(\d\d)$/, (_x, y, a, b) => `${y}년 ${+a}~${+b}월`);
 const any = modes.some((m) => m.ok);
 const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].replace(/^(\d\d)\.(\d\d)~(\d\d)$/, '$1.$3') : tr.labels[i] })) : [];
 ---
@@ -63,7 +64,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
       <span class="tt">
         <b>최근 3년 시세 흐름</b>
         {modes.map((m) => (
-          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.yy !== null ? <>{m.kk === 'j' ? '전세' : '월세'} 중위 1년 전보다 <span class="num">{pctTxt(m.yy)}</span></> : <>{m.kk === 'j' ? '전세' : '월세'} 중위 {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
+          <span class={`sub rm-${m.k}${m.kk}`}>{m.ok ? (m.yy !== null ? <>보통 {m.kk === 'j' ? '전세' : '월세'}, 1년 전보다 <span class="num">{Math.abs(m.yy) < 0.05 ? '그대로예요' : `${Math.abs(m.yy).toLocaleString('ko-KR')}% ${m.yy > 0 ? '올랐어요' : '내렸어요'}`}</span></> : <>보통 {m.kk === 'j' ? '전세' : '월세'} {fmt(m.kk, m.lastV)}</>) : '거래가 적어 흐름을 그리지 않아요'}</span>
         ))}
       </span>
       {modes.map((m) => m.ok && <svg class={`spark rm-${m.k}${m.kk}`} viewBox="0 0 64 26" width="64" height="26" aria-hidden="true"><path d={m.sp} /></svg>)}
@@ -96,23 +97,23 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
               {(m.yy !== null || m.y1 || m.y2) && (
                 <ul class="tr-delta">
                   {m.yy !== null && <li><span>최근 12개월, 그 전 12개월보다</span><b class="num">{pctTxt(m.yy)}</b></li>}
-                  {m.y1 && <li><span>1년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y1.d)} <small>({pctTxt(m.y1.pct)})</small></b></li>}
-                  {m.y2 && <li><span>2년 전 같은 석 달보다</span><b class="num">{signed(m.kk, m.y2.d)} <small>({pctTxt(m.y2.pct)})</small></b></li>}
+                  {m.y1 && <li><span>1년 전 같은 3개월보다</span><b class="num">{signed(m.kk, m.y1.d)} <small>({pctTxt(m.y1.pct)})</small></b></li>}
+                  {m.y2 && <li><span>2년 전 같은 3개월보다</span><b class="num">{signed(m.kk, m.y2.d)} <small>({pctTxt(m.y2.pct)})</small></b></li>}
                 </ul>
               )}
               <details class="tr-tbl">
                 <summary>숫자로 보기<Icon name="chevron-down" size={16} /></summary>
                 <table class="v-tbl">
-                  <caption class="sr-only">{name} {m.what} 석 달별 흐름</caption>
-                  <thead><tr><th scope="col">기간</th><th scope="col" class="r">건수</th><th scope="col" class="r">중위</th>{m.c && <th scope="col" class="r">{cmp!.name}</th>}</tr></thead>
-                  <tbody>{[...m.s.keys()].reverse().map((i) => <tr><th scope="row" class="num">{tr.ranges[i]}</th><td class="r m num">{m.s[i].n.toLocaleString('ko-KR')}</td><td class="r num">{m.s[i].v !== null ? fmt(m.kk, m.s[i].v!) : '-'}</td>{m.c && <td class="r m num">{m.c[i].v !== null ? fmt(m.kk, m.c[i].v!) : '-'}</td>}</tr>)}</tbody>
+                  <caption class="sr-only">{name} {m.what} 3개월씩 흐름</caption>
+                  <thead><tr><th scope="col">기간</th><th scope="col" class="r">건수</th><th scope="col" class="r">보통</th>{m.c && <th scope="col" class="r">{cmp!.name}</th>}</tr></thead>
+                  <tbody>{[...m.s.keys()].reverse().map((i) => <tr><th scope="row" class="num">{rg(tr.ranges[i])}</th><td class="r m num">{m.s[i].n.toLocaleString('ko-KR')}</td><td class="r num">{m.s[i].v !== null ? fmt(m.kk, m.s[i].v!) : '-'}</td>{m.c && <td class="r m num">{m.c[i].v !== null ? fmt(m.kk, m.c[i].v!) : '-'}</td>}</tr>)}</tbody>
                 </table>
               </details>
             </div>
-          ) : <p class="tr-none">{m.what} 거래가 석 달에 {TREND_MIN}건 넘는 때가 적어 흐름을 그리지 않아요.</p>}
+          ) : <p class="tr-none">{m.what} 거래가 3개월에 {TREND_MIN}건 넘는 때가 적어 흐름을 그리지 않아요.</p>}
         </div>
       ))}
-      <p class="tr-note">석 달씩 묶은 실거래 중위값이에요. 그때 거래된 집의 면적·연식이 달라도 함께 섞여서, 오르내림이 모두 시세 변화는 아니에요. 거래가 {TREND_MIN}건 안 되는 석 달은 값을 감춰요(선이 끊겨요). 가장 최근 달은 신고 기한(30일) 때문에 덜 잡혀 있어요.</p>
+      <p class="tr-note">3개월씩 묶어 실제 계약 금액의 가운데 값(중위값)을 이었어요. 그때 거래된 집의 넓이·연식이 달라도 함께 섞여서, 오르내림이 모두 시세 변화는 아니에요. 거래가 {TREND_MIN}건 안 되는 3개월은 값을 감춰요(선이 끊겨요). 계약하고 30일 안에 신고하기 때문에 가장 최근 달은 아직 덜 모였어요.</p>
     </div>
   </details>
 )}

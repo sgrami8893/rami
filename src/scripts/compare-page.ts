@@ -116,7 +116,7 @@ function mount(root: HTMLElement) {
       <thead><tr><td></td>${picked.map((r, i) => `<th scope="col"><span class="no" aria-hidden="true">${'①②③'[i]}</span><a href="${esc(r[4])}">${esc(r[1])}</a></th>`).join('')}</tr></thead>
       <tbody>
         ${grp(`${TN[t]} 전세`)}
-        ${row('중위', (r) => won(m(r)[0]))}
+        ${row('보통 금액', (r) => won(m(r)[0]))}
         ${row('1년 변화', (r) => pct(r[6][ti * 2]))}
         ${row('거래', (r) => `${m(r)[1].toLocaleString('ko-KR')}건`)}
         ${grp(`${TN[t]} 월세`)}
@@ -124,7 +124,7 @@ function mount(root: HTMLElement) {
         ${row('1년 변화', (r) => pct(r[6][ti * 2 + 1]))}
         ${row('거래', (r) => `${m(r)[4].toLocaleString('ko-KR')}건`)}
         ${grp('생활')}
-        ${row('공영주차장', (r) => link(r[7][0], '곳', r[7][2], `<small>${r[7][1].toLocaleString('ko-KR')}면</small>`))}
+        ${row('공영주차장', (r) => link(r[7][0], '곳', r[7][2], `<small>${r[7][1].toLocaleString('ko-KR')}칸</small>`))}
         ${row('무인발급기', (r) => link(r[8][0], '곳', r[8][2], r[8][1] ? `<small>24시간 ${r[8][1]}곳</small>` : ''))}
       </tbody>`;
   };
