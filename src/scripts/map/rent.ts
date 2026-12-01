@@ -606,6 +606,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       href = lv === 'sido' ? s.h.split('/').slice(0, 3).join('/') + '/' : s.h;
       if (lv === 'dong') { for (const [k, l] of dongAll) if (k.startsWith(`${s.f}|`) && inPoly(pt, l.feature.geometry)) { href = l.feature.properties.h ?? s.h; break; } }
     }
+    // 콕보기 동 페이지(html[data-kokd]): 지도를 옮기면 옆 동의 콕보기 동 페이지로만 따라간다(전월세 화면으로 넘어가지 않게, 조건 주소 유지)
+    if (document.documentElement.dataset.kokd === '1') {
+      if (lv !== 'dong' && lv !== 'bld') return;
+      const p = (href ?? '').split('/').filter(Boolean);
+      if (p.length !== 4) return;
+      href = `/kok/${p.slice(1).join('/')}/`;
+    }
     if (!href || href === location.pathname) return;
     syncing = true;
     const { navigate } = await import('../soft-nav.ts');

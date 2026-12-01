@@ -91,7 +91,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 콕보기', href: '/
     <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>
   </div>
   <MapPill />
-  {RENT_MAP && <MapView slot="map" kind="rent" title={`${dong} 지도`} />}
+  {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 지도`} />}
 </BaseLayout>
 <script>
   import { initKokDong } from '../../../../../scripts/kok-dong.ts';

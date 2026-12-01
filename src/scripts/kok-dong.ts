@@ -73,5 +73,10 @@ function mount(root: HTMLElement) {
 }
 
 export function initKokDong() {
-  onPage(() => { const root = document.getElementById('kokd'); if (root && !root.dataset.ready) mount(root); });
+  onPage(() => {
+    const root = document.getElementById('kokd');
+    // 지도가 옆 동으로 따라갈 때 전월세 화면 대신 콕보기 동 페이지로(map/rent.ts sync)
+    if (root) document.documentElement.dataset.kokd = '1'; else delete document.documentElement.dataset.kokd;
+    if (root && !root.dataset.ready) mount(root);
+  });
 }
