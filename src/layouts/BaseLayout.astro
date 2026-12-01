@@ -39,7 +39,7 @@ interface Props {
   sidebar?: boolean; canvas?: 'gray' | 'white';
 }
 const { title, description, noindex = false, jsonld = [], crumbs = [], wide = false, tool, ogImage } = Astro.props;
-const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=5`, Astro.site).href;
+const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=6`, Astro.site).href;
 const split = Astro.slots.has('map');
 const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
