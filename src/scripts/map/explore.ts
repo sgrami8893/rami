@@ -44,6 +44,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     ctx.pick({ key: `dong:${d[6]}|${d[2]}`, title: d[2], sub: d[3] ?? undefined, href: d[4] ?? d[5] ?? undefined, linkLabel: d[4] ? '동네 소개 보기' : d[5] ? '전월세 보기' : undefined });
   };
   let seq = 0;
+  let shownPins = new Set<string>();
   const draw = async () => {
     const my = ++seq;
     idx ??= await fetch(dv('/geo/explore.json')).then((r) => (r.ok ? r.json() : { sgg: [], dong: [] })).catch(() => { netFail(); return { sgg: [], dong: [] }; });
@@ -52,6 +53,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (wantPins) pts ??= await loadPins();
     if (my !== seq) return;
     lbl.clearLayers(); pins.clearLayers();
+    const was = shownPins; shownPins = new Set(); // 지난번에도 있던 핀은 다시 나타나는 움직임 없이(2026-12-01 사용자 '뒤늦게 제자리로 움직이는 게 보임')
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
     const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); items.push({ el, x: p.x, y: p.y, w: el.offsetWidth, h: el.offsetHeight }); };
     if (wantPins && pts) {
@@ -61,7 +63,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const t = p[3] === 'fest' ? [md(p[5]), p[6] && p[6] !== p[5] ? md(p[6]) : ''].filter(Boolean).join('~') : p[3] === 'market' ? p[4] : KIND[p[3]];
         const href = `https://map.kakao.com/link/map/${encodeURIComponent(p[2])},${p[0]},${p[1]}`;
         const html = `<a class="tp tp-${p[3]}" href="${esc(href)}" target="_blank" rel="noopener"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TOUR_IC[p[3]]}</svg></i><b>${esc(p[2])}</b><em>${esc(t)}</em><s class="tp-n" hidden></s><span class="sr-only">(${KIND[p[3]]}, 카카오맵 새 창)</span></a>`;
-        const m = L.marker([p[0], p[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html }) }).addTo(pins);
+        const key = `${p[0]},${p[1]},${p[2]}`; shownPins.add(key);
+        const m = L.marker([p[0], p[1]], { interactive: false, keyboard: false, icon: L.divIcon({ className: `tp-wrap${was.has(key) ? '' : ' tp-new'}`, iconSize: [0, 0], html }) }).addTo(pins);
         const el = m.getElement(); if (el) L.DomEvent.disableClickPropagation(el);
       }
     }
@@ -102,7 +105,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     } else if (lastDong) { lastDong = null; ctx.canvas.closest('.map-pane')?.querySelector<HTMLButtonElement>('.mv-card:not([hidden]) .mv-card-close')?.click(); } // 다시 멀어지면 그 동 카드는 닫는다
   };
   let lastDong: Dg | null = null;
-  map.on('zoomend moveend', () => void draw());
+  map.on('moveend', () => void draw()); // 확대가 끝나도 moveend가 오므로 한 번만 그린다(두 번 그리며 깜빡이던 것)
   // 첫 화면 '이번 달 축제'의 '축제 지도로 보기'(MonthFest → setTour): 축제 칩을 켜고 그 축제들이 다 보이게
   const onTour = () => {
     const t = tourNow(); if (!t) return;

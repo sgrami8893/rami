@@ -64,7 +64,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return { rep, free };
   };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 90, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
+    showCoverageOnHover: false, animate: false, maxClusterRadius: 90, // 묶음이 확대 뒤에 따로 움직이며 제자리로 가던 것 없앰(2026-12-01 사용자 '뒤늦게 제자리로 움직임')
+    spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;

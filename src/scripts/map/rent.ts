@@ -580,7 +580,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (flashAt) { const pt: [number, number] = [flashAt[1], flashAt[0]]; flashAt = null; for (const l of dongAll.values()) if (inPoly(pt, l.feature.geometry)) { flashArea(L, flashes, l.feature.geometry, 'v2-line'); break; } }
       tellBounds();
       void sync();
-    }, 140);
+    }, 60); // 140 → 60: 확대가 멈춘 뒤 이름표가 늦게 바뀌던 것(2026-12-01)
   });
 
   const tellBounds = () => { if (!kokOn()) return; const b = map.getBounds(); document.dispatchEvent(new CustomEvent('kok:bounds', { detail: { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast(), z: map.getZoom() } })); };
