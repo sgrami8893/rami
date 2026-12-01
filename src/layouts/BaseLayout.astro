@@ -58,6 +58,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음 -->
     <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a'</script>
+    <script is:inline>try{var lq=/[?&]lbl=([abc])(&|$)/.exec(location.search);if(lq)sessionStorage.setItem('kk-lbl',lq[1]);document.documentElement.dataset.lbl=sessionStorage.getItem('kk-lbl')||'a'}catch(e){document.documentElement.dataset.lbl='a'}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
