@@ -19,6 +19,7 @@ export const ICONS = {
  "file-text": "<path d=\"M5 21V7a4 4 0 0 1 4-4h6l4 4v10a4 4 0 0 1-4 4Z\"/><path d=\"M9 11h6M9 15h4\"/><circle class=\"kd\" cx=\"15.5\" cy=\"15\" r=\"1.4\"/>",
  "clock": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/><circle class=\"kd\" cx=\"12\" cy=\"12\" r=\"1.5\"/>",
  "star": "<path d=\"M12 4.2l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8Z\"/>",
+ "phone": "<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>",
  "copy": "<path d=\"M8 20V11a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3Z\"/><path d=\"M16 5.5A2.5 2.5 0 0 0 13.5 4H7a3 3 0 0 0-3 3v6.5A2.5 2.5 0 0 0 5.5 16\"/>",
  "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
  "list": "<path d=\"M9.5 6.5H20M9.5 12H20M9.5 17.5H20\"/><circle class=\"kd\" cx=\"5\" cy=\"6.5\" r=\"1.5\"/><circle class=\"kd\" cx=\"5\" cy=\"12\" r=\"1.5\"/><circle class=\"kd\" cx=\"5\" cy=\"17.5\" r=\"1.5\"/>",
