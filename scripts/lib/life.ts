@@ -66,7 +66,7 @@ export function pickItems(text: string): { items: Record<string, unknown>[]; tot
       else if (/^(totalCount|totCnt|totalCnt)$/i.test(k)) total = Number(v);
       else if (v && typeof v === 'object' && !Array.isArray(v)) { // 결과 코드가 정상이 아니면 오류
         const code = (v as Record<string, unknown>).resultCode;
-        if (code != null && !['0', '00', '000', 'INFO-000', 'NORMAL_SERVICE'].includes(String(code))) throw new Error(`API 오류 ${code} ${(v as Record<string, unknown>).resultMsg ?? ''}`.trim());
+        if (code != null && !['0', '00', '000', '0000', 'INFO-000', 'NORMAL_SERVICE'].includes(String(code))) throw new Error(`API 오류 ${code} ${(v as Record<string, unknown>).resultMsg ?? ''}`.trim());
         walk(v, depth + 1);
       }
     }

@@ -53,7 +53,7 @@ export function toRow(item: Record<string, unknown>, map: Record<FieldKey, strin
 }
 
 /** 정상 응답 코드: 표준데이터 API는 '00', 국토부 실거래가 API(apis.data.go.kr/1613000)는 '000'(2026-11-26 실제 응답 확인) */
-export const OK_CODES = ['00', '000', '0', 'INFO-000'];
+export const OK_CODES = ['00', '000', '0000', '0', 'INFO-000'] // 0000: 한국관광공사 TourAPI(KorService2) 정상;
 
 export interface Page { items: Record<string, unknown>[]; totalCount: number }
 
