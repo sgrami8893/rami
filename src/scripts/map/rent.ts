@@ -22,7 +22,6 @@ import { makeOutlines } from './outlines.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 import { priceOk, priceRange } from '../rent-filter.ts';
 import { m2py, m2pySay } from '../../lib/pyeong.ts';
-import { lc } from '../../lib/look.ts';
 
 type M = (number | null)[];
 // '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
@@ -124,7 +123,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mf = () => (LG.matches ? 1 : 0.5);
   const sggStyle = (p: SggP): Leaflet.PathOptions => {
     // 동이 깔린 시·군·구는 채우지 않고 테두리만(동 칸이 위에 깔림)
-    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: lc('#6B1F57'), weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
+    if (vl() !== 'sgg' && dongLayers.has(p.f)) return { fillOpacity: 0, color: '#3B7366', weight: (p.f === fileOf() ? 2 : 1.2) * (LG.matches ? 1 : 0.7), opacity: p.f === fileOf() ? 0.75 : 0.45, className: 'rm-edge' };
     if (budget && level() === 'home' && vl() === 'sgg') {
       const c = counts?.get(p.f) ?? 0;
       { const fc = c ? ROOM_COLORS[countStep(c)] : OVER; return { fillColor: fc, fillOpacity: (c ? 0.24 : 0.16) * mf(), ...line(fc) }; }
@@ -137,7 +136,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const out = outOf(p);
     const v = out ? null : valueOf(p);
     const sel = focus.dong === p.k;
-    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? lc('#6B1F57') : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? lc('#6B1F57') : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
+    if (cmpOn()) { const on = cmpPick().includes(p.c); return { fillColor: on ? '#3B7366' : colorOf(v), fillOpacity: on ? 0.32 : 0.12 * mf(), ...line(on ? '#3B7366' : colorOf(v)), ...(on ? { weight: 2.5, opacity: 1 } : {}) }; }
     if (out && vl() !== 'bld') return { fillColor: OVER, fillOpacity: (sel ? 0.42 : 0.3) * mf(), ...line(OVER) };
     // 동 단계(건물 알약이 주인공)는 칸을 옅게: 알약·배경지도가 묻히지 않게
     if (vl() === 'bld') return { fillColor: colorOf(v), fillOpacity: LG.matches ? (sel ? 0.1 : 0.14) : 0, ...line(colorOf(v)) };
@@ -149,7 +148,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ghost: Leaflet.Layer | null = null;
   let selLine: Leaflet.Layer | null = null;
   const outline = (g: GeoJSON.Geometry, sel: boolean) => L.geoJSON(g as GeoJSON.GeoJsonObject, { pane: 'v2-line', interactive: false,
-    style: { color: lc('#6B1F57'), weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
+    style: { color: '#3B7366', weight: sel ? 2.5 : 2, opacity: sel ? 1 : 0.55, fill: false, className: sel ? 'rm-sel' : 'rm-hov' } });
   // 고른 동·마우스 칸: 검정선 대신 흰 선 + 은은한 그림자(고른 동은 자두색 번짐)로 '떠오른' 느낌(2026-11-26 사용자 '검정 외곽선 구려')
 
   // 콕콕 마커 v5: 숫자는 크게, 단위(억·만·곳·건)는 작게
