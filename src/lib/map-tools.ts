@@ -24,8 +24,8 @@ export function toolTables() {
     t.rent = x;
   }
   if (live.has('parking') && lots.length) {
-    // 주차장 첫 화면(/parking/)은 지도가 없어서, 시·도를 모를 때도 서울 지도 페이지로 간다
-    const x: Table = { root: parkingPath('seoul' as SidoSlug), sido: {}, sgg: {} };
+    // 지역을 모르면 수도권 전체(/parking/, 지도 있음). 예전엔 서울로 보내 '누르면 기본이 서울'이었다(2026-12-01 사용자)
+    const x: Table = { root: parkingPath(), sido: {}, sgg: {} };
     for (const s of PARKING_SIDOS) { x.sido[s] = parkingPath(s); for (const r of regionsOf(s)) x.sgg[`${s}__${r.sigungu}`] = parkingPath(s, r.sigungu); }
     t.parking = x;
   }
