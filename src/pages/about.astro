@@ -3,6 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE_NAME, DATA_SOURCES, REPORT_FORM, TOOLS, MAP } from '../config.ts';
 const parkingLive = TOOLS.find((t) => t.slug === 'parking')?.status === 'live';
 import { HAS_BUILDINGS as rentBuildings } from '../lib/rent-buildings.ts';
+import { HAS_SALE as saleLive, SALE_IS_MOCK as saleMock, salePeriod } from '../lib/sale.ts';
+import { BLD_REG_UPDATED as bldUpdated } from '../lib/bld-reg.ts';
+const sp = salePeriod();
 import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, HAS_HOUSE as rentHouse } from '../lib/rent.ts';
 ---
 <BaseLayout title={`${SITE_NAME} 소개`} description={`${SITE_NAME} 서비스 소개예요. 빌라·오피스텔·아파트 전월세, 공영주차장, 무인민원발급기 정보의 공공데이터 출처와 갱신 주기, 면책 안내, 오픈소스 라이선스를 모았어요.`}>
@@ -10,19 +13,31 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
     <h1 class="text-title font-bold text-ink">{SITE_NAME} 소개</h1>
     <section>
       <h2 class="font-bold text-ink">서비스 소개</h2>
-      <p>{SITE_NAME}은 공공데이터를 가공해 동네에서 바로 필요한 생활 정보를 빠르게 찾도록 돕는 무료 정보 서비스예요. 첫 번째 도구인 <a href="/muin/" class="underline">무인민원발급기 찾기</a>는 주민등록등본, 가족관계증명서, 등기부등본 등 민원 서류가 급하게 필요할 때 지금 이용할 수 있는 무인민원발급기를 찾도록 도와요. 본 사이트는 정부·지자체 공식 사이트가 아닌 민간 정보 제공 서비스이며, 민원 서류를 직접 발급하지 않아요.</p>
+      <p>{SITE_NAME}은 공공데이터를 가공해 동네에서 바로 필요한 생활 정보를 지도에서 빠르게 찾도록 돕는 무료 정보 서비스예요. 회원가입이나 앱 설치 없이 쓸 수 있어요.</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        {rentLive && !rentMock && <li><a href="/rent/" class="underline">전월세 시세</a>: 아파트·빌라·오피스텔 전월세 실거래를 동네와 건물별로 보여 주고, 중개보수·전월세 전환 계산기를 함께 둬요.</li>}
+        {parkingLive && <li><a href="/parking/" class="underline">공영주차장 찾기</a>: 공영주차장의 위치, 요금, 운영시간을 지도에서 보여 줘요.</li>}
+        <li><a href="/muin/" class="underline">무인민원발급기 찾기</a>: 주민등록등본, 가족관계증명서 같은 서류를 뗄 수 있는 무인민원발급기와 운영시간을 찾아 줘요.</li>
+      </ul>
+      <p class="mt-2">본 사이트는 정부·지자체 공식 사이트가 아닌 민간 정보 제공 서비스이며, 공공기관과 제휴하거나 승인을 받은 곳이 아니에요. 민원 서류를 직접 발급하거나 부동산 거래를 중개하지 않아요.</p>
     </section>
     <section>
       <h2 class="font-bold text-ink">데이터 출처 및 갱신</h2>
-      <p>무인민원발급기의 위치, 운영시간, 발급 가능 서류 정보는 <a href={DATA_SOURCES.muin.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.muin.name}</a>를 가공해 만들었으며, 월 1~2회 최신 데이터를 반영해요. 운영시간 문구를 해석해 요일별로 정리하는 과정에서 일부는 추정이 들어가며, 추정한 항목은 화면에 "일부 추정"으로 표시해요.</p>
-      {parkingLive && <p class="mt-2"><a href="/parking/" class="underline">공영주차장</a>의 위치, 요금, 운영시간은 <a href={DATA_SOURCES.parking.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.parking.name}</a>(공공데이터포털 오픈 API)를 가공해 만들었어요. 원천 자료의 운영시간이 00:00~00:00으로 적힌 날은 24시간 운영인지 운영하지 않는 날인지 알 수 없어 '확인 필요'로 표시하고, 같은 관리번호가 겹친 자료는 하나로 정리하거나 주소로 나눠 보여 줘요. 요금 계산은 공개된 요금표로 낸 참고값이에요.</p>}
-      {rentLive && !rentMock && <p class="mt-2"><a href="/rent/" class="underline">빌라·오피스텔·아파트 전월세 시세</a>는 <a href={DATA_SOURCES.rentVilla.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentVilla.name}</a>, <a href={DATA_SOURCES.rentOffi.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentOffi.name}</a>, <a href={DATA_SOURCES.rentApt.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentApt.name}</a>{rentHouse && <>, <a href={DATA_SOURCES.rentHouse.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentHouse.name}</a></>}(공공데이터포털 오픈 API)를 법정동별로 집계해 만들었어요({rentPeriod()} 계약분). 동네별 통계는 3건 미만인 칸을 숨겨요.{rentHouse && ' 원룸·다가구(단독·다가구)는 지번 일부가 가려진 채 공개되므로 건물별로 보여 주지 않고 동 단위 통계만 보여 줘요. 면적은 이 자료의 계약면적이에요.'}{rentBuildings ? <> 지도의 건물별 실거래는 정부 실거래가 공개 방식처럼 지번·건물명(아파트는 단지명)·계약 연월·보증금·월세·전용면적만 보여 주고(최근 3년), 층·동·호수·계약일은 저장하거나 보여 주지 않아요. 건물 위치는 <a href={DATA_SOURCES.juso.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.juso.name}</a>의 건물 좌표를 써요. 건물 정보의 정정·삭제를 원하면 <a href="/contact/" class="underline">문의 페이지</a>로 알려 주세요.</> : ' 지번·건물명·층·계약일은 저장하거나 보여 주지 않아요.'} 신고 뒤 해제되거나 정정된 거래가 반영되지 않았을 수 있고, 시세는 참고용 통계라 개별 매물의 적정 가격이나 안전성을 판단하는 근거가 아니에요.</p>}
+      <p>무인민원발급기의 위치, 운영시간, 발급 가능 서류 정보는 <a href={DATA_SOURCES.muin.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.muin.name}</a>를 가공해 만들었어요. 자료 기준일은 각 페이지 아래 '자료 출처'에 적어 두었어요. 원천 자료에 좌표가 없어서 도로명주소로 <a href={DATA_SOURCES.juso.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.juso.name}</a>의 건물 위치를 찾아 지도에 표시해요. 주소가 맞지 않는 일부 기기는 지도에 나오지 않을 수 있어요. 운영시간 문구를 해석해 요일별로 정리하는 과정에서 일부는 추정이 들어가며, 추정한 항목은 화면에 "일부 추정"으로 표시해요.</p>
+      {parkingLive && <p class="mt-2"><a href="/parking/" class="underline">공영주차장</a>의 위치, 요금, 운영시간은 <a href={DATA_SOURCES.parking.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.parking.name}</a>(공공데이터포털 오픈 API)를 가공해 만들었고, 주 2회 자동으로 새로 받아요. 원천 자료의 운영시간이 00:00~00:00으로 적힌 날은 24시간 운영인지 운영하지 않는 날인지 알 수 없어 '확인 필요'로 표시하고, 같은 관리번호가 겹친 자료는 하나로 정리하거나 주소로 나눠 보여 줘요. 요금 계산은 공개된 요금표로 낸 참고값이에요.</p>}
+      {rentLive && !rentMock && <p class="mt-2"><a href="/rent/" class="underline">빌라·오피스텔·아파트 전월세 시세</a>는 <a href={DATA_SOURCES.rentVilla.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentVilla.name}</a>, <a href={DATA_SOURCES.rentOffi.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentOffi.name}</a>, <a href={DATA_SOURCES.rentApt.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentApt.name}</a>{rentHouse && <>, <a href={DATA_SOURCES.rentHouse.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.rentHouse.name}</a></>}(공공데이터포털 오픈 API)를 법정동별로 집계해 만들었어요({rentPeriod()} 계약분). 실거래 신고 기한(계약 후 30일)을 고려해 최근 3개월 치는 주 2회 다시 받아 고쳐요. 동네별 통계는 3건 미만인 칸을 숨겨요.{rentHouse && ' 원룸·다가구(단독·다가구)는 지번 일부가 가려진 채 공개되므로 건물별로 보여 주지 않고 동 단위 통계만 보여 줘요. 면적은 이 자료의 계약면적이에요.'}{rentBuildings ? <> 지도의 건물별 실거래는 정부 실거래가 공개 방식처럼 지번·건물명(아파트는 단지명)·계약 연월·보증금·월세·전용면적만 보여 주고(최근 3년), 층·동·호수·계약일은 저장하거나 보여 주지 않아요. 건물 위치는 <a href={DATA_SOURCES.juso.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.juso.name}</a>의 건물 좌표를 써요. 건물 정보의 정정·삭제를 원하면 <a href="/contact/" class="underline">문의 페이지</a>로 알려 주세요.</> : ' 지번·건물명·층·계약일은 저장하거나 보여 주지 않아요.'} 신고 뒤 해제되거나 정정된 거래가 반영되지 않았을 수 있고, 시세는 참고용 통계라 개별 매물의 적정 가격이나 안전성을 판단하는 근거가 아니에요.</p>}
+      {saleLive && !saleMock && sp && <p class="mt-2">전세가율에 쓰는 매매가는 <a href={DATA_SOURCES.saleVilla.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.saleVilla.name}</a>, <a href={DATA_SOURCES.saleOffi.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.saleOffi.name}</a>, <a href={DATA_SOURCES.saleApt.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.saleApt.name}</a>({sp.from.replace('-', '.')}~{sp.to.replace('-', '.')} 계약분)를 써요. 전세가율은 같은 건물·같은 면적의 전세 중위값을 매매 중위값으로 나눈 참고 숫자이고, 같은 집끼리 비교한 값이 아니에요. 보증금이 안전한지 위험한지를 판정하지 않아요.</p>}
+      {bldUpdated && <p class="mt-2">건물의 사용승인 연월, 세대 수, 주차 대수, 승강기 같은 건물 정보는 <a href={DATA_SOURCES.bldReg.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.bldReg.name}</a>(건축물대장 표제부)에서 받아요({bldUpdated} 수집). 층수, 위반건축물 여부 같은 항목은 받거나 보여 주지 않아요. 실제 계약 전에는 정부24 등에서 건축물대장과 등기사항증명서를 직접 떼어 확인해 주세요.</p>}
     </section>
     <section>
       <h2 class="font-bold text-ink">면책 안내</h2>
       <p>기기 고장, 시설 임시 휴관, 지자체 운영시간 변경 등으로 실제 운영 현황과 차이가 있을 수 있어요. 중요한 방문 전에는 각 기기에 적힌 관리기관 연락처로 확인해 주세요. 잘못된 정보는 {REPORT_FORM.formId ? "기기 상세 페이지의 '정보 오류 제보'" : <a href="/contact/" class="underline">문의 페이지</a>}로 알려 주시면 확인 후 수정할게요.</p>
     </section>
-      <section id="licenses">
+    <section id="ads">
+      <h2 class="font-bold text-ink">광고와 제휴 표시</h2>
+      <p>{SITE_NAME}은 운영비를 위해 광고를 넣을 수 있어요. 광고는 '광고'라고 표시하고, 본문을 가리거나 화면 전체를 덮는 광고는 쓰지 않아요. 상품을 소개하고 대가를 받는 제휴 링크를 쓰게 되면 그 링크 바로 옆에 그 사실을 밝힐게요. 광고나 제휴는 시세·운영시간 같은 정보의 내용과 순서에 영향을 주지 않아요.</p>
+    </section>
+    <section id="licenses">
       <h2 class="font-bold text-ink">오픈소스 라이선스</h2>
       <ul class="list-disc pl-5">
         <li>글꼴: Pretendard (Copyright (c) 2021 Kil Hyung-jin), SIL Open Font License 1.1 — <a href="/licenses/pretendard-OFL.txt" class="underline">라이선스 전문</a></li>
