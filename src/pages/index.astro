@@ -1,149 +1,27 @@
 ---
-import { LIFE_GUIDES, lifePath } from '../lib/guides-life.ts';
-// 허브 v2(2026-11-26 'UX 처음부터'): 찾기(검색 시트) · 도구 카드 3개(전월세 먼저) · 자주 찾는 지역 · 가이드(접힘). PC는 오른쪽에 수도권 전월세 지도.
-// 옛 설명: 허브는 도구 목록만 둔다. 도구별 콘텐츠·내부 링크·사이트맵은 각 하위 폴더(/muin/ …)에서 독립적으로 관리.
+// 첫 화면 = 동네 찾기(2026-12-01 사용자 A안 '뭘 하고 싶은지 모르겠다' → 한 화면 한 가지 일: "회사나 학교는 어디예요?").
+// 옛 둘러보기 지도·도구 카드·축제 칸은 뺐다. 전월세·생활 지도는 아래 메뉴에서, 동네 좋은 점은 동 화면에서.
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_NAME, SITE_URL, TOOLS } from '../config.ts';
-import { lots as parkingLots, SIDOS as PARKING_SIDOS, regionsOf as parkingRegionsOf, parkingPath } from '../lib/parking.ts';
-import { SIGUNGU } from '../../scripts/lib/regions.ts';
-import { stats as rentStats, HAS_PAGES as rentReady, IS_MOCK as rentMock, RENT_RULE, SIDOS as RENT_SIDOS, sigunguOf as rentSigunguOf, rentPath } from '../lib/rent.ts';
-import { kiosks, stats, regionsIn, SIDO_ORDER, sidoShort, regionPath, subGuOf } from '../lib/data.ts';
-import GuideList from '../components/GuideList.astro';
 import MapView from '../components/v2/MapView.astro';
-import Fold from '../components/v2/Fold.astro';
-import Near from '../components/v2/Near.astro';
-import MonthFest from '../components/kok/MonthFest.astro';
-import { MAP, JUSO } from '../config.ts';
-import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolKeys } from '../lib/map-tools.ts';
-import { PHARM, TOILET } from '../lib/life-places.ts';
-
-import Icon from '../components/Icon.astro';
-import type { IconName } from '../lib/icons.ts';
-const ICON: Record<string, IconName> = { muin: 'file-text', waste: 'trash-2', parking: 'square-parking', rent: 'building', cert: 'award' };
-
+import MapPill from '../components/v2/MapPill.astro';
+import KokFinder from '../components/kok/KokFinder.astro';
+import { SITE_NAME, SITE_URL } from '../config.ts';
+import { RENT_MAP, RENT_SOURCES, stats as rentStats } from '../lib/rent.ts';
+import { lots as parkingLots } from '../lib/parking.ts';
+import { kiosks } from '../lib/data.ts';
 const n = (x: number) => x.toLocaleString('ko-KR');
-const rentTotal = rentStats.areas.filter((a) => a.dong === null).reduce((s, a) => s + a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0), 0); // 아파트·원룸 포함(2026-11-30 기본 유형 아파트)
-// 도구 카드 2줄 규격(2026-11-26 제미나이 검수): 1줄 핵심 수치 + 2줄 대표 조건 2개. 세 카드 높이를 같게 맞춘다
-const counts: Record<string, string> = { muin: `수도권 ${n(kiosks.length)}곳`, ...(parkingLots.length ? { parking: `수도권 ${n(parkingLots.length)}곳` } : {}), ...(rentReady && !rentMock ? { rent: '실제 계약된 값으로 본 동네 시세' } : {}) };
-// 2026-11-26 전월세 중심 전환(사용자·제미나이 합의): 홈의 '찾을 정보' 기본값과 도구 카드 순서를 전월세 → 주차장 → 무인발급기로
-const HOME_ORDER = ['rent', 'parking', 'muin'];
-const rank = (s: string) => (HOME_ORDER.indexOf(s) + 1 || 99);
-const live = TOOLS.filter((t) => t.status === 'live').sort((a, b) => rank(a.slug) - rank(b.slug));
-// 검색용: 시·군·구 67곳을 HTML에 내장(JS 없이도 '전체 지역'에서 링크로 이동 가능)
-// 2026-11-26 재배치: 지역 검색이 무인발급기 하나로 고정되지 않게, 시·군·구마다 세 도구 주소를 함께 싣고 위의 '찾을 정보' 선택으로 바꾼다
-type R = { sido: (typeof SIDO_ORDER)[number]; sigungu: string; sigunguName: string; href: Partial<Record<'muin' | 'parking' | 'rent', string>> };
-const regionMap = new Map<string, R>();
-const put = (sido: R['sido'], sigungu: string, tool: keyof R['href'], href: string) => {
-  const k = `${sido}/${sigungu}`;
-  const r = regionMap.get(k) ?? { sido, sigungu, sigunguName: SIGUNGU[sido].find((x) => x.slug === sigungu)?.name ?? sigungu, href: {} };
-  r.href[tool] = href; regionMap.set(k, r);
-};
-SIDO_ORDER.forEach((s) => regionsIn(s).forEach((r) => put(s, r.sigungu, 'muin', regionPath(s, r.sigungu))));
-if (live.some((t) => t.slug === 'parking')) PARKING_SIDOS.forEach((s) => parkingRegionsOf(s).forEach((r) => put(s, r.sigungu, 'parking', parkingPath(s, r.sigungu))));
-if (live.some((t) => t.slug === 'rent') && rentReady) RENT_SIDOS.forEach((s) => rentSigunguOf(s).forEach((r) => put(s, r.sigungu, 'rent', rentPath(s, r.sigungu))));
-const allRegions = SIDO_ORDER.flatMap((s) => [...regionMap.values()].filter((r) => r.sido === s).sort((a, b) => a.sigunguName.localeCompare(b.sigunguName, 'ko')));
-const PICK = live.map((t) => ({ slug: t.slug as 'muin' | 'parking' | 'rent', label: ({ muin: '무인발급기', parking: '주차장', rent: '전월세' } as Record<string, string>)[t.slug] ?? t.name }));
-const DEF = PICK[0]?.slug ?? 'muin'; // 처음 선택된 도구(전월세). JS가 없을 때도 링크가 이 도구로 간다
-const defHref = (r: R) => r.href[DEF] ?? r.href.muin ?? Object.values(r.href)[0];
-const hrefAttrs = (r: R) => Object.fromEntries(Object.entries(r.href).map(([k, v]) => [`data-href-${k}`, v]));
-// 모바일 390px 한 줄에 들어가는 5개: 서울·경기·인천 균형
-const QUICK = ['seoul/gangnam-gu', 'gyeonggi/seongnam-si', 'gyeonggi/suwon-si', 'gyeonggi/anyang-si', 'incheon/bupyeong-gu'];
-// 생활권 별칭: 시·군·구 이름이 아닌 동네 이름으로 찾는 경우(분당·일산·영통처럼 일반구 이름은 이미 검색 키에 있음)
-const ALIAS: Record<string, string> = {
-  'gyeonggi/seongnam-si': '판교 위례', 'gyeonggi/hwaseong-si': '동탄 봉담', 'gyeonggi/suwon-si': '광교',
-  'gyeonggi/anyang-si': '평촌', 'gyeonggi/gunpo-si': '산본', 'gyeonggi/hanam-si': '미사 위례', 'gyeonggi/namyangju-si': '다산 별내',
-  'gyeonggi/paju-si': '운정', 'gyeonggi/goyang-si': '일산 삼송 원흥', 'gyeonggi/yongin-si': '수지 기흥 처인', 'gyeonggi/gimpo-si': '한강신도시',
-  'seoul/songpa-gu': '위례 잠실', 'incheon/yeonsu-gu': '송도', 'incheon/seohae-gu': '청라 서구', 'incheon/geomdan-gu': '서구',
-  'incheon/michuhol-gu': '남구', 'incheon/jemulpo-gu': '중구 동구', 'incheon/yeongjong-gu': '영종도',
-};
-const quick = QUICK.map((key) => regionMap.get(key)).filter((r) => r !== undefined);
-const sum = (f: (k: (typeof kiosks)[number]) => boolean) => kiosks.filter(f).length;
-const features: Record<string, { icon: IconName; label: string }[]> = {
-  muin: [{ icon: 'clock', label: `24시간 ${n(sum((k) => k.is24h))}곳` }, { icon: 'file-text', label: `등기부 ${n(sum((k) => k.docs.includes('registry')))}곳` }],
-  parking: [{ icon: 'square-parking', label: `무료 ${n(parkingLots.filter((l) => l.fee.type === 'free').length)}곳` }, { icon: 'clock', label: '2시간 요금 비교' }],
-  rent: [{ icon: 'map-pin', label: '빌라·오피스텔도 건물별 가격' }, { icon: 'file-text', label: '계산기' }], // 차별점(2026-11-30): 빌라·오피스텔도 지도에서 건물마다 실거래 가격
-};
-// 홈 카드 = 메뉴와 같은 세 칸(2026-12-01 최종 점검: 생활 지도 묶음·콕보기 대표 콘텐츠 반영)
-const lifeParts = toolKeys().filter((k) => LIFE_TOOLS.includes(k));
-const lifeTotal = (lifeParts.includes('parking') ? parkingLots.length : 0) + (lifeParts.includes('muin') ? kiosks.length : 0) + (lifeParts.includes('pharmacy') ? PHARM.length : 0) + (lifeParts.includes('toilet') ? TOILET.length : 0);
-const cards: { t: string; href: string; icon: IconName; title: string; num: string; ft: string }[] = [
-  ...(rentReady ? [{ t: 'kok', href: '/kok/', icon: 'navigation' as IconName, title: '동네 찾기', num: '출퇴근 시간과 예산으로', ft: '이사 갈 동네 고르기 · 후보 나란히 보기' }] : []),
-  ...live.filter((t) => t.slug === 'rent').map((t) => ({ t: 'rent', href: t.path, icon: 'home' as IconName, title: '아파트·빌라·오피스텔 전월세', num: counts.rent ?? '', ft: features.rent.map((f) => f.label).join(' · ') })),
-  ...(lifeParts.length ? [{ t: 'life', href: toolHref(lifeParts[0])!, icon: 'map-life' as IconName, title: '생활 지도', num: '지금 여는 약국 · 무료 주차장', ft: lifeParts.map((k) => TOOL_LABEL[k]).join(' · ') }] : []),
-];
-const docGuide = LIFE_GUIDES.find((g) => g.slug === 'documents-before-lease');
-// 2026-11-26 PC 홈 = 전월세 지도 화면(사용자·제미나이 합의): 1024px+ 왼쪽 400px 패널(지금 홈 내용 그대로) + 오른쪽 전월세 단계구분도.
-// 모바일은 카드 홈 그대로 + '전월세 지도로 보기' 버튼(전체 화면). 홈 HTML 본문은 그대로라 검색엔진에는 변화 없음.
-const rentMap = MAP.enabled && rentReady && live.some((t) => t.slug === 'rent');
-// 검색 결과의 사이트 이름(WebSite)과 로고(Organization). 로고는 112px 이상 정사각형이어야 해서 apple-touch-icon(180px)을 쓴다
+const rentTotal = rentStats.areas.filter((a) => a.dong === null).reduce((s, a) => s + a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0), 0);
 const jsonld = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['동네 콕콕', 'dongnekokkok'], url: `${SITE_URL}/`, inLanguage: 'ko-KR' },
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
 ];
 ---
-<BaseLayout title={`${SITE_NAME} | 세입자 편에서 보는 동네 지도 · 빌라·오피스텔·아파트 전월세 실거래`} description={`내놓은 값 말고 실제 계약된 값으로 살고 싶은 동네를 찾아요. 서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool={undefined}>
-  <p class="v-eyebrow mt-1"><Icon name="map-pin" size={14} />서울·경기·인천</p>
-  {/* 2026-12-01 사용자 '우리 정체성을 살리는 메인 문구로' → 2번 선택 */}
-  <h1 class="v-h1 mt-2">세입자 편에서 보는<br class="sm:hidden" /> <span class="hl">동네 지도</span></h1>
-  <p class="mt-1 text-cap text-ink-3">내놓은 값 말고 실제 계약된 값으로, 살고 싶은 동네를 찾아요.</p>
-  <button type="button" class="v-search-big mt-4" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={20} />{JUSO.enabled ? '동네·주소·건물 이름으로 찾기' : '동네·지역 이름으로 찾기'}</button>
-  <div class="home-acts mt-3">
-    <Near auto />
-  </div>
-  {/* 다시 온 사람(2026-12-01 '정감'): 이 브라우저에 최근 본 곳이 있으면 한 줄로 이어 보기. 기록은 이 기기에만(PlaceBar 'dnkk:recent:v1') */}
-  <a class="home-back mt-3" href="/" data-home-back hidden><Icon name="clock" size={18} /><span></span><Icon name="chevron-right" size={18} /></a>
-  <MonthFest />
-  <h2 class="v-sec">무엇을 찾을까요</h2>
-  {/* 2026-12-01 최종 점검: 메뉴(동네 찾기 · 전월세 · 생활 지도)와 같은 세 칸, 같은 순서·아이콘. 주차장·발급기·약국·화장실은 '생활 지도' 한 칸 */}
-  <div class="grid gap-2">
-    {cards.map((c) => (
-      <a href={c.href} class="v-tool" data-t={c.t}>
-        <span class="ic" aria-hidden="true"><Icon name={c.icon} size={22} /></span>
-        <span class="t"><b>{c.title}</b><span><span class="num">{c.num}</span><span class="ft">{c.ft}</span></span></span>
-        <Icon name="chevron-right" size={18} class="chev" />
-      </a>
-    ))}
-  </div>
-  {rentReady && <>
-    <h2 class="v-sec">이사 준비</h2>
-    <div class="grid grid-cols-2 gap-2">
-      <a href="/rent/move/" class="v-mini"><span class="ic" aria-hidden="true"><Icon name="list-check" size={20} /></span><b>계약하고 꼭 할 일</b><span>전입신고 마감일 계산</span></a>
-      {docGuide && <a href={lifePath(docGuide)} class="v-mini"><span class="ic" aria-hidden="true"><Icon name="file-text" size={20} /></span><b>계약 전에 볼 서류</b><span>등기부등본·건축물대장 떼는 곳</span></a>}
-    </div>
-  </>}
-  {quick.length > 0 && <>
-    <h2 class="v-sec" data-quick-h>자주 찾는 지역 전월세</h2>
-    <ul class="flex flex-wrap gap-2" data-quick>{quick.map((r) => <li><a class="v-chip" href={r.href.rent ?? defHref(r)}>{r.sigunguName}</a></li>)}</ul>
-  </>}
-  <div class="v-folds">
-    <Fold title="생활 정보 가이드"><ul class="divide-y divide-line">{LIFE_GUIDES.map((g) => <li><a href={lifePath(g)} class="flex min-h-[48px] items-center justify-between gap-2 py-3 text-body font-medium text-ink hover:text-brand">{g.title}<span class="text-ink-3" aria-hidden="true">›</span></a></li>)}</ul><GuideList flat inFold limit={2} title="무인민원발급기 가이드" /><p class="mt-2"><a href="/guide/" class="inline-flex min-h-[44px] items-center font-semibold text-brand">가이드 전체 보기 ›</a></p></Fold>
-  </div>
-  {/* 2026-12-01 사용자 '전월세 정보는 전월세 눌렀을 때만, 메인은 지도로 컨텐츠 구성, 확대하면 전월세 가지 말고' → 둘러보기 지도(src/scripts/map/explore.ts) */}
-  {MAP.enabled && <MapView slot="map" kind="explore" title="동네 둘러보기 지도" />}
+<BaseLayout title={`${SITE_NAME} | 출퇴근 시간과 실제 전월세 값으로 이사 갈 동네 찾기`} description={`내놓은 값 말고 실제 계약된 값으로 살고 싶은 동네를 찾아요. 서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건을 지도에서 건물마다 3년 이력으로 보고, 전월세 전환·중개보수 계산기로 따져 봐요. 공영주차장 ${n(parkingLots.length)}곳과 무인민원발급기 ${n(kiosks.length)}곳도 함께, 설치·로그인 없이 써요.`} jsonld={jsonld} tool="rent" sources={RENT_SOURCES}>
+  <KokFinder />
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="동네 찾기 지도" />}
 </BaseLayout>
 <script>
-  import { onPage } from '../scripts/soft-nav.ts';
-  onPage(() => {
-    const a = document.querySelector<HTMLAnchorElement>('[data-home-back]');
-    if (!a) return;
-    let r: { l?: string; h?: string }[] = [];
-    try { r = JSON.parse(localStorage.getItem('dnkk:recent:v1') || '[]'); } catch { r = []; }
-    const x = r.find((v) => v.l && v.h && v.h.startsWith('/'));
-    if (!x) return;
-    a.href = x.h!; a.querySelector('span')!.textContent = `지난번에 본 ${x.l}, 이어서 볼까요?`; a.hidden = false;
-  });
-</script>
-<script>
-  import { onPage } from '../scripts/soft-nav.ts';
-  // 최근 본 지역(이 기기에만, PlaceBar가 저장)이 있으면 '자주 찾는 지역' 대신 먼저 보여 준다
-  onPage(() => {
-    const ul = document.querySelector<HTMLElement>('[data-quick]'), h = document.querySelector<HTMLElement>('[data-quick-h]');
-    if (!ul || !h || ul.dataset.ready) return;
-    ul.dataset.ready = '1';
-    let rec: { l: string; h: string; t: string }[] = [];
-    try { rec = (JSON.parse(localStorage.getItem('dnkk:recent:v1') || '[]') as typeof rec).filter((r) => r.t === 'rent' || r.t === 'parking').slice(0, 6); } catch { /* 없음 */ }
-    if (!rec.length) return;
-    h.textContent = '최근 본 곳';
-    ul.replaceChildren(...rec.map((r) => { const li = document.createElement('li'); const a = document.createElement('a'); a.className = 'v-chip'; a.href = r.h; a.textContent = `${r.l} ${r.t === 'rent' ? '전월세' : '주차장'}`; li.append(a); return li; }));
-  });
+  import { initKokPage } from '../scripts/kok-page.ts';
+  initKokPage();
 </script>

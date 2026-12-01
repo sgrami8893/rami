@@ -105,7 +105,7 @@ function setup() {
   const ctx: Ctx = {
     pane, canvas,
     pick(p, kb) {
-      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail && canvas.dataset.kind !== 'explore') { /* 첫 화면 둘러보기 지도는 PC도 카드(넘어가지 않게, 2026-12-01) */ void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
+      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
     },
@@ -121,7 +121,7 @@ function setup() {
 
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
-    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : await import('./pins.ts');
+    const mod = kind === 'rent' ? await import('./rent.ts') : await import('./pins.ts');
     const l = await mod.mount(ctx);
     layer = l;
     canvas.querySelector('.map-loading')?.remove(); // 경계·핀까지 다 그린 뒤에 치운다

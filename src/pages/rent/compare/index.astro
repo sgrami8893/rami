@@ -9,16 +9,16 @@
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>동네 찾기로 옮겼어요</title>
-    <link rel="canonical" href="/kok/" />
+    <link rel="canonical" href="/" />
     <script is:inline>
       (function () {
         var d = (new URLSearchParams(location.search).get('d') || '').split(',').filter(function (c) { return /^\d{8}$/.test(c); }).slice(0, 3);
-        location.replace('/kok/' + (d.length ? '?d=' + d.join(',') : ''));
+        location.replace('/' + (d.length ? '?d=' + d.join(',') : ''));
       })();
     </script>
-    <noscript><meta http-equiv="refresh" content="0; url=/kok/" /></noscript>
+    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
   </head>
   <body>
-    <p><a href="/kok/">동네 비교는 '동네 찾기'로 옮겼어요. 여기를 눌러 주세요.</a></p>
+    <p><a href="/">동네 비교는 '동네 찾기'로 옮겼어요. 여기를 눌러 주세요.</a></p>
   </body>
 </html>
