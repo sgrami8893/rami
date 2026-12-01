@@ -1,6 +1,6 @@
 // 웹 접근성 자동 점검(KWCAG 2.2, 2026-12-01 사용자 "웹접근성 고려해줘"). 항목별 상태는 docs/accessibility.md.
 // 폰(375)·PC(1280)에서 대표 화면을 열고 사람 대신 확인한다:
-//  ① axe-core(WCAG 2.2 A·AA 규칙) 위반 0  ← 1.1.1 대체 텍스트, 1.3.1 표, 1.4.3 명도 대비, 2.5.3 레이블과 네임, 3.3.2 레이블, 4.1.1 마크업 등
+//  ① axe-core(WCAG 2.2 A·AA 규칙) 위반 0(누르는 크기는 ⑤에서 KWCAG 기준으로 본다: axe는 접힌 시트 끝이 아래 메뉴 줄에 가린 것도 '작다'고 셈)  ← 1.1.1 대체 텍스트, 1.3.1 표, 1.4.3 명도 대비, 2.5.3 레이블과 네임, 3.3.2 레이블, 4.1.1 마크업 등
 //  ② 기본 언어 lang="ko"(3.1.1), 제목이 있고 화면마다 다름(2.4.2)
 //  ③ 첫 Tab이 '본문 바로가기'이고 #main으로 감(2.4.1)
 //  ④ Tab으로 돌며 초점이 늘 보이고(테·그림자), 화면 밖·다른 요소 밑에 숨지 않음(2.1.1·2.1.2)
@@ -41,7 +41,7 @@ for (const s of SIZES) {
 
     // ① axe
     await page.addScriptTag({ content: AXE });
-    const axe = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
+    const axe = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, rules: { 'target-size': { enabled: false } } }))
       .violations.map((v) => `${v.id} ${v.nodes.length}곳: ${v.nodes[0].target.join(' ')} ${(v.nodes[0].failureSummary ?? '').split('\n')[1] ?? ''}`.slice(0, 220)));
     for (const v of axe) add(s.name, path, 'axe', v);
 
@@ -112,7 +112,7 @@ for (const s of SIZES) {
       if (f.marker) await page.waitForTimeout(250); // 핀에 초점이 가면 지도가 그쪽으로 조금 움직인다(Leaflet autoPanOnFocus) → 사람처럼 잠깐 쉬고 다음 Tab
       if (!f.ring) add(s.name, path, '초점 안 보임', f.nm);
       if (!f.inView) add(s.name, path, '초점 화면 밖', f.nm + (process.env.DEBUG ? ' ' + f.dbg : ''));
-      else if (f.covered) add(s.name, path, '초점 가려짐', `${f.nm} ← ${f.covered}`);
+      else if (f.covered) add(s.name, path, '초점 가려짐', `${f.nm} ← ${f.covered}` + (process.env.DEBUG ? ' ' + f.dbg : ''));
     }
     await page.close();
   }

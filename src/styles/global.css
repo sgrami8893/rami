@@ -630,6 +630,8 @@ html.sh-pre #main { transition: none !important; }
     background: var(--color-card); border-radius: 20px 20px 0 0; touch-action: none; cursor: grab; }
   html.msheet .sh-handle i { width: 40px; height: 5px; border-radius: 3px; background: #C9CFD6; }
   html.msheet .sh-handle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -4px; }
+  /* Tab으로 시트 안을 옮길 때 초점이 위 손잡이(붙어 있는 44px)·아래 메뉴 줄 밑에 숨지 않게(KWCAG 2.1.2, 2026-12-01) */
+  html.msheet #main { scroll-padding-top: 52px; scroll-padding-bottom: 12px; }
   html.msheet .sh-peek { display: none; padding: 0 0 12px; touch-action: none; }
   html.msheet[data-sheet="peek"] .sh-peek { display: block; }
   .sh-peek-t { font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1415,8 +1417,9 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-sel) { --kk-bg: #2E5C51; }
 html .mv-lbl-wrap .kk-area.kk-tl { border-radius: var(--kk-corner); transform: translate(0, -100%); transform-origin: 0 100%; box-shadow: var(--kk-psh); }
 html .mv-lbl-wrap .kk-area.kk-tl::after, html .mv-lbl-wrap .kk-area.kk-tl s::before { display: none; }
 /* 0곳 시·군·구(생활 지도): 같은 카드 모양·크기, 흰 바탕 회색 글자(2026-12-01 이름표 통일 시안 B) */
-html .mv-lbl-wrap .kk-area.kk-tl.is-zero:not(.is-sel) { --kk-bg: rgb(255 255 255 / .97); --kk-fg: #8A909B; --kk-sub: #8A909B; }
-html .mv-lbl-wrap .kk-area.kk-tl.is-zero b small { color: #8A909B; }
+/* 0곳 이름표: 옅게 보이되 글자 대비 4.5:1(#6E7480, KWCAG 1.4.3) */
+html .mv-lbl-wrap .kk-area.kk-tl.is-zero:not(.is-sel) { --kk-bg: rgb(255 255 255 / .97); --kk-fg: #6E7480; --kk-sub: #6E7480; }
+html .mv-lbl-wrap .kk-area.kk-tl.is-zero b small { color: #6E7480; }
 html .mv-lbl-wrap .kk-area.kk-tl s { display: block; }
 html .mv-lbl-wrap .kk-area.kk-tl .tx, html .mv-lbl-wrap .kk-area.kk-tl { align-items: flex-start; }
 html .mv-lbl-wrap .kk-area.kk-tl.is-sel { --kk-bg: var(--kk-sel); transform: translate(0, -100%) scale(1.08); transform-origin: 0 100%; box-shadow: var(--kk-psh-on); }

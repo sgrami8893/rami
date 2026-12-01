@@ -139,6 +139,8 @@ export function mountSheet(o: Opts) {
     const t = e.target as Element;
     if (!t.closest?.('#main') || t.closest('.sh-handle, .v-place')) return;
     set('full');
+    // 펼쳐진 뒤 초점 칸이 위 손잡이 밑에 남지 않게 다시 보이게(scroll-padding 반영)
+    setTimeout(() => { if (document.activeElement === t) t.scrollIntoView({ block: 'nearest' }); }, reduced() ? 0 : 260);
   }, sig);
 
   // ---- 끌기 ----
