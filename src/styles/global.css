@@ -1736,3 +1736,52 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .home-acts .home-map{order:1;flex:1 1 0;min-width:0}
 .home-acts .home-map[hidden]{display:none}
 .home-acts .near-wrap>:not([data-near-btn]){order:2;flex:1 0 100%}
+
+/* ==== 구조 v4(2026-12-01 사용자 폰 A안 선택, 설계 docs/screens/README.md) ====
+   폰(1023px 이하) 모든 화면:
+   ① 맨 아래 메뉴 줄 4칸(.v-tab: 동네 찾기 · 전월세 · 생활 지도 · 담은 곳). 늘 같은 자리, 시트·길찾기 바는 그 위에 앉는다(sheet.ts bb()).
+   ② 위는 검색칸 하나: 지도 화면은 위치 줄 둥근 칸(로고 + 동네 + 찾기), 지도 없는 화면·동네 찾기·홈은 머리말이 '로고 + 찾기 칸'.
+   ③ 시트 안 도구 탭(.v-stools)·머리말 도구 글자(.v-tools)·떠 있는 '동네 찾기' 버튼(.rm-cmp)은 메뉴 줄과 겹쳐서 없앰.
+   PC(1024px+)는 그대로(왼쪽 세로 메뉴). */
+.v-tab { display: none; }
+@media (max-width: 1023px) {
+  :root { --tb: calc(58px + env(safe-area-inset-bottom)); }
+  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
+    background: #fff; box-shadow: 0 -1px 0 rgb(25 31 40 / .06); }
+  .v-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font-size: calc(12px * min(var(--fs, 1), 1.15)); font-weight: 600; color: #6B7684; white-space: nowrap; }
+  .v-tab a svg { color: #8B95A1; }
+  .v-tab a[aria-current] { color: var(--kk-act); font-weight: 800; }
+  .v-tab a[aria-current] svg { color: var(--kk-act); }
+  .v-tab a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -4px; border-radius: 12px; }
+  /* 지도 없는 화면: 본문 끝이 메뉴 줄에 가리지 않게 */
+  html:not(.msheet) body { padding-bottom: var(--tb); }
+  /* 상세 길찾기 바는 메뉴 줄 바로 위 */
+  #v-bottom [data-bottom-bar] { bottom: var(--tb); }
+  body:has([data-bottom-bar]) .v-pill:not(.mv-back) { bottom: calc(92px + var(--tb)); }
+  .v-pill:not(.mv-back) { margin-bottom: var(--tb); }
+  /* 메뉴는 아래 줄에만: 머리말 도구 글자·시트 탭·떠 있는 동네 찾기 버튼 없앰 */
+  .v-hd .v-tools, html.msheet .v-stools, #main .v-rentmode .rm-cmp:not([data-cmp-exit]) { display: none !important; }
+  html.msheet[data-tool="rent"]:not([data-sheet="full"]) #main:has(.rm-cmp) .v-place { max-width: none; }
+  /* 위 검색칸: 머리말 = 로고 + 찾기 칸(지도 없는 화면) */
+  .v-hd { gap: 10px; padding: 0 12px 0 14px; }
+  .v-hd .v-hsearch { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; background: var(--color-bg); color: var(--color-ink-3);
+    font-size: calc(15px * min(var(--fs, 1), 1.1)); white-space: nowrap; overflow: hidden; }
+  .v-hd .v-hbtn.s { display: none; }
+  /* 위치 줄이 없는 지도 화면(홈·동네 찾기): 머리말을 둥근 칸으로 지도 위에 */
+  html.msheet:not(:has(#main .v-place)) .v-hd { display: flex; position: fixed; top: 12px; left: 12px; right: 12px; z-index: 25; height: 52px; padding: 0 4px 0 6px; gap: 6px; border: 0; border-radius: 16px;
+    box-shadow: var(--sh-2); }
+  html.msheet:not(:has(#main .v-place)) .v-hd .v-logo .wm { display: none; }
+  html.msheet:not(:has(#main .v-place)) .v-hd .v-logo .v-logo-tile { display: inline-grid; }
+  html.msheet:not(:has(#main .v-place)) .v-hd .v-hsearch { background: transparent; padding: 0 10px; }
+  html.msheet:not(:has(#main .v-place)) .map-pane .leaflet-top .leaflet-control { margin-top: 76px; }
+  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) .v-hd { visibility: hidden; }
+  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) #main { padding-top: 0; }
+}
+/* 담은 곳(/my/) */
+.my-sec { margin-top: 26px; }
+.my-h { margin-bottom: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.my-sec .v-row > svg:first-child { flex: none; color: var(--kk-act); }
+.my-sec .v-row > svg:last-child { flex: none; color: #B0B8C1; }
+.my-empty { margin-top: 22px; padding: 20px; border-radius: var(--card-r, 18px); background: var(--card-fill, #F4F7F6); font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
+.my-empty[hidden], .my-sec[hidden] { display: none; }
+@media (max-width: 1023px) { .es-tools-h, .es-tools { display: none !important; } } /* 404 바로 가기: 폰은 아래 메뉴 줄과 같은 세 칸이라 뺌(구조 v4) */

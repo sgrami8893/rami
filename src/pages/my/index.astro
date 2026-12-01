@@ -1,0 +1,101 @@
+---
+// '담은 곳'(구조 v4, 2026-12-01 사용자 폰 A안): 폰 아래 메뉴 줄 네 번째 칸.
+// - 이 브라우저에 담은 것만 모아 보여 준다: 동네 찾기 후보(dnkk:kok:cand:v1), 최근 본 곳(dnkk:recent:v1), 저장한 발급기(dnkk:fav:v1).
+//   서버로 보내지 않고 로그인도 없다. 저장을 막은 브라우저면 빈 화면 안내만.
+// - 아래 '더 보기': 숨어 있던 것(생활 가이드·이사 할 일·서류 체크리스트·글자 크기·소개)을 한곳에. docs/screens/README.md 2장 6·7번.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE_NAME } from '../../config.ts';
+const SIZES = [{ v: 'm', label: '보통', px: 16 }, { v: 'l', label: '크게', px: 18 }, { v: 'xl', label: '아주 크게', px: 20 }];
+const MORE = [
+  { href: '/rent/move/', icon: 'list-check', t: '이사·계약하고 꼭 할 일', s: '전입신고·확정일자·임대차 신고 마감일' },
+  { href: '/guide/', icon: 'file-text', t: '생활 가이드', s: '이사·계약·주차·서류 발급 때 알아 두면 좋은 것' },
+  { href: '/muin/checklist/', icon: 'list', t: '서류 발급 체크리스트', s: '상황별로 뗄 서류를 한 번에' },
+  { href: '/about/', icon: 'info', t: `${SITE_NAME} 소개`, s: '자료 출처와 갱신, 안내' },
+];
+---
+<BaseLayout title={`담은 곳 | ${SITE_NAME}`} description="이 기기에 담아 둔 후보 동네, 최근 본 곳, 저장한 발급기를 모아 봐요. 로그인 없이 이 브라우저에만 저장돼요." noindex>
+  <h1 class="text-title font-bold text-ink">담은 곳</h1>
+  <p class="mt-1 text-[length:calc(14px*var(--fs,1))] text-ink-3">이 폰(브라우저)에만 저장돼요. 로그인도, 서버 전송도 없어요.</p>
+
+  <section class="my-sec" aria-labelledby="my-cand-h" data-my-cand hidden>
+    <h2 id="my-cand-h" class="my-h">동네 찾기 후보</h2>
+    <a class="v-row" href="/kok/" data-my-cand-link><span class="t"><span class="n" data-my-cand-n></span><span class="s">나란히 비교해 보기</span></span><Icon name="chevron-right" size={20} /></a>
+  </section>
+
+  <section class="my-sec" aria-labelledby="my-recent-h" data-my-recent hidden>
+    <h2 id="my-recent-h" class="my-h">최근 본 곳</h2>
+    <div data-my-recent-list></div>
+  </section>
+
+  <section class="my-sec" aria-labelledby="my-fav-h" data-my-fav hidden>
+    <h2 id="my-fav-h" class="my-h">저장한 발급기</h2>
+    <div data-my-fav-list></div>
+  </section>
+
+  <div class="my-empty v-empty-pin" data-my-empty>
+    <p class="font-bold text-ink">아직 담은 곳이 없어요</p>
+    <p class="mt-1">동네 찾기에서 후보를 담거나 지도에서 동네를 둘러보면 여기에 모여요.</p>
+    <a href="/kok/" class="v-btn sec mt-3"><Icon name="navigation" size={18} />동네 찾기</a>
+  </div>
+
+  <section class="my-sec" aria-labelledby="my-fs-h">
+    <h2 id="my-fs-h" class="my-h">글자 크기</h2>
+    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="my-fs-h">
+      {SIZES.map((s) => <button type="button" class="v-chip" data-my-fs={s.v} aria-pressed={s.v === 'm' ? 'true' : 'false'} style={`font-size:${s.px}px`}>{s.label}</button>)}
+    </div>
+  </section>
+
+  <section class="my-sec" aria-labelledby="my-more-h">
+    <h2 id="my-more-h" class="my-h">더 보기</h2>
+    {MORE.map((m) => <a class="v-row" href={m.href}><Icon name={m.icon} size={22} /><span class="t"><span class="n">{m.t}</span><span class="s">{m.s}</span></span><Icon name="chevron-right" size={20} /></a>)}
+  </section>
+</BaseLayout>
+<script>
+  import { onPage } from '../../scripts/soft-nav.ts';
+  type R = { l: string; h: string; lv: number; t: string };
+  type F = { id: string; name: string; path: string; sub: string };
+  const read = <T,>(k: string): T[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const TOOL: Record<string, string> = { rent: '전월세', kok: '동네 찾기', parking: '주차장', muin: '발급기', pharmacy: '약국', toilet: '화장실' };
+  const row = (href: string, n: string, s: string) => {
+    const a = document.createElement('a'); a.className = 'v-row'; a.href = href;
+    const t = document.createElement('span'); t.className = 't';
+    const nn = document.createElement('span'); nn.className = 'n'; nn.textContent = n;
+    const ss = document.createElement('span'); ss.className = 's'; ss.textContent = s;
+    t.append(nn, ss); a.append(t); return a;
+  };
+  onPage(() => {
+    const root = document.querySelector('[data-my-empty]');
+    if (!root) return;
+    let any = false;
+    const cand = read<string>('dnkk:kok:cand:v1').filter((c) => /^\d{8}$/.test(String(c)));
+    const cs = document.querySelector<HTMLElement>('[data-my-cand]')!;
+    if (cand.length) {
+      any = true; cs.hidden = false;
+      document.querySelector('[data-my-cand-n]')!.textContent = `담은 동네 ${cand.length}곳`;
+      document.querySelector<HTMLAnchorElement>('[data-my-cand-link]')!.href = `/kok/?d=${cand.join(',')}`;
+    }
+    const rec = read<R>('dnkk:recent:v1').filter((r) => r && typeof r.h === 'string' && r.h.startsWith('/')).slice(0, 8);
+    if (rec.length) {
+      any = true; document.querySelector<HTMLElement>('[data-my-recent]')!.hidden = false;
+      document.querySelector('[data-my-recent-list]')!.replaceChildren(...rec.map((r) => row(r.h, r.l, TOOL[r.h.split('/')[1] ?? ''] ?? '')));
+    }
+    const fav = read<F>('dnkk:fav:v1').filter((f) => f && typeof f.path === 'string' && f.path.startsWith('/')).slice(0, 20);
+    if (fav.length) {
+      any = true; document.querySelector<HTMLElement>('[data-my-fav]')!.hidden = false;
+      document.querySelector('[data-my-fav-list]')!.replaceChildren(...fav.map((f) => row(f.path, f.name, f.sub)));
+    }
+    (root as HTMLElement).hidden = any;
+    // 글자 크기: 검색 판의 글자 크기와 같은 값(dnkk:fs:v1)
+    const html = document.documentElement;
+    const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-my-fs]')];
+    const paint = () => { const cur = html.dataset.fs || 'm'; btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.myFs === cur))); };
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.myFs || 'm';
+      if (v === 'm') delete html.dataset.fs; else html.dataset.fs = v;
+      try { if (v === 'm') localStorage.removeItem('dnkk:fs:v1'); else localStorage.setItem('dnkk:fs:v1', v); } catch { /* 이번 화면에만 */ }
+      paint();
+    }));
+    paint();
+  });
+</script>
