@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
 const PIN = 'M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z';
-const logo = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${PIN}" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F59A4E"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>`;
+const logo = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${PIN}" fill="#3B7366"/><circle cx="12" cy="10.7" r="4.3" fill="#fff"/><circle cx="12" cy="10.7" r="1.9" fill="#F2867A"/><path d="M17.2 4.6l1.3-1.3M19.1 6.9h1.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>`;
 const pill = (x, y, a, b, on) => `<div class="pl${on ? ' on' : ''}" style="left:${x}px;top:${y}px">${a ? `<s>${a}</s>` : ''}<b>${b}</b><i></i></div>`;
 const SC = {
   rent: pill(40, 70, '59㎡', '2.3<small>억</small>') + pill(250, 46, '33㎡', '1.6<small>억</small>') + pill(150, 190, '46㎡', '2.0<small>억</small>', 1) + pill(36, 330, '26㎡', '1.2<small>억</small>') + pill(270, 300, '84㎡', '5.1<small>억</small>'),
@@ -28,8 +28,8 @@ const css = `*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;ove
 .rd{position:absolute;background:#fff}.pk{position:absolute;border-radius:28px;background:#DCEBD5}
 .pl{position:absolute;display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:14px;background:#191F28;color:#fff;box-shadow:0 6px 16px rgba(25,31,40,.2)}
 .pl s{text-decoration:none;font-size:16px;font-weight:600;opacity:.75}.pl b{font-size:26px;font-weight:800}.pl small{font-size:.7em;margin-left:1px}
-.pl i{position:absolute;left:50%;bottom:-14px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#F59A4E;box-shadow:0 0 0 3px #fff}
-.pl.on{background:#3B7366;transform:scale(1.12);box-shadow:0 0 0 3px #fff,0 0 0 6.5px #F59A4E,0 10px 24px rgba(25,31,40,.22)}`;
+.pl i{position:absolute;left:50%;bottom:-14px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#F2867A;box-shadow:0 0 0 3px #fff}
+.pl.on{background:#3B7366;transform:scale(1.12);box-shadow:0 10px 24px rgba(25,31,40,.22)}`;
 const roads = '<div class="pk" style="left:300px;top:150px;width:140px;height:110px"></div><div class="rd" style="left:-20px;top:150px;width:520px;height:16px;transform:rotate(-12deg)"></div><div class="rd" style="left:200px;top:-20px;width:14px;height:540px;transform:rotate(14deg)"></div><div class="rd" style="left:-20px;top:300px;width:520px;height:10px;transform:rotate(5deg)"></div><div class="rd" style="left:100px;top:-20px;width:9px;height:540px;transform:rotate(-6deg)"></div>';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
