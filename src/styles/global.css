@@ -1431,3 +1431,5 @@ html.fs-open #main .v-rentmode, html.fs-open #main .v-filters > .v-mapf { z-inde
   html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { gap: 8px; }
   html.app-split #main .v-filters > .v-mapf .v-chip, html.app-split #main .v-fbtn { min-height: 40px; }
 }
+/* 무인민원발급기 목록 '더 보기'(src/scripts/filters.ts): 주차장 .lot[data-clip]과 같은 방식 */
+.kiosk[data-clip] { display: none; }

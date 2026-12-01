@@ -118,6 +118,8 @@ const crumbs = [
     ))}
   </div>
 
+  <!-- 처음 10곳만 보이고 나머지는 '더 보기'(filters.ts). JS가 없으면 버튼은 숨어 있고 목록은 전부 보인다. -->
+  <button type="button" id="kiosk-more" hidden class="v-more">더 보기</button>
   <div id="empty-state" class="py-6" hidden>
     <p class="text-body font-semibold text-ink">조건에 맞는 곳이 {st.sigunguName}에 없어요.</p>
     <p class="mt-1 text-body text-ink-2">조건을 줄이거나, 다른 지역에서 찾아보세요.</p>
