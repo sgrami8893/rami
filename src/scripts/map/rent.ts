@@ -17,6 +17,7 @@ import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, wa
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
+import { makeOutlines } from './outlines.ts';
 import { current as currentBudget, judge, loadIndex, countStep, ROOM_COLORS, OVER, type Budget } from '../rent-budget-core.ts';
 import { priceOk, priceRange } from '../rent-filter.ts';
 import { m2py, m2pySay } from '../../lib/pyeong.ts';
@@ -358,6 +359,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const bldMarkers = new Map<string, Leaflet.Marker>();
   let bldList: B[] = [];
   let activeBld: string | null = null;
+  // 건물 외곽선·단지 경계(줌 16+, outlines.ts). 알약을 누른 것과 같게 연다
+  const osrc = canvas.dataset.osrc || '';
+  let ol: ReturnType<typeof makeOutlines> | null = null;
   // 화면 넓이에 비례(PC 1280×760 기준 32개, 폰은 10개 안팎): 작은 화면에 알약이 빽빽하지 않게
   const bldCap = () => { const z = map.getSize(); return Math.max(10, Math.round((32 * z.x * z.y) / (1280 * 760))); };
   let bldSpan = 36;
@@ -399,6 +403,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     el.classList.add('kk-out'); setTimeout(() => bldGroup.removeLayer(m), 320);
   } };
   const layoutBld = () => {
+    ol?.draw(bldList, activeBld);
     const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
     const prevOwner = ownerLL; ownerLL = new Map();
     if (!bldList.length || vl() !== 'bld') { fadeOut(prev.values()); return; }
@@ -517,6 +522,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const ok = fs.filter((x): x is NonNullable<typeof x> => !!x);
     if (ok.length) bldSpan = ok[0].span;
     fs.forEach((x, i) => x?.list.forEach((b) => bldFile.set(b.id, fsn[i])));
+    if (osrc) {
+      ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true));
+      await ol.prepare(fsn, ok.flatMap((x) => x.list));
+      if (vl() !== 'bld') return;
+    }
     bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
     layoutBld();
   };
