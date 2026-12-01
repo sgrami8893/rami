@@ -1451,3 +1451,14 @@ html.fs-open #main .v-rentmode, html.fs-open #main .v-filters > .v-mapf { z-inde
   html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { gap: 8px; }
   html.app-split #main .v-filters > .v-mapf .v-chip, html.app-split #main .v-fbtn { min-height: 40px; }
 }
+/* 무인민원발급기 목록 '더 보기'(src/scripts/filters.ts): 주차장 .lot[data-clip]과 같은 방식 */
+.kiosk[data-clip] { display: none; }
+/* 동네 비교 끝내기(2026-12-01 사용자 '동네 비교는 종료가 없다'): 시트 제목 옆 '끝내기' + 지도 위 '동네 비교' 자리에 잉크 '비교 끝내기' 칩(켜진 상태 = 잉크, 사이트 칩 규칙과 같음) */
+.cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cmp-exit { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; margin-right: -8px; border-radius: 12px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.cmp-exit:hover { background: var(--color-bg); color: var(--color-ink); }
+.v-rentmode .rm-cmp.is-on, .v-rentmode .rm-cmp.is-on svg { background: var(--kk-bg, #1D2026); color: #fff; }
+@media (max-width: 1023.98px) {
+  html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp.is-on { background: var(--kk-bg, #1D2026); color: #fff; }
+}
+.cmp-hint.is-warn { color: var(--color-brand); font-weight: 700; }

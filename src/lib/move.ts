@@ -1,7 +1,7 @@
 // 이사 동네 묶음(2026-11-30 사용자 '다해볼까'): 동네 한 장(동 화면 아래 '이사할 때 함께 보기') · 동네 비교(/rent/compare/) · 이사 준비(/rent/move/).
 // 동은 법정동 코드 8자리(시·군·구 5 + 읍·면·동 3, 경계 파일 properties.c)로 가리킨다 → 공유 주소가 짧고 한글이 깨지지 않는다.
 // 표시 원칙: 사실 숫자만 나란히. '더 싸요·좋아요'·순위·추천 없음. 층 없음. 로그인·서버 저장 없음(담은 동은 이 브라우저 localStorage만).
-import { DONG_PAGES, rentPath, sidoShort, periodText, type RentArea } from './rent.ts';
+import { DONG_PAGES, stats, allN, rentPath, sidoShort, periodText, type RentArea } from './rent.ts';
 import { fileOf } from './rent-geo.ts';
 import { trendOf } from './rent-trend.ts';
 import { HAS_BUILDINGS } from './rent-buildings.ts';
@@ -47,12 +47,15 @@ const med = (a: RentArea, t: 'villa' | 'officetel' | 'apt' | 'house') => {
  *        [주차장 수, 면 수, 주차장 주소], [발급기 수, 24시간 수, 발급기 주소], 동 칸 가운데 [위도, 경도]] */
 export function compareIndex() {
   const rows = [];
-  for (const a of DONG_PAGES) {
+  // 동 페이지가 없는 동(거래 10건 미만·아파트만 있는 동)도 넣는다: 지도에서 눌렀는데 안 담기던 원인(2026-12-01 사용자 '안 눌리는 동네도 간혹')
+  const pages = new Set(DONG_PAGES.map((a) => `${a.sido}|${a.sigungu}|${a.dong}`));
+  for (const a of stats.areas) {
+    if (a.dong === null || !allN(a)) continue;
     const c = dongCode(a.sido, a.sigungu, a.dong!);
     if (!c) continue;
     const y = HAS_BUILDINGS ? trendOf(a.sido, a.sigungu, a.dong)?.yoy : undefined;
     const p = parkingOf(a.sido as SidoSlug, a.sigungu, a.dong!), k = kiosksOf(a.sido as SidoSlug, a.sigungu, a.dong!);
-    rows.push([c, a.dong!, sidoShort(a.sido as SidoSlug), a.sigunguName, rentPath(a.sido, a.sigungu, a.dong),
+    rows.push([c, a.dong!, sidoShort(a.sido as SidoSlug), a.sigunguName, pages.has(`${a.sido}|${a.sigungu}|${a.dong}`) ? rentPath(a.sido, a.sigungu, a.dong) : rentPath(a.sido, a.sigungu),
       [med(a, 'villa'), med(a, 'officetel'), med(a, 'apt'), med(a, 'house')], // 원룸·다가구는 2026-12-01(뒤에 붙임)
       [...(['v', 'o', 'a'] as const).flatMap((t) => [y?.[t]?.j ?? null, y?.[t]?.w ?? null]), null, null], // 원룸·다가구는 1년 변화 없음
       [p.lots.length, p.lots.reduce((s, l) => s + (l.spaces ?? 0), 0), p.href],
