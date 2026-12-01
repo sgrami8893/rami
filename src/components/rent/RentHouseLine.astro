@@ -1,0 +1,27 @@
+---
+// 원룸·다가구 참고 한 줄(2026-12-01 사용자 '원룸은 한계가 크니 줄이자' → 동 화면에 참고로만).
+// 정부 자료가 다가구 번지 일부를 가려 건물별로 못 보여 주고, 방 크기가 제각각이라 가운데값은 대략의 감으로만. 사실 숫자만, 판단 없음.
+import type { RentArea } from '../../lib/rent.ts';
+import { manwon } from '../../../scripts/lib/rent.ts';
+import { trendOf } from '../../lib/rent-trend.ts';
+interface Props { a: RentArea }
+const { a } = Astro.props;
+const h = a.byType.house;
+const show = !!h && h.n >= 10;
+const w = h?.wolse, j = h?.jeonse;
+const yoy = show ? trendOf(a.sido, a.sigungu, a.dong)?.yoy.h ?? null : null;
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : v === 0 ? '변화 없음' : `${v > 0 ? '+' : ''}${v}%`);
+const parts = [
+  w?.deposit && w.monthly ? `보통 월세 보증금 ${manwon(w.deposit.median)}에 월 ${manwon(w.monthly.median)}` : null,
+  j?.median ? `보통 전세 ${manwon(j.median)}` : null,
+].filter(Boolean);
+const chg = [pct(yoy?.w) && `월세 ${pct(yoy?.w)}`, pct(yoy?.j) && `전세 ${pct(yoy?.j)}`].filter(Boolean);
+---
+{show && parts.length > 0 && (
+  <section class="rh-line" aria-label="원룸·다가구 참고">
+    <p class="rh-t">원룸·다가구 참고 <small>최근 12개월 {h!.n.toLocaleString('ko-KR')}건</small></p>
+    <p class="rh-v">{parts.join(' · ')}</p>
+    {chg.length > 0 && <p class="rh-c">1년 전보다 {chg.join(', ')}</p>}
+    <p class="rh-n">번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요.</p>
+  </section>
+)}

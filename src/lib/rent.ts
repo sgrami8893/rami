@@ -32,7 +32,10 @@ export const periodText = () => { const f = (ym: string) => `${ym.slice(0, 4)}�
 /** 원룸·다가구(단독·다가구 전월세) 자료가 있는지(2026-12-01). 없으면 '원룸' 버튼·문구를 숨긴다(활용신청 승인 전) */
 export const HAS_HOUSE = stats.areas.some((a) => a.byType.house);
 /** 제목·설명에 쓰는 유형 나열 */
-export const KINDS = HAS_HOUSE ? '아파트·빌라·오피스텔·원룸' : '아파트·빌라·오피스텔';
+/** 원룸·다가구를 유형(버튼·지도·예산 찾기)으로 보여 줄지. 2026-12-01 사용자: 건물별로 못 보고 평균이 거칠어 동 화면 참고 한 줄로만(RentHouseLine). 자료 수집·갱신은 그대로 */
+export const HOUSE_TYPE_UI = false;
+export const HAS_HOUSE_UI = HAS_HOUSE && HOUSE_TYPE_UI;
+export const KINDS = HAS_HOUSE_UI ? '아파트·빌라·오피스텔·원룸' : '아파트·빌라·오피스텔';
 export const RENT_SOURCES = ([...(['rentVilla', 'rentOffi', 'rentApt'] as const), ...(HAS_HOUSE ? (['rentHouse'] as const) : [])] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
 
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */

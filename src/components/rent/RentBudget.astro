@@ -4,7 +4,7 @@
 //   '여유 큰 순'·'거래 많은 순'은 선택. 지역 칩(전체·서울·경기·인천).
 // - 상태는 주소(?b=…)에 남겨 동 상세로 갔다가 뒤로 와도 그대로(rent-budget-core.ts). 지도는 'rent:budget'으로 시·군·구를 예산 안 동네 수로 칠한다.
 // 법적 선: 실거래 '중위값'과 예산의 단순 비교만. 위험·안전·추천 표현, 매물·계약 가능 단정 없음. 광고 자리 없음.
-import { RENT_RULE, HAS_HOUSE } from '../../lib/rent.ts';
+import { RENT_RULE, HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
 const NOTE = '최근 12개월 보통 금액(실제 계약 가운데 값)과 비교한 참고용이에요. 실제 매물·계약 가능 여부와 다를 수 있어요.';
 const fld = 'v-input num w-full pr-14';
 import EmptyState from '../ui/EmptyState.astro';
