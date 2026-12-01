@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/first.css';
 import { LIFE_GUIDES, lifePath, LIFE_BASE } from '../../lib/guides-life.ts';
 import { GUIDES, guidePath } from '../../lib/guides.ts';
+import { FIRST_BASE, FIRST_TITLE } from '../../lib/first-steps.ts';
 import { breadcrumb, itemList } from '../../lib/jsonld.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }];
 const abs = (p: string) => new URL(p, Astro.site).href;
@@ -15,6 +17,7 @@ const groups = [
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(LIFE_GUIDES.map((g) => ({ name: g.title, url: abs(lifePath(g)) })))]}>
   <h1 class="v-h1">생활 가이드</h1>
   <p class="mt-1 text-body text-ink-2">이사·계약·주차·서류 발급 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요.</p>
+  <a href={FIRST_BASE} class="fs-entry"><span><small>처음이라면 여기부터</small><b>{FIRST_TITLE}</b><span>시세 읽기부터 계약서·잔금 날·갱신까지, 한 칸에 1분씩 눌러 보며 알아 가요.</span></span><em aria-hidden="true">›</em></a>
   {groups.map((gr) => (
     <section class="mt-6">
       <h2 class="v-cap" style="margin-top:0">{gr.t}</h2>

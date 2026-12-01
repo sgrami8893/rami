@@ -8,7 +8,7 @@ const amt = (v: number) => {
 const midOf = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), h = s.length / 2; return s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[h - 1] + s[h]) / 2 / 100) * 100; };
 const avgOf = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 100) * 100;
 
-function draw(box: HTMLElement, base: number[], extra: boolean) {
+export function draw(box: HTMLElement, base: number[], extra: boolean) {
   const vals = extra ? [...base, Math.round((base.at(-1)! * 2) / 100) * 100] : base;
   const max = vals.at(-1)!, mid = vals.length % 2 ? (vals.length - 1) / 2 : -1;
   const bars = box.querySelector<HTMLElement>('.tq-bars')!;
@@ -27,7 +27,7 @@ function draw(box: HTMLElement, base: number[], extra: boolean) {
   box.dataset.extra = extra ? '1' : '';
 }
 
-function say(box: HTMLElement, html: string) { box.querySelector('.tq-msg')!.innerHTML = html; }
+export function say(box: HTMLElement, html: string) { box.querySelector('.tq-msg')!.innerHTML = html; }
 
 // 만져 보기 판은 지도 시트(스크롤·잘림) 안에서 열리면 가려지므로, 열려 있는 동안 body 바로 아래 시트로 옮겼다가 닫히면 되돌린다.
 let host: { sheet: HTMLElement; dim: HTMLElement; pop: HTMLElement; d: HTMLDetailsElement } | null = null;

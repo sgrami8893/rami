@@ -1848,6 +1848,7 @@ html.bld-on #main .dong-top { display: none; }
 .tq-ax { display: flex; justify-content: space-between; margin-top: 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
 .tq-msg { display: block; margin-top: 8px; color: var(--color-ink); }
 .tq-msg:empty { display: none; }
+.tq-more { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; font-weight: 700; color: var(--color-brand); font-size: calc(14px * var(--fs, 1)); }
 .tq-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; background: var(--color-brand-weak); color: var(--color-brand); font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
 .term-dim { position: fixed; inset: 0; z-index: 1200; background: rgb(25 31 40 / .35); }
 .term-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1201; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -4px 24px rgb(25 31 40 / .18); }
