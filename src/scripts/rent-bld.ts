@@ -5,6 +5,7 @@
 // 표시 원칙: 층·호수·계약일(일)은 데이터에도 없다. 위험·안전 판정 없음. 화면은 textContent만 쓴다.
 import { dv } from './dv.ts';
 import { announce } from './copy.ts';
+import { toast, netFail } from './ui/toast.ts';
 import { onPage } from './soft-nav.ts';
 import { rentMode } from './v2-rent-mode.ts';
 import { areaOk as inBand } from './rent-filter.ts';
@@ -12,7 +13,8 @@ import { m2py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
-export const bldType = () => (rentMode().t === 'o' ? 1 : rentMode().t === 'a' ? 2 : 0);
+// 원룸·다가구(3)는 건물별 자료가 없다(지번 일부 비공개, 2026-12-01) → 목록이 비고 안내만
+export const bldType = () => ({ v: 0, o: 1, a: 2, h: 3 } as const)[rentMode().t];
 
 export const BLD_MIN = 3;
 type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
@@ -22,7 +24,7 @@ export type Bld = { id: string; file: string; dong: string; jibun: string; name:
 type Raw = { from: string; to: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?][] };
 export type BldFile = { from: string; span: number; list: Bld[] };
 
-const TYPE = ['빌라', '오피스텔', '아파트'] as const;
+const TYPE = ['빌라', '오피스텔', '아파트', '원룸·다가구'] as const;
 const STEP = 20, TABLE_STEP = 12;
 const cache = new Map<string, Promise<BldFile | null>>();
 export const bldId = (file: string, dong: string, jibun: string, t: number) => `${file}|${dong}|${jibun}|${t}`;
@@ -41,7 +43,7 @@ export function loadBld(src: string, file: string): Promise<BldFile | null> {
     for (const b of list) { b.recent = b._all.filter((d) => d.m > span - 3).length; delete (b as Partial<typeof b>)._all; }
     list.sort((a, b) => b.recent - a.recent || b.last - a.last || b.n - a.n);
     return { from: raw.from, span: Math.max(1, span), list };
-  }).catch(() => { cache.delete(file); return null; }));
+  }).catch(() => { cache.delete(file); netFail(); return null; }));
   return cache.get(file)!;
 }
 
@@ -295,7 +297,7 @@ function mountTab() {
   let list: Bld[] = [];
   let shown = STEP;
   const count = root.querySelector<HTMLElement>('.bld-count');
-  const pick = () => { list = all.filter((b) => b.t === bldType()); if (count) count.textContent = `최근 3년 3건 이상 거래된 ${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · 요즘 거래 많은 순`; };
+  const pick = () => { list = all.filter((b) => b.t === bldType()); if (count) count.textContent = bldType() === 3 ? '원룸·다가구는 건물별 거래가 없어요' : `최근 3년 3건 이상 거래된 ${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · 요즘 거래 많은 순`; };
   let lastId: string | null = null;
   // 지도에서 겹친 알약(같은 자리 여러 건물)을 최대로 확대해도 안 풀리면 그 건물들만 목록으로
   let group: Set<string> | null = null;
@@ -325,7 +327,7 @@ function mountTab() {
       return row;
     }));
     msg.hidden = hits.length > 0;
-    msg.textContent = list.length ? '찾는 건물이 없어요.' : `최근 3년 3건 이상 거래된 ${['빌라가', '오피스텔이', '아파트가'][bldType()]} 없어요. 위에서 다른 유형으로 바꿔 볼 수 있어요.`;
+    msg.textContent = list.length ? '찾는 건물이 없어요.' : bldType() === 3 ? '원룸·다가구 실거래는 지번 일부가 가려진 채 공개돼서 건물을 특정할 수 없어요. 동 전체 시세와 면적별 가격을 봐 주세요.' : `최근 3년 3건 이상 거래된 ${['빌라가', '오피스텔이', '아파트가'][bldType()]} 없어요. 위에서 다른 유형으로 바꿔 볼 수 있어요.`;
     more.hidden = hits.length <= shown;
     more.textContent = `${Math.min(STEP, hits.length - shown)}곳 더 보기`;
   };
@@ -368,7 +370,9 @@ function mountTab() {
     // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')
     const other = typeof d === 'string' ? undefined : d.file;
     kk(other ? '다른 시·군·구 파일에서 찾는 중' : '이 화면 자료에 없는 건물', { id, 파일: other ?? '' });
-    if (other) void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else kk('그 파일에도 없음', { id }); });
+    const miss = () => toast('이 건물의 거래 이력을 이 화면에서 찾지 못했어요. 지도를 조금 더 확대해 다시 눌러 주세요.');
+    if (!other) { miss(); return; }
+    void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else { kk('그 파일에도 없음', { id }); if (x) miss(); } });
   };
   document.addEventListener('rent:bld-open', onOpen);
   const onGroup = (e: Event) => {

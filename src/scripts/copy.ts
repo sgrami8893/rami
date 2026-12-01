@@ -1,5 +1,7 @@
 // 주소 복사 버튼: [data-copy] 클릭 시 클립보드에 복사하고 버튼 글자를 1.5초간 "복사됨"으로 바꾼다.
 // 화면 읽기 프로그램에는 페이지에 하나뿐인 숨은 알림 영역(role=status)으로 결과를 알린다.
+import { toast } from './ui/toast.ts';
+
 export function announce(msg: string) {
   let el = document.getElementById('copy-status');
   if (!el) {
@@ -25,7 +27,7 @@ export function initCopy(root: ParentNode = document) {
       announce('주소를 복사했어요.');
     } catch {
       msg = '복사 실패';
-      announce('주소를 복사하지 못했어요.');
+      toast('이 브라우저가 복사를 막았어요. 주소를 길게 눌러 직접 복사해 주세요.');
     }
     if (label) { label.textContent = msg; setTimeout(() => { label.textContent = '주소 복사'; }, 1500); }
   });
@@ -36,6 +38,6 @@ export async function copyText(text: string, btn: HTMLElement) {
   const label = btn.querySelector('span');
   let msg: string;
   try { await navigator.clipboard.writeText(text); msg = '복사됨'; announce('주소를 복사했어요.'); }
-  catch { msg = '복사 실패'; announce('주소를 복사하지 못했어요.'); }
+  catch { msg = '복사 실패'; toast('이 브라우저가 복사를 막았어요. 주소창의 주소를 직접 복사해 주세요.'); }
   if (label) { label.textContent = msg; setTimeout(() => { label.textContent = '주소 복사'; }, 1500); }
 }

@@ -29,11 +29,15 @@ export const subGuText = (s: SidoSlug, sg: string) => { const x = SIGUNGU[s].fin
 /** "2025년 11월~2026년 10월" */
 export const periodText = () => { const f = (ym: string) => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`; return stats.from ? `${f(stats.from)}~${f(stats.to)}` : ''; };
 /** 푸터 출처(국토부 실거래가 2종 + 계약 기간) */
-export const RENT_SOURCES = (['rentVilla', 'rentOffi', 'rentApt'] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
+/** 원룸·다가구(단독·다가구 전월세) 자료가 있는지(2026-12-01). 없으면 '원룸' 버튼·문구를 숨긴다(활용신청 승인 전) */
+export const HAS_HOUSE = stats.areas.some((a) => a.byType.house);
+/** 제목·설명에 쓰는 유형 나열 */
+export const KINDS = HAS_HOUSE ? '아파트·빌라·오피스텔·원룸' : '아파트·빌라·오피스텔';
+export const RENT_SOURCES = ([...(['rentVilla', 'rentOffi', 'rentApt'] as const), ...(HAS_HOUSE ? (['rentHouse'] as const) : [])] as const).map((k) => ({ ...DATA_SOURCES[k], label: '계약 기간', date: periodText() }));
 
 /** 검색 결과 설명문: 거래 건수 + 빌라 전세 중위값(없으면 오피스텔) + 계산기 안내. 판단 표현 없이 사실만 */
 /** 아파트까지 합친 실거래 건수(a.n은 빌라·오피스텔만, 아파트는 byType.apt) */
-export const allN = (a: RentArea) => a.n + (a.byType.apt?.n ?? 0);
+export const allN = (a: RentArea) => a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0);
 export function rentDescription(place: string, a: RentArea) {
   const v = a.byType.villa, o = a.byType.officetel;
   const facts: string[] = [];
@@ -41,7 +45,7 @@ export function rentDescription(place: string, a: RentArea) {
   else if (o?.jeonse) facts.push(`오피스텔 전세 중위값 ${manwon(o.jeonse.median)}`);
   const w = (v?.wolse?.monthly ? v : o)?.wolse;
   if (w?.deposit && w.monthly) facts.push(`월세는 보증금 ${manwon(w.deposit.median)}에 월 ${manwon(w.monthly.median)}이 중간값`);
-  const head = `${place} 아파트·빌라·오피스텔 전월세 실거래 ${allN(a).toLocaleString('ko-KR')}건(${periodText()}). 빌라·오피스텔도 건물마다 가격을 보여 줘요.`;
+  const head = `${place} ${KINDS} 전월세 실거래 ${allN(a).toLocaleString('ko-KR')}건(${periodText()}). 빌라·오피스텔도 건물마다 가격을 보여 줘요.`;
   // 검색 결과에서 잘리지 않게 160자 안으로: 사실 문장을 넣을 수 있을 만큼만 넣고, 남으면 계산기 안내
   let out = head;
   for (const f of facts) if ((out + ` ${f}.`).length <= 160) out += ` ${f}.`;

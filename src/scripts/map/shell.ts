@@ -7,6 +7,7 @@
 // 모바일: '지도' 알약(data-map-open) → 전체 화면 대화상자, '목록'·뒤로 가기·Esc로 닫는다.
 import { initSoftNav, type SwapDetail } from '../soft-nav.ts';
 import { LG, reduced } from './base.ts';
+import { toast } from '../ui/toast.ts';
 import { mountSheet, sheetOn, type SheetState } from './sheet.ts';
 
 export type Focus = Record<string, string | undefined>;
@@ -124,6 +125,7 @@ function setup() {
     console.error('[map]', err);
     const el = canvas.querySelector('.map-loading');
     if (el) { el.textContent = '지도를 불러오지 못했어요. 목록을 이용해 주세요.'; el.classList.add('is-err'); }
+    toast(navigator.onLine === false ? '인터넷 연결이 끊겨 지도를 불러오지 못했어요. 목록은 그대로 볼 수 있어요.' : '지도를 불러오지 못했어요. 목록은 그대로 볼 수 있어요.', { key: 'map-fail' });
     throw err;
   }));
   teardown = () => { ac.abort(); sheet?.destroy(); layer?.destroy(); document.documentElement.classList.remove('map-sheet-open', 'has-map', 'pill-tuck'); };

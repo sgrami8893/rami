@@ -13,6 +13,7 @@
 //         지번·건물명·계약 연월·금액·면적만. 층·계약일(일)은 저장하지 않는다.
 //         건물 좌표는 .cache/juso/ 에 풀어 둔 주소정보 '내비게이션용DB'(.txt)에서 찾는다(없으면 좌표 없이 목록만).
 // 4) 주소 파일 점검(선택):       npm run fetch-rent -- --geo-check   (.cache/juso/ 첫 줄들을 어떻게 읽었는지 보여 줌)
+// 원룸·다가구(단독/다가구 전월세)는 따로 옵션 없이 시험해 보고 활용신청이 승인돼 있으면 함께 받는다(--no-house 로 끔).
 // 옵션: --months 37  --delay 200  --refresh(캐시 무시)  --reprobe(개편 지역 새 코드 다시 찾기)  --force(안전장치 무시)
 //       --fresh 3(최근 몇 개월을 새로 받을지, 기본 2. 자동 갱신은 신고 기한 30일을 넉넉히 덮도록 3)
 //       --max-minutes 180(이 시간이 지나면 새 호출을 멈추고 실패로 끝냄. 받은 달은 캐시에 남음. 자동 갱신용)
@@ -34,6 +35,9 @@ export const RENT_API: Record<HouseType, string> = {
   officetel: 'https://apis.data.go.kr/1613000/RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent',
   // 아파트 전월세(데이터 15126474, --apt 일 때만). 같은 DATA_GO_KR_KEY로 '활용신청'이 따로 승인돼 있어야 한다
   apt: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent',
+  // 원룸·다가구 = 단독/다가구 전월세(데이터 15126472, 2026-12-01). 같은 키로 '활용신청'이 따로 승인돼 있어야 한다.
+  // 기본으로 한 번 시험해 되면 받고, 안 되면 건너뛴다(--no-house 로 끔). 지번 일부 비공개라 동 통계에만 쓴다
+  house: 'https://apis.data.go.kr/1613000/RTMSDataSvcSHRent/getRTMSDataSvcSHRent',
 };
 
 const args = process.argv.slice(2);
@@ -162,8 +166,9 @@ async function main() {
   if (flag('--sample')) {
     const ym = ymList(2)[0];
     const out: Record<string, unknown> = {};
-    for (const t of TYPES) {
-      const p = await getPage(t, '11680', ym, 1, 5);
+    for (const t of [...TYPES, ...(TYPES.includes('house') ? [] : ['house' as HouseType])]) {
+      let p: Page;
+      try { p = await getPage(t, '11680', ym, 1, 5); } catch (e) { console.log(`\n[${t}] 받지 못했어요(활용신청 전이면 정상): ${redact((e as Error).message, KEY).slice(0, 160)}`); continue; }
       const keys = p.items[0] ? Object.keys(p.items[0]) : [];
       console.log(`\n[${t}] 강남구 ${ym} 총 ${p.totalCount}건 · 응답 필드: ${keys.join(', ') || '(항목 없음)'}`);
       if (p.items[0]) console.log(`  필수 필드 매핑 실패: ${missingFields(p.items[0]).join(', ') || '없음'}`);
@@ -192,6 +197,13 @@ async function main() {
   if (flag('--apt-auto') && !TYPES.includes('apt')) {
     try { await getPage('apt', '11680', ymList(2)[0], 1, 1); TYPES.push('apt'); console.log('아파트 API 사용 가능 → 아파트도 받아요'); }
     catch (e) { console.log(`아파트 API는 건너뛰어요(활용신청 전이거나 오류): ${redact((e as Error).message, KEY).slice(0, 120)}`); }
+  }
+  if (!flag('--no-house') && !TYPES.includes('house')) {
+    try {
+      const p = await getPage('house', '11680', ymList(2)[0], 1, 1);
+      if (p.items[0] && missingFields(p.items[0]).length) console.log(`원룸·다가구 API 필드를 못 읽어 건너뛰어요(${missingFields(p.items[0]).join(', ')}). --sample 결과를 전달해 주세요`);
+      else { TYPES.push('house'); console.log('원룸·다가구 API 사용 가능 → 원룸·다가구도 받아요'); }
+    } catch (e) { console.log(`원룸·다가구 API는 건너뛰어요(활용신청 전이거나 오류): ${redact((e as Error).message, KEY).slice(0, 120)}`); }
   }
   const months = ymList(MONTHS);
   const fresh = new Set(months.slice(-FRESH));

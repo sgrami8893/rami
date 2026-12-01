@@ -87,18 +87,26 @@ def polys(g):
         elif isinstance(x, MultiPolygon): out.extend(x.geoms)
     return out
 
+FLAGS = []  # 건물마다 '집합건물 건물군 형상인가'(EQB_MAN_SN 건물군일련번호가 0이 아니면)
 def load(k):
     geoms = []
     for p, r in layers:
         if kind(p, r) != k: continue
         projected = r.bbox[2] > 180
         n0 = len(geoms)
-        for s in r.iterShapes():
+        names = [f[0].upper() for f in r.fields[1:]]
+        qi = names.index('EQB_MAN_SN') if 'EQB_MAN_SN' in names else None
+        for sr in r.iterShapeRecords():
+            s = sr.shape
             if s.shapeType == 0 or not s.points: continue
             g = shape(s.__geo_interface__)
             if not projected: g = transform(to_m, g)
             g = unary_union(polys(g))
-            if not g.is_empty: geoms.append(g)
+            if not g.is_empty:
+                geoms.append(g)
+                if k == 'bld':
+                    try: FLAGS.append(qi is not None and int(sr.record[qi] or 0) != 0)
+                    except (TypeError, ValueError): FLAGS.append(False)
         print(f'  {k}: {os.path.relpath(p, SRC)} {len(geoms) - n0:,}개')
     return geoms
 
@@ -108,9 +116,13 @@ if not blds: sys.exit('건물 도형 층을 못 찾았어요. --inspect 로 층 
 if not grps: print('  (건물군 층이 따로 없어요: 건물 도형을 단지 경계로도 씁니다)')
 bt = STRtree(blds)
 # '도로명주소 건물 도형'(TL_SGCO_RNADR_MST)은 집합건물이면 건물군 형상 하나를 준다(활용가이드) → 건물 층을 단지 경계로도 쓴다.
+# 2026-12-01: 단지 안 상가·관리동처럼 따로 주소가 붙은 작은 단독건물에 좌표가 떨어지면 그 작은 도형을 단지로 그렸다(목련선경 등)
+# → 아파트는 건물군 형상(EQB_MAN_SN≠0)만 단지 후보로 쓰고, 점이 건물군 밖이면 60m 안의 가장 가까운 건물군.
 SAME = not grps
-if SAME: grps = blds
-gt = STRtree(grps)
+GIDX = [k for k, f in enumerate(FLAGS) if f] if SAME else list(range(len(grps)))
+if SAME: grps = [blds[k] for k in GIDX]
+gt = STRtree(grps) if grps else None
+APT_NEAR = 15
 
 def find(tree, geoms, pt, near=NEAR_M):
     hit = [int(i) for i in tree.query(pt) if geoms[i].contains(pt)]
@@ -154,14 +166,22 @@ for sido, rows in by_sido.items():
         st['안에듦' if blds[i].contains(pt) else '가까움'] += 1
         if typ == 2:
             st['아파트'] += 1
-            j = find(gt, grps, pt, near=0) if gt is not None else None
-            if j is None and gt is not None: j = find(gt, grps, blds[i].centroid, near=0)
+            j = None
+            if gt is not None:
+                hit = [int(x) for x in gt.query(pt) if grps[x].contains(pt)]
+                if hit: j = max(hit, key=lambda x: grps[x].area)  # 겹치면 큰 쪽(단지 전체)
+                else:
+                    # 점이 건물군 밖: 단지 안 상가·관리동에 떨어진 경우만 옆 건물군으로 옮긴다(아주 가깝고, 내 건물이 단지보다 훨씬 작을 때).
+                    # 나홀로 아파트(단독건물)는 옆 단지에 붙이지 않고 제 건물 모양만 그린다(2026-12-01 표본 점검: 15m·면적 10% 넘으면 남의 단지가 섞임)
+                    near = gt.query_nearest(pt, max_distance=APT_NEAR)
+                    if len(near) and grps[int(near[0])].distance(pt) <= APT_NEAR and blds[i].area <= 0.1 * grps[int(near[0])].area:
+                        j = int(near[0]); st['단지가까움'] = st.get('단지가까움', 0) + 1
             if j is not None:
                 st['단지경계'] += 1
                 gid = str(j)
                 if gid not in g:
                     area = grps[j].buffer(GRP_BUFFER_M) if GRP_BUFFER_M else grps[j]
-                    inside = [k for k in bt.query(area) if not (SAME and k == j) and area.contains(blds[k].representative_point())]
+                    inside = [k for k in bt.query(area) if not (SAME and k == GIDX[j]) and area.contains(blds[k].representative_point())]
                     # 알약 자리: 단지 도형 안쪽에서 가장 깊은 점(오목한 단지도 안에 들어감, 사용자 요청 2026-11-30)
                     big = max(polys(area), key=lambda x: x.area)
                     cx, cy = to_deg(*polylabel(big, tolerance=1).coords[0])

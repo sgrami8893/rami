@@ -7,7 +7,9 @@ import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 import { distanceM } from '../../scripts/lib/normalize.ts';
 
 export type { Kiosk, RegionStats, SidoSlug };
-export const kiosks = kiosksJson as unknown as Kiosk[];
+// 좌표(2026-12-01): 원천 자료에 좌표가 없어 PC에서 주소정보 내비게이션용DB로 찾은 건물 중심 좌표(npm run geo-kiosks → kiosk-geo.json)를 도로명주소로 붙인다
+const geo = (Object.values(import.meta.glob('../data/kiosk-geo.json', { eager: true, import: 'default' }))[0] ?? {}) as Record<string, [number, number]>;
+export const kiosks = (kiosksJson as unknown as Kiosk[]).map((k) => { const ll = k.lat === null && k.roadAddress ? geo[k.roadAddress] : undefined; return ll ? { ...k, lat: ll[0], lng: ll[1] } : k; });
 export const stats = statsJson as unknown as RegionStats[];
 export const byId = new Map(kiosks.map((k) => [k.id, k]));
 

@@ -5,11 +5,12 @@
 import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
+import { toast } from './ui/toast.ts';
 import { rentMode } from './v2-rent-mode.ts';
 
 const MAX = 3;
 type Med = [number | null, number, number | null, number | null, number];
-type Row = [string, string, string, string, string, [Med, Med, Med], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
+type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
 type Index = { period: string; d: Row[] };
 let index: Promise<Index> | null = null;
 const load = (src: string) => (index ??= fetch(dv(src)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; }));
@@ -21,8 +22,8 @@ const won = (v: number | null) => {
   return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : r.toLocaleString('ko-KR');
 };
 const pct = (v: number | null) => (v === null ? '<span class="cmp-na">거래 적음</span>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
-const TI = { v: 0, o: 1, a: 2 } as const;
-const TN = { v: '빌라', o: '오피스텔', a: '아파트' } as const;
+const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
+const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
 const neun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}은` : `${w}는`; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 
@@ -71,13 +72,8 @@ function mount(root: HTMLElement) {
       .sort((a, b) => a.d - b.d).slice(0, 4).map((x) => x.r);
   };
 
-  // 담을 수 없을 때 이유를 칸 아래 안내 줄에 잠깐 보인다(소리로만 알리면 눌러도 '안 눌리는' 것처럼 보였다, 2026-12-01 사용자)
-  let warnT = 0;
-  const warn = (msg: string) => {
-    announce(msg);
-    hint.hidden = false; hint.textContent = msg; hint.classList.add('is-warn');
-    clearTimeout(warnT); warnT = window.setTimeout(() => { hint.classList.remove('is-warn'); render(); }, 3500);
-  };
+  // 담을 수 없을 때 이유를 공통 토스트로(2026-12-01 사용자 '안 되는 이유를 토스트로, 모든 곳에'). 화면 읽기에도 role=status로 읽힌다
+  const warn = (msg: string) => toast(msg);
   // 끝내기: 이 탭에서 다른 화면을 거쳐 왔으면 그 화면으로 되돌아가고, 아니면 첫 동(없으면 전월세 첫 화면)으로
   const exitHref = () => byCode.get(codes[0] ?? '')?.[4] ?? '/rent/';
   const onExit = (e: Event) => {

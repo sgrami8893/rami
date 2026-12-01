@@ -7,6 +7,7 @@
 // - 새 본문에 처음 보는 스크립트(<script type=module src>)가 있으면 한 번 불러오고, 이미 불러온 스크립트는 onPage()로 등록된 초기화를 다시 돌린다.
 // - 받아 온 HTML은 같은 출처의 우리 정적 페이지뿐이다. 인라인 스크립트는 실행하지 않는다.
 import { announce } from './copy.ts';
+import { toast } from './ui/toast.ts';
 
 export type SwapDetail = { focus: Record<string, string | undefined> | null; url: string; remount: boolean; quiet?: boolean };
 const cache = new Map<string, string>();
@@ -20,7 +21,8 @@ let keepView: { lat: number; lng: number; zoom: number } | null = null;
 export const takeView = () => { const v = keepView; keepView = null; return v; };
 export const setView = (v: { lat: number; lng: number; zoom: number } | null) => { keepView = v; };
 
-const kindOf = (doc: Document) => (doc.querySelector('#map-pane .map-canvas') as HTMLElement | null)?.dataset.kind || (doc.querySelector('#map-pane') ? 'pins' : '');
+// 도구가 다르면(주차장 ↔ 무인발급기) 같은 핀 지도라도 새로 그린다(다른 지역 핀 목록이 도구마다 다름)
+const kindOf = (doc: Document) => { const c = doc.querySelector('#map-pane .map-canvas') as HTMLElement | null; const k = c?.dataset.kind || (doc.querySelector('#map-pane') ? 'pins' : ''); return k === 'pins' && c?.dataset.tool ? `pins:${c.dataset.tool}` : k; };
 const PATHS = /^\/($|rent\/|parking\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동
 
 async function load(url: URL): Promise<Document | null> {
@@ -120,13 +122,15 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
 /** 지도 화면 안 이동. 지도 없는 페이지로 가면 보통 이동 */
 export async function navigate(url: URL, push = true, quiet = false) {
   if (!started) { if (!quiet) location.href = url.href; return; }
+  // 연결이 끊겼으면 빈 오류 화면으로 넘어가지 않고 이유만 알린다(2026-12-01)
+  if (!quiet && navigator.onLine === false && !cache.has(keyOf(url))) { toast('인터넷 연결이 끊겨 화면을 열 수 없어요. 연결되면 다시 눌러 주세요.', { key: 'net' }); return; }
   if (!quiet) document.documentElement.classList.add('soft-loading');
   try {
     const doc = await load(url);
     if (doc && kindOf(doc) && swap(doc, url, push && !quiet, quiet)) return;
     if (quiet) return;
     location.href = url.href;
-  } catch { if (!quiet) location.href = url.href; }
+  } catch { if (!quiet) { if (navigator.onLine === false) toast('인터넷 연결이 끊겨 화면을 열 수 없어요. 연결되면 다시 눌러 주세요.', { key: 'net' }); else location.href = url.href; } }
   finally { document.documentElement.classList.remove('soft-loading'); }
 }
 

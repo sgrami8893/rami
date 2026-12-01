@@ -15,7 +15,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import SearchSheet from '../components/v2/SearchSheet.astro';
 import { kiosks } from '../lib/data.ts';
 import { PARKING_DATE } from '../lib/parking.ts';
-import { RENT_SOURCES, HAS_PAGES as RENT_HAS_PAGES } from '../lib/rent.ts';
+import { RENT_SOURCES, HAS_PAGES as RENT_HAS_PAGES, HAS_HOUSE } from '../lib/rent.ts';
 import { safeJsonLd } from '../lib/jsonld.ts';
 import { DATA_V } from '../lib/data-version.ts';
 
@@ -53,11 +53,11 @@ const liveTools = TOOLS.filter((t) => t.status === 'live').sort((a, b) => ORDER.
 const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
-<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V}>
+<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE ? '1' : undefined}>
   <head>
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음 -->
-    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voa][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':'o';if(!D.dataset.rt)D.dataset.rt='a'</script>
+    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a'</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
@@ -119,5 +119,7 @@ const crumbLd = crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type'
     {/* 하단 고정 바 자리: 화면 이동(soft-nav) 때 본문과 함께 바꾼다(목록→상세로 와도 길찾기 바가 나오게) */}
     <div id="v-bottom"><slot name="bottom" /></div>
     <SearchSheet tool={tool} />
+    {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
+    <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();</script>
   </body>
 </html>

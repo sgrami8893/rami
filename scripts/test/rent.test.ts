@@ -125,3 +125,24 @@ test('사이트맵 제외 경로는 페이지 noindex 기준과 같다', async (
   const s = { from: '', to: '', generatedAt: '', isMock: false, areas: [mk(null, 20), mk('가동', 12), mk('나동', 5)] };
   assert.deepEqual([...rentNoindexPaths(s)].sort(), ['/rent/seoul/x/', `/rent/seoul/x/${encodeURIComponent('가동')}/`]);
 });
+
+test('원룸·다가구(단독/다가구): 계약면적 필드, 지번 버림, 동 칸 n에 안 넣고 byType.house로만', async () => {
+  const { buildBuildings } = await import('../lib/rent-buildings.ts');
+  const item = { sggCd: '11440', umdNm: '망원동', dealYear: '2026', dealMonth: '3', deposit: '1,000', monthlyRent: '55', totalFloorAr: '19.8', houseType: '다가구', jibun: '4**' };
+  const h = normalizeDeal(item, 'house')!;
+  assert.equal(h.area, 19.8);
+  assert.equal(h.jibun, null);
+  const base = { code: '11440', dong: '망원동', ym: '2026-03', buildYear: null, renewal: null, usedRight: null } as const;
+  const deals: Deal[] = [
+    ...Array.from({ length: 4 }, (_, i) => ({ ...base, type: 'villa' as const, deposit: 20000 + i, monthly: 0, area: 40, jibun: '1-1' })),
+    ...Array.from({ length: 5 }, (_, i) => ({ ...base, type: 'house' as const, deposit: 1000, monthly: 50 + i, area: 20, jibun: null })),
+  ];
+  const { stats } = aggregate(deals, { now: new Date(Date.UTC(2026, 5, 1)) });
+  const d = stats.areas.find((a) => a.dong === '망원동')!;
+  assert.equal(d.n, 4);
+  assert.equal(d.byType.house?.n, 5);
+  assert.equal(d.byType.house?.wolse?.monthly?.median, 52);
+  const b = buildBuildings(deals, () => null, { now: new Date(Date.UTC(2026, 5, 1)) });
+  assert.equal(b.buildings, 1);
+  assert.equal(b.noJibun, 0);
+});

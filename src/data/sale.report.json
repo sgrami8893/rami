@@ -1,0 +1,27 @@
+{
+ "fetchedAt": "2026-12-01T03:53:25.690Z",
+ "period": [
+  "2023-12",
+  "2026-11"
+ ],
+ "types": [
+  "officetel",
+  "apt"
+ ],
+ "rawItems": 906539,
+ "canceled": 49246,
+ "dropped": 0,
+ "deals": 851341,
+ "buildings": 22824,
+ "noJibun": 5952,
+ "unknownRegion": 0,
+ "byType": {
+  "officetel": 87498,
+  "apt": 769795
+ },
+ "fileKB": {
+  "seoul": 2537,
+  "gyeonggi": 4826,
+  "incheon": 1173
+ }
+}

@@ -12,7 +12,7 @@ const ORDER: SheetState[] = ['peek', 'half', 'full'];
 const HEAD = 52; // 모바일 머리줄 높이(global.css .v-hd)
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
-export const sheetWanted = () => !LG.matches && ['rent', 'parking'].includes(document.documentElement.dataset.tool ?? '');
+export const sheetWanted = () => !LG.matches && ['rent', 'parking', 'muin'].includes(document.documentElement.dataset.tool ?? '');
 
 type Opts = { signal: AbortSignal; settle: (s: SheetState) => void; initial: () => SheetState };
 

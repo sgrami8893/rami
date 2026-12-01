@@ -58,7 +58,7 @@ const any = modes.some((m) => m.ok);
 const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].replace(/^(\d\d)\.(\d\d)~(\d\d)$/, '$1.$3') : tr.labels[i] })) : [];
 ---
 {tr && any && (
-  <details class="v-trend">
+  <details class="v-trend rt-noh">
     <summary>
       <span class="tt">
         <b>최근 3년 시세 흐름</b>
