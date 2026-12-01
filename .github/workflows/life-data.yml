@@ -1,0 +1,20 @@
+# 동네 생활 자료(인구·1인 세대·약국·공중화장실) — PR에서는 응답 형식만 확인한다.
+name: 생활 자료 받기
+on:
+  pull_request:
+    paths: ['scripts/probe-life.ts', 'scripts/fetch-life.ts', 'scripts/lib/life*.ts', '.github/workflows/life-data.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/probe-life.ts
