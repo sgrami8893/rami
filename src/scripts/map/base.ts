@@ -51,7 +51,10 @@ export async function createMap(canvas: HTMLElement) {
   } });
   L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
   new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
-  const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  const own = /\.pmtiles(\?|$)/.test(cfg.url);
+  const tiles = own
+    ? (await import('./basemap.ts')).addOwnBase(map, cfg.url, cfg.attribution, { ...TILE_OPTS(cfg, area), keepBuffer: 2 }, (window as unknown as { kkBm?: string }).kkBm ?? 'A')
+    : L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
   let failed = 0;
   tiles.on('tileerror', () => {
     if (++failed !== 12) return;
