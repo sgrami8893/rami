@@ -29,7 +29,7 @@ export const TOOLS = [
 export type ToolSlug = (typeof TOOLS)[number]['slug'];
 
 /** AdSense: 승인 후 client와 slot id 입력. 비어 있으면 자리만 표시(개발용). */
-export const ADSENSE = { client: '', slots: { A: '', B: '', C: '', side: '' } };
+export const ADSENSE = { client: '', slots: { A: '', B: '', C: '' } };
 
 /**
  * 오류 제보 구글 폼: 폼 생성 후 "미리 채운 링크 가져오기"로 얻은 값 입력.

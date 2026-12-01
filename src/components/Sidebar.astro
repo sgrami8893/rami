@@ -1,8 +1,7 @@
 ---
-// PC(1024px+) 우측 사이드바: 지역별 빠른 탐색 + 세로형 스티키 광고 1개(설정 시에만).
+// PC(1024px+) 우측 사이드바: 지역별 빠른 탐색. 광고 자리 없음(2026-12-01: 스티키 광고 금지 원칙에 따라 세로형 광고 자리를 뺌).
 // 시·군·구는 수도권 전체를 다 싣는다: 기기 많은 순 상위 8곳은 바로 보이고, 나머지는 '전체 N곳 보기'로 펼친다(HTML에는 전체 링크 포함).
 // 지금 보고 있는 시·군·구(목록·상세)는 활성 표시하고, 상위 8곳에 없으면 맨 앞에 넣는다.
-import AdSlot from './AdSlot.astro';
 import Icon from './Icon.astro';
 import { SIDO_ORDER, regionsIn, sidoName, regionPath } from '../lib/data.ts';
 const { flat = false } = Astro.props as { flat?: boolean };
@@ -42,6 +41,5 @@ const cls = (r: { sido: string; sigungu: string }) => isCurrent(r) ? `${base} ${
         </div>
       ))}
     </nav>
-    <AdSlot name="side" variant="side" />
   </div>
 </aside>
