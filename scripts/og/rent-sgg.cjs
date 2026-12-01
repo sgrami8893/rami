@@ -34,7 +34,7 @@ body{width:1200px;height:630px;overflow:hidden;font-family:"Pretendard Variable"
  background:radial-gradient(900px 560px at 100% 0%,#E2EDEA 0%,rgba(226,237,234,0) 70%),#FFFFFF}
 .wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}
 .brand{display:flex;align-items:center;gap:18px}.t{position:relative;display:block;font-weight:inherit}.t.d::before{content:"";position:absolute;left:50%;top:-.22em;width:.13em;height:.13em;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
-.wm{font-size:46px;font-weight:900}.wm b{color:#3B7366;font-weight:900}
+.wm{font-size:50px;font-weight:850;letter-spacing:-.02em;padding-top:10px}.wm b{color:#3B7366;font-weight:inherit}.wm i{position:relative;font-style:normal}.wm i::before{content:'';position:absolute;left:50%;top:-.06em;width:.2em;height:.2em;border-radius:50%;background:#3B7366;transform:translate(-50%,-50%)}
 .sd{margin-top:54px;font-size:30px;font-weight:700;color:#3B7366}
 h1{margin-top:8px;font-size:${name.length > 5 ? 76 : 88}px;line-height:1.1;font-weight:850;letter-spacing:-.045em}
 h1 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transparent 92%)}
@@ -43,7 +43,7 @@ h1 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transp
 .chip{height:52px;padding:0 22px;display:flex;align-items:center;border-radius:26px;background:#fff;box-shadow:0 2px 10px rgba(25,31,40,.07);font-size:24px;font-weight:700;color:#3B7366}
 .chip.k{background:#3B7366;color:#fff}
 .scene{position:absolute;right:56px;top:70px;width:460px;height:490px;border-radius:36px;background:#fff;box-shadow:0 30px 60px rgba(59,115,102,.16),0 4px 14px rgba(25,31,40,.06)}
-</style></head><body><div class="wrap"><div class="brand">${LOGO}<span class="wm">동네<b>콕콕</b></span></div>
+</style></head><body><div class="wrap"><div class="brand"><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></div>
 <p class="sd">${esc(sd)}</p><h1><span class="hl">${esc(name)}</span></h1><p class="sub">빌라·오피스텔 전월세 시세</p>
 <div class="chips"><span class="chip k">동별 비교</span><span class="chip">전세</span><span class="chip">월세</span></div></div>
 <div class="scene"><svg width="460" height="490" viewBox="0 0 460 490">${svg}</svg></div></body></html>`;

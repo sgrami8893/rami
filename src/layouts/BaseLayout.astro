@@ -39,7 +39,7 @@ interface Props {
   sidebar?: boolean; canvas?: 'gray' | 'white';
 }
 const { title, description, noindex = false, jsonld = [], crumbs = [], wide = false, tool, ogImage } = Astro.props;
-const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=6`, Astro.site).href;
+const og = new URL(ogImage ?? `/${tool ? `og-${tool}` : 'og'}.png?v=7`, Astro.site).href;
 const split = Astro.slots.has('map');
 // 폰 시트 화면 후보(map/sheet.ts sheetWanted와 같은 도구). 지도 칸이 실제로 없으면 본문 끝 스크립트가 시트 모양을 끈다
 const sheetTool = split && ['rent', 'parking', 'muin'].includes(tool ?? '');
