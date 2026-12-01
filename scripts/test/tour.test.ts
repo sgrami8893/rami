@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { introLine, pickForDong, festDays, parkKeep, toDay, normName, type TourRow } from '../lib/tour.ts';
-import { walkIntro, walkMin } from '../lib/tour.ts';
+import { walkIntro, walkMin, cleanUrl, festLink, festKind, shortFest } from '../lib/tour.ts';
 
 const R = (k: TourRow['k'], n: string, x: Partial<TourRow> = {}): TourRow => ({ k, id: n, n, sub: '', lat: 37.5, lng: 126.9, d: '11440123', ...x });
 
@@ -51,4 +51,25 @@ test('walkIntro: 시장 하나 + 공원(넓은 순), 묘지는 소개에서 뺌,
   assert.equal(walkIntro([r('park', '작은공원', 3, '100'), r('park', '큰공원', 9, '5000')]), '큰공원이 걸어서 15분 안에 있는 동네예요.');
   assert.equal(walkIntro([]), null);
   assert.equal(walkMin(500), 10);
+});
+
+test('cleanUrl·festLink: 관광공사 a 태그·www 주소 다듬기, 없으면 검색', () => {
+  assert.equal(cleanUrl('<a href="http://www.seoul.go.kr/fest" target="_blank">서울</a>'), 'http://www.seoul.go.kr/fest');
+  assert.equal(cleanUrl('www.yp21.go.kr'), 'https://www.yp21.go.kr/');
+  assert.equal(cleanUrl('javascript:alert(1)'), undefined);
+  assert.equal(cleanUrl(''), undefined);
+  assert.equal(festLink({ n: '광화문 마켓', u: 'https://a.kr/' }).label, '홈페이지');
+  assert.equal(festLink({ n: '광화문 마켓' }).href, 'https://search.naver.com/search.naver?query=%EA%B4%91%ED%99%94%EB%AC%B8%20%EB%A7%88%EC%BC%93');
+});
+
+test('festKind·shortFest: 이름으로 종류, 지도 이름표는 연도·회차 떼기', () => {
+  assert.equal(festKind('2026 HUG RUN 허그런'), 'sport');
+  assert.equal(festKind('광화문 마켓'), 'market');
+  assert.equal(festKind('《소장품, 시대의 장면들》'), 'exhibit');
+  assert.equal(festKind('서울빛초롱축제'), 'light');
+  assert.equal(festKind('국악공연 진연'), 'show');
+  assert.equal(festKind('양평빙송어축제'), 'fest');
+  assert.equal(shortFest('2026 HUG RUN 허그런'), 'HUG RUN 허그런');
+  assert.equal(shortFest('2026년 제8회 운정호수공원 불꽃축제'), '운정호수공원 불꽃축제');
+  assert.equal(shortFest('제4회 겨울엔 양평'), '겨울엔 양평');
 });

@@ -1944,3 +1944,13 @@ html[data-tour="1"] .mv-lbl-wrap, html[data-tour="1"] .mv-bpin-wrap { display: n
 .tp .tp-n[hidden] { display: none; }
 .tp-fest b { max-width: 8.5em; }
 html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보는 중엔 건물 모양도 숨김 */
+/* 둘러보기·축제 핀 이름 두 줄(2026-12-01 사용자 '이름도 가려져서 다 안 보임'): 이름 위, 분·날짜 아래 작게 */
+.tp { align-items: center; white-space: normal; padding: 5px 10px 5px 5px; }
+.tp .tp-x { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.tp .tp-x b { max-width: 9.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; text-overflow: clip; }
+.tp .tp-x em { white-space: nowrap; font-size: .86em; }
+.tp-fest b { max-width: 9.5em; }
+.tp { width: max-content; max-width: 15em; }
+.tp i { flex: none; }
+.tp .tp-x b { max-width: 11em; }
+.tp.tp-l { left: auto; right: 0; border-radius: 12px 12px 3px 12px; } /* 오른쪽 끝: 핀 왼쪽으로 뒤집기(모서리 콕도 오른쪽 아래로) */

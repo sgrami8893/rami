@@ -14,7 +14,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DongIndex, pickItems, pick, num, type EmdFeature } from './lib/life.ts';
 import { redact } from './lib/parking-api.ts';
-import { TOUR_KINDS, normName, parkKeep, toDay, type TourRow, type TourKind } from './lib/tour.ts';
+import { TOUR_KINDS, normName, parkKeep, toDay, cleanUrl, type TourRow, type TourKind } from './lib/tour.ts';
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
@@ -73,7 +73,7 @@ const r5 = (x: number) => Math.round(x * 1e5) / 1e5;
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 /** 좌표 → 행(수도권 동 밖이면 null) */
-function row(k: TourKind, id: string, name: string, sub: string, lat: number, lng: number, extra: Partial<Pick<TourRow, 's' | 'e' | 'img'>> = {}): TourRow | null {
+function row(k: TourKind, id: string, name: string, sub: string, lat: number, lng: number, extra: Partial<Pick<TourRow, 's' | 'e' | 'img' | 'u' | 'c'>> = {}): TourRow | null {
   if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || !lat || !lng) return null;
   const d = idx.find(lat, lng);
   if (!d) return null;
@@ -106,7 +106,7 @@ async function fetchFest() {
   for (const it of await all(SRC.festStd, 1000, 10).catch((e) => { log(`축제 표준데이터 ✗ ${(e as Error).message}`); return []; })) {
     const s = toDay(pick(it, 'fstvlStartDate')), e = toDay(pick(it, 'fstvlEndDate')) || s;
     if (!s || e < today) continue;
-    const r = row('fest', `f${normName(pick(it, 'fstvlNm'))}${s}`, pick(it, 'fstvlNm'), pick(it, 'opar'), num(pick(it, 'latitude')), num(pick(it, 'longitude')), { s, e });
+    const r = row('fest', `f${normName(pick(it, 'fstvlNm'))}${s}`, pick(it, 'fstvlNm'), pick(it, 'opar'), num(pick(it, 'latitude')), num(pick(it, 'longitude')), { s, e, u: cleanUrl(pick(it, 'homepageUrl')) });
     if (r) out.push(r);
   }
   // 한국관광공사 행사·축제: 오늘 이후 끝나는 것
@@ -114,10 +114,19 @@ async function fetchFest() {
     for (const it of await all(TOUR('searchFestival2', { eventStartDate: new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10).replace(/-/g, ''), lDongRegnCd: sd, arrange: 'C' }), 500, 10).catch((e) => { log(`관광공사 축제 ${sd} ✗ ${(e as Error).message}`); return []; })) {
       const s = toDay(pick(it, 'eventstartdate')), e = toDay(pick(it, 'eventenddate')) || s;
       if (!s || e < today) continue;
-      const r = row('fest', `t${pick(it, 'contentid')}`, pick(it, 'title'), pick(it, 'addr1'), num(pick(it, 'mapy')), num(pick(it, 'mapx')), { s, e, img: imgOf(it) });
+      const r = row('fest', `t${pick(it, 'contentid')}`, pick(it, 'title'), pick(it, 'addr1'), num(pick(it, 'mapy')), num(pick(it, 'mapx')), { s, e, img: imgOf(it), c: pick(it, 'lclsSystm3', 'cat3') || undefined });
       if (r) out.push(r);
     }
   }
+  // 관광공사 축제는 목록에 홈페이지가 없어 하나씩 공통정보(detailCommon2)에서 받는다(수도권 수십 건)
+  for (const r of out) {
+    if (!r.id.startsWith('t') || r.u) continue;
+    await sleep(150);
+    const d = await all(TOUR('detailCommon2', { contentId: r.id.slice(1) }), 1, 1).catch(() => []);
+    const u = cleanUrl(pick(d[0] ?? {}, 'homepage'));
+    if (u) r.u = u;
+  }
+  log(`축제 홈페이지 있음 ${out.filter((r) => r.u).length}/${out.length}`);
   return out;
 }
 /** 공공누리 1유형(출처 표시만 하면 되는 사진)일 때만 사진 주소 */
