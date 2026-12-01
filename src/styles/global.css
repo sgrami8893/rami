@@ -1909,3 +1909,10 @@ html[data-tour="1"] .mv-lbl-wrap, html[data-tour="1"] .mv-bpin-wrap { display: n
 .tp .tp-n[hidden] { display: none; }
 .tp-fest b { max-width: 8.5em; }
 html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보는 중엔 건물 모양도 숨김 */
+/* 첫 화면 둘러보기 지도(2026-12-01, src/scripts/map/explore.ts): 카드는 이름이 크게, 소개 한 줄은 작게. 위 칩은 지도 왼쪽 위 */
+.mv-lbl-wrap .kk-ex { align-items: flex-start; text-align: left; }
+.kk-ex b { font-size: calc(14px * var(--fs, 1)); }
+.kk-ex s { order: 2; max-width: 14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-chips { position: absolute; z-index: 800; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-chips .v-chip { box-shadow: 0 1px 4px rgb(25 31 40 / .14); }
+html.msheet .ex-chips { top: 76px; }

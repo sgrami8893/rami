@@ -10,7 +10,7 @@ import { HAS_BUILDINGS } from '../../lib/rent-buildings.ts';
 import { HAS_OUTLINES } from '../../lib/rent-outlines.ts';
 import { PARKING_GEO_N } from '../../lib/parking.ts';
 type Pt = { id: string; name: string; lat: number; lng: number; href: string; meta?: string; badge?: string; addr?: string; tag?: string; tone?: string };
-interface Props { kind: 'rent' | 'pins'; title?: string; focus?: Record<string, string | null | undefined>; points?: Pt[]; focusId?: string; keepView?: boolean; note?: string; emptyNote?: string; missNote?: string; all?: boolean; area?: { sido: string; slug?: string; dong?: string | null } }
+interface Props { kind: 'rent' | 'pins' | 'explore'; title?: string; focus?: Record<string, string | null | undefined>; points?: Pt[]; focusId?: string; keepView?: boolean; note?: string; emptyNote?: string; missNote?: string; all?: boolean; area?: { sido: string; slug?: string; dong?: string | null } }
 const { kind, title = kind === 'rent' ? '전월세 시세 지도' : '지도', focus = {}, points = [], focusId, keepView = false, note, emptyNote, missNote, all = false, area } = Astro.props;
 // 핀이 하나도 없는 지역(좌표 없는 공공데이터)도 지도 칸은 둔다: PC 오른쪽이 빈 칸으로 남지 않게, '내 주변'으로 가까운 핀을 더할 수 있게(2026-11-27)
 const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;

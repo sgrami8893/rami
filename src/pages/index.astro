@@ -24,7 +24,7 @@ const ICON: Record<string, IconName> = { muin: 'file-text', waste: 'trash-2', pa
 const n = (x: number) => x.toLocaleString('ko-KR');
 const rentTotal = rentStats.areas.filter((a) => a.dong === null).reduce((s, a) => s + a.n + (a.byType.apt?.n ?? 0) + (a.byType.house?.n ?? 0), 0); // 아파트·원룸 포함(2026-11-30 기본 유형 아파트)
 // 도구 카드 2줄 규격(2026-11-26 제미나이 검수): 1줄 핵심 수치 + 2줄 대표 조건 2개. 세 카드 높이를 같게 맞춘다
-const counts: Record<string, string> = { muin: `수도권 ${n(kiosks.length)}곳`, ...(parkingLots.length ? { parking: `수도권 ${n(parkingLots.length)}곳` } : {}), ...(rentReady && !rentMock ? { rent: `최근 12개월 실거래 ${n(rentTotal)}건` } : {}) };
+const counts: Record<string, string> = { muin: `수도권 ${n(kiosks.length)}곳`, ...(parkingLots.length ? { parking: `수도권 ${n(parkingLots.length)}곳` } : {}), ...(rentReady && !rentMock ? { rent: '실제 계약된 값으로 본 동네 시세' } : {}) };
 // 2026-11-26 전월세 중심 전환(사용자·제미나이 합의): 홈의 '찾을 정보' 기본값과 도구 카드 순서를 전월세 → 주차장 → 무인발급기로
 const HOME_ORDER = ['rent', 'parking', 'muin'];
 const rank = (s: string) => (HOME_ORDER.indexOf(s) + 1 || 99);
@@ -69,7 +69,7 @@ const lifeTotal = (lifeParts.includes('parking') ? parkingLots.length : 0) + (li
 const cards: { t: string; href: string; icon: IconName; title: string; num: string; ft: string }[] = [
   ...(rentReady ? [{ t: 'kok', href: '/kok/', icon: 'navigation' as IconName, title: '동네 찾기', num: '출퇴근 시간과 예산으로', ft: '이사 갈 동네 고르기 · 후보 나란히 보기' }] : []),
   ...live.filter((t) => t.slug === 'rent').map((t) => ({ t: 'rent', href: t.path, icon: 'home' as IconName, title: '아파트·빌라·오피스텔 전월세', num: counts.rent ?? '', ft: features.rent.map((f) => f.label).join(' · ') })),
-  ...(lifeParts.length ? [{ t: 'life', href: toolHref(lifeParts[0])!, icon: 'map-life' as IconName, title: '생활 지도', num: `수도권 ${n(lifeTotal)}곳`, ft: lifeParts.map((k) => TOOL_LABEL[k]).join(' · ') }] : []),
+  ...(lifeParts.length ? [{ t: 'life', href: toolHref(lifeParts[0])!, icon: 'map-life' as IconName, title: '생활 지도', num: '지금 여는 약국 · 무료 주차장', ft: lifeParts.map((k) => TOOL_LABEL[k]).join(' · ') }] : []),
 ];
 const docGuide = LIFE_GUIDES.find((g) => g.slug === 'documents-before-lease');
 // 2026-11-26 PC 홈 = 전월세 지도 화면(사용자·제미나이 합의): 1024px+ 왼쪽 400px 패널(지금 홈 내용 그대로) + 오른쪽 전월세 단계구분도.
@@ -118,7 +118,8 @@ const jsonld = [
   <div class="v-folds">
     <Fold title="생활 정보 가이드"><ul class="divide-y divide-line">{LIFE_GUIDES.map((g) => <li><a href={lifePath(g)} class="flex min-h-[48px] items-center justify-between gap-2 py-3 text-body font-medium text-ink hover:text-brand">{g.title}<span class="text-ink-3" aria-hidden="true">›</span></a></li>)}</ul><GuideList flat inFold limit={2} title="무인민원발급기 가이드" /><p class="mt-2"><a href="/guide/" class="inline-flex min-h-[44px] items-center font-semibold text-brand">가이드 전체 보기 ›</a></p></Fold>
   </div>
-  {rentMap && <MapView slot="map" kind="rent" title="수도권 전월세 지도" />}
+  {/* 2026-12-01 사용자 '전월세 정보는 전월세 눌렀을 때만, 메인은 지도로 컨텐츠 구성, 확대하면 전월세 가지 말고' → 둘러보기 지도(src/scripts/map/explore.ts) */}
+  {MAP.enabled && <MapView slot="map" kind="explore" title="동네 둘러보기 지도" />}
 </BaseLayout>
 <script>
   import { onPage } from '../scripts/soft-nav.ts';
