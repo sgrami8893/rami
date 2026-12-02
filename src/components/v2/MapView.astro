@@ -56,7 +56,7 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
 {show && (
   /* 폰 시트 처음 단·높이를 첫 그리기 전에 맞춘다(map/sheet.ts heights()·shell.ts initial()과 같은 식, 바꾸면 같이). 본문(#main)은 이미 읽힌 뒤라 찾을 수 있다.
      아래 바(#v-bottom)는 아직 없어서 상세(핀 하나 고른 화면)는 길찾기 바 높이 76px로 어림한다. 스크립트가 붙으면 정확한 값으로 다시 잰다 */
-  <script is:inline define:vars={{ sk: kind, sf: !!focusId }}>(function(){var D=document.documentElement;if(!D.classList.contains('msheet'))return;var m=document.getElementById('main'),w=m&&m.querySelector('[data-sheet-start]'),s=w&&w.getAttribute('data-sheet-start');s=s==='full'||s==='half'||(sk!=='rent'&&sf)?'full':'peek';var bb=64;D.dataset.sheet=s;D.style.setProperty('--sh',(s==='full'?innerHeight-bb:0)+'px');D.style.setProperty('--bb',bb+'px');if(s==='peek')D.style.setProperty('--shm',(bb+20)+'px')})()</script>
+  <script is:inline define:vars={{ sk: kind, sf: !!focusId }}>(function(){var D=document.documentElement;if(!D.classList.contains('msheet'))return;var m=document.getElementById('main'),w=m&&m.querySelector('[data-sheet-start]'),s=w&&w.getAttribute('data-sheet-start');s=s==='full'||s==='half'||(sk!=='rent'&&sf)||(sk==='rent'&&/[?&]home=1(&|$)/.test(location.search))?'full':'peek';var bb=64;D.dataset.sheet=s;D.style.setProperty('--sh',(s==='full'?innerHeight-bb:0)+'px');D.style.setProperty('--bb',bb+'px');if(s==='peek')D.style.setProperty('--shm',(bb+20)+'px')})()</script>
 )}
 
 <script>

@@ -2250,6 +2250,61 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
 html .mv-lbl-wrap .kk-area.is-muted.is-sel { background: #fff; color: #24493F; --kk-fg: #24493F; --kk-sub: #24493F; box-shadow: 0 0 0 2px #3B7366, 0 6px 14px rgb(25 31 40 / .18); }
 html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: #24493F; font-weight: 700; opacity: 1; }
 
+/* ===== 이 동네 집 구경하기(2026-12-02 B안, 사용자 "직관적이고 쉬워야 해, 업무 느낌 빼기") =====
+   동네 찾기 동 화면의 카드 → 전월세 동 화면 ?home=1(html.home-on): 한 문장 + 담은 동네 글자 탭 + 집 목록만. ★ 담기 → 담은 집 비교(카드 + 한 줄씩) */
+.kokd-home { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: 16px; background: var(--color-brand-weak); box-shadow: inset 0 0 0 1px #DCE9E4; color: var(--color-ink); text-decoration: none; }
+.kokd-home:hover { background: #EAF2EF; }
+.kokd-home .ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--color-brand); color: #fff; }
+.kokd-home b { display: block; font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
+.kokd-home small { display: block; margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); line-height: 1.45; }
+.kokd-home .chev { margin-left: auto; flex: none; color: var(--color-brand); }
+html.home-on .home-hide { display: none !important; }
+html.home-on .home-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home-head { margin-top: 10px; }
+.home-hello { font-size: calc(19px * var(--fs, 1)); font-weight: 800; line-height: 1.4; color: var(--color-ink); letter-spacing: -.01em; }
+.home-hello b { font-weight: 800; box-shadow: inset 0 -3px 0 #CFE2DB; }
+.home-chg { margin-left: 4px; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-brand); white-space: nowrap; text-decoration: none; display: inline-block; min-height: 24px; }
+.home-chg:hover { text-decoration: underline; }
+.home-tabs { display: flex; gap: 18px; margin-top: 10px; border-bottom: 1px solid var(--color-line); overflow-x: auto; }
+.home-tabs a { padding: 8px 0 7px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #6B7684; text-decoration: none; white-space: nowrap; border-bottom: 2.5px solid transparent; }
+.home-tabs a[aria-current] { color: var(--color-ink); font-weight: 800; border-color: var(--color-brand); }
+.home-all { display: inline-block; margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
+html.home-on #rent-bld .bld-list > label.v-input { display: none; }
+.home-star { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #8B95A1; --st-f: none; position: relative; z-index: 1; }
+.home-star:hover { background: var(--color-bg); }
+.home-star[aria-pressed="true"] { color: var(--color-brand); --st-f: var(--color-brand); }
+.home-title { display: flex; align-items: flex-start; gap: 6px; justify-content: space-between; }
+.home-note { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); line-height: 1.5; color: #6B7684; }
+.home-cmp { position: sticky; bottom: 12px; z-index: 2; width: 100%; margin-top: 14px; min-height: 48px; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
+.home-tips { margin-top: 18px; }
+.home-tips-h { font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.home-tips-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.home-tips-g a { display: block; padding: 11px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--color-line); background: #fff; color: var(--color-ink); text-decoration: none; }
+.home-tips-g a:hover { background: var(--color-bg); }
+.home-tips-g b { display: block; font-size: calc(14px * var(--fs, 1)); font-weight: 700; }
+.home-tips-g small { display: block; margin-top: 2px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+/* 담은 집 비교: 화면 전체를 덮는 판 */
+html.home-cmp-on { overflow: hidden; }
+.home-cmp-wrap { position: fixed; inset: 0; z-index: 200; background: #fff; overflow-y: auto; }
+.home-cmp-in { max-width: 1080px; margin: 0 auto; padding: 16px 20px calc(32px + env(safe-area-inset-bottom)); }
+.home-cmp-top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.home-cmp-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 0; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.home-cmp-h { font-size: calc(24px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.home-cmp-sub { margin-top: 4px; font-size: calc(14px * var(--fs, 1)); color: #6B7684; }
+.home-hl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+.home-hl > div { padding: 12px 14px; border-radius: 14px; background: var(--color-brand-weak); }
+.home-hl span { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.home-hl b { display: block; margin-top: 3px; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.home-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; list-style: none; padding: 0; }
+.home-card { position: relative; padding: 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--color-line); }
+.home-th { display: grid; place-items: center; height: 60px; border-radius: 12px; background: #EEF3F1; color: var(--color-brand); }
+.home-card-n { display: block; margin-top: 10px; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); text-decoration: none; }
+.home-card-n:hover { text-decoration: underline; }
+.home-card-m { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.home-card-v { margin-top: 6px; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.home-card-x { position: absolute; top: 18px; right: 18px; min-height: 32px; padding: 0 10px; border-radius: 10px; background: #fff; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.home-empty { margin-top: 16px; padding: 20px; border-radius: 16px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+@media (min-width: 1024px) { .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-cmp-wrap .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } #main .home-tips-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* 첫 화면 '출퇴근 지도'(2026-12-02 사용자 와이어프레임 A, src/scripts/map/explore.ts): 지도 가운데 질문 칸 하나 → 고르면 위쪽 작은 줄 + 동마다 'N분' */
 .ex-ask { position: absolute; z-index: 800; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); padding: 18px 18px 14px; border-radius: 18px; background: #fff; box-shadow: 0 2px 4px rgb(16 18 22 / .08), 0 10px 30px rgb(16 18 22 / .14); }
 .ex-h { margin: 0; font-size: calc(19px * var(--fs, 1)); font-weight: 800; letter-spacing: -.03em; color: #191F28; }

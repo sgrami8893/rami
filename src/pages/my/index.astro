@@ -23,6 +23,11 @@ const MORE = [
     <a class="v-row" href="/" data-my-cand-link><span class="t"><span class="n" data-my-cand-n></span><span class="s">나란히 비교해 보기</span></span><Icon name="chevron-right" size={20} /></a>
   </section>
 
+  <section class="my-sec" aria-labelledby="my-home-h" data-my-home hidden>
+    <h2 id="my-home-h" class="my-h">담은 집</h2>
+    <div data-my-home-list></div>
+  </section>
+
   <section class="my-sec" aria-labelledby="my-recent-h" data-my-recent hidden>
     <h2 id="my-recent-h" class="my-h">최근 본 곳</h2>
     <div data-my-recent-list></div>
@@ -34,7 +39,7 @@ const MORE = [
   </section>
 
   <div class="my-empty v-empty-pin" data-my-empty>
-    <p class="font-bold text-ink">아직 담은 동네가 없어요</p>
+    <p class="font-bold text-ink">아직 담은 곳이 없어요</p>
     <p class="mt-1">동네를 둘러보다 마음에 들면 '후보에 담기'를 눌러 보세요. 담은 동네와 최근 본 곳이 여기 모여요.</p>
     <a href="/" class="v-btn sec mt-3"><Icon name="navigation" size={18} />동네 찾기</a>
   </div>
@@ -53,6 +58,7 @@ const MORE = [
 </BaseLayout>
 <script>
   import { onPage } from '../../scripts/soft-nav.ts';
+  import { readHomes, cmpBtn } from '../../scripts/home-cand.ts';
   type R = { l: string; h: string; lv: number; t: string };
   type F = { id: string; name: string; path: string; sub: string };
   const read = <T,>(k: string): T[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -74,6 +80,16 @@ const MORE = [
       any = true; cs.hidden = false;
       document.querySelector('[data-my-cand-n]')!.textContent = `담은 동네 ${cand.length}곳`;
       document.querySelector<HTMLAnchorElement>('[data-my-cand-link]')!.href = `/kok/?d=${cand.join(',')}`;
+    }
+    // 담은 집(2026-12-02 '이 동네 집 구경하기'에서 ★): 이름 · 동, 누르면 그 건물 이력. 아래 비교하기
+    const homes = readHomes();
+    if (homes.length) {
+      any = true; document.querySelector<HTMLElement>('[data-my-home]')!.hidden = false;
+      const box = document.querySelector<HTMLElement>('[data-my-home-list]')!;
+      if (!box.dataset.ready) {
+        box.dataset.ready = '1';
+        box.replaceChildren(...homes.map((h) => row(`${h.path}#bld=${encodeURIComponent(h.id)}`, h.name || '이름 없는 건물', h.dong)), cmpBtn());
+      }
     }
     const rec = read<R>('dnkk:recent:v1').filter((r) => r && typeof r.h === 'string' && r.h.startsWith('/')).slice(0, 8);
     if (rec.length) {
