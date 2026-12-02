@@ -1,4 +1,4 @@
-# 새 자료(연령별 인구·지하철 혼잡도·열차시간표) API가 우리 키로 열리는지, 응답 모양이 어떤지 확인한다. 응답 앞부분만 찍는다.
+# 새 자료(연령별 인구·지하철 혼잡도·열차시간표) API가 우리 키로 열리는지, 응답 모양이 어떤지 확인한다(임시). 응답 앞부분만 찍는다.
 name: 새 자료 API 확인
 on:
   pull_request:
@@ -9,20 +9,23 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     env:
       K: ${{ secrets.DATA_GO_KR_KEY }}
     steps:
-      - name: 확인
+      - name: 시간표 API 명세 찾기
         run: |
-          show() { echo "== $1"; curl -s -m 30 "$2" | head -c ${3:-2500}; echo; echo; }
-          E=$(python3 -c "import urllib.parse as u;print(u.quote('강남'))"); L=$(python3 -c "import urllib.parse as u;print(u.quote('2호선'))")
-          for q in "stnNm=$E" "stnNm=$E&lineNm=$L" "lineNm=$L" "dptreStnNm=$E" "stnNm=$E&lineNm=$L&wkndSe=1" ; do show "시간표 getTrainSch $q" "https://apis.data.go.kr/B553766/schedule/getTrainSch?serviceKey=$K&dataType=JSON&numOfRows=3&pageNo=1&$q" 1500; done
           curl -s -m 30 "https://www.data.go.kr/data/15143847/openapi.do" -o p.html
-          python3 - <<"PY"
-          import re,html
-          t=open('p.html',encoding='utf-8',errors='ignore').read()
-          for m in re.finditer(r'(paramtr|subDef|stnNm|lineNm|wknd|dayCd|upbd|tm)[^<]{0,0}',t): pass
-          txt=re.sub(r'<[^>]+>',' ',t); txt=html.unescape(re.sub(r'\s+',' ',txt))
-          i=txt.find('요청변수'); print(txt[i:i+2500] if i>=0 else txt[:200])
-          PY
+          echo "== swagger 단서"; grep -o 'swagger[^" ]\{0,160\}' p.html | sort -u | head -20
+          echo "== 이름 칸"; grep -o '"name" *: *"[a-zA-Z]*"' p.html | sort -u | tr '\n' ' '; echo
+          echo "== description 칸"; grep -o '"description" *: *"[^"]\{0,80\}"' p.html | sort -u | head -40
+          for u in $(grep -o '/tcs/dss/[A-Za-z]*\.do[^"'"'"' ]*' p.html | sort -u | head -5); do echo "-- $u"; done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - name: 또래 인구 받아 보기
+        env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
+        run: npm run fetch-life -- --only age
+      - uses: actions/upload-artifact@v4
+        with: { name: age, path: "src/data/life/age.json" }

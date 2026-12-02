@@ -93,7 +93,7 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'life-api', name: '생활 자료(인구·1인 세대·약국)',
-    files: ['src/data/life/pop.json', 'src/data/life/hh.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
+    files: ['src/data/life/pop.json', 'src/data/life/age.json', 'src/data/life/hh.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
     origin: '행안부 주민등록 인구·세대(15108071), 세대원수별 세대(15097974), 국립중앙의료원 약국(15000576)', cycle: '매월(월말 기준, 다음 달 초 공개)',
     mode: 'auto', how: 'life-data.yml 매달 15일 03:47', maxAgeDays: 40,
     asOf: (c) => { const r = c.json('src/data/life.report.json'); return [r?.pop?.at, r?.hh?.at, r?.pharm?.at].map(d10).filter(Boolean).sort()[0] ?? null; },
