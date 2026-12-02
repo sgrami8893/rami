@@ -66,50 +66,68 @@ export async function createMap(canvas: HTMLElement) {
   const { kk, tagOf } = await import('./log.ts');
   canvas.addEventListener('click', (e) => { const t = e.target as Element; kk('지도 누름', { 받은요소: tagOf(t), 알약: tagOf(t.closest('.leaflet-marker-icon')), 이름: t.closest('[aria-label]')?.getAttribute('aria-label') ?? '', 확대: map.getZoom() }); }, true);
   map.on('zoomend', () => kk('확대 단계', { 확대: map.getZoom() }));
-  // '내 주변' 둥근 버튼(2026-11-30 사용자 '내 주변 보기 버튼도 지도 위에'): 확대 버튼 바로 위. 누르면 화면의 '내 주변' 기능을 그대로 부른다
-  // (위치는 누를 때만 묻고 좌표는 기기 안에서만 쓰는 원칙 그대로, src/components/v2/Near.astro). 그 기능이 없는 화면이면 숨김
-  const Locate = L.Control.extend({ onAdd() {
-    const b = L.DomUtil.create('button', 'mv-locate'); b.type = 'button'; b.setAttribute('aria-label', '내 주변 보기'); b.title = '내 주변 보기';
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle class="kd" cx="12" cy="12" r="2.4"/></svg>';
-    L.DomEvent.disableClickPropagation(b);
-    b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); });
-    const sync = () => { b.hidden = !document.querySelector('#main [data-near-root]'); };
-    sync(); document.addEventListener('dnkk:swap', sync);
-    return b;
-  } });
-  L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
-  new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
+  // 지도 도구(2026-12-02 사용자 B안 + 1안 '옅은 칠'): 흰 판·같은 그림자·둥근 모서리 14px, 아이콘은 콕 라인(회색, 방점만 유칼립투스), 켜진 칸은 옅은 유칼립투스 바탕.
+  // - 오른쪽 아래 판 하나: [항공(폰만)] · [내 위치] · [+ −]. '내 위치'는 화면의 '내 주변' 기능을 그대로 부른다(위치는 누를 때만, 좌표는 기기 안에서만).
+  // - PC 오른쪽 위: '지도 | 항공' 전환(그 아래에 전월세 지도의 '생활 편의' 판, life-overlay.ts).
+  // 항공사진(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억
+  const SV = (d: string, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC = {
+    sky: '<path d="M12 3.8 3.5 8.6 12 13.4l8.5-4.8Z"/><path d="m3.5 13 8.5 4.8 8.5-4.8"/><circle class="kd" cx="12" cy="8.6" r="1.5"/>',
+    map: '<path d="M3.5 19V7.2l5-2.2 7 2.6 5-2.1v11.8l-5 2.2-7-2.6Z"/><path d="M8.5 5v11.9M15.5 7.6v11.9"/>',
+    loc: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle class="kd" cx="12" cy="12" r="2.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  };
+  const btn = (parent: HTMLElement, cls: string, html: string, label: string) => {
+    const b = L.DomUtil.create('button', cls, parent) as HTMLButtonElement; b.type = 'button'; b.innerHTML = html; b.title = label; b.setAttribute('aria-label', label); return b;
+  };
   const vw = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
   let tiles: Leaflet.Layer = vw; // 예비 지도로 바뀌면 이 자리가 바뀐다
-  // 항공사진 보기(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 동네 생김새(언덕·녹지·큰길)를 위에서 본다.
-  // 일반 배경과 똑같이 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억(sessionStorage)
-  // 2026-12-02: 새 지도 도구 툴바(사용자 B안·버튼 디자인 고르는 중)와 함께 켠다. 그전까지는 숨김
-  const SKY_ON = false;
-  if (SKY_ON && /\/Base\//.test(cfg.url)) {
+  const canSky = /\/Base\//.test(cfg.url);
+  const skyBtns: HTMLButtonElement[] = [], mapBtns: HTMLButtonElement[] = [];
+  let setSky = (_on: boolean, _say?: boolean) => {};
+  if (canSky) {
     const satUrl = cfg.url.replace('/Base/', '/Satellite/').replace(/\.png$/, '.jpeg');
     const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
-    const SKY_KEY = 'kk-sky';
-    const Sky = L.Control.extend({ onAdd() {
-      const b = L.DomUtil.create('button', 'mv-locate mv-sky'); b.type = 'button';
-      L.DomEvent.disableClickPropagation(b);
-      const set = (on: boolean, say = false) => {
-        vw.setUrl(on ? satUrl : cfg.url);
-        if (on) hyb.addTo(map); else hyb.remove();
-        canvas.classList.toggle('kk-sky', on);
-        b.setAttribute('aria-pressed', String(on));
-        b.textContent = on ? '지도' : '항공';
-        b.title = on ? '일반 지도로 보기' : '항공사진으로 보기';
-        b.setAttribute('aria-label', b.title);
-        try { sessionStorage.setItem(SKY_KEY, on ? '1' : '0'); } catch { /* 기억 못 해도 그대로 */ }
-        if (say) kk('항공사진', { 켬: on });
-      };
-      let on = false; try { on = sessionStorage.getItem(SKY_KEY) === '1'; } catch { /* 없음 */ }
-      set(on);
-      b.addEventListener('click', () => set(b.getAttribute('aria-pressed') !== 'true', true));
-      return b;
+    setSky = (on, say = false) => {
+      if (on && canvas.dataset.base === 'backup') { toast('브이월드가 지금 응답하지 않아 항공사진도 볼 수 없어요.', { key: 'sky-down' }); return; }
+      vw.setUrl(on ? satUrl : cfg.url);
+      if (on) hyb.addTo(map); else hyb.remove();
+      canvas.classList.toggle('kk-sky', on);
+      for (const b of skyBtns) b.setAttribute('aria-pressed', String(on));
+      for (const b of mapBtns) b.setAttribute('aria-pressed', String(!on));
+      try { sessionStorage.setItem('kk-sky', on ? '1' : '0'); } catch { /* 기억 못 해도 그대로 */ }
+      if (say) kk('항공사진', { 켬: on });
+    };
+    // PC 오른쪽 위 '지도 | 항공'
+    const Seg = L.Control.extend({ onAdd() {
+      const box = L.DomUtil.create('div', 'mv-seg'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', '배경 지도');
+      const m = btn(box, '', `${SV(IC.map, 18)}<span>지도</span>`, '일반 지도로 보기'), k = btn(box, '', `${SV(IC.sky, 18)}<span>항공</span>`, '항공사진으로 보기');
+      mapBtns.push(m); skyBtns.push(k);
+      m.addEventListener('click', () => setSky(false, true)); k.addEventListener('click', () => setSky(true, true));
+      L.DomEvent.disableClickPropagation(box);
+      return box;
     } });
-    new Sky({ position: 'bottomright' }).addTo(map); // 맨 나중에 붙여 '내 주변' 버튼 위
+    new Seg({ position: 'topright' }).addTo(map);
   }
+  const Tools = L.Control.extend({ onAdd() {
+    const box = L.DomUtil.create('div', 'mv-tools leaflet-control-zoom'); // leaflet-control-zoom: 직접 움직임 감지(watchTouch)·폰 카드 때 숨김 규칙을 그대로 쓴다
+    if (canSky) {
+      const k = btn(box, 'mv-t mv-t-sky', `${SV(IC.sky)}<span>항공</span>`, '항공사진으로 보기');
+      skyBtns.push(k); k.addEventListener('click', () => setSky(k.getAttribute('aria-pressed') !== 'true', true));
+      L.DomUtil.create('hr', 'mv-t-sky', box);
+    }
+    const loc = btn(box, 'mv-t mv-t-loc', `${SV(IC.loc)}<span>내 위치</span>`, '내 주변 보기');
+    const locHr = L.DomUtil.create('hr', '', box);
+    loc.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } loc.classList.add('is-busy'); t.click(); setTimeout(() => loc.classList.remove('is-busy'), 1500); });
+    const sync = () => { loc.hidden = locHr.hidden = !document.querySelector('#main [data-near-root]'); };
+    sync(); document.addEventListener('dnkk:swap', sync);
+    btn(box, 'mv-t mv-z', SV(IC.plus), '지도 확대').addEventListener('click', () => map.zoomIn());
+    btn(box, 'mv-t mv-z', SV(IC.minus), '지도 축소').addEventListener('click', () => map.zoomOut());
+    L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+    return box;
+  } });
+  new Tools({ position: 'bottomright' }).addTo(map);
+  if (canSky) { let on = false; try { on = sessionStorage.getItem('kk-sky') === '1'; } catch { /* 없음 */ } setSky(on); }
   // 배경지도가 안 나올 때 알림(2026-12-02 사용자 '배경지도 안 나오는 메시지가 없다, 브이월드 너무 자주 죽고 점검한다').
   // 예전엔 타일 오류가 12번 쌓여야 한 번 알렸는데, 점검 중엔 오류 없이 응답이 멈추거나 오류가 적어 알림이 안 떴다 →
   // ① 아직 한 장도 못 받았는데 오류 4번 ② 오류가 받은 것보다 많고 12번 넘음 ③ 받기 시작한 뒤 9초 동안 한 장도 안 옴 → 공통 토스트(1분에 한 번)
