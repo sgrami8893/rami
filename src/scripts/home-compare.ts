@@ -4,6 +4,7 @@
 // - 아래: 보러 가기 전에 이것만(공식 사이트)
 // 값은 지금 고른 전세/월세와 가격 필터(있으면) 기준으로 자료에서 다시 계산한다. 주소 끝 #homes로 열어 '뒤로'가 닫기.
 import { readHomes, removeHome, tipsBlock, type HomeCand } from './home-cand.ts';
+import type { Seen } from './home-seen.ts';
 import { loadBld, fitInfo, builtYear, easy, ymKo, type Bld, type BldFile } from './rent-bld.ts';
 import { rentMode, T_NAME } from './v2-rent-mode.ts';
 import { priceRange } from './rent-filter.ts';
@@ -89,7 +90,9 @@ export async function openCompare(from?: HTMLElement) {
       const val = h('p', 'home-card-v', i.x ? `${py(i.x.area)}평쯤 · ${i.x.text}` : i.b ? `이 값의 ${kn} 계약은 없어요` : '자료에서 찾지 못했어요');
       const x = h('button', 'home-card-x', '빼기'); x.type = 'button'; x.setAttribute('aria-label', `${i.c.name || '이름 없는 건물'} 빼기`);
       x.addEventListener('click', () => { removeHome(i.c.id); announce(`${i.c.name || '건물'}을(를) 뺐어요.`); void draw().then(() => title.focus()); });
-      li.append(th, a, meta, val, x);
+      const sn = (i.c as HomeCand & { seen?: Seen }).seen;
+      const seenP = sn ? h('p', 'home-card-s', `본 값 ${sn.k === 'j' ? `전세 ${easy(sn.dep)}` : `${easy(sn.dep)} / 월 ${sn.mon}만`}`) : null;
+      li.append(th, a, meta, val, ...(seenP ? [seenP] : []), x);
       cards.append(li);
     }
     parts.push(cards, tipsBlock(), h('p', 'home-note', '최근 3년 국토교통부 실거래예요. 층·호수는 보여 주지 않아요. 지금 나와 있는 집은 부동산 앱에서 찾아봐요.'));
