@@ -1,18 +1,18 @@
 ---
-// 동네 찾기는 2026-12-01 첫 화면(/)이 됐다(사용자 A안). 옛 주소·공유 링크(?to=…&k=… #cand)는 그대로 들고 첫 화면으로. 검색엔진 색인 안 함.
+// 동네 찾기(2026-12-01 사용자 '동네콕콕만의 메인 콘텐츠'). 본문은 KokFinder(2026-12-02 첫 화면이 D '동네 알아 가기 지도'로 바뀌어 다시 /kok/에).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MapView from '../../components/v2/MapView.astro';
+import MapPill from '../../components/v2/MapPill.astro';
+import KokFinder from '../../components/kok/KokFinder.astro';
+import { RENT_MAP, RENT_SOURCES } from '../../lib/rent.ts';
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }];
 ---
-<!doctype html>
-<html lang="ko">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="robots" content="noindex" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>동네 찾기는 첫 화면으로 옮겼어요</title>
-    <link rel="canonical" href="/" />
-    <script is:inline>location.replace('/' + location.search + location.hash);</script>
-    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
-  </head>
-  <body>
-    <p><a href="/">동네 찾기는 첫 화면으로 옮겼어요. 여기를 눌러 주세요.</a></p>
-  </body>
-</html>
+<BaseLayout title="이사 갈 동네 찾기 | 출퇴근 시간과 집값으로 골라 보기" description="회사·학교까지 출퇴근 시간과 내 예산을 넣으면, 서울·경기·인천에서 예산 안 전월세 실거래가 있는 동네를 지도와 목록으로 보여 줘요. 담은 동네는 나란히 비교해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+  <KokFinder />
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="동네 찾기 지도" />}
+</BaseLayout>
+<script>
+  import { initKokPage } from '../../scripts/kok-page.ts';
+  initKokPage();
+</script>

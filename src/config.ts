@@ -13,7 +13,7 @@ const rawSite = (globalThis.process?.env?.SITE_URL || PROD_URL).trim().replace(/
 export const SITE_URL = OLD_HOSTS[new URL(rawSite).hostname] ?? rawSite;
 /** 정식 도메인이 아닌 주소(*.pages.dev 등)로 빌드하면 검색엔진 수집을 막는다(임시 주소 색인·중복 방지). */
 export const NOINDEX_ALL = new URL(SITE_URL).hostname !== new URL(PROD_URL).hostname;
-export const SITE_DESC = '서울·경기·인천 동네 생활 정보를 지도에서 봐요. 아파트·빌라·오피스텔 전월세 실거래, 공영주차장 요금, 무인민원발급기 운영시간을 공공데이터로 모아 보여 주는 민간 서비스예요.';
+export const SITE_DESC = '세입자 편에서 보는 동네 지도. 혼자 살 첫 집도, 둘이 살 신혼집도 서울·경기·인천 동네를 출퇴근 시간과 실제 계약된 전월세 값으로 고르고, 걸어서 갈 공원·이번 달 축제 같은 그 동네의 좋은 점까지 알아 가요.';
 
 /**
  * 허브(/)에 노출할 도구. 도구마다 독립 하위 폴더 + 독립 사이트맵(sitemap-<slug>-0.xml).

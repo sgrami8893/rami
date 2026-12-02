@@ -15,7 +15,7 @@ const PAGES = [
   '/', '/rent/', '/rent/seoul/', '/rent/seoul/mapo-gu/', '/rent/seoul/mapo-gu/망원동/', '/rent/gyeonggi/seongnam-si/',
   '/parking/', '/parking/seoul/', '/parking/seoul/mapo-gu/', '/parking/gyeonggi/seongnam-si/', '/parking/seoul/free/',
   '/muin/', '/muin/seoul/', '/muin/seoul/gangnam-gu/', '/about/', '/guide/',
-  '/kok/seoul/mapo-gu/망원동/', '/pharmacy/', '/toilet/', '/rent/compare/', '/privacy/', '/contact/',
+  '/kok/', '/kok/seoul/mapo-gu/망원동/', '/pharmacy/', '/toilet/', '/rent/compare/', '/privacy/', '/contact/',
 ];
 const SIZES = [{ name: 'phone', width: 375, height: 780, mobile: true }, { name: 'pc', width: 1280, height: 800, mobile: false }];
 const issues = [];
