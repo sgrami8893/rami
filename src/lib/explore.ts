@@ -42,8 +42,9 @@ export function exploreIndex() {
   const kok = new Set(KOK_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
   const rent = new Set(DONG_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
   const sgCode = new Map<string, string>();
-  // [위도, 경도, 동 이름, 한 줄, 동네 화면 주소]
-  const dong: [number, number, string, string | null, string | null][] = [];
+  // [위도, 경도, 동 이름, 한 줄, 동네 화면 주소, 시·군·구 이름(찾기 칸에서 같은 이름 동 구별)]
+  const dong: [number, number, string, string | null, string | null, string][] = [];
+  const sgName = (sido: string, slug: string) => stats.areas.find((a) => a.dong === null && a.sido === sido && a.sigungu === slug)?.sigunguName ?? slug;
   for (const [p, g] of Object.entries(emd)) {
     const file = p.split('/').pop()!.replace(/\.json$/, '');
     const [sido, sg] = file.split('__');
@@ -53,7 +54,7 @@ export function exploreIndex() {
       if (c) sgCode.set(file, c.slice(0, 5));
       const key = `${file}|${k}`;
       const href = kok.has(key) ? kokPath(sido, sg, k) : rent.has(key) ? rentPath(sido as never, sg, k) : null;
-      dong.push([l[0], l[1], k, dongLine(l), href]);
+      dong.push([l[0], l[1], k, dongLine(l), href, sgName(sido, sg)]);
     }
   }
   // [위도, 경도, 시·군·구 이름, 한 줄]
