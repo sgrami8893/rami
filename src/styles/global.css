@@ -2314,3 +2314,11 @@ html.home-cmp-on { overflow: hidden; }
 .home-card-x { position: absolute; top: 18px; right: 18px; min-height: 32px; padding: 0 10px; border-radius: 10px; background: #fff; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .home-empty { margin-top: 16px; padding: 20px; border-radius: 16px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
 @media (min-width: 1024px) { .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-cmp-wrap .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } #main .home-tips-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 동네 찾기 동 화면: '집값 | 생활 가게 | 천·공원·볼거리'는 지도 왼쪽 위 흰 판(2026-12-02 사용자 A안). 지도에 붙으면 목록의 탭은 숨김 */
+[data-tour-seg][data-on-map] { display: none; }
+.map-pane .kd-mseg { white-space: nowrap; }
+@media (max-width: 1023px) {
+  html.msheet .map-pane .leaflet-top .leaflet-control.kd-mseg { margin-top: 68px; margin-left: 12px; }
+  html .map-pane .mv-seg.kd-mseg { display: flex; } /* 폰에서 '지도 | 항공' 판은 숨기지만 이 판은 보인다 */
+  html.msheet[data-sheet="full"] .map-pane .kd-mseg { display: none; }
+}

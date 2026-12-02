@@ -124,6 +124,37 @@ function tourSeg(root: HTMLElement) {
     announce(k === 'life' ? `지도에 종류마다 가장 가까운 생활 가게 ${shop.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : k === 'tour' ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
   };
   btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg ?? 'price')));
+  mapSeg(seg, btns);
+}
+
+// 지도에 보일 것은 지도 위에(2026-12-02 사용자 A안 '이런 지도 필터들은 지도로 이동'): 목록의 탭은 숨기고, 같은 세 칸을 지도 왼쪽 위 흰 판(지도 도구와 같은 모양)으로.
+// 누르면 목록 쪽 원래 버튼을 눌러 한 곳에서만 상태를 바꾼다. 동 화면을 떠나면 지도에서 뗀다
+const SEG_IC: Record<string, string> = {
+  price: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/><circle class="kd" cx="12" cy="10" r="1.4"/>',
+  life: '<path d="M4 9h16l-1-4H5Z"/><path d="M5 9v10h14V9"/><path d="M10 19v-5h4v5"/>',
+  tour: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
+};
+function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
+  document.querySelector('.kd-mseg')?.remove();
+  const box = document.createElement('div');
+  box.className = 'leaflet-control mv-seg kd-mseg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에 보일 것');
+  const mine = btns.map((b) => {
+    const n = document.createElement('button'); n.type = 'button';
+    n.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEG_IC[b.dataset.seg ?? ''] ?? ''}</svg><span>${esc(b.textContent ?? '')}</span>`;
+    n.addEventListener('click', (e) => { e.stopPropagation(); b.click(); paint(); });
+    box.append(n); return n;
+  });
+  const paint = () => mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
+  paint();
+  ['mousedown', 'dblclick', 'touchstart', 'wheel'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
+  const put = (tries = 0) => {
+    const at = document.querySelector('.map-canvas .leaflet-top.leaflet-left');
+    if (at) { at.prepend(box); seg.dataset.onMap = '1'; return; }
+    if (tries < 40) setTimeout(() => put(tries + 1), 150);
+  };
+  put();
+  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); document.removeEventListener('dnkk:swap', off); };
+  document.addEventListener('dnkk:swap', off);
 }
 
 export function initKokDong() {

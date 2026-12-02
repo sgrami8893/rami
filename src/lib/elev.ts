@@ -1,8 +1,8 @@
 // 역까지 오르막(2026-12-02): 가까운 역에서 이 동네 집(전월세 거래 건물)들까지 걸으면 몇 m 올라가는지. 사실 숫자만, '언덕 동네' 같은 판정 없음.
 // 원천: scripts/geo/build-elev.py(Copernicus DEM GLO-30) → src/data/elev.json { d: {동코드: [건물 수, 동 안 높낮이m, [[역 번호, 오르막m], ...]]} }
 // 역 번호는 src/data/subway.json s 배열 순서(출퇴근 계산 kok-commute.ts와 같은 그래프).
-import raw from '../data/elev.json';
-import sub from '../data/subway.json';
+import raw from '../data/elev.json' with { type: 'json' };
+import sub from '../data/subway.json' with { type: 'json' };
 import { DATA_SOURCES } from '../config.ts';
 
 type Row = [number, number, [number, number][]];
