@@ -1,6 +1,6 @@
 ---
 // 공통 바닥글 v2: 회색 작은 글자, 진한 띠 없음. PC 지도 화면에서는 왼쪽 패널 맨 아래.
-// 글자 크기는 머리말에서 빼고 검색 시트 위와 여기에 둔다(2026-11-26 합의).
+// 글자 크기는 바닥글 한 줄에서 바로 고른다(2026-12-02 검색 팝업을 없애며 검색에서 뺌). 값은 이 브라우저 localStorage('dnkk:fs:v1')에만.
 import Feedback from './Feedback.astro';
 interface Props { sources: { name: string; url: string; label: string; date: string }[]; muin?: boolean }
 const { sources, muin = false } = Astro.props;
@@ -26,6 +26,22 @@ const { sources, muin = false } = Astro.props;
   {muin && <p>운영시간과 발급 서류는 현장 사정에 따라 다를 수 있어요. 중요한 방문 전에는 관리기관에 다시 확인하세요.</p>}
   <nav aria-label="사이트 정보">
     <a href="/about/">소개</a><a href="/guide/">생활 가이드</a><a href="/privacy/">개인정보처리방침</a><a href="/contact/">문의</a><a href="/about/#licenses">오픈소스 라이선스</a>
-    <button type="button" data-sheet-open="fs">글자 크기</button>
   </nav>
+  <div class="v-fs" role="group" aria-label="글자 크기">
+    <span>글자 크기</span>
+    {[{ v: 'm', label: '보통', px: 14 }, { v: 'l', label: '크게', px: 16 }, { v: 'xl', label: '아주 크게', px: 18 }].map((s) => <button type="button" data-fs-v={s.v} aria-pressed="false" style={`font-size:${s.px}px`}>{s.label}</button>)}
+  </div>
 </footer>
+<script>
+  import { onPage } from '../scripts/soft-nav.ts';
+  const root = document.documentElement;
+  const paint = () => { const cur = root.dataset.fs || 'm'; document.querySelectorAll<HTMLButtonElement>('.v-fs [data-fs-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fsV === cur))); };
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('.v-fs [data-fs-v]'); if (!b) return;
+    const v = b.dataset.fsV || 'm';
+    if (v === 'm') delete root.dataset.fs; else root.dataset.fs = v;
+    try { if (v === 'm') localStorage.removeItem('dnkk:fs:v1'); else localStorage.setItem('dnkk:fs:v1', v); } catch { /* 이번 화면에만 적용 */ }
+    paint();
+  });
+  onPage(paint);
+</script>

@@ -20,7 +20,7 @@ concurrency:
 jobs:
   life:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
     steps:

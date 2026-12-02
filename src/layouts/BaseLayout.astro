@@ -1,7 +1,7 @@
 ---
 import LifeChips from '../components/v2/LifeChips.astro';
 // 사이트 공통 틀 v2(2026-11-26 사용자·제미나이 합의 'UX 처음부터 다시').
-// - 머리말 한 줄: 로고 · 도구 탭(전월세·주차장·발급기, 메인인 전월세가 먼저) · 검색(검색 시트 안에 글자 크기).
+// - 머리말 한 줄: 로고 · 도구 탭(전월세·주차장·발급기, 메인인 전월세가 먼저) · 검색(제자리 펼침, 글자 크기는 바닥글).
 // - 구조 v3(2026-12-01 사용자 '지도 위에 상단 한 줄 있는 구조가 싫어' → B안): PC는 이 머리말이 왼쪽 세로 메뉴(80px)가 되고 지도는 위 끝까지.
 //   폰 지도 화면은 머리 줄을 숨기고, 위치 줄(PlaceBar)이 '로고 + 동네 + 찾기' 둥근 칸, 도구 탭은 바텀시트 맨 위(.v-stools).
 // - 'map' 슬롯을 채운 찾는 화면: PC(1024px+) 왼쪽 420px 패널(본문 전부, 패널만 스크롤) + 오른쪽 큰 지도. 상세 화면도 같은 틀.
@@ -122,13 +122,13 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
         <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={24} /><span>담은 곳</span></a>
       </nav>
-      {/* PC 세로 메뉴 아래쪽(2026-12-01 구조 v3): 찾기(검색 시트 안에 글자 크기)·소개 */}
+      {/* PC 세로 메뉴 아래쪽: 찾기·소개(글자 크기는 2026-12-02부터 바닥글) */}
       <div class="v-rail-end">
-        <button type="button" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={22} /><span>찾기·글자</span></button>
+        <button type="button" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={22} /><span>찾기</span></button>
         <a href="/about/"><Icon name="info" size={22} /><span>소개</span></a>
       </div>
-      <button type="button" class="v-hsearch" data-sheet-open aria-haspopup="dialog"><Icon name="search" size={18} />{JUSO.enabled ? '동네·주소·건물 찾기' : '동네·지역 이름으로 찾기'}</button>
-      <button type="button" class="v-hbtn s" data-sheet-open aria-haspopup="dialog" aria-label="검색·글자 크기"><Icon name="search" size={22} /></button>
+      <button type="button" class="v-hsearch" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={18} />{JUSO.enabled ? '동네·주소·건물 찾기' : '동네·지역 이름으로 찾기'}</button>
+      <button type="button" class="v-hbtn s" data-sheet-open aria-controls="v-sheet" aria-label="동네·주소 찾기"><Icon name="search" size={22} /></button>
     </header>
     {split ? (
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">

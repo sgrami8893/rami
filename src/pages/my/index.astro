@@ -76,7 +76,7 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
   import { readHomes, cmpBtn } from '../../scripts/home-cand.ts';
   import { loadMyIndex, readCand } from '../../scripts/my-data.ts';
   import { dv } from '../../scripts/dv.ts';
-  import { readRecent, recentLevel, recentTool } from '../../scripts/recent-label.ts';
+  import { readRecent, recentLevel, recentMenu } from '../../scripts/recent-label.ts';
   type F = { id: string; name: string; path: string; sub: string };
   const read = <T,>(k: string): T[] => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
   const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -177,7 +177,7 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
       rs.hidden = false;
       $('[data-my-recent-list]').replaceChildren(...rec.map((r) => {
         const a = h('a', 'my-chip'); a.href = r.h;
-        a.append(h('span', 'lv', recentLevel(r)), h('b', '', r.l), h('small', '', recentTool(r)));
+        a.append(h('span', 'lv', recentLevel(r)), h('b', '', r.l), h('small', '', recentMenu(r)));
         return a;
       }));
       $('[data-my-recent-clear]').addEventListener('click', () => { try { localStorage.removeItem('dnkk:recent:v1'); } catch { /* 그대로 */ } rs.hidden = true; });
