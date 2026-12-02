@@ -536,7 +536,7 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 
 /* ===== 브랜드 B '콕 핀'(2026-11-27 사용자 선택) ===== */
 /* 2026-12-01 로고 A1: 가로 글자 + 콕콕 위 유칼립투스 방점(정사각형 판은 좁은 화면·앱 아이콘에서만) */
-.v-hd .v-logo .v-logo-tile { display: none; }
+.v-hd .v-logo .wm { display: none; } /* 2026-12-03 사용자 '하나로 맞추자': 머리말도 지도 화면처럼 초록 판 로고 하나로 */
 /* 2026-12-01 사용자 '추천이면 맞춰': 좁은 폰 머리말도 판 대신 글자 로고(동네콕콕+방점). 판은 앱 아이콘 자리(PC 세로 메뉴·폰 동네 칸·파비콘)에만 */
 .v-logo .wm { letter-spacing: -0.02em; padding-top: 3px; } .v-logo .wm b { font-weight: inherit; } .v-logo .wm i { position: relative; font-style: normal; }
 .v-logo .wm i::before { content: ''; position: absolute; left: 50%; top: -.06em; width: .2em; height: .2em; border-radius: 50%; background: var(--color-brand); transform: translate(-50%, -50%); }
