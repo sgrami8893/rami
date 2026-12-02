@@ -2772,6 +2772,15 @@ html body .mv-bpin-wrap .kk-pin.kk-b2 > s { font-size: calc(11px * var(--fs, 1))
 html body .mv-bpin-wrap .kk-pin.kk-b2 > b { font-size: calc(13.5px * var(--fs, 1)); }
 html body .mv-bpin-wrap .kk-pin.kk-b2.is-on:not(.is-dim) { --kk-bg: #1F4A40; --kk-stem: #1F4A40; flex-direction: column; align-items: center; gap: 0; border-radius: 12px; padding: 7px 13px 8px; }
 @media (hover: hover) { html body .mv-bpin-wrap:hover .kk-pin.kk-b2:not(.is-dim) { flex-direction: column; align-items: center; gap: 0; border-radius: 12px; padding: 7px 13px 8px; } }
+/* 폰: 알약 위 줄에 건물 이름(2026-12-03). PC는 마우스를 올리면 이름이 나오니 숨김. 누른 알약은 위 큰 이름(.kk-x)이 있으니 숨김 */
+html .mv-bpin-wrap .kk-pin.kk-b2 > .kk-nm { display: none; text-decoration: none; }
+@media (hover: none) {
+  /* 두 줄: 이름 / 면적·값(한 줄). 줄 나눔은 글자 흐름으로(flex 줄바꿈은 면적·값까지 갈라 세 줄이 됨) */
+  html body .mv-bpin-wrap .kk-pin.kk-b2:not(.is-dim):not(.is-grp):not(.is-on):has(> .kk-nm) { display: block; white-space: nowrap; border-radius: 12px; padding: 4px 9px 4px; }
+  html body .mv-bpin-wrap .kk-pin.kk-b2:not(.is-on):has(> .kk-nm) > s { display: inline; margin-right: 5px; }
+  html body .mv-bpin-wrap .kk-pin.kk-b2:not(.is-on):has(> .kk-nm) > b { display: inline; }
+  html body .mv-bpin-wrap .kk-pin.kk-b2:not(.is-on) > .kk-nm { display: block; font-size: calc(11.5px * var(--fs, 1)); font-weight: 700; line-height: 1.25; color: #fff; }
+}
 /* 첫 화면 '두드러진 점': 글자만 → 같은 알약(이름 · 한 줄) */
 html body .ex-lbl:not(.is-plain) { flex-direction: row; align-items: baseline; gap: 5px; padding: 3px 9px 4px; border-radius: 9999px; background: var(--kk-on, #3B7366);
   box-shadow: 0 1px 2px rgb(16 18 22 / .18), 0 3px 8px rgb(16 18 22 / .14); }

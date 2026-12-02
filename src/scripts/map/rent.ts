@@ -403,7 +403,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
   const pillOf = (b: B) => { const k = mode().k; const r = fns?.repArea(b, k, bldSpan); return r ? { label: r.text, area: m2py(r.area), sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, ok: priceOk(r.dep, r.mon, k), say: `전용 ${m2pySay(r.area)} ${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, area: '', sub: '', dim: true, ok: false, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => Math.max(56, t.length * 10 + 26); // 알약 키움(2026-11-30 '알약 너무 작아')
-  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label), p.area.length * 8 + 22); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
+  // 폰(마우스 올리기 없음)은 알약 위 줄에 건물 이름도(2026-12-03 사용자 '모바일은 핀에 이름도'). 괄호 지번은 빼고 7자까지, 이름이 지번뿐이면 안 붙임
+  const touch = () => matchMedia('(hover: none)').matches;
+  const nameOf = (b: B) => { const n = (b.name || '').replace(/\([^)]*\)/g, '').trim(); return !n ? '' : n.length > 7 ? `${n.slice(0, 6)}…` : n; };
+  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label), p.area.length * 8 + 22, touch() ? Math.max(nameOf(b).length * 12 + 22, p.area.length * 7 + p.label.length * 10 + 30) : 0); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
   // 알약은 다시 배치할 때 그대로인 것은 그 자리에 두고(깜빡임 없음), 새로 생긴 것만 살짝 커지며 나타나고 빠지는 것은 흐려지며 사라진다
   // (2026-11-30 사용자 '전월세도 주차장처럼 애니메이션으로 접히고 펼쳐지게')
@@ -484,7 +487,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const old = prev.get(key);
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin kk-b2 kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-x" aria-hidden="true"><b>${esc(one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${g.items.length}곳`)}</b>${one ? `<small>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</small>` : ''}</span>${one && pl.area ? `<s>${pl.area}</s>` : ''}<b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin kk-b2 kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-x" aria-hidden="true"><b>${esc(one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${g.items.length}곳`)}</b>${one ? `<small>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</small>` : ''}</span>${one && nameOf(b) ? `<u class="kk-nm">${esc(nameOf(b))}</u>` : ''}${one && pl.area ? `<s>${pl.area}</s>` : ''}<b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
       m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
       m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
