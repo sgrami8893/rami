@@ -47,7 +47,7 @@ const split = Astro.slots.has('map');
 // 폰 시트 화면 후보(map/sheet.ts sheetWanted와 같은 도구). 지도 칸이 실제로 없으면 본문 끝 스크립트가 시트 모양을 끈다
 // 구조 v4(2026-12-01 폰 A안): 홈도 폰에선 지도 + 시트(첫 화면부터 지도)
 const isHome = Astro.url.pathname === '/';
-const sheetTool = split && (isHome || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
+const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const muinDate = kiosks.map((k) => k.baseDate).filter(Boolean).sort().at(-1) ?? '미상';

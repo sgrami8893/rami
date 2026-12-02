@@ -121,7 +121,7 @@ function setup() {
 
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
-    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : await import('./pins.ts');
+    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : await import('./pins.ts');
     const l = await mod.mount(ctx);
     layer = l;
     canvas.querySelector('.map-loading')?.remove(); // 경계·핀까지 다 그린 뒤에 치운다
