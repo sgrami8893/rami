@@ -32,7 +32,7 @@ const S = {
   fingerprint: { name: '대한민국 정책브리핑, 「무인민원발급기에서 지문 인식이 안되신다구요?」', url: 'https://www.korea.kr/multi/visualNewsView.do?newsId=148909842', note: '2022-12-29 게시' },
   feeWaiver: { name: '머니투데이, 주민등록 등·초본 발급 수수료 한시 면제 보도', url: 'https://www.mt.co.kr/policy/2026/04/26/2026042419484898050', note: '2026-04-26' },
   kiosk: { name: '대한민국 정책브리핑, 「장애인 접근성 갖춘 무인정보단말기 설치 의무화 전면 시행」', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148958690', note: '2026-01-28' },
-  data: { name: '행정안전부 무인민원발급기 정보(설치정보·발급제증명)', url: 'https://www.localdata.go.kr', note: '이 사이트의 집계 원천' },
+  data: { name: '행정안전부 무인민원발급기 정보(설치정보·발급제증명)', url: 'https://www.data.go.kr/data/15154774/openapi.do', note: '이 사이트의 집계 원천' },
   // ↓ 2026-11-25 추가. 내부 메모: 제미나이 확인 = 제미나이가 원문을 인용했고 이 환경에서는 직접 열어 대조하지 못한 출처.
   asan: { name: '아산시 무인민원발급기 이용 안내', url: 'https://www.asan.go.kr/main/cms/?no=99', note: '2026-11-25 확인' }, // 제미나이 확인
   dobong: { name: '도봉구 무인민원발급기 발급 가능 민원 안내', url: 'https://www.dobong.go.kr/Contents.asp?code=10010321', note: '2026-11-25 확인' }, // 제미나이 확인
