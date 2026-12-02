@@ -2254,3 +2254,7 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
   html.msheet:not([data-sheet="full"]) .map-pane .lo-all { display: none; }
   html.msheet:not([data-sheet="full"]) .map-pane .lo-btn { flex-direction: row; gap: 5px; width: auto; min-height: 34px; padding: 0 11px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
 }
+/* 고른 동인데 가격이 없을 때(is-muted + is-sel): 흰 판에 흰 글씨로 안 보이던 것(2026-12-02 사용자 '이런 건 보이지도 않아').
+   흰 판 + 진한 유칼립투스 글씨 + 유칼립투스 테두리로 '고른 곳'을 보여 준다(글자 대비 9:1 이상, KWCAG 1.4.3) */
+html .mv-lbl-wrap .kk-area.is-muted.is-sel { background: #fff; color: #24493F; --kk-fg: #24493F; --kk-sub: #24493F; box-shadow: 0 0 0 2px #3B7366, 0 6px 14px rgb(25 31 40 / .18); }
+html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: #24493F; font-weight: 700; opacity: 1; }

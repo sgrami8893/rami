@@ -27,11 +27,11 @@ const svg = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" width="20" h
 
 /** JSONP(행안부가 교차 출처 호출용으로 주는 addrLinkApiJsonp.do). 응답은 우리 콜백 하나만 부르고, 8초 넘으면 버린다 */
 let jn = 0;
-function jsonp<T>(base: string, q: Record<string, string>, cbKey = 'callback'): Promise<T | Record<string, never>> {
+function jsonp<T>(base: string, q: Record<string, string>, cbKey = 'callback', wait = 8000): Promise<T | Record<string, never>> {
   return new Promise((res) => {
     const cb = `__dnkkJ${++jn}`, s = document.createElement('script');
     const done = (v: T | Record<string, never>) => { delete (window as unknown as Record<string, unknown>)[cb]; s.remove(); clearTimeout(t); res(v); };
-    const t = window.setTimeout(() => done({}), 8000);
+    const t = window.setTimeout(() => done({}), wait);
     (window as unknown as Record<string, unknown>)[cb] = (v: T) => done(v);
     const u = new URL(base);
     u.search = new URLSearchParams({ ...q, [cbKey]: cb }).toString();
@@ -100,11 +100,16 @@ async function resolve(a: Juso, rows: Row[], pref: 'r' | 'p' | 'm'): Promise<Hit
 }
 
 /** 누를 때만 브이월드 주소→좌표(지번). 결과는 지도 이동에만 쓰고 저장하지 않는다 */
+// 2026-12-02 사용자 '원래 잘 됐는데 갑자기 오래 찾음': 브이월드 점검·장애 때 8초씩 '위치 찾는 중…'에 멈췄다 →
+// 4초 넘으면 버리고(부른 곳이 동 가운데 등으로 대신 찾음), 한 번 응답이 없으면 2분 동안은 부르지 않고 바로 대신 찾는다
+let vwDownAt = 0;
 export async function geocode(addr: string): Promise<[number, number] | null> {
   const key = document.getElementById('v-sheet')?.dataset.vw;
   if (!key) return null;
+  if (Date.now() - vwDownAt < 120000) return null;
   type V = { response?: { status?: string; result?: { point?: { x: string; y: string } } } };
-  const j = await jsonp<V>('https://api.vworld.kr/req/address', { service: 'address', request: 'getcoord', version: '2.0', crs: 'epsg:4326', type: 'parcel', refine: 'true', simple: 'true', format: 'json', address: addr, key });
+  const j = await jsonp<V>('https://api.vworld.kr/req/address', { service: 'address', request: 'getcoord', version: '2.0', crs: 'epsg:4326', type: 'parcel', refine: 'true', simple: 'true', format: 'json', address: addr, key }, 'callback', 4000);
+  if (!(j as V).response) { vwDownAt = Date.now(); toast('위치 찾기 서버(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요.', { key: 'vw-geo', gap: 60000 }); return null; }
   const p = (j as V).response?.status === 'OK' ? (j as V).response!.result?.point : undefined;
   return p ? [Number(p.y), Number(p.x)] : null;
 }

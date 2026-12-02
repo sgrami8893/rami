@@ -5,11 +5,23 @@
 import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { toast } from '../ui/toast.ts';
+import glCss from 'maplibre-gl/dist/maplibre-gl.css?url'; // 예비 지도 쓸 때만 <link>로 붙인다
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
 // 동쪽을 넉넉히(129.6): 넓은 PC 화면에서 지도 범위 제한 때문에 수도권이 오른쪽으로 밀리던 문제(2026-11-27)
 export const AREA: [[number, number], [number, number]] = [[36.6, 124.5], [38.5, 129.6]];
 export type { Leaflet };
+
+// 예비 배경지도: OpenFreeMap(https://openfreemap.org, 무료·상업 이용 가능·키·한도 없음, 자료는 OpenStreetMap ODbL). 출처 표기는 OpenFreeMap이 요구하는 글 그대로
+const BACKUP = { style: 'https://tiles.openfreemap.org/styles/positron',
+  attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' };
+// 한글은 지도 글꼴 파일에 없어 기기 글꼴로 그린다(MapLibre localIdeographFontFamily). 이름은 한국어 이름 먼저
+const KO_FONT = "'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif";
+type GlStyle = { layers?: { type?: string; layout?: Record<string, unknown> }[] };
+const koStyle = (st: GlStyle) => {
+  for (const l of st.layers ?? []) if (l.type === 'symbol' && l.layout?.['text-field']) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name'], ['get', 'name_en']];
+  return st;
+};
 
 // 배경지도 빨리 채우기(2026-11-30 사용자 '타일 캐시 넣자'). 우리 서버에 저장하지 않는다: 브이월드에서 직접 받고, 다시 볼 때는
 // 방문자 브라우저가 이미 받은 그림을 쓴다(주소를 늘 같게 두어 브라우저 기본 캐시가 깨지지 않게, 서비스워커·저장소 안 씀).
@@ -68,7 +80,8 @@ export async function createMap(canvas: HTMLElement) {
   const btn = (parent: HTMLElement, cls: string, html: string, label: string) => {
     const b = L.DomUtil.create('button', cls, parent) as HTMLButtonElement; b.type = 'button'; b.innerHTML = html; b.title = label; b.setAttribute('aria-label', label); return b;
   };
-  const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  const vw = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  let tiles: Leaflet.Layer = vw; // 예비 지도로 바뀌면 이 자리가 바뀐다
   const canSky = /\/Base\//.test(cfg.url);
   const skyBtns: HTMLButtonElement[] = [], mapBtns: HTMLButtonElement[] = [];
   let setSky = (_on: boolean, _say?: boolean) => {};
@@ -76,7 +89,8 @@ export async function createMap(canvas: HTMLElement) {
     const satUrl = cfg.url.replace('/Base/', '/Satellite/').replace(/\.png$/, '.jpeg');
     const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
     setSky = (on, say = false) => {
-      tiles.setUrl(on ? satUrl : cfg.url);
+      if (on && canvas.dataset.base === 'backup') { toast('브이월드가 지금 응답하지 않아 항공사진도 볼 수 없어요.', { key: 'sky-down' }); return; }
+      vw.setUrl(on ? satUrl : cfg.url);
       if (on) hyb.addTo(map); else hyb.remove();
       canvas.classList.toggle('kk-sky', on);
       for (const b of skyBtns) b.setAttribute('aria-pressed', String(on));
@@ -117,18 +131,41 @@ export async function createMap(canvas: HTMLElement) {
   // 배경지도가 안 나올 때 알림(2026-12-02 사용자 '배경지도 안 나오는 메시지가 없다, 브이월드 너무 자주 죽고 점검한다').
   // 예전엔 타일 오류가 12번 쌓여야 한 번 알렸는데, 점검 중엔 오류 없이 응답이 멈추거나 오류가 적어 알림이 안 떴다 →
   // ① 아직 한 장도 못 받았는데 오류 4번 ② 오류가 받은 것보다 많고 12번 넘음 ③ 받기 시작한 뒤 9초 동안 한 장도 안 옴 → 공통 토스트(1분에 한 번)
-  let ok = 0, bad = 0, slowT = 0, warned = 0;
+  // 예비 배경지도(2026-12-02): 인터넷은 되는데 브이월드만 안 될 때 OpenFreeMap(OpenStreetMap 자료, 무료·상업 이용 가능·키 없음)으로 바꾼다.
+  // 벡터 지도라 MapLibre를 그때만 늦게 불러온다(평소엔 한 바이트도 안 받음). 출처 글씨도 같이 바뀐다. 이 화면을 새로 열면 다시 브이월드부터.
+  let ok = 0, bad = 0, slowT = 0, warned = 0, swapped = false;
+  const keepOf = () => canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : canvas.dataset.kind === 'explore' ? '동네 이름과 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
   const warn = (why: string) => {
-    if (Date.now() - warned < 60000) return;
+    if (swapped || Date.now() - warned < 60000) return;
     warned = Date.now();
-    const keep = canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : canvas.dataset.kind === 'explore' ? '동네 이름과 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
     kk('배경지도 알림', { 이유: why, 받음: ok, 실패: bad });
-    toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+    if (navigator.onLine === false) { toast(`인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keepOf()} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 }); return; }
+    swapped = true;
+    void useBackup().catch((e) => {
+      swapped = false; kk('예비 지도 실패', { 이유: String(e) });
+      toast(`배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keepOf()} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+    });
   };
-  tiles.on('tileload', () => { ok++; });
-  tiles.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
-  tiles.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
-  tiles.on('load', () => clearTimeout(slowT));
+  const useBackup = async (forced = false) => {
+    const [{ default: ml }, , res] = await Promise.all([import('maplibre-gl'), new Promise((ok, no) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: glCss, onload: ok, onerror: no }); document.head.append(l); }), fetch(BACKUP.style)]);
+    (window as unknown as { maplibregl: typeof ml }).maplibregl = ml;
+    await import('@maplibre/maplibre-gl-leaflet');
+    if (!res.ok) throw new Error(`style ${res.status}`);
+    const style = koStyle(await res.json());
+    const gl = (L as unknown as { maplibreGL: (o: object) => Leaflet.Layer }).maplibreGL({ style, attributionControl: { customAttribution: BACKUP.attribution }, interactive: false, localIdeographFontFamily: KO_FONT });
+    gl.addTo(map);
+    map.removeLayer(tiles);
+    tiles = gl; kept.tiles = gl;
+    canvas.dataset.base = 'backup';
+    kk('예비 지도로 바꿈', {});
+    if (!forced) toast(`배경지도(브이월드)가 지금 응답하지 않아 예비 지도(OpenStreetMap)로 바꿨어요. ${keepOf()} 그대로예요.`, { key: 'tiles', gap: 60000 });
+  };
+  // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
+  if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(true); }
+  vw.on('tileload', () => { ok++; });
+  vw.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
+  vw.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
+  vw.on('load', () => clearTimeout(slowT));
   const ro = new ResizeObserver(() => map.invalidateSize());
   ro.observe(canvas);
   map.on('unload', () => ro.disconnect());
@@ -192,8 +229,12 @@ export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup
   const ac = new AbortController();
   let t = 0;
   const off = () => { ac.abort(); map.off('dragstart', go); clearTimeout(t); };
+  // 동네 찾기 동 화면(data-kokd)에선 그 동 경계를 계속 둔다(2026-12-02 사용자 '이 화면일 때는 경계 계속 있는 게 나을 듯'). 다른 화면으로 가면 그때 사라짐
+  const kokd = () => document.documentElement.dataset.kokd === '1';
+  const leave = () => { if (!kokd()) { document.removeEventListener('dnkk:swap', leave); go(); } };
   const go = () => {
     off();
+    if (kokd()) { document.addEventListener('dnkk:swap', leave); flashOff = () => { document.removeEventListener('dnkk:swap', leave); group.removeLayer(lyr); }; return; }
     t = window.setTimeout(() => {
       lyr.eachLayer((x) => (x as Leaflet.Path).getElement?.()?.classList.add('rm-out'));
       window.setTimeout(() => group.removeLayer(lyr), reduced() ? 0 : 900);

@@ -26,7 +26,10 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
 {cards.length > 0 && (
 <section class="mt-5" aria-labelledby="kokd-tour" data-tour>
   <h2 id="kokd-tour" class="kokd-h">{walk ? <>걸어서 둘러보기 <small>동 가운데에서 {WALK_MAX}분 안 · 어림</small></> : '동네 둘러보기'}</h2>
-  <ul class="dt-list mt-2" tabindex="0" aria-label="동네 둘러보기(옆으로 밀어 볼 수 있어요)">
+  <div class="dt-wrap mt-2">
+  <button type="button" class="dt-nav dt-prev" data-dir="-1" aria-label="둘러보기 앞 카드 보기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button type="button" class="dt-nav dt-next" data-dir="1" aria-label="둘러보기 다음 카드 보기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <ul class="dt-list" tabindex="0" aria-label="동네 둘러보기(옆으로 밀어 볼 수 있어요)">
     {cards.map((r) => (
       <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`}>
         {r.img
@@ -40,6 +43,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
       </a></li>
     ))}
   </ul>
+  </div>
   <p class="kok-note mt-2">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 곳(시장·공원·볼거리·축제): `}>빠진 곳이나 축제 알려 주기</button>}
 </section>
@@ -58,9 +62,18 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
   .dt-list li { scroll-snap-align: start; }
   .dt { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 14px; border-radius: 16px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
   .dt:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
-  /* 사진이 없으면 같은 크기 판에 아이콘(사진 카드와 높이·글자 자리를 맞춤) */
-  .dt-ic { display: grid; place-items: center; width: 100%; height: 84px; margin-bottom: 8px; border-radius: 10px; background: #fff; color: var(--kk-act); }
-  .dt-ic svg { width: 30px; height: 30px; }
+  /* 사진이 없으면 작은 아이콘 하나(2026-12-02 사용자: 큰 빈 판에 나무 하나는 자리만 차지). 사진 카드는 그대로 */
+  .dt-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 10px; background: #fff; color: var(--kk-act); }
+  .dt-ic svg { width: 22px; height: 22px; }
+  /* 화살표는 사진·아이콘 높이에 둬서 이름 글자를 가리지 않게. 넘김 화살표(2026-12-02 사용자 PC: '여러 개면 넘겨 볼 방법도 없고'): 마우스 쓰는 화면에서만, 더 있을 때만 양 끝에 */
+  .dt-wrap { position: relative; }
+  .dt-nav { position: absolute; top: 36px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: #fff; color: var(--color-ink); border: 1px solid rgb(0 0 0 / .08); box-shadow: 0 2px 8px rgb(0 0 0 / .12); cursor: pointer; }
+  .dt-nav:hover { color: var(--kk-act); }
+  .dt-nav:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+  .dt-prev { left: -6px; }
+  .dt-next { right: -6px; }
+  .dt-nav[hidden] { display: none; }
+  @media not ((hover: hover) and (pointer: fine)) { .dt-nav { display: none !important; } }
   .dt-img { width: 100%; height: 84px; margin-bottom: 8px; border-radius: 10px; object-fit: cover; background: #E6ECEA; }
   .dt-fest .dt-ic { color: #8A5A12; }
   .dt-water .dt-ic { color: #3F7F73; background: linear-gradient(#fff 55%, #E3EFEC); }
@@ -84,8 +97,20 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
       if (ul.dataset.bound) return; ul.dataset.bound = '1';
       const n = ul.children.length;
       if (n <= 2) { ul.classList.add('is-end'); if (n === 1) ul.classList.add('is-one'); return; }
-      const end = () => ul.classList.toggle('is-end', ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 4);
+      const wrap = ul.parentElement!, prev = wrap.querySelector<HTMLButtonElement>('.dt-prev'), next = wrap.querySelector<HTMLButtonElement>('.dt-next');
+      const end = () => {
+        const atEnd = ul.scrollLeft + ul.clientWidth >= ul.scrollWidth - 4;
+        ul.classList.toggle('is-end', atEnd);
+        if (prev) prev.hidden = ul.scrollLeft <= 4;
+        if (next) next.hidden = atEnd;
+      };
+      // 화살표: 보이는 카드 두 장만큼 넘김(카드 자리에 맞춰 멈춤)
+      wrap.querySelectorAll<HTMLButtonElement>('.dt-nav').forEach((b) => b.addEventListener('click', () => {
+        const li = ul.children[0] as HTMLElement | undefined, step = li ? (li.offsetWidth + 8) * 2 : ul.clientWidth * 0.9;
+        ul.scrollBy({ left: Number(b.dataset.dir) * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }));
       ul.addEventListener('scroll', end, { passive: true }); end();
+      new ResizeObserver(end).observe(ul);
     });
   });
 </script>
