@@ -158,7 +158,7 @@ async function setSheet(page, want) {
 // ⑦ 두 지도 일관성(2026-11-30 사용자 '같은 사이트는 일관성도 중요'): 전월세 건물 알약과 주차장 핀을 같은 잣대로 재서 다른 값을 적는다
 async function sample(page, url, sel) {
   await page.goto(BASE + encodeURI(url), { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
-  for (let i = 0; i < 3 && !(await page.locator(sel).count()); i++) { await page.locator('.leaflet-control-zoom-in').click().catch(() => {}); await page.waitForTimeout(800); }
+  for (let i = 0; i < 3 && !(await page.locator(sel).count()); i++) { await page.locator('.mv-tools .mv-z').first().click().catch(() => {}); await page.waitForTimeout(800); }
   const pt = await page.evaluate((sel) => { const m = document.querySelector('#map-pane').getBoundingClientRect(); for (const el of document.querySelectorAll(sel)) { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && x > m.left + 320 && x < m.right - 80 && y > m.top + 140 && y < m.bottom - 80) return [x, y]; } return null; }, sel);
   if (!pt) return null;
   const read = () => page.evaluate(([x, y, sel]) => { const el = document.elementFromPoint(x, y)?.closest(sel.split(',')[0].trim().split(' ').pop()) ?? [...document.querySelectorAll(sel)].find((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x) < 30 && Math.abs(r.bottom - y) < 80; }); if (!el) return null;
