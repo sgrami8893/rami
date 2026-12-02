@@ -224,6 +224,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/lasttrain.json')?.at),
   },
   {
+    id: 'crowd', name: '출근길 붐빔(지하철 혼잡도)',
+    files: ['src/data/crowd.json'],
+    origin: '서울교통공사 지하철 혼잡도(공공데이터포털 15071311 odcloud, 1~8호선, 30분 칸) + subway.json 역', cycle: '분기',
+    mode: 'auto', how: 'subway-crowd.yml 2·5·8·11월 15일 05:23(최신 파일 골라 받기 → build-crowd.py)', maxAgeDays: 200,
+    asOf: (c) => { const a = String(c.json('src/data/crowd.json')?.at ?? ''); return a.length === 8 ? `${a.slice(0, 4)}-${a.slice(4, 6)}-${a.slice(6)}` : null; },
+  },
+  {
     id: 'outlines', name: '건물 외곽선·아파트 단지 경계',
     files: ['src/data/rent-outlines/', 'src/data/rent-outlines.report.json'],
     origin: '행정안전부 도로명주소 건물 도형(juso.go.kr SHP, 해외 접속 불가)', cycle: '매월',
