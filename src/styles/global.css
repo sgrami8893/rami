@@ -1652,7 +1652,21 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kokd-me-i span { display: block; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2); }
 .kokd-me-i b { display: block; font-size: calc(22px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .kokd-me-i small { display: block; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
-.kokd-me-i small .kokd-last { font-weight: 700; color: var(--color-ink-2); } /* 막차(2026-12-02) */
+.kokd-me-i small .kokd-last { display: inline; font-size: inherit; font-weight: 700; color: var(--color-ink-2); } /* 막차·붐빔(2026-12-02) */
+.kokd-me-i small.kokd-me-x { margin-top: 2px; }
+/* 출근길 붐빔 막대(2026-12-02, 사용자 '글보다 그래프'): 바닥에서 자라는 막대 + 정원(100%) 점선 + 8시만 진하게 값 */
+.kokd-cw { grid-column: 1 / -1; }
+.kokd-me-i.kokd-cw > span small { display: inline; margin-left: 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+.kokd-me-i .kokd-cw-g { position: relative; display: flex; gap: 0; margin: 10px 0 4px; max-width: 360px; padding-right: 34px; }
+.kokd-me-i .kokd-cw-full { position: absolute; left: 0; right: 0; display: block; height: 0; border-top: 1px dashed #A9C4BC; font-size: 10.5px; color: var(--color-ink-3); text-align: right; line-height: 0; }
+.kokd-me-i .kokd-cw-full { padding-top: 0; }
+.kokd-me-i .kokd-cw-c { flex: 1; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.kokd-me-i .kokd-cw-b { position: relative; display: flex; height: 64px; align-items: flex-end; justify-content: center; border-bottom: 1px solid #DCE5E2; }
+.kokd-me-i .kokd-cw-b i { display: block; width: 78%; max-width: 26px; border-radius: 6px 6px 0 0; background: #CFE0DB; }
+.kokd-me-i .kokd-cw-c.on .kokd-cw-b i { background: var(--color-brand); }
+.kokd-me-i .kokd-cw-v { position: absolute; left: 50%; transform: translate(-50%, -4px); display: block; font-size: calc(12px * var(--fs, 1)); font-weight: 800; color: var(--color-brand); white-space: nowrap; }
+.kokd-me-i .kokd-cw-c em { display: block; height: 14px; font-style: normal; text-align: center; font-size: calc(11px * var(--fs, 1)); color: var(--color-ink-3); }
+.kokd-me-i small b { display: inline; font-size: inherit; font-weight: 700; color: var(--color-ink-2); }
 .kokd-me-a { display: flex; align-items: center; gap: 10px; }
 .kokd-me .kok-add { background: #fff; }
 .kokd-me .kok-add[aria-pressed="true"] { background: var(--kk-act); }
