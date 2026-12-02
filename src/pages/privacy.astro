@@ -22,9 +22,15 @@ const keepY = Math.round(FEEDBACK.retentionDays / 365);
       <p class="mt-2">사이트는 Cloudflare Pages로 운영돼요. 페이지를 열 때 IP 주소·브라우저 정보 같은 접속 정보가 Cloudflare 서버를 거치며, 운영자는 이 정보로 이용자를 알아보거나 따로 모으지 않아요.</p>
     </section>
     <section>
-      <h2 class="font-bold text-ink">2. 쿠키 및 제3자 광고·분석 도구</h2>
+      <h2 class="font-bold text-ink">2. 쿠키, 광고, 방문 통계</h2>
       {adsOn ? <p>사이트는 운영을 위해 Google AdSense 광고를 써요. Google을 포함한 제3자 공급업체는 쿠키를 사용해 이용자의 이전 방문 기록을 바탕으로 맞춤형 광고를 게재할 수 있어요. 이용자는 <a href="https://adssettings.google.com/" class="underline" rel="noopener noreferrer" target="_blank">Google 광고 설정</a>에서 맞춤형 광고를 해제하거나, 브라우저 설정에서 쿠키 저장을 거부할 수 있어요. 쿠키를 거부해도 사이트 이용에는 제한이 없어요. Google이 정보를 처리하는 방식은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" class="underline" rel="noopener noreferrer" target="_blank">Google 파트너 사이트 정책</a>에서 볼 수 있어요.</p>
-        : <p>지금은 광고나 방문 분석 도구를 쓰지 않고, 사이트가 쿠키를 저장하지 않아요. 앞으로 Google AdSense 같은 광고나 분석 도구를 쓰게 되면, 시작하기 전에 이 방침에 쓰는 도구와 처리하는 정보, 거부하는 방법을 적어 알릴게요.</p>}
+        : <p>지금은 광고를 싣지 않고, 사이트가 쿠키를 저장하지 않아요. 앞으로 Google AdSense 같은 광고를 싣게 되면, 시작하기 전에 이 방침에 쓰는 도구와 처리하는 정보, 거부하는 방법을 적어 알릴게요.</p>}
+      <p class="mt-2" id="stats"><b class="text-ink">방문 통계</b>: 사이트를 더 쓰기 편하게 고치려고, 누구인지 알 수 없는 숫자로만 방문 통계를 봐요. 쿠키나 기기 저장소를 쓰지 않아요.</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        <li><b class="text-ink">Cloudflare Web Analytics</b>: 페이지를 열면 브라우저가 Cloudflare, Inc.(미국)에 연 페이지 주소, 이전 페이지 주소(들어온 경로), 브라우저·기기 종류, 화면 크기, 페이지가 뜬 시간을 보내요. Cloudflare는 이 정보로 이용자를 알아보거나 추적하지 않고, 운영자는 페이지별 방문 수 같은 모아진 숫자만 봐요. 자세한 내용은 <a class="underline" href="https://www.cloudflare.com/web-analytics/" rel="noopener noreferrer" target="_blank">Cloudflare Web Analytics 안내</a>와 <a class="underline" href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">Cloudflare 개인정보 정책</a>에서 볼 수 있어요.</li>
+        <li><b class="text-ink">동네 찾기 단계 수</b>: 동네 찾기에서 어느 단계까지 갔는지(예: '집값 화면', '결과 목록') 날짜별 개수만 세어 사이트 데이터베이스(Cloudflare D1)에 남겨요. 적은 회사·학교, 예산, 고른 동네, 위치, IP 주소, 기기 정보는 보내지도 저장하지도 않아요. 개인을 알아볼 수 없는 숫자라 따로 지우는 기간을 두지 않아요.</li>
+        <li><b class="text-ink">거부하는 방법</b>: 브라우저의 추적 거부 신호(Global Privacy Control)를 켜면 동네 찾기 단계를 세지 않아요. 광고·추적 차단 확장 프로그램이나 브라우저 설정으로 Cloudflare Web Analytics(static.cloudflareinsights.com)를 막아도 돼요. 막아도 사이트 이용에는 제한이 없어요.</li>
+      </ul>
     </section>
     <section>
       <h2 class="font-bold text-ink">{nStore}. 이용자 기기에 저장하는 정보</h2>
@@ -50,7 +56,7 @@ const keepY = Math.round(FEEDBACK.retentionDays / 365);
           <thead><tr class="text-ink"><th class="py-2 pr-3">받는 곳(국가)</th><th class="py-2 pr-3">맡기는 일</th><th class="py-2 pr-3">옮겨지는 항목</th><th class="py-2">보관</th></tr></thead>
           <tbody>
             <tr class="border-t border-line align-top"><td class="py-2 pr-3">Google LLC(미국)<br /><a class="underline" href="https://support.google.com/policies/contact/general_privacy_form" rel="noopener noreferrer" target="_blank">개인정보 문의</a></td><td class="py-2 pr-3">의견 보관(구글 시트), 운영자 메일 알림</td><td class="py-2 pr-3">의견 종류·내용, 보낸 페이지, 받은 시각, (선택) 이메일</td><td class="py-2">받은 날부터 {keepY}년</td></tr>
-            <tr class="border-t border-line align-top"><td class="py-2 pr-3">Cloudflare, Inc.(미국)<br /><a class="underline" href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">개인정보 정책</a></td><td class="py-2 pr-3">사이트 운영(호스팅), 의견 전달, 자동 입력 방지</td><td class="py-2 pr-3">위 의견 항목(전달만 하고 저장하지 않음), 접속 정보</td><td class="py-2">전달 즉시 삭제(접속 기록은 Cloudflare 정책에 따름)</td></tr>
+            <tr class="border-t border-line align-top"><td class="py-2 pr-3">Cloudflare, Inc.(미국)<br /><a class="underline" href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer" target="_blank">개인정보 정책</a></td><td class="py-2 pr-3">사이트 운영(호스팅), 의견 전달, 자동 입력 방지, 방문 통계(2항)</td><td class="py-2 pr-3">위 의견 항목(전달만 하고 저장하지 않음), 접속 정보</td><td class="py-2">전달 즉시 삭제(접속 기록은 Cloudflare 정책에 따름)</td></tr>
           </tbody>
         </table>
       </div>
