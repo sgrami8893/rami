@@ -68,6 +68,24 @@ export function loanLine(ctx: LoanCtx): HTMLElement | null {
   return box;
 }
 
+/** 건물 화면 맨 위 한 줄(2026-12-02 사용자 '추천으로' 1 A안): 값을 넣지 않아도 이 넓이 가장 최근 전세로 한 달 이자를 보여 준다.
+ *  '나는'을 고른 적 없으면 청년(대상 사용자 20~30대) 기준이라고 적는다. 누르면 계산 판. */
+export function loanTop(ctx: LoanCtx & { ym: string }): HTMLElement | null {
+  if (!loanOn() || !(ctx.dep > 0)) return null;
+  const s = read();
+  const who: Who = s.who ?? 'y';
+  const c = calcLoan(ctx.dep, who, s.inc, s.cuts, today());
+  const box = h('button', 'loan-top'); box.type = 'button';
+  const t = h('span', 'loan-top-t');
+  t.append(document.createTextNode(`최근 전세 ${won(ctx.dep)}(${ctx.ym})이면`), h('br'));
+  if (c.ok) {
+    t.append(h('b', '', `나라 전세대출 한 달 이자 ${manWon(c.monthly)}`), h('small', '', ` ${WHO.find((w) => w.k === who)!.l} 기준`));
+  } else t.append(h('b', '', c.why));
+  box.append(t, h('span', 'loan-top-go', '나에게 맞게 ›'));
+  box.addEventListener('click', () => openLoan(ctx, box));
+  return box;
+}
+
 let open: HTMLElement | null = null;
 /** 계산 판(PC·폰 모두 화면 전체). 주소 끝 #loan, '뒤로'가 닫기 */
 export function openLoan(ctx: LoanCtx, from?: HTMLElement) {

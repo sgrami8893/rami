@@ -567,15 +567,15 @@ body:has([data-bottom-bar]) .v-pill:not(.mv-back) { bottom: calc(92px + env(safe
 html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(-50%, calc(100% + 28px)); opacity: 0; visibility: hidden; transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s; }
 @media (prefers-reduced-motion: reduce) { .v-pill:not(.mv-back) { transition: none !important; } }
 
-/* 지도 로딩(브랜드 B): 0.5초 안에 뜨면 아무것도 안 보이고, 넘으면 콕 핀이 내려앉는다 */
+/* 지도 로딩: 0.5초 안에 뜨면 아무것도 안 보이고, 넘으면 글자 로고(동네/콕콕 판, 2026-12-02 사용자 '우리 로고 이거 아니였어?')가 내려앉는다 */
 .map-loading{position:absolute;inset:0;z-index:450;pointer-events:none;background:rgb(242 244 246/.55);opacity:0;animation:ml-in .2s ease-out .5s forwards}
 .map-loading.is-err{opacity:1;animation:none}
-.map-loading .ml-pin{filter:drop-shadow(0 4px 8px rgb(59 115 102/.22));animation:ml-drop .45s cubic-bezier(.3,1.4,.5,1) .5s both}
-.map-loading .ml-dot{transform-origin:12px 10.7px;animation:ml-dot .3s ease-out .9s both}
+.map-loading .ml-pin{box-shadow:0 4px 12px rgb(59 115 102/.24);animation:ml-drop .45s cubic-bezier(.3,1.4,.5,1) .5s both}
+.map-loading .ml-pin b.d::before{animation:ml-dot .3s ease-out .9s both}
 @keyframes ml-in{to{opacity:1}}
 @keyframes ml-drop{from{transform:translateY(-8px)}to{transform:none}}
-@keyframes ml-dot{from{transform:scale(0)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){.map-loading{animation:none;opacity:1}.map-loading .ml-pin,.map-loading .ml-dot{animation:none}}
+@keyframes ml-dot{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.map-loading{animation:none;opacity:1}.map-loading .ml-pin,.map-loading .ml-pin b.d::before{animation:none}}
 
 /* 주차장 시·군·구 목록: 동 바로가기 칩(가로로 넘겨 보기) */
 .v-dongjump{display:flex;gap:6px;margin:10px -20px 0;padding:2px 20px 4px;overflow-x:auto;scrollbar-width:none}
@@ -2706,3 +2706,44 @@ html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '
 .kok-fold[open] > summary::after { content: '접기'; }
 /* 네이버 지도 바탕일 때: 왼쪽 아래는 네이버 로고·'© NAVER Corp.' 자리(가리면 안 됨) → '자료 출처'를 그 위로 올린다 */
 .map-pane:has(.kk-nv) > .map-note { bottom: 34px; }
+
+/* ── 지도 표시 하나로(2026-12-02 사용자 E안 '그래도 우리 아이덴티티 색상'): 첫 화면·동네 찾기·출퇴근지·전월세 동·건물 표시를
+   유칼립투스 한 줄 알약(이름 · 값)으로. 두 줄 진한 상자를 줄여 빽빽한 느낌을 덜고, 색 지도(네이버) 위에서도 읽히게.
+   고른 것만 더 진한 초록. 테두리 없음(사이트 원칙). 주차장(요금 색)·흐린 칸·이웃 동(흰 한 줄)은 뜻이 달라 그대로 ── */
+html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) {
+  --kk-bg: var(--kk-on, #3B7366); --kk-fg: #fff; --kk-sub: rgb(255 255 255 / .82);
+  flex-direction: row; align-items: baseline; gap: 5px; padding: 3px 9px 4px; border-radius: 9999px;
+  background: var(--kk-bg); color: #fff; box-shadow: 0 1px 2px rgb(16 18 22 / .18), 0 3px 8px rgb(16 18 22 / .14); line-height: 1.2; }
+html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) s { display: inline-flex; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--kk-sub); letter-spacing: -.02em; }
+html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) b { font-size: calc(13.5px * var(--fs, 1)); font-weight: 800; color: #fff; letter-spacing: -.03em; }
+html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) b small { color: rgb(255 255 255 / .85); }
+html body .mv-lbl-wrap .kk-area.kk-tl::after { display: none; }
+html body .mv-lbl-wrap .kk-area.kk-tl s::before { display: none; }
+html body .mv-lbl-wrap .kk-area.is-sel:not(.is-bg):not(.is-muted) { --kk-bg: #1F4A40; box-shadow: 0 2px 4px rgb(16 18 22 / .22), 0 6px 16px rgb(16 18 22 / .2); }
+/* 건물: 같은 한 줄 알약 + 아래 줄기·점(정확한 자리) 유지. 종류는 위 탭으로 고르므로 색으로 나누지 않음 */
+html body .mv-bpin-wrap .kk-pin.kk-b2:not(.is-dim):not(.is-grp) { --kk-bg: var(--kk-on, #3B7366); --kk-stem: var(--kk-on, #3B7366); --kk-sub: rgb(255 255 255 / .82); background: var(--kk-bg); color: #fff;
+  flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; padding: 3px 9px 4px; border-radius: 9999px; box-shadow: 0 1px 2px rgb(16 18 22 / .18), 0 3px 8px rgb(16 18 22 / .14); }
+html body .mv-bpin-wrap .kk-pin.kk-b2 > s { font-size: calc(11px * var(--fs, 1)); font-weight: 600; color: var(--kk-sub); }
+html body .mv-bpin-wrap .kk-pin.kk-b2 > b { font-size: calc(13.5px * var(--fs, 1)); }
+html body .mv-bpin-wrap .kk-pin.kk-b2.is-on:not(.is-dim) { --kk-bg: #1F4A40; --kk-stem: #1F4A40; flex-direction: column; align-items: center; gap: 0; border-radius: 12px; padding: 7px 13px 8px; }
+@media (hover: hover) { html body .mv-bpin-wrap:hover .kk-pin.kk-b2:not(.is-dim) { flex-direction: column; align-items: center; gap: 0; border-radius: 12px; padding: 7px 13px 8px; } }
+/* 첫 화면 '두드러진 점': 글자만 → 같은 알약(이름 · 한 줄) */
+html body .ex-lbl:not(.is-plain) { flex-direction: row; align-items: baseline; gap: 5px; padding: 3px 9px 4px; border-radius: 9999px; background: var(--kk-on, #3B7366);
+  box-shadow: 0 1px 2px rgb(16 18 22 / .18), 0 3px 8px rgb(16 18 22 / .14); }
+html body .ex-lbl::after { display: none; }
+html body .ex-lbl b, html body .ex-lbl s { -webkit-text-stroke: 0; text-shadow: none; }
+html body .ex-lbl:not(.is-plain) b { font-size: calc(13.5px * var(--fs, 1)); color: #fff; }
+html body .ex-lbl:not(.is-plain) s { margin-top: 0; font-size: calc(11.5px * var(--fs, 1)); color: rgb(255 255 255 / .85); }
+html body .ex-lbl.is-plain { padding: 2px 8px; border-radius: 9999px; background: rgb(255 255 255 / .94); box-shadow: 0 1px 4px rgb(16 18 22 / .14); }
+html body .ex-lbl.is-plain b { -webkit-text-stroke: 0; font-size: calc(12.5px * var(--fs, 1)); color: #333D4B; }
+html body .ex-wrap:hover .ex-lbl:not(.is-plain) b { color: #fff; }
+html body .ex-wrap:hover .ex-lbl:not(.is-plain), html body .ex-lbl.is-sel { background: #1F4A40; }
+html body .ex-lbl.is-sel b { padding: 0; background: none; }
+/* 건물 화면 맨 위 전세대출 이자 한 줄(2026-12-02 1 A안) */
+.loan-top { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 11px 14px; border-radius: 12px; background: #EEF4F2; text-align: left; color: var(--color-ink); font-size: calc(13.5px * var(--fs, 1)); line-height: 1.45; }
+.loan-top:hover { background: #E4EEEA; }
+.loan-top:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.loan-top-t { flex: 1; min-width: 0; color: var(--color-ink-2); }
+.loan-top-t b { font-size: calc(15.5px * var(--fs, 1)); font-weight: 800; color: #24584C; letter-spacing: -.02em; }
+.loan-top-t small { font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+.loan-top-go { flex: none; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #24584C; white-space: nowrap; }
