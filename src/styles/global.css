@@ -2175,12 +2175,8 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .home-tip { margin-top: 6px; font-size: calc(13.5px * var(--fs, 1)); color: #6B7684; }
 .home-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 12px 18px; border-radius: 999px; background: #3B7366; color: #fff; font-weight: 700; font-size: calc(15px * var(--fs, 1)); text-decoration: none; }
 .home-cta:hover { background: #31635A; }
-.home-links { margin-top: 24px; display: grid; gap: 4px; }
-.home-links a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-radius: 12px; color: var(--color-ink); text-decoration: none; }
-.home-links a:hover { background: #F2F4F6; }
-.home-links svg { color: #3B7366; flex: none; }
-.home-links b { display: block; font-size: calc(15px * var(--fs, 1)); }
-.home-links s { display: block; text-decoration: none; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.home-first { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
+.home-first:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 폰: 지도 먼저. 아래 메뉴 바로 위 버튼 하나 = '출퇴근으로 동네 찾기'(목록 버튼 대신, 떠 있는 버튼은 하나만) */
 html.msheet[data-home] .sh-toggle { display: none !important; }
 html.msheet[data-home][data-sheet="peek"] .home-cta { visibility: visible; position: fixed; z-index: 900; left: 50%; transform: translateX(-50%); bottom: calc(var(--bb, 64px) + 12px); margin: 0; white-space: nowrap; box-shadow: 0 4px 14px rgb(25 31 40 / .22); }
@@ -2336,6 +2332,10 @@ html.home-cmp-on { overflow: hidden; }
 .ex-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .ex-quick button { min-height: 34px; padding: 0 12px; border-radius: 999px; background: #EEF4F2; color: #2E5C51; font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
 .ex-quick button:hover { background: #E0E9E7; }
+.ex-first, .leaflet-container .ex-first { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 10px; border-top: 1px solid #E5E8EB; padding-top: 4px; font-size: calc(14.5px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; justify-content: space-between; }
+@media (min-width: 1024px) { .ex-first, .leaflet-container .ex-first { display: none; } } /* PC는 왼쪽 판 소개 아래 한 줄(.home-first) */
+.kokd-first { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: 12px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
+.kokd-first:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ex-note { margin: 10px 0 0; font-size: calc(11.5px * var(--fs, 1)); color: #8B95A1; }
 .ex-ask.is-done { top: 14px; transform: translateX(-50%); width: auto; max-width: calc(100% - 32px); padding: 4px 4px 4px 16px; border-radius: 999px; }
 .ex-ask.is-done .ex-q { display: none; }
