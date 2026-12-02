@@ -9,6 +9,7 @@ import { ICONS } from '../lib/icons.ts';
 import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
 import { PRI, PRI_MAX, parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
+import { funnel } from './funnel.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
@@ -77,6 +78,10 @@ function mount(root: HTMLElement) {
     shown: PAGE,
     focus: '',
   };
+  // 방문 통계(2026-12-02 사용자: 어디서 멈추는지): 처음부터 시작했을 때만 단계마다 한 번 센다. 고른 값은 보내지 않는다(src/scripts/funnel.ts)
+  const ev = funnel();
+  const fresh = !['pr', 'to', 'dep', 'd'].some((k) => P.get(k)) && location.hash !== '#cand';
+  ev(fresh ? 'open' : 'link');
   let cand: string[] = [];
   try { cand = (P.get('d') ?? '').split(',').filter((c) => /^\d{8}$/.test(c)); if (!cand.length) cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
   cand = cand.slice(0, MAX);
@@ -122,6 +127,7 @@ function mount(root: HTMLElement) {
   const go = (step: typeof st.step) => {
     if (step !== 'cand') closeFull();
     st.step = step; root.dataset.step = step;
+    if (fresh && step !== 'pri') ev(step);
     $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
     if (step === 'list') {
       paintMap(); renderList();
@@ -448,6 +454,7 @@ function mount(root: HTMLElement) {
   $('.kok-morebtn').addEventListener('click', () => { st.shown += PAGE; renderList(); });
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
+    if (fresh && t.closest('a.kok-open, .kok-ax a[href^="/kok/"]')) ev('dong');
     const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many' | 'wide'; st.shown = PAGE; setUrl(); renderList(); return; }
     const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; press('[data-t]', (b) => b.dataset.t === st.t); setUrl(); if (st.step === 'list') { paintMap(); renderList(); } announce(`${TN[st.t]}로 바꿨어요.`); return; }
     const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' })); document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); /* 폰 목록 화면이면 지도 화면으로 바꾼 뒤 그 동으로 */ } return; }
@@ -482,6 +489,7 @@ function mount(root: HTMLElement) {
     const ok = (hit[c] ?? 0) > 0;
     body.innerHTML = `<div class="kok-mc"><p class="kok-note">${esc(r[3])}</p>${ok ? facts(r) : `<p class="kok-note mt-1">${esc(budgetTxt())} ${TN[st.t]} 거래가 최근 12개월에 없어요.</p>`}
       <div class="kok-mc-a">${href ? `<a class="v-btn pri" href="${esc(href)}${location.search}">동네 보기</a>` : ''}${ok ? `<button type="button" class="v-btn sec" data-mc-add aria-pressed="${cand.includes(c)}">${star}${cand.includes(c) ? '담음' : '담기'}</button>` : ''}</div></div>`;
+    if (fresh) body.querySelector('a.v-btn.pri')?.addEventListener('click', () => ev('dong'));
     body.querySelector('[data-mc-add]')?.addEventListener('click', (ev) => { toggle(c); const b = ev.currentTarget as HTMLButtonElement; const on = cand.includes(c); b.setAttribute('aria-pressed', String(on)); b.innerHTML = `${star}${on ? '담음' : '담기'}`; });
   };
   document.addEventListener('kok:card', onCard);
