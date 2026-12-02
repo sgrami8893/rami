@@ -8,15 +8,16 @@ import { breadcrumb, itemList } from '../../lib/jsonld.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }];
 const abs = (p: string) => new URL(p, Astro.site).href;
 const groups = [
-  { t: '전월세', items: LIFE_GUIDES.filter((g) => g.tool === 'rent').map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
+  { t: '동네 고르기', items: LIFE_GUIDES.filter((g) => g.topic === 'pick').map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
+  { t: '전월세 계약', items: LIFE_GUIDES.filter((g) => g.tool === 'rent' && !g.topic).map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
   { t: '주차', items: LIFE_GUIDES.filter((g) => g.tool === 'parking').map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
   { t: '무인민원발급기', items: GUIDES.slice(0, 4).map((g) => ({ title: g.title, d: g.summary, href: guidePath(g) })).concat([{ title: '무인민원발급기 가이드 전체 보기', d: '', href: '/muin/guide/' }]) },
 ];
 ---
-<BaseLayout title="생활 가이드 | 전입신고·확정일자, 전월세 전환, 계약 서류, 주차 감면" description="전월세 계약과 이사, 공영주차장, 무인민원발급기를 쓸 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요." crumbs={crumbs}
+<BaseLayout title="생활 가이드 | 자취·신혼집 동네 고르기, 전입신고·확정일자, 계약 서류" description="자취·신혼집 동네를 고를 때 보는 숫자와 전월세 계약, 이사, 공영주차장, 무인민원발급기를 쓸 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요." crumbs={crumbs}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(LIFE_GUIDES.map((g) => ({ name: g.title, url: abs(lifePath(g)) })))]}>
   <h1 class="v-h1">생활 가이드</h1>
-  <p class="mt-1 text-body text-ink-2">이사·계약·주차·서류 발급 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요.</p>
+  <p class="mt-1 text-body text-ink-2">동네 고르기·계약·이사·주차·서류 발급 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요.</p>
   <a href={FIRST_BASE} class="fs-entry"><span><small>처음이라면 여기부터</small><b>{FIRST_TITLE}</b><span>시세 읽기부터 계약서·잔금 날·갱신까지, 한 칸에 1분씩 눌러 보며 알아 가요.</span></span><em aria-hidden="true">›</em></a>
   {groups.map((gr) => (
     <section class="mt-6">
