@@ -128,6 +128,23 @@ function mount(root: HTMLElement) {
   };
   addEventListener('popstate', onPop);
   root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-cand-back]')) leaveCand(); });
+  // 회사를 고르면 바로 지도에(2026-12-02 사용자 '추천으로' 2 A안): 예산을 고르기 전에도 그 둘레로 가서 동마다 출퇴근 N분.
+  // 예산을 고르면 목록 단계가 예산 안 거래 없는 동을 지우고 번호를 붙인다(지금과 같음)
+  const PREVIEW_MAX = 60;
+  const previewMap = () => {
+    if (!place) return;
+    const lab: Record<string, string> = {}, on: Record<string, number> = {};
+    for (const r of rows) {
+      const c = commuteOf(r);
+      if (!c || c.sort > PREVIEW_MAX) continue;
+      lab[r[0]] = c.txt.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, '');
+      on[r[0]] = 1;
+    }
+    setMap(on, cand);
+    last().info = { lab, top: [], dest: { ll: place.ll, n: place.n }, pts: {} };
+    document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
+    if (flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
+  };
   const go = (step: typeof st.step) => {
     if (step !== 'cand') closeFull();
     st.step = step; root.dataset.step = step;
@@ -146,6 +163,7 @@ function mount(root: HTMLElement) {
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
     else if (step === 'cand') { openFull(); renderCand(); }
+    else if (step === 'price' && place) previewMap();
     else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
     if (step === 'pri') paintPri();
     if (step === 'to') showKeep();
@@ -647,7 +665,7 @@ function mount(root: HTMLElement) {
         bus = b;
         if (document.getElementById('kok') !== root || !place || st.by === 'c') return;
         setCommute();
-        if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand();
+        if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand(); else if (st.step === 'price') previewMap();
       }).catch(() => { /* 버스 자료가 없으면 지하철만 */ });
     }).catch(() => { toast('지하철 자료를 불러오지 못했어요. 자차로 보거나 잠시 뒤 다시 시도해 주세요.'); });
   }).then(() => {
