@@ -2258,3 +2258,11 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
    흰 판 + 진한 유칼립투스 글씨 + 유칼립투스 테두리로 '고른 곳'을 보여 준다(글자 대비 9:1 이상, KWCAG 1.4.3) */
 html .mv-lbl-wrap .kk-area.is-muted.is-sel { background: #fff; color: #24493F; --kk-fg: #24493F; --kk-sub: #24493F; box-shadow: 0 0 0 2px #3B7366, 0 6px 14px rgb(25 31 40 / .18); }
 html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: #24493F; font-weight: 700; opacity: 1; }
+/* 동네 찾기 동 화면: '집값 | 생활 가게 | 천·공원·볼거리'는 지도 왼쪽 위 흰 판(2026-12-02 사용자 A안). 지도에 붙으면 목록의 탭은 숨김 */
+[data-tour-seg][data-on-map] { display: none; }
+.map-pane .kd-mseg { white-space: nowrap; }
+@media (max-width: 1023px) {
+  html.msheet .map-pane .leaflet-top .leaflet-control.kd-mseg { margin-top: 68px; margin-left: 12px; }
+  html .map-pane .mv-seg.kd-mseg { display: flex; } /* 폰에서 '지도 | 항공' 판은 숨기지만 이 판은 보인다 */
+  html.msheet[data-sheet="full"] .map-pane .kd-mseg { display: none; }
+}
