@@ -257,15 +257,19 @@ function renewBox([n, m, same, over5, down]: Renew) {
   return box;
 }
 
-function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록', initArea?: number, opts: { star?: HomeCand; range?: string | null } = {}) {
+function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, backLabel = '← 건물 목록', initArea?: number, opts: { star?: HomeCand; range?: string | null; sg?: string } = {}) {
   const units = new Map<number, Unit['deals']>();
   for (const u of b.units) { const k = Math.round(u.area); units.set(k, [...(units.get(k) ?? []), ...u.deals]); }
   // 처음 고른 면적 = 거래가 가장 많은 면적, 목록은 작은 면적부터(2026-11-30 사용자 '크기별 순서')
   const areas = [...units.entries()].sort((a, c) => a[0] - c[0]);
   let area = [...areas].sort((a, c) => c[1].length - a[1].length || a[0] - c[0])[0][0];
+  // 지도 알약과 같은 넓이·종류로 연다(2026-12-03 점검: 알약은 16㎡ 월세인데 59㎡ 전세가 먼저 열림). 알약 = repArea(지금 고른 전세/월세·가격·면적 거르기)
+  const kNow = rentMode().k, rep = repArea(b, kNow, f.span);
+  if (rep && units.has(rep.area)) area = rep.area;
   if (initArea !== undefined && units.has(initArea)) area = initArea; // 지도 면적 알약에서 눌러 왔으면 그 면적
   const pickKind = (ds: Unit['deals']) => (ds.filter((d) => d.mon === 0).length >= ds.filter((d) => d.mon > 0).length ? 'j' : 'w');
-  let kind: 'j' | 'w' = pickKind(units.get(area)!);
+  // 지금 고른 종류(기본 월세)가 그 넓이에 있으면 그것, 없으면 많은 쪽
+  let kind: 'j' | 'w' = units.get(area)!.some((d) => (kNow === 'j' ? d.mon === 0 : d.mon > 0)) ? kNow : pickKind(units.get(area)!);
   const btn = h('button', 'v-back', backLabel); btn.type = 'button'; btn.addEventListener('click', back);
   const title = h('h3', 'mt-1 text-h2 font-bold leading-snug text-ink', b.name || '이름 없는 건물'); title.tabIndex = -1;
   const meta = h('p', 'mt-0.5 text-cap text-ink-3', `지번 ${b.jibun} · ${TYPE[b.t]}${b.by && !b.reg?.[0] ? ` · ${b.by}년 지음` : ''}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`);
@@ -390,7 +394,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const star = opts.star ? starBtn(opts.star) : null;
   if (star) { const tw = h('div', 'home-title'); title.replaceWith(tw); tw.append(title, star); }
   // 이 집에서(출퇴근·걸어서) + 부동산 앱으로 넘기기(2026-12-03 B안)
-  const nb = nearBox(b, b.near, opts.range ?? null, wantKids()), go = goBox(b);
+  const nb = nearBox(b, b.near, opts.range ?? null, wantKids()), go = goBox(b, opts.sg);
   if (full) {
     const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
     const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
@@ -507,6 +511,7 @@ function mountTab() {
   let pushed = false;
   const close = () => {
     bldOn(false);
+    if (/^#bld=/.test(location.hash)) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
     hist.hidden = true; hist.replaceChildren(); listBox.hidden = false;
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null }));
     (lastId ? ul.querySelector<HTMLElement>(`[data-bid="${CSS.escape(lastId)}"] button`) : q)?.focus();
@@ -528,10 +533,10 @@ function mountTab() {
     if (document.documentElement.classList.contains('msheet')) {
       const u = `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`;
       if (pushed || location.hash.startsWith('#bld=')) history.replaceState(history.state, '', u); else { history.pushState(history.state, '', u); pushed = true; }
-    }
+    } else history.replaceState(history.state, '', `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`); // PC도 주소에 건물을 남겨 그대로 복사해 보내면 그 건물이 열리게(2026-12-03 사용자). 뒤로 쌓지는 않는다
     const sts = all.filter((x) => x.t === b.t && x.near?.[0]).map((x) => x.near![0]);
     const range = homeOn() && sts.length >= 5 && b.dong === dong ? `이 동네 ${TYPE[b.t]} 가운데: 역까지 걸어서 ${Math.min(...sts)}분~${Math.max(...sts)}분` : null;
-    showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea, { star: homeOf(b), range });
+    showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea, { star: homeOf(b), range, sg: root.dataset.sg });
     document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
   };
   q.addEventListener('input', () => { shown = STEP; draw(); });
