@@ -20,7 +20,8 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
-const ONLY = new Set(optS('--only', TOUR_KINDS.join(',')).split(','));
+// 2026-12-03 사용자 '빈약한 데이터는 과감히 버리자': 전통시장·축제는 더 받지 않는다(화면에서도 안 씀). 공원·볼거리만
+const ONLY = new Set(optS('--only', 'park,sight').split(','));
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const K = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
 const OUT = 'src/data/life/tour.json', REPORT = 'src/data/tour.report.json', EMD = 'src/data/geo/emd';
@@ -159,6 +160,7 @@ const prev: { at?: string; rows?: TourRow[] } = existsSync(OUT) ? JSON.parse(awa
 const report: Record<string, unknown> = existsSync(REPORT) ? JSON.parse(await readFile(REPORT, 'utf8')) : {};
 const byKind = new Map<TourKind, TourRow[]>(TOUR_KINDS.map((k) => [k, (prev.rows ?? []).filter((r) => r.k === k)]));
 const RUN: Record<TourKind, () => Promise<TourRow[]>> = { market: fetchMarket, park: fetchPark, fest: fetchFest, sight: fetchSight };
+byKind.set('market', []); byKind.set('fest', []); // 예전 자료에 남은 시장·축제도 지운다(2026-12-03)
 let failed = 0, ran = 0;
 for (const k of TOUR_KINDS) {
   if (!ONLY.has(k)) continue;

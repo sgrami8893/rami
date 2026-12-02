@@ -13,7 +13,7 @@ import { shopsNear, shopSources } from '../../../../../lib/shops.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
-import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
+import { dongCode, parkingOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { kcBars, kcMeter } from '../../../../../lib/kc.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS, AGE_ALL } from '../../../../../lib/life.ts';
@@ -21,7 +21,7 @@ import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.
 import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
 import { lastOf, clock, LAST_SOURCE } from '../../../../../lib/lasttrain.ts';
-import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
+import { pharmPath, PHARM } from '../../../../../lib/life-places.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
 import { walkIntro, josa, festLink, festKind, shortFest } from '../../../../../../scripts/lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
@@ -44,9 +44,8 @@ const wRows = rows.filter((r) => r.wm != null).map((r) => ({ nm: r.name, v: r.wm
 const homeOk = HAS_BUILDINGS && buildingSplit(fileOf(sido, a.sigungu), dong).many > 0;
 const homeT = main && main.t !== 'house' ? main.k : 'v';
 const nb = neighbors(code);
-const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
-const k24 = ks.list.filter((k) => k.is24h).length;
-// 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 1인 세대(행정동 자료를 넓이 비율로 나눈 어림값), 약국·공중화장실 수
+const pk = parkingOf(sido, a.sigungu, dong);
+// 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 약국 수. 1인 세대 어림값·공중화장실 수·무인발급기는 2026-12-03 사용자 '빈약한 데이터는 과감히 버리자'로 뺌
 const life = lifeOf(code);
 // 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
 const center = (cmpRow(code)?.[9] ?? null) as [number, number] | null;
@@ -61,10 +60,9 @@ const shops = shopsNear(center);
 const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
 const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
 const tourPts = placePts;
-// 생활 눈금자(2026-12-02 '글보다 그래프'): 수도권 동 가운데와 견줄 수 있는 것만(1인 세대, 역에서 오르막). 사람 수처럼 견줄 게 없는 건 글 그대로
+// 생활 눈금자(2026-12-02 '글보다 그래프'): 수도권 동 가운데와 견줄 수 있는 것만(20~30대·아이 비율, 역에서 오르막). 사람 수처럼 견줄 게 없는 건 글 그대로
 const upMax = elev ? Math.max(40, elev.up, ELEV_MEDIAN ?? 0) : 40;
 const lifeM = [
-  life?.one != null ? kcMeter({ label: '1인 세대', v: life.one, max: 100, txt: `약 ${life.one}%`, sub: '혼자 사는 세대(어림)', ref: LIFE_MEDIAN.one, refL: LIFE_MEDIAN.one != null ? `수도권 ${LIFE_MEDIAN.one}%` : undefined, ends: ['0%', '100%'], tip: { t: `${dong} 1인 세대 비율(어림)`, v: `약 ${life.one}%`, r: [...(LIFE_MEDIAN.one != null ? [['ref', '수도권 동 가운데', `${LIFE_MEDIAN.one}%`]] as [('ref'), string, string][] : []), ['', '세대', `${(life.hh ?? 0).toLocaleString('ko-KR')}세대`]] } }) : null,
   // 또래 인구(2026-12-02): 주민등록 20~30대, 0~9세 비율. 수도권 사람 전체 비율과 나란히(판정 없음)
   life?.young != null ? kcMeter({ label: '20~30대', v: life.young, max: Math.max(60, life.young), txt: `${life.young}%`, sub: '주민등록 인구 중', ref: AGE_ALL.young, refL: AGE_ALL.young != null ? `수도권 전체 ${AGE_ALL.young}%` : undefined, ends: ['0%', `${Math.max(60, life.young)}%`], tip: { t: `${dong} 20~30대 비율`, v: `${life.young}%`, r: [...(AGE_ALL.young != null ? [['ref', '수도권 전체', `${AGE_ALL.young}%`]] as [('ref'), string, string][] : []), ['', '기준', LIFE_BASIS.age ?? '']] } }) : null,
   life?.kids != null ? kcMeter({ label: '아이(0~9세)', v: life.kids, max: Math.max(15, life.kids), txt: `${life.kids}%`, sub: '주민등록 인구 중', ref: AGE_ALL.kids, refL: AGE_ALL.kids != null ? `수도권 전체 ${AGE_ALL.kids}%` : undefined, ends: ['0%', `${Math.max(15, life.kids)}%`], tip: { t: `${dong} 0~9세 아이 비율`, v: `${life.kids}%`, r: [...(AGE_ALL.kids != null ? [['ref', '수도권 전체', `${AGE_ALL.kids}%`]] as [('ref'), string, string][] : []), ['', '기준', LIFE_BASIS.age ?? '']] } }) : null,
@@ -82,7 +80,7 @@ const near = { water: first('water'), park: first('park') };
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
 const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
-const phHref = lifeHref(PHARM, pharmPath), wcHref = lifeHref(TOILET, toiletPath);
+const phHref = lifeHref(PHARM, pharmPath);
 const share = rentShare(dong, a);
 // '망원동으로', '신림로' 처럼 받침에 맞는 조사(받침 없거나 ㄹ이면 '로')
 const ro = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
@@ -100,7 +98,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게 */}
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}</div>
-    <DongArt rows={tour.walk ? tour.list : tour.cards} />
+    <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {(life?.pop != null || tour.walk) && (
       <ul class="kokd-facts" aria-label="이 동네 한눈에">
@@ -163,13 +161,11 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       {lifeM.length > 0 && <div class={`kc-meters${lifeM.length > 1 ? ' two' : ''}`} set:html={lifeM.join('')} />}
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
-        <li><Icon name="file-text" size={20} /><span>무인민원발급기</span><b>{ks.list.length ? `${ks.list.length}곳${k24 ? ` · 24시간 ${k24}` : ''}` : '없음'}</b>{ks.href && <a href={ks.href}>보기</a>}</li>
         {last && <li><Icon name="moon" size={20} /><span>역 막차</span><b>평일 {clock(last.wk)}<small> · {last.st}역 {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small></b></li>}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
-        {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
-      {(life || elev || last) && <details class="kok-fold mt-2"><summary>생활 숫자의 자료와 기준</summary><p class="kok-note">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p></details>}
+      {(life || elev || last) && <details class="kok-fold mt-2"><summary>생활 숫자의 자료와 기준</summary><p class="kok-note">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, '약국은 국립중앙의료원 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p></details>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
