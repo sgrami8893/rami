@@ -14,11 +14,12 @@ jobs:
       - name: 철도 시간표 API(KRIC) 접속
         env: { KK: "${{ secrets.KRIC_KEY }}" }
         run: |
-          echo "키 길이: ${#KK}"
+          echo "키 길이: ${#KK}, 특수문자: $(printf %s "$KK" | tr -d "A-Za-z0-9" | fold -w1 | sort -u | tr -d "\n")"
           B="https://openapi.kric.go.kr/openapi/trainUseInfo/subwayTimetable"
           for q in "railOprIsttCd=S1&lnCd=2&stinCd=222" "railOprIsttCd=S1&lnCd=2&stinCd=0222" "railOprIsttCd=S1&lnCd=1&stinCd=150" "railOprIsttCd=KR&lnCd=K1&stinCd=K210"; do
             echo "== $q"
-            curl -s -m 40 -w '\nHTTP %{http_code} %{time_total}s\n' "$B?serviceKey=$KK&format=json&dayCd=8&$q" | head -c 1500 | sed "s/$KK/KEY/g"; echo
+            echo "-- 그대로"; curl -s -m 40 -w '\nHTTP %{http_code} %{time_total}s\n' "$B?serviceKey=$KK&format=json&dayCd=8&$q" | head -c 1500 || true; echo
+            echo "-- 인코딩"; curl -s -m 40 -G -w '\nHTTP %{http_code} %{time_total}s\n' --data-urlencode "serviceKey=$KK" "$B?format=json&dayCd=8&$q" | head -c 1500 || true; echo
           done
       - name: 역 코드 자료 페이지
         run: |
