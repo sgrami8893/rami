@@ -12,7 +12,9 @@ const { h } = Astro.props as { h: Hub };
 const rows = hubRows(h);
 const SHOW = 30;
 const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : v.toLocaleString('ko-KR'));
-const w = (x: { dep: number | null; mon: number } | null) => (x ? `${x.dep != null ? `${amt(x.dep)}/` : ''}${x.mon}만` : null);
+// 가운데값 보증금은 끝자리를 덜어 읽기 쉽게(2026-12-02 실사이트 점검 '6,025/57만'): 1억 아래 100만, 1억부터 1,000만 단위
+const tidy = (v: number) => (v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100);
+const w = (x: { dep: number | null; mon: number } | null) => (x ? `${x.dep != null ? `${amt(tidy(x.dep))}/` : ''}${x.mon}만` : null);
 const facts = (r: (typeof rows)[number]) => [['원룸', w(r.room)], ['빌라', w(r.villa)], ['오피스텔', w(r.off)]].filter((x): x is [string, string] => !!x[1]).slice(0, 2);
 const n30 = rows.filter((r) => r.min <= 30).length;
 const ll = hubLL(h)!;
@@ -40,7 +42,7 @@ const others = HUBS.filter((x) => x.slug !== h.slug && hubLL(x));
     </ol>
     {rows.length > SHOW && <button type="button" class="hub-more v-btn" data-more>{`나머지 ${rows.length - SHOW}곳 더 보기`}</button>}
     <a class="hub-cta" href={hubKokHref(h)}><span>내 예산·중요한 것 넣어 다시 보기</span><Icon name="chevron-right" size={18} /></a>
-    <p class="hub-note">출퇴근은 동 가운데에서 {h.name}까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 국토교통부 실거래 가운데값(보증금/월세, 거래 5건 이상만). 좋고 나쁨이 아니라 숫자예요.</p>
+    <p class="hub-note">출퇴근은 동 가운데에서 {h.name}까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 국토교통부 실거래 가운데값(보증금/월세, 거래 5건 이상만)이고, 보증금은 1억 아래는 100만, 1억부터는 1,000만 단위로 어림했어요. 좋고 나쁨이 아니라 숫자예요.</p>
     <nav class="hub-other" aria-label="다른 출퇴근지">
       <h2>다른 출퇴근지</h2>
       <p>{others.map((x) => <a href={`/kok/to/${x.slug}/`}>{x.name}</a>)}</p>
