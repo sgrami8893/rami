@@ -162,6 +162,32 @@ export async function createMap(canvas: HTMLElement) {
   };
   // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
   if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(true); }
+  // 시안 전용(2026-12-02, main에 넣지 않음): ?base=naver → 네이버 지도(NCP Maps JS v3)를 Leaflet 아래에 깔고 가운데·확대를 따라가게 한다.
+  // 우리 이름표·핀은 Leaflet 그대로 위에 뜬다. 키는 .env 의 PUBLIC_NAVER_MAP_KEY(콘솔 Application의 Client ID), NCP에 Web 서비스 URL http://localhost:4321 등록 필요
+  const naverUnder = async () => {
+    const key = (import.meta.env.PUBLIC_NAVER_MAP_KEY ?? '').trim();
+    if (!key) { toast('네이버 지도 키(PUBLIC_NAVER_MAP_KEY)가 .env에 없어요.', { key: 'nv' }); return; }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as unknown as { naver?: { maps: any }; navermap_authFailure?: () => void };
+    w.navermap_authFailure = () => toast('네이버 지도 인증 실패: 콘솔의 Web 서비스 URL에 이 주소가 등록돼 있는지 봐 주세요.', { key: 'nv' });
+    await new Promise((ok, no) => { const s = Object.assign(document.createElement('script'), { src: `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(key)}`, onload: ok, onerror: no }); document.head.append(s); });
+    const N = w.naver!.maps;
+    map.removeLayer(tiles);
+    map.options.zoomSnap = 1; map.options.zoomDelta = 1; map.setZoom(Math.round(map.getZoom()), { animate: false });
+    canvas.style.background = 'transparent';
+    const under = document.createElement('div');
+    under.className = 'kk-naver';
+    under.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none';
+    canvas.prepend(under);
+    const c0 = map.getCenter();
+    const nm = new N.Map(under, { center: new N.LatLng(c0.lat, c0.lng), zoom: map.getZoom(), zoomControl: false, mapTypeControl: false, scaleControl: false,
+      logoControl: true, mapDataControl: true, draggable: false, pinchZoom: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, disableKineticPan: true });
+    const sync = () => { const c = map.getCenter(); nm.setZoom(Math.round(map.getZoom()), false); nm.setCenter(new N.LatLng(c.lat, c.lng)); };
+    map.on('move zoom zoomend resize', sync); sync();
+    canvas.dataset.base = 'naver';
+    kk('네이버 지도 시안', {});
+  };
+  if (new URLSearchParams(location.search).get('base') === 'naver') { swapped = true; void naverUnder().catch((e) => toast(`네이버 지도를 못 불러왔어요: ${String(e)}`, { key: 'nv' })); }
   vw.on('tileload', () => { ok++; });
   vw.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
   vw.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
