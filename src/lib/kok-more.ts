@@ -65,8 +65,10 @@ export function kokMore() {
     if (ll) {
       const e = elevOf(c, ll);
       const sh = new Map(shopsNear(ll).map((x) => [x.k, x.min ?? 0]));
-      const g = l.find((r) => r.k === 'water' || r.k === 'park' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())));
-      m.l = [e ? e.up : null, sh.get('conv') ?? 0, sh.get('mart') ?? 0, sh.get('laundry') ?? 0, sh.get('kids') ?? 0, g ? g.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '', g ? g.min : 0];
+      // 아주 작은 쉼터(1,000㎡ 안, 마을마당 등)·공공공지는 산책 길로 보지 않는다. 이름에 '공원'이 빠진 공원 자료('신도')는 종류를 붙인다
+      const g = l.find((r) => r.k === 'water' || (r.k === 'park' && !(Number(r.s) > 0 && Number(r.s) < 1000) && !/공지$/.test(r.n.trim())) || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())));
+      const gName = (r: NonNullable<typeof g>) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return r.k === 'park' && !/(공원|마당|숲|광장|동산|정원|길|천)$/.test(n) ? `${n.replace(/\s+/g, '')} ${r.sub && /공원$/.test(r.sub) ? r.sub : '공원'}` : n; };
+      m.l = [e ? e.up : null, sh.get('conv') ?? 0, sh.get('mart') ?? 0, sh.get('laundry') ?? 0, sh.get('kids') ?? 0, g ? gName(g) : '', g ? g.min : 0];
     }
   }
   cache = { from: '', to, d };
