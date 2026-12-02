@@ -695,7 +695,7 @@ html.sh-pre #main { transition: none !important; }
 @media (max-width: 1023px) {
   html.msheet #main { transition: none; border-radius: 0; box-shadow: none; }
   html.msheet[data-sheet="peek"] #main { visibility: hidden; }
-  html.msheet[data-sheet="full"] #main { animation: sh-in .14s ease-out; }
+  html.msheet.sh-swap[data-sheet="full"] #main { animation: sh-in .14s ease-out; } /* 버튼으로 바꿀 때만. 첫 로딩엔 없음(2026-12-03 점검: 스크립트가 무거우면 애니메이션 시작이 몇 초 밀려 목록이 투명한 채 지도가 비쳐 보였음) */
   html.msheet[data-sheet="full"] #main::after { content: ''; display: block; height: 76px; } /* 마지막 줄이 버튼에 가리지 않게 */
   html.msheet[data-sheet="full"] #main { padding-top: calc(12px + env(safe-area-inset-top)); }
   html.msheet .sh-toggle { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--bb, 0px) + 12px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px;
