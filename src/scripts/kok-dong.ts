@@ -7,6 +7,7 @@ import { toast } from './ui/toast.ts';
 import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
+import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { clock } from '../lib/clock.ts';
 import { kcSeg, esc as kesc } from '../lib/kc.ts';
 
@@ -69,9 +70,16 @@ function mount(root: HTMLElement) {
       if (to[0] === 'd') { const r = rows.d.find((x) => x[0] === to.slice(1)); if (r?.[9]) place = { n: r[1], ll: r[9] }; }
       const g = await loadSubway().catch(() => null);
       if (to[0] === 's' && g) { const [nm, lat] = to.slice(1).split('@'); const s = g.s.find((x) => x[0] === nm && x[2].toFixed(3) === lat); if (s) place = { n: `${s[0]}역`, ll: [s[2], s[3]] }; }
+      // 건물 주소로 넣은 출퇴근지(a위도,경도,이름 — 동네 찾기 kok-page.ts와 같은 모양)도 동 화면에서 그대로
+      const am = !place && to.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/);
+      if (am) place = { n: am[3], ll: [Number(am[1]), Number(am[2])] };
       if (place) {
-        let txt = '', crowdHtml = '';
+        let txt = '', crowdHtml = '', bus: Bus | null = null;
+        // 버스+지하철(2026-12-02): 버스를 타는 길이 가장 짧으면 그 길을 쓰고, 지하철만 타거나 걷는 길이면 아래 지하철 칸(오르막·막차·붐빔)을 그대로
+        let tx: { min: number; mode: 'walk' | 'bus' | 'sub' | 'mix'; legs: Parameters<typeof legText>[0] } | null = null;
+        if (by !== 'c' && g && (bus = await loadBus().catch(() => null))) { const x = fromPlaceTransit(g, bus, place.ll)(self[9]); if (x.min !== null && !x.walk && x.mode !== 'sub') tx = x; }
         if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
+        else if (tx) txt = `${modeLabel(tx.mode)} ${tx.min}분<small>${esc(legText(tx.legs))} · 어림</small>`;
         else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${x.min}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
             // 역까지 오르막(2026-12-02): 그 길에 타는 역에서 이 동 집들까지(src/data/elev.json, 5m 안쪽은 적지 않음)
             const up = (JSON.parse(root.dataset.elev || '[]') as [number, number][]).find((e) => e[0] === x.si)?.[1];

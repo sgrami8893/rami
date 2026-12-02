@@ -224,6 +224,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/lasttrain.json')?.at),
   },
   {
+    id: 'bus', name: '버스 노선·정류장(출퇴근 시간)',
+    files: ['src/data/bus.json'],
+    origin: '서울특별시 노선정보조회 서비스(15000193, 공공누리 1유형) + 국토교통부 TAGO 버스노선정보(15098529, 경기·인천)', cycle: '매월(노선 개편 수시)',
+    mode: 'auto', how: 'bus-data.yml 매달 9일 03:37(서울 하루 호출 한도 1,000이라 한 번에 서울 750곳쯤만)', maxAgeDays: 45,
+    asOf: (c) => d10(c.json('src/data/bus.json')?.at),
+  },
+  {
     id: 'crowd', name: '출근길 붐빔(지하철 혼잡도)',
     files: ['src/data/crowd.json'],
     origin: '서울교통공사 지하철 혼잡도(공공데이터포털 15071311 odcloud, 1~8호선, 30분 칸) + subway.json 역', cycle: '분기',
