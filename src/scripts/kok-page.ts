@@ -165,7 +165,7 @@ function mount(root: HTMLElement) {
     else if (step === 'cand') { openFull(); renderCand(); }
     else if (step === 'price' && place) previewMap();
     else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
-    if (step === 'pri') paintPri();
+    if (step === 'pri') paintPri(); else priHint();
     if (step === 'to') showKeep();
     if (step === 'price') { const b = $<HTMLButtonElement>('[data-price-back]'); const toPri = !needTo(); b.dataset.go = toPri ? 'pri' : 'to'; b.querySelector('.kok-back-t')!.textContent = toPri ? '중요한 것' : '출퇴근'; }
     if (step === 'price') { press('[data-t]', (b) => b.dataset.t === st.t); setK(st.k); press('[data-dep]', (b) => st.k === 'j' && Number(b.dataset.dep) === st.dep); }
@@ -188,7 +188,10 @@ function mount(root: HTMLElement) {
       b.querySelector('.kok-pri-n')!.textContent = i >= 0 ? String(i + 1) : '';
     });
     $('[data-pri-go]').textContent = afterPri() === 'list' ? '이대로 보기' : '다음';
+    priHint();
   };
+  // 지도에 '고른 것이 두드러진 동' 이름표(map/kok-hint.ts): 결과 목록 전 단계에서만
+  function priHint() { document.dispatchEvent(new CustomEvent('kok:pri', { detail: { keys: st.pr, ask: st.step === 'pri' || st.step === 'to' || (st.step === 'price' && !place) } })); }
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-pk]');
     if (!b) return;

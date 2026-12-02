@@ -558,6 +558,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
   const lifeOv = location.pathname.startsWith('/rent/') ? mountLifeOverlay(ctx, L, map, ac.signal) : null;
   const sig = { signal: ac.signal };
+  // 동네 찾기 '중요한 것' 고르는 동안 지도가 바로 답한다(2026-12-02 시안 6A)
+  if (kokOn()) void import('./kok-hint.ts').then((m) => m.kokHint(L, map, ac.signal));
   let bldPrev: { c: Leaflet.LatLng; z: number } | null = null;
   document.addEventListener('rent:bld-focus', (e) => {
     const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null } | null>).detail;
