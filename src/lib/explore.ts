@@ -1,5 +1,5 @@
 // 첫 화면 '동네 알아 가기 지도'(2026-12-02 사용자 D안: '메인만의 얼굴', 동마다 좋은 점 한 줄, 가격 없음).
-// 시·군·구 카드: 이번 달 축제가 있으면 그 이름, 없으면 넓은 공원. 동 카드: 걸어서 15분 안 이번 달 축제·공원·볼거리 두 가지.
+// 시·군·구: 이름 + 이번 달 축제가 있으면 'N월 축제'. 동: 걸어서 15분 안 이번 달 축제, 없으면 공원·볼거리 하나.
 // 전통시장은 쓰지 않는다(2026-12-02 사용자 '시장은 빼자'). 모든 동네 같은 방식, 순위·판정 없음.
 import type { TourRow } from '../../scripts/lib/tour.ts';
 import { walkOf } from './tour.ts';
@@ -20,27 +20,20 @@ const clean = (n: string) => n.replace(/\s*[\[(][^\])]*[\])]\s*/g, ' ').replace(
 // 좋은 점 한 줄에 쓸 이름: 공원·숲·산·천·호수·길·거리처럼 '걸어서 가 볼 곳'으로 읽히는 것만(가게·기관·동상 이름은 뺀다). 너무 짧은 이름('중앙')도 뺀다
 const PLACE = /(공원|숲|산|천|강|호수|저수지|길|거리|광장|수목원|유원지|둘레길)$/;
 const good = (r: TourRow) => (r.k === 'park' || r.k === 'sight' || (r.k as string) === 'water') && !GRAVE.test(r.n) && clean(r.n).length >= 3 && PLACE.test(clean(r.n)) && !/[A-Za-z]{3}/.test(r.n);
-const stem = (n: string) => clean(n).replace(/\s/g, '').replace(/(근린|체육|어린이|문화|역사|도시자연)?공원$/, '');
 const short = (n: string, max = 14) => (n.length > max ? `${n.slice(0, max - 1)}…` : n);
 const festNow = (r: TourRow) => r.k === 'fest' && (r.s ?? '') <= monthEnd && (r.e ?? r.s ?? '') >= kst && !(r.s && r.e && (Date.parse(r.e) - Date.parse(r.s)) / 864e5 > 60);
-const area = (r: TourRow) => Number(r.s ?? 0);
 
-/** 동 한 줄: 이번 달 축제 하나 + 공원·볼거리 하나(가까운 것). 둘 다 걸어서 15분 안 */
+/** 동 한 줄(2026-12-02 사용자 '디자인 구려' → A안 글자만): 이번 달 축제 하나, 없으면 가까운 공원·볼거리 하나. 걸어서 15분 안 */
 function dongLine(c: [number, number]): string | null {
   const near = walkOf(c);
   const f = near.find(festNow);
+  if (f) return `${MON}월 ${short(clean(f.n), 12)}`;
   const p = near.find(good);
-  const out: string[] = [];
-  if (f) out.push(`${MON}월 ${short(clean(f.n), 12)}`);
-  if (p) out.push(short(clean(p.n)));
-  if (!f && p) { const q = near.find((r) => r !== p && good(r) && !stem(r.n).includes(stem(p.n)) && !stem(p.n).includes(stem(r.n))); if (q) out.push(short(clean(q.n))); }
-  return out.length ? out.slice(0, 2).join(' · ') : null;
-}
-function sggLine(list: TourRow[]): string | null {
-  const f = list.filter(festNow).sort((a, b) => (a.s ?? '').localeCompare(b.s ?? ''))[0];
-  if (f) return `${MON}월 축제 · ${short(clean(f.n), 14)}`;
-  const p = list.filter((r) => r.k === 'park' && good(r)).sort((a, b) => area(b) - area(a))[0];
   return p ? short(clean(p.n)) : null;
+}
+/** 시·군·구 한 줄: 이번 달 축제가 있을 때만 'N월 축제'(이름은 동 단계에서). 공원 이름은 멀리서 반복돼 보여 뺐다 */
+function sggLine(list: TourRow[]): string | null {
+  return list.some(festNow) ? `${MON}월 축제` : null;
 }
 
 export function exploreIndex() {
