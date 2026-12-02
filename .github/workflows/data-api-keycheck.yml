@@ -26,8 +26,6 @@ jobs:
           }
           echo "### 활용신청 승인 확인" >> "$GITHUB_STEP_SUMMARY"
           B='https://apis.data.go.kr/B340004/univDormAccomStat'
-          for op in getUnivDormAccomStat univDormAccomStat getDormAccomStat getUnivDormAccomStatList; do
-            check "대학 기숙사 수용 현황(15161344) /$op" "$B/$op?pageNo=1&numOfRows=3&putYear=2025&type=json&resultType=json"
-          done
+          check '대학 기숙사 수용 현황(15161344)' "$B/getUnivDormAccomStat?pageNo=1&numOfRows=3&putYear=2025&type=json"
           check 'LH 분양임대 공고문(15058530)' "https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1?PG_SZ=3&PAGE=1&UPP_AIS_TP_CD=06&PAN_NT_ST_DT=$(date -d '-60 day' +%Y.%m.%d)&CLSG_DT=$(date -d '+60 day' +%Y.%m.%d)"
           check '전국도서관 표준데이터(15013109)' 'https://api.data.go.kr/openapi/tn_pubr_public_lbrry_api?pageNo=1&numOfRows=2&type=json'
