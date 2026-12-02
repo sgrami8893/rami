@@ -25,7 +25,7 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
   {kind && <FilterSheet tool="rent" />}
   {cmp === 'on'
     ? <a class="v-chip rm-chg rm-cmp is-on" href="/rent/" data-cmp-exit aria-label="동네 비교 끝내기"><Icon name="x" size={16} /><span>비교 끝내기</span></a>
-    : cmp && <a class="v-chip rm-chg rm-cmp" href="/"><Icon name="navigation" size={16} /><span>동네 찾기</span></a>}
+    : cmp && <a class="v-chip rm-chg rm-cmp" href="/kok/"><Icon name="navigation" size={16} /><span>동네 찾기</span></a>}
 </div>
 <script>
   import { initRentMode } from '../../scripts/v2-rent-mode.ts';
@@ -36,6 +36,6 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
   import { onPage } from '../../scripts/soft-nav.ts';
   onPage(() => {
     const c = document.querySelector<HTMLElement>('#main [data-dong-code]')?.dataset.dongCode;
-    document.querySelectorAll<HTMLAnchorElement>('.rm-cmp:not([data-cmp-exit])').forEach((a) => { a.href = `/${c ? `?d=${c}` : ''}`; });
+    document.querySelectorAll<HTMLAnchorElement>('.rm-cmp:not([data-cmp-exit])').forEach((a) => { a.href = `/kok/${c ? `?d=${c}` : ''}`; });
   });
 </script>

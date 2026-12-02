@@ -10,7 +10,7 @@ import type { IconName } from '../lib/icons.ts';
 const life = toolKeys().find((k) => LIFE_TOOLS.includes(k));
 const rentLive = TOOLS.some((t) => t.slug === 'rent' && t.status === 'live');
 const tools: { path: string; icon: IconName; label: string }[] = [
-  ...(rentLive ? [{ path: '/', icon: 'navigation' as IconName, label: '동네 찾기' }, { path: '/rent/', icon: 'home' as IconName, label: '전월세 지도' }] : []),
+  ...(rentLive ? [{ path: '/kok/', icon: 'navigation' as IconName, label: '동네 찾기' }, { path: '/rent/', icon: 'home' as IconName, label: '전월세 지도' }] : []),
   ...(life ? [{ path: toolHref(life)!, icon: 'map-life' as IconName, label: '생활 지도' }] : []),
 ];
 ---

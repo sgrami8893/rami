@@ -73,7 +73,7 @@ const MORE = [
     if (cand.length) {
       any = true; cs.hidden = false;
       document.querySelector('[data-my-cand-n]')!.textContent = `담은 동네 ${cand.length}곳`;
-      document.querySelector<HTMLAnchorElement>('[data-my-cand-link]')!.href = `/?d=${cand.join(',')}`;
+      document.querySelector<HTMLAnchorElement>('[data-my-cand-link]')!.href = `/kok/?d=${cand.join(',')}`;
     }
     const rec = read<R>('dnkk:recent:v1').filter((r) => r && typeof r.h === 'string' && r.h.startsWith('/')).slice(0, 8);
     if (rec.length) {

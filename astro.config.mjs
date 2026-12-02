@@ -53,7 +53,7 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'always' },
   // 링크에 손가락·마우스를 올리면 다음 페이지를 미리 받아 둔다(화면에 보이는 링크 전체를 받지는 않음: 데이터 절약)
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
-  integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return p !== '/kok/' && !noindex.has(p) && !notLive.some((t) => p.startsWith(t)); }, chunks,
+  integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return !noindex.has(p) && !notLive.some((t) => p.startsWith(t)); }, chunks,
     serialize: (item) => { const d = lastmodOf(decodeURI(new URL(item.url).pathname)); return d ? { ...item, lastmod: new Date(`${d}T00:00:00+09:00`).toISOString() } : item; } })],
   vite: { plugins: [tailwindcss()] },
 });
