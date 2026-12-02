@@ -331,7 +331,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     placeLabels(items);
   };
-  map.on('zoomend moveend', () => void drawNames?.());
+  map.on('moveend', () => void drawNames?.()); // 확대 끝엔 zoomend·moveend 둘 다 와서 두 번 그렸다(2026-12-03) → moveend만
   void drawNames?.();
 
   let meMarker: Leaflet.Marker | null = null;

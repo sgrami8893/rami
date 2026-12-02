@@ -35,6 +35,8 @@ export function makeOutlines(L: typeof Leaflet, map: Leaflet.Map, src: string, o
   };
 
   return {
+    /** 파일만 먼저 받기 시작(건물 파일과 동시에, 2026-12-03 확대 속도 점검: 건물 파일을 다 받은 뒤에야 받기 시작해 폰 첫 알약이 1.6초 더 늦었음) */
+    warm(files: string[]) { for (const f of files) void load(f); },
     /** 화면의 시·군·구 파일을 받아 두고, 아파트 알약 자리를 단지 안쪽 중심으로 옮긴다 */
     async prepare(files: string[], list: Bx[]) {
       await Promise.all(files.map(load));

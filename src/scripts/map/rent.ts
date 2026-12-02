@@ -315,13 +315,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (cur && (level() === 'sgg' || level() === 'dong')) want.add(cur); // 목록 줄 마우스·고른 동 테두리용
     for (const [f, lyr] of dongLayers) if (!want.has(f) || vl() === 'sgg') { lyr.remove(); dongLayers.delete(f); for (const k of [...dongAll.keys()]) if (k.startsWith(`${f}|`)) dongAll.delete(k); }
     if (vl() === 'sgg') { dongByK.clear(); dongLayer = null; dongFile = null; return; }
-    await Promise.all([...want].filter((f) => !dongLayers.has(f)).map(async (file) => {
+    // 가운데 시·군·구부터 요청하고, 오는 대로 그 동 가격표를 바로 띄운다(2026-12-03 점검: 12개를 다 기다려 가장 느린 파일(3.4초)까지 아무것도 안 보였음)
+    const mid = map.getCenter();
+    const need = [...want].filter((f) => !dongLayers.has(f)).sort((a, b) => {
+      const d = (f: string) => { const l = sggByF.get(f) as unknown as Leaflet.Polygon | undefined; return l ? l.getBounds().getCenter().distanceTo(mid) : 1e12; };
+      return d(a) - d(b);
+    });
+    let partT = 0;
+    const part = () => { if (partT) return; partT = requestAnimationFrame(() => { partT = 0; if (vl() === 'sgg') return; drawLabels(); }); };
+    await Promise.all(need.map(async (file) => {
       const fc = await loadEmd(file);
       if (!fc || dongLayers.has(file) || vl() === 'sgg') return;
       const lyr = L.geoJSON(fc as unknown as GeoJSON.GeoJsonObject, { pane: fill, ...({ renderer: fillR } as object), style: (f) => dongStyle((f as Feat<DongP>).properties),
         interactive: false, onEachFeature: (f, l) => { dongAll.set(`${file}|${(f as Feat<DongP>).properties.k}`, l as never); } }).addTo(map);
       dongLayers.set(file, lyr);
+      if (need.length > 1) part();
     }));
+    if (partT) { cancelAnimationFrame(partT); partT = 0; }
     for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties));
     // 지금 페이지 시·군·구의 동(목록 줄 key = 동 이름)
     dongByK.clear(); dongFile = cur; dongLayer = cur ? dongLayers.get(cur) ?? null : null;
@@ -538,21 +548,38 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const drawBld = async () => {
     if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }
-    fns ??= await import('../rent-bld.ts');
     const fsn = filesInView(0.05);
+    // 외곽선 파일은 건물 파일과 동시에 받기 시작한다(전엔 건물 파일 → 외곽선 차례로 받아 폰 첫 알약 11.9초, 2026-12-03 점검)
+    if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm(fsn); }
+    fns ??= await import('../rent-bld.ts');
     const fs = await Promise.all(fsn.map((f) => fns!.loadBld(bsrc, f)));
     if (vl() !== 'bld') return;
     const t = fns.bldType();
     const ok = fs.filter((x): x is NonNullable<typeof x> => !!x);
     if (ok.length) bldSpan = ok[0].span;
     fs.forEach((x, i) => x?.list.forEach((b) => bldFile.set(b.id, fsn[i])));
-    if (osrc) {
-      ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true));
-      await ol.prepare(fsn, ok.flatMap((x) => x.list));
-      if (vl() !== 'bld') return;
-    }
-    bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
+    const pick = () => ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
+    const olDone = ol?.prepare(fsn, ok.flatMap((x) => x.list));
+    // 외곽선 자료는 아파트 알약 자리(단지 안쪽 가운데)를 정할 때만 필요하다 → 아파트가 아니면 알약 먼저, 외곽선(줌 16+)은 오면 덧그린다
+    if (olDone && t === 2) { await olDone; if (vl() !== 'bld') return; }
+    bldList = pick();
     layoutBld();
+    if (olDone && t !== 2) void olDone.then(() => { if (vl() === 'bld' && bldList.length) layoutBld(); });
+  };
+  // 건물 단계(줌 15) 바로 앞(줌 13~14)에서 멈추면 화면 가운데 시·군·구 건물·외곽선 파일과 알약 코드를 미리 받아 둔다
+  // (2026-12-03 확대 속도 점검: 폰 느린 4G에서 줌 15 첫 알약이 코드 2.3초 + 파일 8초를 차례로 기다림). 가운데 한 곳만 받아 데이터를 아낀다
+  let warmT = 0;
+  const warmBld = () => {
+    clearTimeout(warmT);
+    if (!bsrc || mode().t === 'h' || vl() === 'bld' || map.getZoom() < Z_BLD - 2) return; // 원룸·다가구는 건물 알약이 없다
+    warmT = window.setTimeout(() => {
+      if (vl() === 'bld' || map.getZoom() < Z_BLD - 2) return;
+      const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
+      const f = sgg.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
+      if (!f) return;
+      if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm([f]); }
+      void import('../rent-bld.ts').then((m) => { fns ??= m; return m.loadBld(bsrc, f); }).catch(() => null);
+    }, 500);
   };
   const ac = new AbortController();
   // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
@@ -625,7 +652,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
-      drawSel(); drawLabels(); void drawBld();
+      drawSel(); drawLabels(); void drawBld(); warmBld();
       if (flashAt) { const pt: [number, number] = [flashAt[1], flashAt[0]]; flashAt = null; for (const l of dongAll.values()) if (inPoly(pt, l.feature.geometry)) { flashArea(L, flashes, l.feature.geometry, 'v2-line'); break; } }
       tellBounds();
       void sync();

@@ -201,7 +201,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     let top = 2, bottom = size.y;
     for (const el of [ctl, card]) if (el.parentElement === wrap && !el.hidden) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
     const gap = z < Z_DONG ? 10 : 8;
-    const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); const w = el.offsetWidth, h = el.offsetHeight; if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
+    // 이름표를 다 붙인 뒤 한 번에 잰다(2026-12-03 확대 속도 점검: 하나 붙이고 재기를 되풀이해 줌 13에서 한 프레임 234ms, 느린 폰 412ms)
+    const todo: [HTMLElement, [number, number]][] = [];
+    const push = (el: HTMLElement | null, ll: [number, number]) => { if (el) todo.push([el, ll]); };
+    const measure = (el: HTMLElement, ll: [number, number], w: number, h: number) => { const p = map.latLngToContainerPoint(ll); if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
     if (z < Z_DONG) {
       // 멀리서는 시·군·구 이름만. 누르면 동 단계로 확대
       for (const s of idx!.sgg.filter((s) => v.contains([s[0], s[1]]))) push(label(s[2], null, [s[0], s[1]], 'is-plain', `${s[2]}. 눌러서 확대`, () => map.flyTo([s[0], s[1]], Z_DONG + 1, { animate: !reduced() })), [s[0], s[1]]);
@@ -218,10 +221,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         push(label(d[2], line, [d[0], d[1]], d === sel ? 'is-sel' : on ? '' : 'is-plain', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
     }
+    const sz = todo.map(([el]) => [el.offsetWidth, el.offsetHeight] as const); // 읽기만 한꺼번에(레이아웃 한 번), 숨기기(쓰기)는 그 뒤에
+    todo.forEach(([el, ll], i) => measure(el, ll, sz[i][0], sz[i][1]));
     placeLabels(items);
     if (query?.conds.length && !sel) paintCard();
   };
-  map.on('zoomend moveend', () => void draw());
+  map.on('moveend', () => void draw()); // 확대가 끝나면 zoomend·moveend가 둘 다 와서 두 번 그리던 것(2026-12-03 점검) → moveend만
   await draw();
 
   let me: ReturnType<typeof L.marker> | null = null;
