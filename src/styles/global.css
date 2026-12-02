@@ -2204,15 +2204,6 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
 .home-steps i { flex: none; width: 28px; height: 28px; border-radius: var(--kk-corner, 12px 12px 12px 0); background: #E4EEEA; color: #2F5F54; font-style: normal; font-weight: 800; font-size: calc(14px * var(--fs, 1)); display: flex; align-items: center; justify-content: center; }
 .home-steps b { display: block; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: #191F28; letter-spacing: -.02em; }
 .home-steps s { display: block; text-decoration: none; font-size: calc(14px * var(--fs, 1)); color: #6B7684; margin-top: 2px; }
-.home-intro-m { display: none; }
-@media (max-width: 1023px) {
-  html.msheet[data-home][data-sheet="peek"] .home-intro-m:not([hidden]) { display: block; visibility: visible; position: fixed; z-index: 900; left: 12px; right: 12px; top: 68px; padding: 12px 44px 12px 14px; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(16 18 22 / .1), 0 4px 14px rgb(16 18 22 / .08); }
-  .home-intro-m > b { display: block; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: #191F28; letter-spacing: -.02em; }
-  .home-intro-m > s { display: block; text-decoration: none; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: #6B7684; margin-top: 2px; }
-  .home-intro-m .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .home-intro-m .chips span { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #2F5F54; background: #E4EEEA; border-radius: 8px 8px 8px 0; padding: 3px 8px; }
-  .home-intro-m .x { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #8B95A1; }
-}
 
 /* ===== 지도 도구 한 벌(2026-12-02 사용자 B안 배치 + 1안 '옅은 칠'): 흰 판·같은 그림자·둥근 14px, 아이콘 콕 라인 회색(방점만 유칼립투스), 켜진 칸 옅은 유칼립투스 =====
    PC: 오른쪽 위 '지도|항공' → 그 아래 '생활 편의' 판(전월세), 오른쪽 아래 [내 위치 · + −]. 폰: 아래 판 [항공 · 내 위치 · + −], 생활 편의는 위쪽 카드 아래 가로 줄 */
@@ -2314,6 +2305,61 @@ html.home-cmp-on { overflow: hidden; }
 .home-card-x { position: absolute; top: 18px; right: 18px; min-height: 32px; padding: 0 10px; border-radius: 10px; background: #fff; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .home-empty { margin-top: 16px; padding: 20px; border-radius: 16px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
 @media (min-width: 1024px) { .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .home-cmp-wrap .home-tips-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } #main .home-tips-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 첫 화면 '출퇴근 지도'(2026-12-02 사용자 와이어프레임 A, src/scripts/map/explore.ts): 지도 가운데 질문 칸 하나 → 고르면 위쪽 작은 줄 + 동마다 'N분' */
+.ex-ask { position: absolute; z-index: 800; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); padding: 18px 18px 14px; border-radius: 18px; background: #fff; box-shadow: 0 2px 4px rgb(16 18 22 / .08), 0 10px 30px rgb(16 18 22 / .14); }
+.ex-h { margin: 0; font-size: calc(19px * var(--fs, 1)); font-weight: 800; letter-spacing: -.03em; color: #191F28; }
+.ex-s { margin: 4px 0 0; font-size: calc(13.5px * var(--fs, 1)); line-height: 1.45; color: #6B7684; }
+.ex-in { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 46px; padding: 0 12px; border-radius: 12px; background: #F2F4F6; color: #8B95A1; }
+.ex-in input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: calc(15px * var(--fs, 1)); color: #191F28; outline: none; }
+.ex-in:focus-within { box-shadow: inset 0 0 0 2px #3B7366; }
+.ex-hits { margin-top: 6px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px #E5E8EB; }
+.ex-hits button { display: flex; width: 100%; min-height: 46px; align-items: center; gap: 8px; padding: 0 12px; text-align: left; background: #fff; }
+.ex-hits button + button { box-shadow: inset 0 1px 0 #EEF0F2; }
+.ex-hits button:hover, .ex-hits button:focus-visible { background: #F6F8F7; }
+.ex-hits b { font-size: calc(15px * var(--fs, 1)); color: #191F28; }
+.ex-hits span { font-size: calc(12.5px * var(--fs, 1)); color: #8B95A1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-hits p { margin: 0; padding: 12px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.ex-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ex-quick button { min-height: 34px; padding: 0 12px; border-radius: 999px; background: #EEF4F2; color: #2E5C51; font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
+.ex-quick button:hover { background: #E0E9E7; }
+.ex-note { margin: 10px 0 0; font-size: calc(11.5px * var(--fs, 1)); color: #8B95A1; }
+.ex-ask.is-done { top: 14px; transform: translateX(-50%); width: auto; max-width: calc(100% - 32px); padding: 4px 4px 4px 16px; border-radius: 999px; }
+.ex-ask.is-done .ex-q { display: none; }
+.ex-cur { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: calc(14px * var(--fs, 1)); color: #4E5968; }
+.ex-cur[hidden] { display: none; }
+.ex-cur b { color: #191F28; }
+.ex-cur button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #EEF4F2; color: #2E5C51; font-weight: 700; font-size: calc(13px * var(--fs, 1)); }
+.ex-ask :focus-visible { outline: 2px solid #191F28; outline-offset: 2px; }
+/* 출퇴근 이름표: 30분 안 진하게(유칼립투스 분), 31~60분 옅게 */
+.ex-lbl.is-near s { font-size: calc(12.5px * var(--fs, 1)); font-weight: 800; color: #2E5C51; }
+.ex-lbl.is-far b { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #6B7684; }
+.ex-lbl.is-far s { color: #6B7684; font-weight: 700; }
+.ex-lbl.is-far::after { background: #B0B8C1; }
+.ex-dest-wrap { background: none; border: 0; }
+.ex-dest { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.ex-dest b { padding: 4px 10px; border-radius: 10px 10px 10px 0; background: #191F28; color: #fff; font-size: calc(13px * var(--fs, 1)); font-weight: 800; white-space: nowrap; }
+.ex-dest i { order: 2; width: 2px; height: 10px; background: #191F28; }
+/* 왼쪽 판 결과: 시간 순 목록(순위·추천 아님) */
+.home-res { margin-top: 18px; }
+.home-res[hidden], .home-steps[hidden], .home-cta[hidden] { display: none; }
+.home-res-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-res-h h2 { margin: 0; font-size: calc(18px * var(--fs, 1)); font-weight: 800; letter-spacing: -.03em; }
+.home-res-h button { min-height: 36px; padding: 0 12px; border-radius: 999px; background: #F2F4F6; color: #4E5968; font-weight: 700; font-size: calc(13px * var(--fs, 1)); }
+.home-res-s { margin: 4px 0 8px; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: #6B7684; }
+.home-res-cta { margin: 4px 0 12px; }
+.home-res-l { list-style: none; margin: 0; padding: 0; }
+.home-res-l a, .home-res-l div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: 10px; color: inherit; text-decoration: none; }
+.home-res-l a:hover { background: #F6F8F7; }
+.home-res-l li + li { box-shadow: inset 0 1px 0 #F0F2F4; }
+.home-res-l b { font-size: calc(15px * var(--fs, 1)); color: #191F28; }
+.home-res-l s { margin-left: 6px; text-decoration: none; font-size: calc(12.5px * var(--fs, 1)); color: #8B95A1; }
+.home-res-l em { flex: none; font-style: normal; font-weight: 800; font-size: calc(14.5px * var(--fs, 1)); color: #2E5C51; font-variant-numeric: tabular-nums; }
+.home-res-l .none { padding: 12px 8px; color: #6B7684; font-size: calc(14px * var(--fs, 1)); }
+.home-res-more { margin-top: 6px; min-height: 40px; width: 100%; border-radius: 12px; background: #F2F4F6; color: #4E5968; font-weight: 700; }
+@media (max-width: 1023px) {
+  .ex-ask { top: 46%; }
+  .ex-ask.is-done { top: 70px; }
+}
 /* 동네 찾기 동 화면: '집값 | 생활 가게 | 천·공원·볼거리'는 지도 왼쪽 위 흰 판(2026-12-02 사용자 A안). 지도에 붙으면 목록의 탭은 숨김 */
 [data-tour-seg][data-on-map] { display: none; }
 .map-pane .kd-mseg { white-space: nowrap; }
