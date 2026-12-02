@@ -22,6 +22,7 @@ const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
 const ONLY = new Set(optS('--only', 'pop,age,hh,pharm').split(','));
 const DELAY = Number(optS('--delay', '150'));
+const TRIES = 6;
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const K = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
 const OUT = 'src/data/life', REPORT = 'src/data/life.report.json', EMD = 'src/data/geo/emd';
@@ -32,22 +33,24 @@ if (!KEY) { console.error('✗ 환경변수 DATA_GO_KR_KEY 가 없어요'); proc
 /** 한 번 부르기: 네트워크·5xx는 4번까지 다시. API 오류(미등록 키 등)는 바로 예외 */
 async function call(url: string): Promise<{ items: Record<string, unknown>[]; total: number; raw: string }> {
   let last = '';
-  for (let a = 1; a <= 4; a++) {
+  // 연령 API는 한 번에 17~60초 걸린다(2026-12-02 Actions에서 잼). 서버도 60초에 'SERVICETIMEOUT' → 기다림 넉넉히, 그 오류는 다시 시도
+  for (let a = 1; a <= TRIES; a++) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(40_000) });
+      const r = await fetch(url, { signal: AbortSignal.timeout(110_000) });
       const raw = await r.text();
       if (r.status >= 500 || r.status === 429) throw new Error(`HTTP ${r.status}`);
       let p;
+      if (/SERVICETIMEOUT|LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND/.test(raw)) throw new Error('서버 시간 초과(SERVICETIMEOUT)');
       try { p = pickItems(raw); } catch (e) { throw Object.assign(new Error(`${(e as Error).message} (HTTP ${r.status})`), { fatal: true }); }
       if (!r.ok && !p.items.length) throw Object.assign(new Error(`HTTP ${r.status} ${raw.slice(0, 200)}`), { fatal: true });
       return { ...p, raw };
     } catch (e) {
       if ((e as { fatal?: boolean }).fatal) throw e;
       last = (e as Error).message;
-      if (a < 4) await sleep(1500 * 2 ** (a - 1));
+      if (a < TRIES) await sleep(1500 * 2 ** (a - 1));
     }
   }
-  throw new Error(`4번 시도했지만 실패: ${last}`);
+  throw new Error(`${TRIES}번 시도했지만 실패: ${last}`);
 }
 /** 모든 페이지 */
 async function all(make: (page: number, rows: number) => string, rows = 1000, max = 500) {
@@ -84,7 +87,7 @@ async function latestHhPath() {
 }
 
 /** 인구: 시·군·구마다 1번(그 아래 법정동 전부). 법정동 코드 10자리 앞 8자리로 모은다 */
-async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: Record<string, unknown>) => number[]) {
+async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: Record<string, unknown>) => number[], rows = 1000, par = 1) {
   const sgg5 = [...new Set(Object.values(emdFiles).flat().map((f) => f.properties.c.slice(0, 5)))].sort();
   let ym = '';
   for (const back of [1, 2, 3]) { // 지난달 자료가 아직 없으면 그 전달
@@ -100,13 +103,14 @@ async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: R
   const riSum: Record<string, number[]> = {}, hasTotal = new Set<string>();
   const noData: string[] = [];
   let n = 0;
-  for (const s of sgg5) {
+  // 시·군·구마다 받기(par개씩 동시에). 받은 줄 정리는 아래에서 한 줄씩(순서 무관한 더하기라 동시에 받아도 결과 같음)
+  const one = async (s: string) => {
     // 동은 lv 3(읍·면·동), 읍·면 아래 리는 lv 4. 리 경계가 있는 시·군만 lv 4를 더 부른다
     const lvs = [...codes].some((c) => c.length === 10 && c.startsWith(s)) ? ['3', '4'] : ['3'];
     for (const lv of lvs) {
       await sleep(DELAY);
       let items: Record<string, unknown>[] = [];
-      try { items = (await all((page, rows) => api({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20)).items; }
+      try { items = (await all((page, n) => api({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(n), pageNo: String(page) }), rows, 20000 / rows)).items; }
       catch (e) { if (!/NODATA/.test((e as Error).message)) throw e; noData.push(`${s}/lv${lv}`); continue; } // 자료 없는 시·군·구(개편으로 코드가 바뀐 곳 등)는 건너뛴다
       for (const it of items) {
         const code = pick(it, 'stdgCd');
@@ -123,7 +127,9 @@ async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: R
         d[c] = v.map((x, i) => (d[c]?.[i] ?? 0) + (Number.isFinite(x) ? x : 0)); n++;
       }
     }
-  }
+  };
+  const queue = [...sgg5];
+  await Promise.all(Array.from({ length: par }, async () => { for (let s = queue.shift(); s; s = queue.shift()) await one(s); }));
   let fromRi = 0;
   for (const [c, v] of Object.entries(riSum)) if (!hasTotal.has(c)) { d[c] = v; fromRi++; }
   return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n, noData, fromRi };
@@ -132,7 +138,7 @@ async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: R
 const fetchPop = () => fetchStdg(SRC.pop, (it) => [num(pick(it, 'totNmprCnt')), num(pick(it, 'hhCnt'))]);
 /** 또래 인구(2026-12-02): [전체, 0~9세, 20대, 30대]. 남녀 더함. 행안부 15108074(법정동별 성·연령별, 인구 API와 같은 요청 방식) */
 const AGE = (it: Record<string, unknown>, a: number) => num(pick(it, `male${a}AgeNmprCnt`)) + num(pick(it, `feml${a}AgeNmprCnt`));
-const fetchAge = () => fetchStdg(SRC.age, (it) => [num(pick(it, 'totNmprCnt')), AGE(it, 0), AGE(it, 20), AGE(it, 30)]);
+const fetchAge = () => fetchStdg(SRC.age, (it) => [num(pick(it, 'totNmprCnt')), AGE(it, 0), AGE(it, 20), AGE(it, 30)], 100, 3); // 연령 API는 느려서 100줄씩, 3개 동시에
 
 /** 1인 세대: 행정동 → 법정동(넓이 비율). hdong 표는 src/data/geo/hdong.json */
 async function fetchHh() {
