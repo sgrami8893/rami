@@ -71,6 +71,8 @@ async function call(op: string, q: Record<string, string>): Promise<Page> {
       if (a < 4) await sleep(2000 * 2 ** (a - 1));
     }
   }
+  // 429(너무 자주 부름)가 4번이면 오늘은 여기까지: 받은 만큼 저장·커밋하고 다음 실행이 이어 받는다(2026-12-01 밤 1만 곳 받은 뒤 통째로 실패한 일)
+  if (/HTTP 429/.test(last)) throw new Quota(`${op} HTTP 429가 4번(너무 자주 부름) — 다음 실행에 이어서`);
   throw new Error(`${op} 4번 실패: ${last}`);
 }
 

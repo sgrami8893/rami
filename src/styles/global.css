@@ -2683,7 +2683,7 @@ html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '
 .v-foot .vf-note { font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
 .v-foot .vf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
 .v-foot .vf-links { display: contents; }
-.v-foot .vf-links a, .v-foot .vf-src > summary { min-width: 0; justify-content: flex-start; display: inline-flex; align-items: center; min-height: 32px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-2); text-decoration: none; cursor: pointer; }
+.v-foot .vf-links a, .v-foot .vf-src > summary { min-width: 24px; justify-content: center; display: inline-flex; align-items: center; min-height: 32px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-2); text-decoration: none; cursor: pointer; }
 .v-foot .vf-links a:hover, .v-foot .vf-src > summary:hover { color: var(--color-ink); text-decoration: underline; }
 .v-foot .vf-links a.vf-pp { font-weight: 700; color: var(--color-ink); } /* 개인정보처리방침은 눈에 띄게(개인정보보호법 안내) */
 .v-foot .vf-src > summary { list-style: none; }

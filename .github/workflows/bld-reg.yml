@@ -40,7 +40,8 @@ jobs:
         run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '19000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
 
       - name: main에 커밋
-        if: github.event_name != 'pull_request'
+        # 받기가 도중에 실패해도 그때까지 저장한 것은 올린다(save()가 500곳마다·실패 직전에 저장)
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: |
           git config user.name "dongnekokkok-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

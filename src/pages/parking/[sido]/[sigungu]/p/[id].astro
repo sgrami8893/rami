@@ -27,8 +27,8 @@ const near = lots.filter((x) => x.sido === l.sido && x.sigungu === l.sigungu && 
 const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/parking/' }, { name: sidoShort(l.sido), href: parkingPath(l.sido) }, { name: sgName, href: parkingPath(l.sido, l.sigungu) }, { name: l.name, href: Astro.url.pathname }];
 const rows: [string, string][] = [
   ['요금 구분', FEE_LABEL[l.fee.type]],
-  ['기본', l.fee.baseMin !== null ? `${l.fee.baseMin}분 ${won(l.fee.baseFee)}` : '-'],
-  ['추가', l.fee.unitMin !== null ? `${l.fee.unitMin}분마다 ${won(l.fee.unitFee)}` : '-'],
+  ['기본', l.fee.baseMin && l.fee.baseFee !== null ? `${l.fee.baseMin}분 ${won(l.fee.baseFee)}` : '-'],
+  ['추가', l.fee.unitMin && l.fee.unitFee !== null ? `${l.fee.unitMin}분마다 ${won(l.fee.unitFee)}` : '-'],
   ['1일 주차권', l.fee.dayPass ? won(l.fee.dayPass) + (l.dayPassHours ? ` (${/^\d+$/.test(l.dayPassHours) ? `${l.dayPassHours}시간 적용` : l.dayPassHours})` : '') : '-'], ['월 정기권', l.fee.monthly ? won(l.fee.monthly) : '-'],
   ['결제 방법', l.payment.join(', ') || '-'],
 ];
