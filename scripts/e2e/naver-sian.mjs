@@ -1,4 +1,4 @@
-// 시안 전용(2026-12-02): 첫 화면을 지금 배경(브이월드)과 네이버 지도(?base=naver)로 같은 자리에서 찍어 나란히 붙인다. main에 넣지 않음.
+// 배경지도 점검(2026-12-02): 첫 화면을 브이월드(?base=vworld)와 네이버 지도(기본, 키 있을 때)로 같은 자리에서 찍어 나란히 붙인다.
 // 준비: .env에 PUBLIC_NAVER_MAP_KEY=(NCP 콘솔 Application의 Client ID). NCP Web 서비스 URL에 http://localhost:4321 등록.
 // 쓰는 법: npm run dev(다른 창) → node scripts/e2e/naver-sian.mjs   결과: scripts/e2e/out/naver/*.png (PC-비교·폰-비교)
 import { createRequire } from 'node:module';
@@ -7,7 +7,7 @@ const { chromium } = await import('playwright').catch(() => createRequire(import
 const BASE = process.env.BASE ?? 'http://localhost:4321';
 const OUT = 'scripts/e2e/out/naver';
 mkdirSync(OUT, { recursive: true });
-const SPOTS = [{ name: '수도권', ll: null, z: null }, { name: '마포', ll: [37.556, 126.915], z: 14 }];
+const SPOTS = [{ name: '수도권', ll: null, z: null }, { name: '마포', ll: [37.556, 126.915], z: 14 }, { name: '망원-확대', ll: [37.5565, 126.905], z: 17 }];
 const SIZES = [{ name: 'PC', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, { name: '폰', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }];
 const browser = await chromium.launch();
 const shots = [];
@@ -15,7 +15,7 @@ for (const size of SIZES) {
   const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.deviceScaleFactor, isMobile: size.isMobile, hasTouch: size.hasTouch, locale: 'ko-KR' });
   for (const base of ['vworld', 'naver']) {
     const page = await ctx.newPage();
-    await page.goto(`${BASE}/${base === 'naver' ? '?base=naver' : ''}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/${base === 'naver' ? '' : '?base=vworld'}`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => (window).kkMap, null, { timeout: 15000 });
     for (const spot of SPOTS) {
       if (spot.ll) await page.evaluate(([ll, z]) => window.kkMap.setView(ll, z, { animate: false }), [spot.ll, spot.z]);

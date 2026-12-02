@@ -80,7 +80,11 @@ export async function createMap(canvas: HTMLElement) {
   const btn = (parent: HTMLElement, cls: string, html: string, label: string) => {
     const b = L.DomUtil.create('button', cls, parent) as HTMLButtonElement; b.type = 'button'; b.innerHTML = html; b.title = label; b.setAttribute('aria-label', label); return b;
   };
-  const vw = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  // 네이버 지도 바탕(2026-12-02 사용자): 키가 있으면 브이월드 타일은 처음에 붙이지 않는다(네이버가 안 될 때만 붙임). ?base=vworld|osm 이면 네이버를 건너뛴다(점검용)
+  const nvKey = canvas.dataset.nv && !/[?&]base=(vworld|osm)\b/.test(location.search) ? canvas.dataset.nv : '';
+  const vw = L.tileLayer(cfg.url, TILE_OPTS(cfg, area));
+  if (!nvKey) vw.addTo(map);
+  let nvSky: ((on: boolean) => void) | null = null; // 네이버가 바탕일 때 항공사진 전환
   let tiles: Leaflet.Layer = vw; // 예비 지도로 바뀌면 이 자리가 바뀐다
   const canSky = /\/Base\//.test(cfg.url);
   const skyBtns: HTMLButtonElement[] = [], mapBtns: HTMLButtonElement[] = [];
@@ -90,8 +94,8 @@ export async function createMap(canvas: HTMLElement) {
     const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
     setSky = (on, say = false) => {
       if (on && canvas.dataset.base === 'backup') { toast('브이월드가 지금 응답하지 않아 항공사진도 볼 수 없어요.', { key: 'sky-down' }); return; }
-      vw.setUrl(on ? satUrl : cfg.url);
-      if (on) hyb.addTo(map); else hyb.remove();
+      if (nvSky) nvSky(on);
+      else if (map.hasLayer(vw)) { vw.setUrl(on ? satUrl : cfg.url); if (on) hyb.addTo(map); else hyb.remove(); } // 네이버 준비 중이면 고른 것만 기억
       canvas.classList.toggle('kk-sky', on);
       for (const b of skyBtns) b.setAttribute('aria-pressed', String(on));
       for (const b of mapBtns) b.setAttribute('aria-pressed', String(!on));
@@ -162,32 +166,109 @@ export async function createMap(canvas: HTMLElement) {
   };
   // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
   if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(true); }
-  // 시안 전용(2026-12-02, main에 넣지 않음): ?base=naver → 네이버 지도(NCP Maps JS v3)를 Leaflet 아래에 깔고 가운데·확대를 따라가게 한다.
-  // 우리 이름표·핀은 Leaflet 그대로 위에 뜬다. 키는 .env 의 PUBLIC_NAVER_MAP_KEY(콘솔 Application의 Client ID), NCP에 Web 서비스 URL http://localhost:4321 등록 필요
-  const naverUnder = async () => {
-    const key = (import.meta.env.PUBLIC_NAVER_MAP_KEY ?? '').trim();
-    if (!key) { toast('네이버 지도 키(PUBLIC_NAVER_MAP_KEY)가 .env에 없어요.', { key: 'nv' }); return; }
+  // ── 네이버 지도 바탕 ──────────────────────────────────────────────────────────────
+  // 네이버 지도는 공식 JS SDK로만 그릴 수 있어(타일 직접 호출 금지) Leaflet 지도 칸 맨 아래에 네이버 지도를 한 장 깔고,
+  // Leaflet(우리 이름표·카드·건물 외곽선)의 가운데·확대를 그대로 따라가게 한다. 손 조작은 모두 Leaflet이 받는다.
+  // - 확대는 한 칸씩(zoomSnap 1): 쉬는 상태에선 두 지도가 같은 단계라 그림이 흐려지지 않는다.
+  //   확대 움직임·두 손가락 확대·날아가기 중에는 네이버 지도 판을 CSS로 늘였다 줄여 맞추고, 멈추면 네이버 단계를 바꾼다.
+  // - 네이버 로고·'© NAVER Corp.'는 왼쪽 아래(가리면 안 됨): 그 자리에 겹치는 우리 이름표는 잠깐 숨긴다.
+  // - 인증 실패(키·주소 등록·한도 초과)·SDK를 못 받음·8초 안에 안 뜸 → 브이월드로 바꾸고, 브이월드도 안 되면 위의 예비 지도로.
+  const useVworld = (why: string) => {
+    if (canvas.dataset.base !== 'naver' && canvas.dataset.base !== 'naver-wait') return;
+    kk('네이버 지도 안 됨 → 브이월드', { 이유: why });
+    nvSky = null;
+    canvas.querySelector('.kk-naver')?.remove();
+    canvas.classList.remove('kk-nv');
+    map.options.zoomSnap = 0.25; map.options.zoomDelta = 0.5;
+    delete canvas.dataset.base;
+    if (!map.hasLayer(vw)) vw.addTo(map);
+    try { if (sessionStorage.getItem('kk-sky') === '1') setSky(true); } catch { /* 없음 */ }
+  };
+  const naverBase = async () => {
+    canvas.dataset.base = 'naver-wait';
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const w = window as unknown as { naver?: { maps: any }; navermap_authFailure?: () => void };
-    w.navermap_authFailure = () => toast('네이버 지도 인증 실패: 콘솔의 Web 서비스 URL에 이 주소가 등록돼 있는지 봐 주세요.', { key: 'nv' });
-    await new Promise((ok, no) => { const s = Object.assign(document.createElement('script'), { src: `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(key)}`, onload: ok, onerror: no }); document.head.append(s); });
+    type NV = any;
+    const w = window as unknown as { naver?: { maps: NV }; navermap_authFailure?: () => void };
+    w.navermap_authFailure = () => useVworld('인증 실패');
+    if (!w.naver?.maps) {
+      await new Promise((ok, no) => {
+        const sc = Object.assign(document.createElement('script'), { src: `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(nvKey)}`, async: true, onload: ok, onerror: () => no(new Error('SDK')) });
+        document.head.append(sc);
+      });
+    }
+    if (canvas.dataset.base !== 'naver-wait') return; // 그사이 인증 실패로 넘어감
     const N = w.naver!.maps;
-    map.removeLayer(tiles);
-    map.options.zoomSnap = 1; map.options.zoomDelta = 1; map.setZoom(Math.round(map.getZoom()), { animate: false });
-    canvas.style.background = 'transparent';
+    map.options.zoomSnap = 1; map.options.zoomDelta = 1;
+    if (map.getZoom() % 1) map.setZoom(Math.round(map.getZoom()), { animate: false });
     const under = document.createElement('div');
     under.className = 'kk-naver';
-    under.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none';
+    under.setAttribute('aria-hidden', 'true');
     canvas.prepend(under);
+    canvas.classList.add('kk-nv');
     const c0 = map.getCenter();
-    const nm = new N.Map(under, { center: new N.LatLng(c0.lat, c0.lng), zoom: map.getZoom(), zoomControl: false, mapTypeControl: false, scaleControl: false,
-      logoControl: true, mapDataControl: true, draggable: false, pinchZoom: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, disableKineticPan: true });
-    const sync = () => { const c = map.getCenter(); nm.setZoom(Math.round(map.getZoom()), false); nm.setCenter(new N.LatLng(c.lat, c.lng)); };
-    map.on('move zoom zoomend resize', sync); sync();
+    const nm = new N.Map(under, { center: new N.LatLng(c0.lat, c0.lng), zoom: map.getZoom(), minZoom: 6, maxZoom: 21,
+      zoomControl: false, mapTypeControl: false, scaleControl: false, logoControl: true, mapDataControl: true,
+      logoControlOptions: { position: N.Position.BOTTOM_LEFT }, mapDataControlOptions: { position: N.Position.BOTTOM_LEFT },
+      draggable: false, pinchZoom: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, disableDoubleTapZoom: true, disableTwoFingerTapZoom: true, disableKineticPan: true });
+    let ready = false;
+    const late = window.setTimeout(() => { if (!ready) useVworld('8초 안에 안 뜸'); }, 8000);
+    N.Event.once(nm, 'init', () => { ready = true; clearTimeout(late); });
+    // 네이버 지도가 지금 그리고 있는 가운데·단계
+    let nc = c0, nz = map.getZoom(), anim = false;
+    const px = (ll: Leaflet.LatLng, z: number) => map.project(ll, z);
+    // Leaflet 화면(c, z)에 네이버 판을 맞추는 CSS: p = S·q + S·(P(nc) − P(c)) (P는 nz 단계 화면 좌표, S = 2^(z−nz), 판 가운데 기준)
+    const fit = (c: Leaflet.LatLng, z: number) => {
+      const S = 2 ** (z - nz), d = px(nc, nz).subtract(px(c, nz));
+      under.style.transform = Math.abs(S - 1) < 1e-6 && Math.abs(d.x) < 0.01 && Math.abs(d.y) < 0.01 ? '' : `translate(${d.x * S}px, ${d.y * S}px) scale(${S})`;
+    };
+    // 멈췄을 때: 네이버를 Leaflet과 같은 단계·가운데로 두고 CSS는 뺀다
+    const settle = () => {
+      if (canvas.dataset.base !== 'naver') return;
+      anim = false;
+      const c = map.getCenter(), z = Math.round(map.getZoom());
+      under.style.transition = '';
+      nz = z; nc = c;
+      nm.setZoom(z, false); nm.setCenter(new N.LatLng(c.lat, c.lng));
+      fit(c, map.getZoom());
+    };
+    const follow = () => {
+      if (anim || canvas.dataset.base !== 'naver') return;
+      const c = map.getCenter(), z = map.getZoom();
+      if (Math.abs(z - nz) < 1e-6) { nc = c; nm.setCenter(new N.LatLng(c.lat, c.lng)); under.style.transform = ''; } // 끌기: 그대로 따라감
+      else fit(c, z); // 두 손가락 확대·날아가기 중
+    };
+    map.on('move zoom', follow);
+    // 확대 움직임(버튼·휠·두 번 누르기): Leaflet과 같은 시간·곡선으로 판을 늘인다
+    map.on('zoomanim', (e: Leaflet.ZoomAnimEvent) => {
+      if (canvas.dataset.base !== 'naver') return;
+      anim = true;
+      under.style.transition = 'transform .25s cubic-bezier(0,0,.25,1)';
+      fit(e.center, e.zoom);
+    });
+    map.on('zoomend moveend', settle);
+    map.on('resize', () => { const s = map.getSize(); nm.setSize(new N.Size(s.x, s.y)); settle(); });
+    // 항공사진: 네이버 위성+이름
+    nvSky = (on) => nm.setMapTypeId(on ? N.MapTypeId.HYBRID : N.MapTypeId.NORMAL);
+    // 네이버 로고·저작권 글씨 자리에 겹치는 우리 이름표·핀은 숨긴다(지도 화면이 바뀔 때마다 다시 봄)
+    const guard = () => {
+      if (canvas.dataset.base !== 'naver') return;
+      const box = canvas.getBoundingClientRect(), keep = { l: box.left, r: box.left + 240, t: box.bottom - 32, b: box.bottom };
+      for (const el of canvas.querySelectorAll<HTMLElement>('.leaflet-marker-pane > *, .leaflet-tooltip-pane > *')) {
+        const r = el.getBoundingClientRect();
+        const hit = r.width > 0 && r.left < keep.r && r.right > keep.l && r.top < keep.b && r.bottom > keep.t;
+        el.classList.toggle('kk-nv-hide', hit);
+      }
+    };
+    let gT = 0;
+    const guardSoon = () => { cancelAnimationFrame(gT); gT = requestAnimationFrame(guard); };
+    map.on('moveend zoomend layeradd', guardSoon);
+    new MutationObserver(guardSoon).observe(canvas.querySelector('.leaflet-marker-pane') ?? canvas, { childList: true });
     canvas.dataset.base = 'naver';
-    kk('네이버 지도 시안', {});
+    settle(); guardSoon();
+    try { if (sessionStorage.getItem('kk-sky') === '1') setSky(true); } catch { /* 없음 */ }
+    kk('네이버 지도 바탕', {});
   };
-  if (new URLSearchParams(location.search).get('base') === 'naver') { swapped = true; void naverUnder().catch((e) => toast(`네이버 지도를 못 불러왔어요: ${String(e)}`, { key: 'nv' })); }
+  if (nvKey) void naverBase().catch((e) => useVworld(String(e)));
   vw.on('tileload', () => { ok++; });
   vw.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
   vw.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
