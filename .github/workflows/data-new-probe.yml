@@ -15,5 +15,14 @@ jobs:
         run: |
           curl -s -m 60 -o codes.xlsx -w 'HTTP %{http_code} %{size_download}B\n' "https://data.kric.go.kr/rips/download.file?type=L&id=18&answerId=18&fileId=1"
           file codes.xlsx
+          pip install -q openpyxl
+          python3 -c "
+          import openpyxl,csv,sys
+          wb=openpyxl.load_workbook('codes.xlsx',read_only=True)
+          w=csv.writer(sys.stdout)
+          for ws in wb.worksheets:
+            print('##SHEET',ws.title)
+            for r in ws.iter_rows(values_only=True): w.writerow(['' if v is None else v for v in r])
+          " | sed 's/^/CSV|/'
       - uses: actions/upload-artifact@v4
         with: { name: kric-codes, path: codes.xlsx }
