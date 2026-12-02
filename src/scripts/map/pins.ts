@@ -323,7 +323,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const r0 = c ? repOf(kids).rep : '';
       const rep = ['약국', '화장실', '발급기', '요금 확인'].includes(r0) ? '' : r0; // 알려 줄 값이 없으면 이름만
       const m = L.marker(n.l, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-tl${c ? '' : ' is-zero'}"><s>${esc(n.nm)}</s>${rep ? `<b>${esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b>` : ''}</span>` }) }); // 0곳도 같은 카드(흰 바탕), 2026-12-01 사용자 '크기·라벨 통일감' 시안 B
-      m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flashArea(L, areaLayer, n.g as GeoJSON.Geometry); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN); });
+      m.on('click', () => { touched = true; kk('시·군·구 카드 누름 → 확대', { 이름: n.nm }); flashArea(L, areaLayer, n.g as GeoJSON.Geometry); flyNext(map, L, L.geoJSON(n.g as GeoJSON.GeoJsonObject).getBounds(), Z_PIN, n.l); });
       m.addTo(nameLayer);
       const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${n.nm} ${NOUN}${rep ? ` ${rep}` : ' 없음'}, 눌러서 확대`);
       const sp = el?.querySelector<HTMLElement>('.kk-area');

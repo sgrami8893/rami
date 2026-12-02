@@ -153,9 +153,11 @@ export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup
 /** 고른 지역 안쪽 옅은 칠: 건물·핀이 낱개로 보이는 동 단계부터는 더 옅게 */
 export const selTint = (z: number) => (z >= SYNC_Z.dong ? 0.05 : 0.12);
 /** 지역 카드를 누르면: 그 지역 가운데로, 다음 단계(minZ) 이상이면서 지역 전체가 들어오게 확대 */
-export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leaflet.LatLngBounds, minZ: number) {
+// at: 그 지역 이름표 자리(지역 안쪽 점). 네모 범위 가운데는 섬·바다가 낀 지역(안산 대부도 등)에선 바다라서
+// 그쪽으로 가면 이름표도 없고 가운데 따라가기도 엉뚱한 화면으로 갔다(2026-12-02 전체 점검) → 있으면 이름표 자리로 간다
+export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leaflet.LatLngBounds, minZ: number, at?: [number, number]) {
   const z = Math.min(map.getMaxZoom(), Math.max(minZ, map.getBoundsZoom(bb, false, L.point(48, 48))));
-  map.flyTo(bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
+  map.flyTo(at ? L.latLng(at[0], at[1]) : bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
 }
 export const LG = matchMedia('(min-width: 1024px)');
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

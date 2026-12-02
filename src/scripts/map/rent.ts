@@ -283,7 +283,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
       if (isDong && (kokOn() || cmpOn())) flashArea(L, flashes, f.geometry, 'v2-line');
       if (isDong && kokOn()) { const p = f.properties as DongP; kk('동네 찾기: 동 카드 누름', { 이름: p.k }); kokCard(p.c, p.k); return; }
-      if (kokOn()) { flyNext(map, L, (lyr as unknown as Leaflet.Polygon).getBounds(), Z_DONG); touched = true; return; } // 동네 찾기: 시·군·구는 확대만
+      if (kokOn()) { flyNext(map, L, (lyr as unknown as Leaflet.Polygon).getBounds(), Z_DONG, f.properties.l); touched = true; return; } // 동네 찾기: 시·군·구는 확대만
       if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 카드 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
       flashArea(L, flashes, f.geometry, 'v2-line');
       kk('지역 카드 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });
@@ -296,8 +296,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
-      touched = true;
-      flyNext(map, L, bb, isDong ? Z_BLD : Z_DONG); // 생활 지도 이름 카드와 같은 동작(base.ts)
+      touched = true; tapNav = true;
+      flyNext(map, L, bb, isDong ? Z_BLD : Z_DONG, f.properties.l); // 생활 지도 이름 카드와 같은 동작(base.ts)
   }
 
   const sggLayer = L.geoJSON(sgg as unknown as GeoJSON.GeoJsonObject, { pane: fill, ...({ renderer: fillR } as object), style: (f) => sggStyle((f as Feat<SggP>).properties),
@@ -579,7 +579,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // ---- 확대·이동하면 다시 그리기 + 가운데 동네로 페이지 따라가기 ----
   let lastVl = '';
   let syncing = false;
+  // 카드를 눌러 옮긴 경우(goArea): 그다음 따라가기는 '뒤로'로 돌아올 수 있게 기록을 쌓는다. 손으로 끌고 확대한 건 지금처럼 바꿔치기만(2026-12-02 점검: 카드로 시·군·구→동까지 들어간 뒤 '뒤로'가 전월세 첫 화면을 건너뛰고 이전 메뉴로 갔음)
+  let tapNav = false;
   const sync = async () => {
+    // 건물 이력이 열려 있으면(html.bld-on, 폰은 #bld=·#bldg=도) 따라가지 않는다: 따로 페이지가 없는 동(최근 1년 거래 0, 3년 이력만)의 건물을 열면
+    // 지도가 그 건물로 옮겨 간 뒤 시·군·구 화면으로 넘어가 이력이 바로 닫혔다(2026-12-02 전체 점검, 안성 아양동). 닫은 뒤 움직이면 다시 따라간다
+    const tap = tapNav; tapNav = false;
+    if (!tap && (document.documentElement.classList.contains('bld-on') || /^#bldg?=/.test(location.hash))) return;
     if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return; // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
@@ -602,7 +608,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!href || href === location.pathname) return;
     syncing = true;
     const { navigate } = await import('../soft-nav.ts');
-    await navigate(new URL(href + location.search, location.href), false, true);
+    await navigate(new URL(href + location.search, location.href), tap, true);
     syncing = false;
   };
   let tmr = 0;

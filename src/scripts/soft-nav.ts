@@ -142,7 +142,7 @@ export async function navigate(url: URL, push = true, quiet = false) {
   if (!quiet) document.documentElement.classList.add('soft-loading');
   try {
     const doc = await load(url);
-    if (doc && kindOf(doc) && swap(doc, url, push && !quiet, quiet)) return;
+    if (doc && kindOf(doc) && swap(doc, url, push, quiet)) return; // quiet + push: 지도 카드를 눌러 옮긴 화면(2026-12-02) — 조용히 바꾸되 '뒤로'로 돌아올 수 있게 기록은 쌓는다
     if (quiet) return;
     location.href = url.href;
   } catch { if (!quiet) { if (navigator.onLine === false) toast('인터넷 연결이 끊겨 화면을 열 수 없어요. 연결되면 다시 눌러 주세요.', { key: 'net' }); else location.href = url.href; } }

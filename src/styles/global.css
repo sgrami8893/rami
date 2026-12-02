@@ -1272,7 +1272,7 @@ html.fs-open #main .v-rentmode, html.fs-open #main .v-filters > .v-mapf { z-inde
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .rm-cmp { position: fixed; right: 12px; z-index: 26; border-radius: 14px; font-size: calc(15px * var(--fs, 1)); pointer-events: auto; }
   /* 2줄: 자주 쓰는 칩 + 필터. 줄 바탕은 지도 끌기를 막지 않는다 */
   html.msheet:not([data-sheet="full"]) #main .v-rentmode,
-  html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { position: fixed; z-index: 24; top: 112px; left: 12px; right: 12px; max-width: none; margin: 0; padding: 0; flex-wrap: nowrap; gap: 6px; overflow: visible; pointer-events: none; }
+  html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { position: fixed; z-index: 24; visibility: visible; top: 112px; left: 12px; right: 12px; max-width: none; margin: 0; padding: 0; flex-wrap: nowrap; gap: 6px; overflow: visible; pointer-events: none; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode > *, html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf > * { pointer-events: auto; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg { flex: none; gap: 0; padding: 3px; border-radius: 12px; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg button { min-height: 34px; padding: 0 9px; border-radius: 9px; font-size: calc(14px * var(--fs, 1)); }
@@ -1849,7 +1849,7 @@ html .kk-p.kk-t-pharmacy .kk-bdg, html .kk-grp.kk-gp.kk-t-pharmacy .kk-bdg { col
 html .kk-p.kk-t-toilet .kk-bdg, html .kk-grp.kk-gp.kk-t-toilet .kk-bdg { color: #2563A6 !important; }
 
 /* 지역 카드만 누름(2026-12-01 사용자 '클릭도 그냥 카드 클릭으로'): 칸 색칠·칸 누르기는 없앰, 카드가 버튼 */
-html .mv-lbl-wrap.leaflet-interactive .kk-area { pointer-events: auto; cursor: pointer; }
+html .mv-lbl-wrap.leaflet-interactive .kk-area, html .mv-lbl-wrap.leaflet-interactive .ex-lbl { pointer-events: auto; cursor: pointer; } /* 첫 화면 이름표(.ex-lbl)도 눌리게(2026-12-02 점검: 겉 .mv-lbl-wrap의 none을 물려받아 안 눌렸음) */
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-tl:not(.is-sel) { --kk-bg: #24493F; }
 html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-bg:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.is-muted:not(.is-sel), html .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-card:not(.is-sel) { --kk-bg: #EAF2EF; background: #EAF2EF; }
 
@@ -2175,3 +2175,5 @@ html.msheet[data-home][data-sheet="peek"] .home-cta { visibility: visible; posit
 /* 지도 출처(2026-12-02 사용자, 브이월드 답변 '우측 하단에 브이월드라는 글씨'): 오른쪽 아래 맨 끝, 판 없이 작은 회색 글씨 한 줄. 흰 글자 테두리로 지도 위에서 읽힘 */
 html .map-pane .leaflet-control-attribution { margin: 0 6px 3px 0 !important; padding: 0; background: none; color: #6B7684; font-size: calc(10px * min(var(--fs, 1), 1.2)); font-weight: 600; line-height: 1.4; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
 html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration: none; }
+/* 지도 위 조건 줄이 좁은 지도(노트북 1024~1279·패드 가로)에서 한 줄을 넘으면 오른쪽 생활 툴바 밑으로 밀려 '동네 찾기'가 잘렸다(2026-12-02 전체 점검) → 넘치면 다음 줄로 */
+@media (min-width: 1024px) { html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { flex-wrap: wrap; row-gap: 8px; } }
