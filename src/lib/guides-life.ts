@@ -2,9 +2,12 @@
 // 원칙: 법령 원문(국가법령정보센터)과 정부 안내에 있는 사실만, 해요체. 판정·추천·법률 자문 표현 없음. 다른 사이트 문장 복사 없음.
 // 조문 번호는 2026-11-27 기준. 법이 바뀌면 modified 날짜와 함께 고친다.
 import type { Guide, Source } from './guides.ts';
+import { ELEV_MEDIAN, FLAT_M } from './elev.ts';
+import { DATA_SOURCES } from '../config.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, depositToMonthlyWon } from '../../scripts/lib/rent-calc.ts';
 
-export type LifeGuide = Guide & { tool: 'rent' | 'parking' };
+/** pick = 계약 전 동네 고르기(2026-12-02), 없으면 tool 묶음 */
+export type LifeGuide = Guide & { tool: 'rent' | 'parking'; topic?: 'pick' };
 const S: Record<string, Source> = {
   lease: { name: '국가법령정보센터, 주택임대차보호법', url: 'https://www.law.go.kr/법령/주택임대차보호법' },
   leaseDecree: { name: '국가법령정보센터, 주택임대차보호법 시행령', url: 'https://www.law.go.kr/법령/주택임대차보호법시행령' },
@@ -18,6 +21,13 @@ const S: Record<string, Source> = {
   rt: { name: '국토교통부 실거래가 공개시스템', url: 'https://rt.molit.go.kr' },
   realty: { name: '부동산 공시가격 알리미(공동주택가격)', url: 'https://www.realtyprice.kr' },
   hug: { name: '주택도시보증공사(전세보증금반환보증 안내)', url: 'https://www.khug.or.kr' },
+  kric: { name: DATA_SOURCES.kric.name, url: DATA_SOURCES.kric.url },
+  elev: { name: 'Copernicus DEM GLO-30 땅 높이 자료', url: DATA_SOURCES.elev.url },
+  rentVilla: { name: DATA_SOURCES.rentVilla.name, url: DATA_SOURCES.rentVilla.url },
+  shops: { name: '소상공인시장진흥공단 상가(상권)정보', url: 'https://www.data.go.kr/data/15012005/openapi.do' }, // 2026-12-02 주소는 클라우드에서 못 열어 대조 못 함(사용자 PC에서 확인)
+  hira: { name: '건강보험심사평가원 병원정보서비스', url: 'https://www.data.go.kr/data/15001698/openapi.do' }, // 같은 이유로 대조 못 함
+  pop: { name: '행정안전부 주민등록 인구 및 세대현황', url: 'https://jumin.mois.go.kr' },
+  nhuf: { name: '주택도시기금(신혼부부 전세·구입 자금 안내)', url: 'https://nhuf.molit.go.kr' },
   parkingData: { name: '공공데이터포털 전국주차장정보표준데이터', url: 'https://www.data.go.kr/data/15012896/standard.do' },
 };
 const won = (x: number) => `${Math.round(x / 1000) * 1000 > 0 ? (Math.round(x / 1000) * 1000).toLocaleString('ko-KR') : x.toLocaleString('ko-KR')}원`;
@@ -132,6 +142,103 @@ export const LIFE_GUIDES: LifeGuide[] = [
     ],
     related: () => [],
     sources: [S.rt, S.realty, S.hug, S.iros, S.dealReport],
+  },
+  // ↓ 2026-12-02 동네 고르기 글 3편(사용자 1·2·3번). 계약 전 '동네 고르기' 쪽. 특정 동네 이름·좋고 나쁨 판정 없이 사이트 숫자를 읽는 법만.
+  // 사용자 '읽기 좀 힘든데' → 칸마다 한 문장 + 화면 예시(ex) + 짧은 점 두세 개로 줄임.
+  {
+    tool: 'rent', topic: 'pick',
+    slug: 'first-home-alone-5-numbers',
+    title: '첫 자취 동네 고를 때 보는 숫자 5가지',
+    description: '처음 혼자 살 동네를 고를 때 보는 출퇴근 시간, 월세 실거래 가운데값, 역에서 오르막, 막차, 걸어서 닿는 편의점·빨래방까지 다섯 숫자를 어디서 보고 어떻게 읽는지 정리했어요.',
+    summary: '출퇴근 → 월세 → 오르막 → 막차 → 걸어서 닿는 생활. 이 다섯 숫자로 동네를 나란히 놓아 보세요.',
+    published: '2026-12-02', modified: '2026-12-02',
+    blocks: () => [
+      { h2: '1. 출퇴근 몇 분', p: ['<a href="/kok/">동네 찾기</a>에 회사나 학교를 넣으면 동마다 시간이 나와요.'],
+        ex: [{ k: '회사까지', v: '지하철 32분', s: '가까운 역에서 · 어림' }],
+        ul: ['걷기·기다림·갈아타기까지 더한 어림값이에요.', '차로 다니면 자차로 바꿔 볼 수 있어요. 버스는 아직 계산에 없어요.'] },
+      { h2: '2. 월세 실거래 가운데값', p: ['실제로 계약한 금액을 줄 세워 가운데 온 값이에요.'],
+        ex: [{ k: '빌라 월세', v: '55만', s: '보증금 1,000만' }],
+        ul: ['앱에 올라온 값은 내놓은 값이라 달라요.', '월세는 보증금과 같이 보세요.'] },
+      { h2: '3. 역에서 오르막', p: ['역에서 집까지 몇 m 올라가는지예요.'],
+        ex: [{ k: '역에서 오르막', v: '약 12m', s: `수도권 동 가운데 ${ELEV_MEDIAN ?? '–'}m` }],
+        ul: ['10m는 건물 3층쯤 높이예요.', '계단·골목 경사는 다 못 담아요. 직접 걸어 보세요. <a href="/guide/station-walk-slope-last-train/">더 읽기</a>'] },
+      { h2: '4. 역 막차', p: ['가까운 역에서 가장 늦게 떠나는 평일 열차예요.'],
+        ex: [{ k: '역 막차', v: '평일 0:32', s: '휴일 0:05' }],
+        ul: ['회사를 넣으면 회사 쪽에서 오는 막차도 같이 나와요.', '시각표 기준이라 개편 때는 달라질 수 있어요.'] },
+      { h2: '5. 걸어서 닿는 생활', p: ['종류마다 가장 가까운 한 곳까지 걸어서 몇 분인지예요.'],
+        ex: [{ k: '편의점', v: '약 3분' }, { k: '코인빨래방', v: '약 7분' }, { k: '마트', v: '약 9분' }],
+        ul: ['직선거리로 어림한 분이에요.'] },
+      { h2: '다음에는', ul: [
+        '마음에 드는 동네는 <strong>후보에 담기</strong> → 최대 3곳을 나란히 봐요.',
+        '역에서 집까지 걸어 보고, 저녁에 한 번 더 가 보세요.',
+        '계약은 <a href="/guide/first/">처음 집 구하는 10걸음</a>에서 이어져요.',
+      ] },
+      { h2: '알아 두세요', p: ['어느 동네가 좋다고 말하지 않아요. 숫자를 읽는 법만 적었어요.'] },
+    ],
+    related: () => [],
+    sources: [S.rentVilla, S.rt, S.kric, S.elev, S.shops, S.hira],
+  },
+  {
+    tool: 'rent', topic: 'pick',
+    slug: 'newlywed-two-commutes',
+    title: '신혼집 동네, 두 사람 출퇴근을 같이 놓고 고르는 법',
+    description: '회사가 다른 두 사람이 신혼집 동네를 고를 때, 각자의 출퇴근 시간과 둘이 살 넓이의 집값, 주차, 소아과까지 거리를 같은 기준으로 나란히 보는 순서를 정리했어요.',
+    summary: '한 사람씩 회사를 넣어 후보를 담고, 두 사람 시간을 나란히 적어 보세요.',
+    published: '2026-12-02', modified: '2026-12-02',
+    blocks: () => [
+      { h2: '1. 한 사람 회사로 후보 담기', p: ['<a href="/kok/">동네 찾기</a>에 한 사람 회사를 넣고, 괜찮은 동네를 <strong>후보에 담아</strong> 두세요.'],
+        ul: ['담은 후보는 이 기기에 남아요. 회사를 바꿔도 그대로예요.'] },
+      { h2: '2. 다른 사람 회사로 바꾸기', p: ['이번엔 다른 사람 회사를 넣고, 담아 둔 동네가 몇 분인지 봐요.'],
+        ul: ['새로 괜찮은 곳이 보이면 그것도 담아요. 최대 3곳이에요.'] },
+      { h2: '3. 두 시간을 같이 적기', p: ['합과 더 긴 쪽을 같이 적어 보면 이야기하기 쉬워요.'],
+        ex: [{ k: '후보 ①', v: '35분 + 40분', s: '합 75 · 긴 쪽 40' }, { k: '후보 ②', v: '20분 + 60분', s: '합 80 · 긴 쪽 60' }],
+        ul: ['어느 쪽을 더 무겁게 볼지는 두 사람이 정해요.'] },
+      { h2: '4. 둘이 살 넓이로 집값 보기', p: ['<a href="/rent/">전월세 시세</a>의 동 화면에서 넓이별 금액을 봐요.'],
+        ex: [{ k: '빌라 전세 · 40~60㎡', v: '2억 3,000만' }],
+        ul: ['혼자 살 때 보던 원룸 숫자와 꽤 달라요.'] },
+      { h2: '5. 차가 있다면', p: ['동네 찾기에서 <strong>자차</strong>로 바꾸면 그 사람 시간을 어림해요.'],
+        ex: [{ k: '회사까지', v: '자차 25~38분' }],
+        ul: ['집 주차는 건물마다 달라요. 집 볼 때 물어보세요.'] },
+      { h2: '6. 소아과까지', p: ['동 화면 <strong>걸어서 닿는 생활</strong>에 가장 가까운 소아과가 나와요.'],
+        ex: [{ k: '소아과', v: '약 8분' }],
+        ul: ['신혼부부 전세자금 같은 지원은 조건이 자주 바뀌어요. 주택도시기금에서 지금 기준을 확인하세요.'] },
+      { h2: '다음에는', ul: [
+        '<strong>담은 동네 나란히</strong>에서 링크 복사 → 같은 화면을 상대에게 보내요.',
+        '주말에 각자 회사에서 그 동네까지 와 보세요.',
+        '계약은 <a href="/guide/first/">처음 집 구하는 10걸음</a>에서 이어져요.',
+      ] },
+      { h2: '알아 두세요', p: ['추천이나 점수는 없어요. 둘이 같이 보는 순서만 적었어요.'] },
+    ],
+    related: () => [],
+    sources: [S.rentVilla, S.rt, S.kric, S.shops, S.hira, S.parkingData, S.nhuf],
+  },
+  {
+    tool: 'rent', topic: 'pick',
+    slug: 'station-walk-slope-last-train',
+    title: '역에서 걸어서 몇 분? 오르막과 막차까지 같이 보는 법',
+    description: '"역에서 걸어서 몇 분"만으로는 알기 어려운 오르막 높이와 막차 시각을, 공공 자료로 만든 숫자로 어떻게 읽는지 정리했어요.',
+    summary: '"걸어서 몇 분"은 거리만 알려 줘요. 오르막(m)과 막차 시각을 같이 보세요.',
+    published: '2026-12-02', modified: '2026-12-02',
+    blocks: () => [
+      { h2: '"걸어서 10분"이 말해 주지 않는 것', ul: ['평지 10분인지, 언덕 10분인지', '늦게 올 때 열차가 있는지'] },
+      { h2: '역에서 오르막', p: ['역에서 동네 집들까지 가장 높이 올라가는 높이예요.'],
+        ex: [{ k: '역에서 오르막', v: '약 12m', s: `수도권 동 가운데 ${ELEV_MEDIAN ?? '–'}m` }],
+        ul: [
+          '10m는 3층쯤, 20m는 6~7층쯤 걸어 오르는 셈이에요.',
+          `땅 높이 자료로 어림해서 ${FLAT_M}m 안쪽은 '거의 없음'으로 적어요. 계단·골목 경사는 다 못 담아요.`,
+          '<a href="/kok/">동네 찾기</a>에서 <strong>역까지 오르막</strong>을 고르면 적은 순으로 줄 세워요.',
+        ] },
+      { h2: '역 막차', p: ['가까운 역에서 가장 늦게 떠나는 평일 열차예요.'],
+        ex: [{ k: '역 막차', v: '평일 0:32', s: '휴일 0:05' }],
+        ul: [
+          '집에 오는 막차는 회사 쪽 역이 기준이에요. 회사를 넣으면 같이 나와요.',
+          '시각표 기준이라 개편·임시 운행은 달라질 수 있어요.',
+        ] },
+      { h2: '집 보러 갈 때', ul: ['역에서 집까지 직접 걸어 보세요.', '밤에 한 번 더 가 보세요.', '자주 타는 시간에 열차를 타 보세요.'] },
+      { h2: '알아 두세요', p: ['오르막이나 막차는 좋고 나쁨이 아니에요. 매일 걷는 길을 그려 보는 재료예요. 다른 숫자는 <a href="/guide/first-home-alone-5-numbers/">첫 자취 동네 숫자 5가지</a>에 있어요.'] },
+    ],
+    related: () => [],
+    sources: [S.elev, S.kric],
   },
   {
     tool: 'parking',

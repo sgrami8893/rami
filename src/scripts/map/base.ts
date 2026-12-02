@@ -5,11 +5,23 @@
 import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { toast } from '../ui/toast.ts';
+import glCss from 'maplibre-gl/dist/maplibre-gl.css?url'; // 예비 지도 쓸 때만 <link>로 붙인다
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
 // 동쪽을 넉넉히(129.6): 넓은 PC 화면에서 지도 범위 제한 때문에 수도권이 오른쪽으로 밀리던 문제(2026-11-27)
 export const AREA: [[number, number], [number, number]] = [[36.6, 124.5], [38.5, 129.6]];
 export type { Leaflet };
+
+// 예비 배경지도: OpenFreeMap(https://openfreemap.org, 무료·상업 이용 가능·키·한도 없음, 자료는 OpenStreetMap ODbL). 출처 표기는 OpenFreeMap이 요구하는 글 그대로
+const BACKUP = { style: 'https://tiles.openfreemap.org/styles/positron',
+  attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' };
+// 한글은 지도 글꼴 파일에 없어 기기 글꼴로 그린다(MapLibre localIdeographFontFamily). 이름은 한국어 이름 먼저
+const KO_FONT = "'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif";
+type GlStyle = { layers?: { type?: string; layout?: Record<string, unknown> }[] };
+const koStyle = (st: GlStyle) => {
+  for (const l of st.layers ?? []) if (l.type === 'symbol' && l.layout?.['text-field']) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name'], ['get', 'name_en']];
+  return st;
+};
 
 // 배경지도 빨리 채우기(2026-11-30 사용자 '타일 캐시 넣자'). 우리 서버에 저장하지 않는다: 브이월드에서 직접 받고, 다시 볼 때는
 // 방문자 브라우저가 이미 받은 그림을 쓴다(주소를 늘 같게 두어 브라우저 기본 캐시가 깨지지 않게, 서비스워커·저장소 안 씀).
@@ -54,64 +66,106 @@ export async function createMap(canvas: HTMLElement) {
   const { kk, tagOf } = await import('./log.ts');
   canvas.addEventListener('click', (e) => { const t = e.target as Element; kk('지도 누름', { 받은요소: tagOf(t), 알약: tagOf(t.closest('.leaflet-marker-icon')), 이름: t.closest('[aria-label]')?.getAttribute('aria-label') ?? '', 확대: map.getZoom() }); }, true);
   map.on('zoomend', () => kk('확대 단계', { 확대: map.getZoom() }));
-  // '내 주변' 둥근 버튼(2026-11-30 사용자 '내 주변 보기 버튼도 지도 위에'): 확대 버튼 바로 위. 누르면 화면의 '내 주변' 기능을 그대로 부른다
-  // (위치는 누를 때만 묻고 좌표는 기기 안에서만 쓰는 원칙 그대로, src/components/v2/Near.astro). 그 기능이 없는 화면이면 숨김
-  const Locate = L.Control.extend({ onAdd() {
-    const b = L.DomUtil.create('button', 'mv-locate'); b.type = 'button'; b.setAttribute('aria-label', '내 주변 보기'); b.title = '내 주변 보기';
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle class="kd" cx="12" cy="12" r="2.4"/></svg>';
-    L.DomEvent.disableClickPropagation(b);
-    b.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } b.classList.add('is-busy'); t.click(); setTimeout(() => b.classList.remove('is-busy'), 1500); });
-    const sync = () => { b.hidden = !document.querySelector('#main [data-near-root]'); };
-    sync(); document.addEventListener('dnkk:swap', sync);
-    return b;
-  } });
-  L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
-  new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
-  const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
-  // 항공사진 보기(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 동네 생김새(언덕·녹지·큰길)를 위에서 본다.
-  // 일반 배경과 똑같이 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억(sessionStorage)
-  // 2026-12-02: 새 지도 도구 툴바(사용자 B안·버튼 디자인 고르는 중)와 함께 켠다. 그전까지는 숨김
-  const SKY_ON = false;
-  if (SKY_ON && /\/Base\//.test(cfg.url)) {
+  // 지도 도구(2026-12-02 사용자 B안 + 1안 '옅은 칠'): 흰 판·같은 그림자·둥근 모서리 14px, 아이콘은 콕 라인(회색, 방점만 유칼립투스), 켜진 칸은 옅은 유칼립투스 바탕.
+  // - 오른쪽 아래 판 하나: [항공(폰만)] · [내 위치] · [+ −]. '내 위치'는 화면의 '내 주변' 기능을 그대로 부른다(위치는 누를 때만, 좌표는 기기 안에서만).
+  // - PC 오른쪽 위: '지도 | 항공' 전환(그 아래에 전월세 지도의 '생활 편의' 판, life-overlay.ts).
+  // 항공사진(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억
+  const SV = (d: string, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC = {
+    sky: '<path d="M12 3.8 3.5 8.6 12 13.4l8.5-4.8Z"/><path d="m3.5 13 8.5 4.8 8.5-4.8"/><circle class="kd" cx="12" cy="8.6" r="1.5"/>',
+    map: '<path d="M3.5 19V7.2l5-2.2 7 2.6 5-2.1v11.8l-5 2.2-7-2.6Z"/><path d="M8.5 5v11.9M15.5 7.6v11.9"/>',
+    loc: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle class="kd" cx="12" cy="12" r="2.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  };
+  const btn = (parent: HTMLElement, cls: string, html: string, label: string) => {
+    const b = L.DomUtil.create('button', cls, parent) as HTMLButtonElement; b.type = 'button'; b.innerHTML = html; b.title = label; b.setAttribute('aria-label', label); return b;
+  };
+  const vw = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  let tiles: Leaflet.Layer = vw; // 예비 지도로 바뀌면 이 자리가 바뀐다
+  const canSky = /\/Base\//.test(cfg.url);
+  const skyBtns: HTMLButtonElement[] = [], mapBtns: HTMLButtonElement[] = [];
+  let setSky = (_on: boolean, _say?: boolean) => {};
+  if (canSky) {
     const satUrl = cfg.url.replace('/Base/', '/Satellite/').replace(/\.png$/, '.jpeg');
     const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
-    const SKY_KEY = 'kk-sky';
-    const Sky = L.Control.extend({ onAdd() {
-      const b = L.DomUtil.create('button', 'mv-locate mv-sky'); b.type = 'button';
-      L.DomEvent.disableClickPropagation(b);
-      const set = (on: boolean, say = false) => {
-        tiles.setUrl(on ? satUrl : cfg.url);
-        if (on) hyb.addTo(map); else hyb.remove();
-        canvas.classList.toggle('kk-sky', on);
-        b.setAttribute('aria-pressed', String(on));
-        b.textContent = on ? '지도' : '항공';
-        b.title = on ? '일반 지도로 보기' : '항공사진으로 보기';
-        b.setAttribute('aria-label', b.title);
-        try { sessionStorage.setItem(SKY_KEY, on ? '1' : '0'); } catch { /* 기억 못 해도 그대로 */ }
-        if (say) kk('항공사진', { 켬: on });
-      };
-      let on = false; try { on = sessionStorage.getItem(SKY_KEY) === '1'; } catch { /* 없음 */ }
-      set(on);
-      b.addEventListener('click', () => set(b.getAttribute('aria-pressed') !== 'true', true));
-      return b;
+    setSky = (on, say = false) => {
+      if (on && canvas.dataset.base === 'backup') { toast('브이월드가 지금 응답하지 않아 항공사진도 볼 수 없어요.', { key: 'sky-down' }); return; }
+      vw.setUrl(on ? satUrl : cfg.url);
+      if (on) hyb.addTo(map); else hyb.remove();
+      canvas.classList.toggle('kk-sky', on);
+      for (const b of skyBtns) b.setAttribute('aria-pressed', String(on));
+      for (const b of mapBtns) b.setAttribute('aria-pressed', String(!on));
+      try { sessionStorage.setItem('kk-sky', on ? '1' : '0'); } catch { /* 기억 못 해도 그대로 */ }
+      if (say) kk('항공사진', { 켬: on });
+    };
+    // PC 오른쪽 위 '지도 | 항공'
+    const Seg = L.Control.extend({ onAdd() {
+      const box = L.DomUtil.create('div', 'mv-seg'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', '배경 지도');
+      const m = btn(box, '', `${SV(IC.map, 18)}<span>지도</span>`, '일반 지도로 보기'), k = btn(box, '', `${SV(IC.sky, 18)}<span>항공</span>`, '항공사진으로 보기');
+      mapBtns.push(m); skyBtns.push(k);
+      m.addEventListener('click', () => setSky(false, true)); k.addEventListener('click', () => setSky(true, true));
+      L.DomEvent.disableClickPropagation(box);
+      return box;
     } });
-    new Sky({ position: 'bottomright' }).addTo(map); // 맨 나중에 붙여 '내 주변' 버튼 위
+    new Seg({ position: 'topright' }).addTo(map);
   }
+  const Tools = L.Control.extend({ onAdd() {
+    const box = L.DomUtil.create('div', 'mv-tools leaflet-control-zoom'); // leaflet-control-zoom: 직접 움직임 감지(watchTouch)·폰 카드 때 숨김 규칙을 그대로 쓴다
+    if (canSky) {
+      const k = btn(box, 'mv-t mv-t-sky', `${SV(IC.sky)}<span>항공</span>`, '항공사진으로 보기');
+      skyBtns.push(k); k.addEventListener('click', () => setSky(k.getAttribute('aria-pressed') !== 'true', true));
+      L.DomUtil.create('hr', 'mv-t-sky', box);
+    }
+    const loc = btn(box, 'mv-t mv-t-loc', `${SV(IC.loc)}<span>내 위치</span>`, '내 주변 보기');
+    const locHr = L.DomUtil.create('hr', '', box);
+    loc.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } loc.classList.add('is-busy'); t.click(); setTimeout(() => loc.classList.remove('is-busy'), 1500); });
+    const sync = () => { loc.hidden = locHr.hidden = !document.querySelector('#main [data-near-root]'); };
+    sync(); document.addEventListener('dnkk:swap', sync);
+    btn(box, 'mv-t mv-z', SV(IC.plus), '지도 확대').addEventListener('click', () => map.zoomIn());
+    btn(box, 'mv-t mv-z', SV(IC.minus), '지도 축소').addEventListener('click', () => map.zoomOut());
+    L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+    return box;
+  } });
+  new Tools({ position: 'bottomright' }).addTo(map);
+  if (canSky) { let on = false; try { on = sessionStorage.getItem('kk-sky') === '1'; } catch { /* 없음 */ } setSky(on); }
   // 배경지도가 안 나올 때 알림(2026-12-02 사용자 '배경지도 안 나오는 메시지가 없다, 브이월드 너무 자주 죽고 점검한다').
   // 예전엔 타일 오류가 12번 쌓여야 한 번 알렸는데, 점검 중엔 오류 없이 응답이 멈추거나 오류가 적어 알림이 안 떴다 →
   // ① 아직 한 장도 못 받았는데 오류 4번 ② 오류가 받은 것보다 많고 12번 넘음 ③ 받기 시작한 뒤 9초 동안 한 장도 안 옴 → 공통 토스트(1분에 한 번)
-  let ok = 0, bad = 0, slowT = 0, warned = 0;
+  // 예비 배경지도(2026-12-02): 인터넷은 되는데 브이월드만 안 될 때 OpenFreeMap(OpenStreetMap 자료, 무료·상업 이용 가능·키 없음)으로 바꾼다.
+  // 벡터 지도라 MapLibre를 그때만 늦게 불러온다(평소엔 한 바이트도 안 받음). 출처 글씨도 같이 바뀐다. 이 화면을 새로 열면 다시 브이월드부터.
+  let ok = 0, bad = 0, slowT = 0, warned = 0, swapped = false;
+  const keepOf = () => canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : canvas.dataset.kind === 'explore' ? '동네 이름과 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
   const warn = (why: string) => {
-    if (Date.now() - warned < 60000) return;
+    if (swapped || Date.now() - warned < 60000) return;
     warned = Date.now();
-    const keep = canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : canvas.dataset.kind === 'explore' ? '동네 이름과 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
     kk('배경지도 알림', { 이유: why, 받음: ok, 실패: bad });
-    toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+    if (navigator.onLine === false) { toast(`인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keepOf()} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 }); return; }
+    swapped = true;
+    void useBackup().catch((e) => {
+      swapped = false; kk('예비 지도 실패', { 이유: String(e) });
+      toast(`배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keepOf()} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+    });
   };
-  tiles.on('tileload', () => { ok++; });
-  tiles.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
-  tiles.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
-  tiles.on('load', () => clearTimeout(slowT));
+  const useBackup = async (forced = false) => {
+    const [{ default: ml }, , res] = await Promise.all([import('maplibre-gl'), new Promise((ok, no) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: glCss, onload: ok, onerror: no }); document.head.append(l); }), fetch(BACKUP.style)]);
+    (window as unknown as { maplibregl: typeof ml }).maplibregl = ml;
+    await import('@maplibre/maplibre-gl-leaflet');
+    if (!res.ok) throw new Error(`style ${res.status}`);
+    const style = koStyle(await res.json());
+    const gl = (L as unknown as { maplibreGL: (o: object) => Leaflet.Layer }).maplibreGL({ style, attributionControl: { customAttribution: BACKUP.attribution }, interactive: false, localIdeographFontFamily: KO_FONT });
+    gl.addTo(map);
+    map.removeLayer(tiles);
+    tiles = gl; kept.tiles = gl;
+    canvas.dataset.base = 'backup';
+    kk('예비 지도로 바꿈', {});
+    if (!forced) toast(`배경지도(브이월드)가 지금 응답하지 않아 예비 지도(OpenStreetMap)로 바꿨어요. ${keepOf()} 그대로예요.`, { key: 'tiles', gap: 60000 });
+  };
+  // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
+  if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(true); }
+  vw.on('tileload', () => { ok++; });
+  vw.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
+  vw.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
+  vw.on('load', () => clearTimeout(slowT));
   const ro = new ResizeObserver(() => map.invalidateSize());
   ro.observe(canvas);
   map.on('unload', () => ro.disconnect());
@@ -175,8 +229,12 @@ export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup
   const ac = new AbortController();
   let t = 0;
   const off = () => { ac.abort(); map.off('dragstart', go); clearTimeout(t); };
+  // 동네 찾기 동 화면(data-kokd)에선 그 동 경계를 계속 둔다(2026-12-02 사용자 '이 화면일 때는 경계 계속 있는 게 나을 듯'). 다른 화면으로 가면 그때 사라짐
+  const kokd = () => document.documentElement.dataset.kokd === '1';
+  const leave = () => { if (!kokd()) { document.removeEventListener('dnkk:swap', leave); go(); } };
   const go = () => {
     off();
+    if (kokd()) { document.addEventListener('dnkk:swap', leave); flashOff = () => { document.removeEventListener('dnkk:swap', leave); group.removeLayer(lyr); }; return; }
     t = window.setTimeout(() => {
       lyr.eachLayer((x) => (x as Leaflet.Path).getElement?.()?.classList.add('rm-out'));
       window.setTimeout(() => group.removeLayer(lyr), reduced() ? 0 : 900);

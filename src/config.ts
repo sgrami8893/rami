@@ -64,11 +64,14 @@ export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
   saleOffi: { name: '국토교통부 오피스텔 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126464/openapi.do' },
   saleApt: { name: '국토교통부 아파트 매매 실거래가 자료', url: 'https://www.data.go.kr/data/15126469/openapi.do' },
   /** 건물 위치(지번 → 건물 중심 좌표). 사용자 PC에서 내려받은 파일로만 쓴다(2026-11-26) */
-  juso: { name: '행정안전부 주소정보(내비게이션용DB)', url: 'https://business.juso.go.kr' },
+  // 출처 표기: 도로명주소 도움센터 안내(2026-12-02) '주소정보 관리기관(행정안전부, 시도, 시군구)'. 상업적 이용 가능
+  juso: { name: '주소정보 관리기관(행정안전부, 시도, 시군구)의 주소정보(내비게이션용DB)', url: 'https://business.juso.go.kr' },
   /** 건물 정보(사용승인·세대·주차 등, 2026-12-01). scripts/fetch-bld.ts */
   bldReg: { name: '국토교통부 건축HUB 건축물대장정보 서비스', url: 'https://www.data.go.kr/data/15134735/openapi.do' },
   /** 역까지 오르막(2026-12-02). 무료·상업 이용 가능, 출처 표시 조건: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA */
   kric: { name: '철도산업정보센터 열차별 운행시각표(도시·광역철도)', url: 'https://openapi.kric.go.kr' },
+  /** 출근길 붐빔(2026-12-02). scripts/geo/build-crowd.py */
+  crowd: { name: '서울교통공사 지하철 혼잡도', url: 'https://www.data.go.kr/data/15071311/fileData.do' },
   elev: { name: 'Copernicus DEM GLO-30 땅 높이(© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA)', url: 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM' },
 };
 

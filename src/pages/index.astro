@@ -1,6 +1,6 @@
 ---
 // 첫 화면 = 동네 알아 가기 지도(2026-12-02 사용자 D안: '메인만의 얼굴'). 가격 없이 동마다 좋은 점 한 줄, 이름표를 누르면 그 동네 화면.
-// 할 일은 하나 더: '출퇴근으로 동네 찾기'(/kok/). 전월세 값은 전월세 메뉴에서만(상시 원칙). 폰은 지도 먼저, PC는 왼쪽에 이 글 + 오른쪽 지도.
+// 할 일 하나: 지도 가운데 '회사·학교가 어디예요?'(2026-12-02 와이어프레임 A, 출퇴근 지도). 고르면 '집값까지 넣어 좁히기'(/kok/). 전월세 값은 전월세 메뉴에서만(상시 원칙). 폰은 지도 먼저, PC는 왼쪽에 이 글 + 오른쪽 지도.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MapView from '../components/v2/MapView.astro';
 import Icon from '../components/Icon.astro';
@@ -12,45 +12,55 @@ const jsonld = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['동네 콕콕', 'dongnekokkok'], url: `${SITE_URL}/`, inLanguage: 'ko-KR' },
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
 ];
-const LINKS = [
-  { href: '/rent/', icon: 'home', t: '전월세', s: '실제 계약된 값, 건물마다 3년 이력' },
-  { href: '/pharmacy/', icon: 'map-life', t: '생활 지도', s: '지금 여는 약국 · 주차장 · 화장실' },
-  { href: '/guide/first/', icon: 'book-open', t: '처음 집 구할 때', s: '계약 전에 볼 것 10걸음' },
-] as const;
 ---
 <BaseLayout title={`${SITE_NAME} | 세입자 편에서 보는 동네 지도 · 출퇴근 시간과 실거래로 동네 찾기`} ogTitle={`${SITE_NAME} · 세입자 편에서 보는 동네 지도`} ogDescription={SITE_DESC} description={`혼자 살 첫 집도, 둘이 살 신혼집도. 출퇴근 시간과 실제 계약된 값으로 이사 갈 동네를 고르고, 동마다 걸어서 갈 공원·볼거리·이번 달 축제까지 지도에서 봐요. 서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건, 지금 여는 약국·공영주차장까지. 설치·로그인 없이 써요.`} jsonld={jsonld}>
   <div class="home-d">
-    {/* 처음 온 사람이 '뭐 하는 사이트인지' 한눈에(2026-12-02 사용자 시안 A): 제목 + 세 질문. 폰은 지도 위 닫을 수 있는 카드 한 장(.home-intro-m) */}
+    {/* 처음 온 사람이 '뭐 하는 사이트인지' 한눈에(2026-12-02 사용자 시안 A): 제목 + 세 질문. 폰은 지도 가운데 질문 칸이 소개를 겸한다 */}
     <h1 class="v-h1">이사 갈 동네,<br />실제 숫자로 골라요</h1>
     <p class="home-lead">혼자 살 첫 집도, 둘이 살 신혼집도. 세입자 편에서 보는 동네 지도예요.</p>
+    {/* 처음 집 10걸음(2026-12-02 사용자 A2: 상자 없이 글자 한 줄). 메뉴와 겹치던 전월세·생활 지도 링크는 뺌 */}
+    <a class="home-first" href="/guide/first/">처음 집이라면, 계약 전에 볼 것 10걸음 ›</a>
     <ol class="home-steps">
       <li><i>1</i><span><b>출퇴근 몇 분이에요?</b><s>회사·학교까지 지하철 시간으로 동네를 추려요</s></span></li>
       <li><i>2</i><span><b>실제로 얼마에 계약됐어요?</b><s>빌라·오피스텔·아파트 전월세 실거래, 건물마다 3년</s></span></li>
       <li><i>3</i><span><b>살기엔 어때요?</b><s>걸어서 닿는 편의점·마트·빨래방·천변 길</s></span></li>
     </ol>
-    <div class="home-intro-m" role="note" aria-label="동네콕콕 소개" hidden>
-      <b>이사 갈 동네, 실제 숫자로 골라요</b>
-      <s>세입자 편에서 보는 동네 지도예요. 동 이름을 누르면 그 동네 화면으로 가요.</s>
-      <span class="chips"><span>출퇴근 몇 분</span><span>실제 계약값</span><span>걸어서 닿는 생활</span></span>
-      <button type="button" class="x" aria-label="소개 닫기"><Icon name="x" size={18} /></button>
-    </div>
-    <a class="home-cta" href="/kok/"><Icon name="navigation" size={18} />출퇴근으로 동네 찾기</a>
-    <ul class="home-links">
-      {LINKS.map((l) => <li><a href={l.href}><Icon name={l.icon} size={20} /><span><b>{l.t}</b><s>{l.s}</s></span></a></li>)}
-    </ul>
+    {/* 출퇴근 지도(2026-12-02 사용자 와이어프레임 A): 질문 칸은 지도 가운데(map/explore.ts). 고르면 여기에 시간 순 목록(순위·추천 아님) */}
+    <section class="home-res" aria-live="polite" hidden>
+      <div class="home-res-h"><h2><b></b>까지</h2><button type="button" data-ex-reset>다른 곳</button></div>
+      <p class="home-res-s">지하철 어림 시간이에요. 동 가운데에서 가까운 역까지 걷기 + 기다림 + 갈아타기를 넣었어요.</p>
+    <a class="home-cta home-res-cta" href="/kok/" hidden><Icon name="navigation" size={18} />집값까지 넣어 좁히기</a>
+      <ol class="home-res-l"></ol>
+      <button type="button" class="home-res-more" hidden>더 보기</button>
+    </section>
   </div>
   {MAP.enabled && <MapView slot="map" kind="explore" title="동네 알아 가기 지도" />}
 </BaseLayout>
 <script>
-  // 폰 소개 카드: 닫으면 이 브라우저에서는 다시 띄우지 않는다(저장이 막혀 있으면 이번 화면에서만 닫힘)
-  import { onPage } from '../scripts/soft-nav.ts';
-  const KEY = 'dnkk:intro:x';
-  onPage(() => {
-    const c = document.querySelector<HTMLElement>('#main .home-intro-m');
-    if (!c) return;
-    let shut = false;
-    try { shut = localStorage.getItem(KEY) === '1'; } catch { /* 저장 막힘 */ }
-    c.hidden = shut;
-    c.querySelector('.x')?.addEventListener('click', () => { c.hidden = true; try { localStorage.setItem(KEY, '1'); } catch { /* 저장 막힘 */ } });
+  // 출퇴근 지도 결과(지도가 'ex:result'로 알려 줌): 왼쪽 판에 시간 순 목록 + '집값까지 넣어 좁히기'(동네 찾기 집값 단계로, 회사 그대로)
+  type Row = { n: string; sg: string; min: number; walk: boolean; href: string | null };
+  const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const STEP = 15;
+  document.addEventListener('ex:result', (e) => {
+    const r = (e as CustomEvent<{ name: string; id: string; rows: Row[] } | null>).detail;
+    const box = document.querySelector<HTMLElement>('#main .home-res'), cta = document.querySelector<HTMLAnchorElement>('#main .home-cta');
+    if (!box || !cta) return;
+    document.querySelector<HTMLElement>('#main .home-steps')?.toggleAttribute('hidden', !!r);
+    box.hidden = !r; cta.hidden = !r;
+    if (!r) return;
+    cta.href = `/kok/?pr=c&by=s&to=${encodeURIComponent(r.id)}`;
+    box.querySelector('h2 b')!.textContent = r.name;
+    const list = box.querySelector<HTMLOListElement>('.home-res-l')!, more = box.querySelector<HTMLButtonElement>('.home-res-more')!;
+    let shown = STEP;
+    const paint = () => {
+      list.innerHTML = r.rows.slice(0, shown).map((x) => {
+        const t = `<span><b>${esc(x.n)}</b><s>${esc(x.sg)}</s></span><em>${x.walk ? '걸어서 ' : ''}${x.min}분</em>`;
+        return `<li>${x.href ? `<a href="${esc(x.href)}">${t}</a>` : `<div>${t}</div>`}</li>`;
+      }).join('') || '<li class="none">60분 안에 닿는 동네가 없어요. 가까운 역으로 다시 찾아 주세요.</li>';
+      more.hidden = shown >= r.rows.length;
+    };
+    more.onclick = () => { shown += STEP * 2; paint(); };
+    paint();
   });
+  document.addEventListener('click', (e) => { if ((e.target as Element).closest('#main [data-ex-reset]')) document.dispatchEvent(new Event('ex:reset')); });
 </script>

@@ -30,7 +30,7 @@ const abs = (p: string) => new URL(p, Astro.site).href;
       <div class="fs-ox-b" data-a={s.ox.a ? 'o' : 'x'}><button type="button" data-v="o">O</button><button type="button" data-v="x">X</button></div>
       <p class="fs-ox-why" aria-live="polite" data-why={s.ox.why}></p>
     </section>
-    <div class="fs-stamp" hidden aria-live="polite"><span class="fs-stamp-i" aria-hidden="true">콕</span><b>{i + 1}칸 콕!</b><span>'{s.short}' 칸을 마쳤어요.</span></div>
+    <div class="fs-stamp" hidden aria-live="polite"><span class="fs-stamp-i" aria-hidden="true">콕</span><b>{i + 1}칸 콕!</b><span>'{s.short}' 칸을 마쳤어요.</span><button type="button" class="fs-undo">이 칸 도장 지우기</button></div>
     {next ? <a class="fs-go" href={firstPath(next.slug)}>{i + 2}칸 · {next.short} ›</a> : <a class="fs-go" href={FIRST_BASE}>걸음판으로 돌아가기 ›</a>}
     {prev && <a class="fs-back" href={firstPath(prev.slug)}>‹ {i}칸 · {prev.short}</a>}
     {s.more && <ul class="fs-more">{s.more.map((m) => <li><a href={m.href}>더 읽기 · {m.label} ›</a></li>)}</ul>}

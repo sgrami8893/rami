@@ -167,6 +167,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <SearchSheet tool={tool} />
     {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
     <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();
+      // 콕 그래프 말풍선(2026-12-02): 막대·점에 마우스를 올리거나 누르면 실제 값(src/scripts/ui/kc-tip.ts)
+      import { initKc } from '../scripts/ui/kc-tip.ts'; initKc();
       // 마우스·손가락으로 누른 뒤엔 지도 둘레 초점 선을 숨긴다(2026-12-01 사용자 '지도 주변 검정 포커스 선 없애줘'). 키보드(Tab 등)를 쓰면 다시 보인다
       const H = document.documentElement;
       addEventListener('pointerdown', () => H.classList.add('kk-ptr'), { capture: true, passive: true });

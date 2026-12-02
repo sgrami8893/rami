@@ -148,6 +148,8 @@ function setup() {
     // 본문이 정한 처음 단(2026-11-30): 이사 준비는 펼침, 동네 비교는 반(지도에서 동네를 누르며 표를 봄)
     const want = document.querySelector<HTMLElement>('#main [data-sheet-start]')?.dataset.sheetStart;
     if (want === 'full' || want === 'half') return want;
+    // 동네 찾기 '집 구경하기'(?home=1, 2026-12-02)는 목록 먼저(MapView 인라인과 같은 판정)
+    if (canvas.dataset.kind === 'rent' && /[?&]home=1(&|$)/.test(location.search)) return 'full';
     if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };

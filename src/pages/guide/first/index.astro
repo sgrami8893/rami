@@ -28,6 +28,7 @@ const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
       </section>
     ))}
     <p class="fs-note">법 조문과 공식 안내에 적힌 내용을 쉬운 말로 옮긴 일반 정보예요. 내 계약에 어떻게 적용되는지는 대한법률구조공단(132) 같은 공식 창구에 물어볼 수 있어요.</p>
+    <div class="fs-reset" hidden><button type="button" data-reset>콕 도장 모두 지우기</button><span class="fs-reset-q" hidden>이 기기에 찍힌 도장을 다 지울까요? <button type="button" data-yes>지우기</button><button type="button" data-no>그만</button></span></div>
   </div>
   <script>import { initFirstBoard } from '../../../scripts/first-steps.ts'; initFirstBoard();</script>
 </BaseLayout>
