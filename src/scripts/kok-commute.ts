@@ -61,3 +61,44 @@ export const carMin = (from: [number, number], to: [number, number]): [number, n
 export const routeLinks = (fromName: string, toName: string) => ({
   kakao: `https://map.kakao.com/?sName=${encodeURIComponent(fromName)}&eName=${encodeURIComponent(toName)}`,
 });
+
+// ───── 막차(2026-12-02) ─────
+// 밤 늦은 열차 정차 순서(/geo/late.json, scripts/geo/build-lasttrain.py)로, 도착지 쪽 역들에서 몇 시에 타면
+// 각 역까지 열차로 갈 수 있는지 거꾸로 찾는다(늦은 출발부터 하나씩 연결 훑기). 갈아타기는 XFER_S(4분). 걷기는 빼고 '역에서 타는 시각'.
+export type Late = { v: 1; at: string; from: number; wk: number[][]; hol: number[][] };
+let lateP: Promise<Late> | null = null;
+export const loadLate = () => (lateP ??= fetch(dv('/geo/late.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Late>; }));
+
+/** 도착지(회사) 가까운 역에서 출발할 때, 역마다 '이 시각에 타면 그 역까지 열차로 온다'의 가장 늦은 분. 없으면 그 역은 빠짐 */
+export function lastFrom(g: Subway, late: Late, to: [number, number], day: 'wk' | 'hol' = 'wk') {
+  const n = g.s.length, xf: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b, t] of g.e) if (t < 0) { xf[a].push(b); xf[b].push(a); }
+  // 타는 역: 도착지에서 가장 가까운 역(환승역은 모든 노선)과 그보다 300m 안쪽으로 더 먼 역까지만. 2km 밖이면 없음
+  const dist = g.s.map((s) => km(to, [s[2], s[3]])), near = Math.min(...dist);
+  const src = near > WALK_MAX_KM ? [] : dist.map((d, i) => (d <= Math.max(near + 0.3, 0.5) ? i : -1)).filter((i) => i >= 0);
+  if (!src.length) return new Map<number, { min: number; st: string }>();
+  const isSrc = new Set(src);
+  const C: [number, number, number, number, number][] = []; // 출발분, 도착분, 출발역, 도착역, 열차
+  late[day].forEach((tr, k) => { for (let j = 0; j + 3 < tr.length; j += 2) C.push([tr[j + 1], tr[j + 3], tr[j], tr[j + 2], k]); });
+  C.sort((a, b) => a[0] - b[0]);
+  const starts = [...new Set(C.filter((c) => isSrc.has(c[2])).map((c) => c[0]))].sort((a, b) => b - a);
+  const out = new Map<number, { min: number; st: string }>();
+  const arr = new Float64Array(n), from = new Int32Array(n), XF = XFER_S / 60;
+  for (const t of starts) {
+    arr.fill(Infinity); from.fill(-1);
+    for (const w of src) { arr[w] = t; from[w] = w; }
+    const trip = new Set<number>();
+    for (const [dep, ar, a, b, k] of C) {
+      if (dep < t) continue;
+      if (!trip.has(k) && !(arr[a] <= dep)) continue;
+      trip.add(k);
+      if (ar < arr[b]) {
+        arr[b] = ar; from[b] = from[a];
+        for (const x of xf[b]) if (ar + XF < arr[x]) { arr[x] = ar + XF; from[x] = from[a]; }
+      }
+    }
+    for (let i = 0; i < n; i++) if (arr[i] < Infinity && !out.has(i) && from[i] >= 0) out.set(i, { min: t, st: g.s[from[i]][0] });
+    if (out.size >= n) break;
+  }
+  return out;
+}
