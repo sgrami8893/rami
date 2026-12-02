@@ -12,7 +12,7 @@ import Icon from '../components/Icon.astro';
 import '../styles/fonts/pretendard/pretendard.css'; // Pretendard Variable 동적 서브셋(OFL), 자체 호스팅
 import '../styles/global.css';
 import fontPreload from '../styles/fonts/pretendard/PretendardVariable.subset.91.woff2?url';
-import { JUSO, MAP, SITE_NAME, SITE_URL, ADSENSE, DATA_SOURCES, TOOLS, NOINDEX_ALL, SITE_VERIFICATION, type ToolSlug } from '../config.ts';
+import { JUSO, MAP, NAVER_MAP, SITE_NAME, SITE_URL, ADSENSE, DATA_SOURCES, TOOLS, NOINDEX_ALL, SITE_VERIFICATION, type ToolSlug } from '../config.ts';
 import Logo from '../components/Logo.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SearchSheet from '../components/v2/SearchSheet.astro';
@@ -48,7 +48,8 @@ const split = Astro.slots.has('map');
 // 구조 v4(2026-12-01 폰 A안): 홈도 폰에선 지도 + 시트(첫 화면부터 지도)
 const isHome = Astro.url.pathname === '/';
 const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
-const tileOrigin = split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
+const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
+const tileOrigin = !nvEarly && split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const muinDate = kiosks.map((k) => k.baseDate).filter(Boolean).sort().at(-1) ?? '미상';
 const sources = (tool ? [tool] : TOOLS.filter((t) => t.status === 'live').map((t) => t.slug).sort((a, b) => ['rent', 'parking', 'muin'].indexOf(a) - ['rent', 'parking', 'muin'].indexOf(b)))
@@ -88,6 +89,12 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {!NOINDEX_ALL && <script is:inline define:vars={{ prod: SITE_URL }}>(function(){var h=location.hostname;if(h!=='www.dongnekokkok.kr'&&h!=='dongnekokkok.pages.dev')return;var i=new Image();i.onload=function(){location.replace(prod+location.pathname+location.search+location.hash)};i.src=prod+'/favicon.svg?ping='+Date.now()})()</script>}
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
+    {/* 첫 화면 빨리(2026-12-02 사용자 '캐시 지우고 들어가면 초기 로딩이 엄청 느려'): 지도 바탕(네이버 SDK)과 첫 화면 동네 자료를 Leaflet을 기다리지 않고 HTML을 읽자마자 받기 시작.
+         재 보니 page.js → MapView → explore → leaflet이 줄줄이 받아진 뒤에야(느린 4G 3.25초) 둘이 시작했다. base.ts는 이 스크립트(#kk-nv-sdk)가 있으면 그걸 기다린다 */}
+    {nvEarly && <link rel="preconnect" href="https://oapi.map.naver.com" />}
+    {nvEarly && <link rel="preconnect" href="https://nrbe.pstatic.net" />}
+    {nvEarly && <script is:inline define:vars={{ nv: NAVER_MAP.key }}>if(!/[?&]base=(vworld|osm)\b/.test(location.search)){window.navermap_authFailure=function(){window.__kkNvFail=1};var s=document.createElement('script');s.id='kk-nv-sdk';s.async=true;s.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='+encodeURIComponent(nv);s.onload=function(){s.dataset.ok='1'};s.onerror=function(){s.dataset.err='1'};document.head.appendChild(s)}</script>}
+    {isHome && split && MAP.enabled && <link rel="preload" href={`/geo/explore.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {(noindex || NOINDEX_ALL) && <meta name="robots" content="noindex,follow" />}

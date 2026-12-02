@@ -211,8 +211,17 @@ export async function createMap(canvas: HTMLElement) {
     window.setTimeout(() => { if (canvas.dataset.base === 'naver-wait') useVworld('12초 안에 준비 안 됨'); }, 12000);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     type NV = any;
-    const w = window as unknown as { naver?: { maps: NV }; navermap_authFailure?: () => void };
+    const w = window as unknown as { naver?: { maps: NV }; navermap_authFailure?: () => void; __kkNvFail?: number };
     w.navermap_authFailure = () => useVworld('인증 실패');
+    if (w.__kkNvFail) { useVworld('인증 실패(먼저)'); return; }
+    // HTML 머리에서 미리 받기 시작한 SDK(BaseLayout #kk-nv-sdk)가 있으면 그걸 기다린다
+    const early = document.getElementById('kk-nv-sdk') as HTMLScriptElement | null;
+    if (!w.naver?.maps && early && !early.dataset.err) {
+      await new Promise((ok, no) => {
+        if (early.dataset.ok) { ok(null); return; }
+        early.addEventListener('load', ok, { once: true }); early.addEventListener('error', () => no(new Error('SDK')), { once: true });
+      });
+    }
     if (!w.naver?.maps) {
       await new Promise((ok, no) => {
         const sc = Object.assign(document.createElement('script'), { src: `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(nvKey)}`, async: true, onload: ok, onerror: () => no(new Error('SDK')) });
