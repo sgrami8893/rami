@@ -590,10 +590,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!bsrc || mode().t === 'h' || vl() === 'bld' || map.getZoom() < Z_BLD - 2) return; // 원룸·다가구는 건물 알약이 없다
     warmT = window.setTimeout(() => {
       if (vl() === 'bld' || map.getZoom() < Z_BLD - 2) return;
-      // 줌 13: 가운데 시·군·구 한 곳만(데이터 아끼기). 줌 14: 건물 단계 바로 앞이라 화면에 걸친 이웃 시·군·구도
+      // 줌 13: 가운데 시·군·구 한 곳만(데이터 아끼기). 줌 14: 한 단계 더 확대하면 보일 가운데 절반(-0.25)에 걸친 시·군·구만
+      // (2026-12-03 3차 점검: 화면 전체에 걸친 곳을 다 받으니 폰 2.6MB·느린 4G 18초로 네이버 타일과 대역폭을 다퉜음)
       const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
       const mid = sgg.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
-      const fs = map.getZoom() >= Z_BLD - 1 ? filesInView(0) : mid ? [mid] : [];
+      const fs = map.getZoom() >= Z_BLD - 1 ? filesInView(-0.25) : mid ? [mid] : [];
       if (!fs.length) return;
       if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm(fs); }
       void import('../rent-bld.ts').then((m) => { fns ??= m; return Promise.all(fs.map((f) => m.loadBld(bsrc, f))); }).catch(() => null);
