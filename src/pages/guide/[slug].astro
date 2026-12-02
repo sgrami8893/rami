@@ -41,7 +41,6 @@ const others = LIFE_GUIDES.filter((o) => o.slug !== g.slug);
     <h2 class="mb-1 text-h2 font-bold text-ink">다른 가이드</h2>
     <ul class="divide-y divide-line">
       {others.map((o) => <li><a href={lifePath(o)} class="flex min-h-[48px] items-center justify-between gap-2 py-3 text-body font-medium text-ink hover:text-brand">{o.title}<span class="text-ink-3">›</span></a></li>)}
-      <li><a href="/muin/guide/" class="flex min-h-[48px] items-center justify-between gap-2 py-3 text-body font-medium text-ink hover:text-brand">무인민원발급기 이용 가이드<span class="text-ink-3">›</span></a></li>
     </ul>
   </section>
 </BaseLayout>

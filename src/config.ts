@@ -27,7 +27,7 @@ export const SITE_DESC = '세입자 편에서 보는 동네 지도. 혼자 살 �
  * status 'soon' 은 링크 없이 "준비 중"으로만 표시(빈 페이지를 색인시키지 않음).
  */
 export const TOOLS = [
-  { slug: 'muin', name: '무인민원발급기 찾기', path: '/muin/', status: 'live', desc: '서울·경기·인천 무인민원발급기 위치, 지금 운영시간인 곳, 24시간·주말 운영, 등기부등본·가족관계증명서 발급 기기.' },
+  { slug: 'muin', name: '무인민원발급기 찾기', path: '/muin/', status: 'soon', desc: '서울·경기·인천 무인민원발급기 위치, 지금 운영시간인 곳, 24시간·주말 운영, 등기부등본·가족관계증명서 발급 기기.' },
   { slug: 'waste', name: '대형폐기물 수수료', path: '/waste/', status: 'soon', desc: '가구·가전 버릴 때 우리 동네 대형폐기물 배출 수수료 확인.' },
   { slug: 'parking', name: '공영주차장 찾기', path: '/parking/', status: 'live', desc: '서울·경기·인천 공영주차장 4,700여 곳의 요금과 운영시간, 무료 주차장, 2시간 주차 요금 비교.' },
   { slug: 'rent', name: '아파트·빌라·오피스텔 전월세 시세', path: '/rent/', status: 'live', desc: '서울·경기·인천 아파트·빌라·오피스텔 전월세 실거래 시세(최근 12개월). 빌라·오피스텔도 지도에서 건물마다 실거래 가격을 보여 주고, 중개보수·전월세 전환 계산기도 있어요.' },

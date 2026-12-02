@@ -155,18 +155,18 @@ export const SOURCES: Source[] = [
     id: 'kiosks', name: '무인민원발급기',
     files: ['src/data/kiosks.json', 'src/data/kiosks.report.json', 'src/data/region-stats.json'],
     origin: '지방행정 인허가(localdata.go.kr) 무인민원발급기 CSV 2개(해외 접속 불가)', cycle: '매일(지자체 입력)',
-    mode: 'pc', how: `localdata.go.kr에서 CSV 2개를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh`, maxAgeDays: 90,
+    mode: 'pc', how: '멈춤 — 2026-12-03 사용자 "요즘 무인발급기를 쓰냐"로 페이지를 뺐어요(옛 주소는 첫 화면으로). 더 받지 않아요',
   },
   {
     id: 'kiosk-geo', name: '무인민원발급기 좌표',
     files: ['src/data/kiosk-geo.json'],
     origin: '주소정보 내비게이션용DB로 도로명주소 → 좌표', cycle: '발급기 자료를 새로 받을 때',
-    mode: 'pc', how: `${PC_PULL}npm run pc-refresh`,
+    mode: 'pc', how: '멈춤(2026-12-03 무인발급기 페이지 뺌)',
     extra: (c) => {
       const k = c.json('src/data/kiosks.json'), g = c.json('src/data/kiosk-geo.json');
       if (!Array.isArray(k) || !g) return [];
       const miss = new Set(k.filter((x: any) => !x.lat && x.roadAddress && !g[x.roadAddress]).map((x: any) => x.roadAddress)).size;
-      return miss > 60 ? [`좌표 없는 무인발급기 주소가 ${miss}곳이에요 → PC에서 좌표 채우기`] : [];
+      return miss < 0 ? [] : []; // 2026-12-03 페이지를 빼서 좌표 알림도 멈춤
     },
   },
   {

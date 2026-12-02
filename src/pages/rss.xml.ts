@@ -2,7 +2,6 @@
 // 사이트맵과 같은 정식 주소(SITE_URL)로 링크를 만든다. 본문 전체가 아니라 요약만 싣는다.
 import type { APIRoute } from 'astro';
 import { SITE_URL, SITE_NAME } from '../config.ts';
-import { GUIDES } from '../lib/guides.ts';
 import { LIFE_GUIDES, lifePath } from '../lib/guides-life.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11,7 +10,7 @@ const rfc822 = (d: string) => new Date(`${d}T09:00:00+09:00`).toUTCString();
 
 export const GET: APIRoute = () => {
   // 생활 가이드(/guide/, 전월세·주차)와 무인발급기 가이드(/muin/guide/)를 한 피드에(최근 고친 글이 먼저)
-  const all = [...LIFE_GUIDES.map((g) => ({ ...g, path: lifePath(g) })), ...GUIDES.map((g) => ({ ...g, path: `/muin/guide/${g.slug}/` }))];
+  const all = LIFE_GUIDES.map((g) => ({ ...g, path: lifePath(g) })); // 무인발급기 가이드는 2026-12-03 페이지와 함께 뺌
   const items = all.sort((a, b) => b.modified.localeCompare(a.modified) || a.slug.localeCompare(b.slug));
   const latest = items[0]?.modified ?? '2026-11-25';
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
