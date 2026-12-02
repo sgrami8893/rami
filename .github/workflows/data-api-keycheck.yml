@@ -1,0 +1,31 @@
+# 공공데이터포털에 활용신청한 API가 승인돼서 우리 키로 열리는지 확인만 한다(자료는 저장하지 않는다).
+# 새로 활용신청한 API를 아래 목록에 더하고 '지금 실행'(Run workflow)으로 돌리면 된다.
+name: 활용신청 승인 확인
+on:
+  pull_request:
+    paths: ['.github/workflows/data-api-keycheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keycheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - name: 키로 한 번씩 불러 보기
+        run: |
+          check() {
+            name="$1"; url="$2"
+            code=$(curl -s -m 30 -G -o body.txt -w '%{http_code}' --data-urlencode "serviceKey=$KEY" "$url" || true)
+            head=$(head -c 400 body.txt | tr '\n' ' ')
+            if grep -qiE 'SERVICE_KEY_IS_NOT_REGISTERED|NOT_REGISTERED|Unauthorized|등록되지 않은|SERVICE ACCESS DENIED|Forbidden' body.txt || [ "$code" != 200 ]; then s='아직 안 열림'; else s='열림'; fi
+            echo "== $name → HTTP $code · $s"; echo "$head"; echo
+            echo "- $name: **$s** (HTTP $code)" >> "$GITHUB_STEP_SUMMARY"
+          }
+          echo "### 활용신청 승인 확인" >> "$GITHUB_STEP_SUMMARY"
+          check '대학 기숙사 수용 현황(15161344)' 'https://apis.data.go.kr/B340004/univDormAccomStat?pageNo=1&numOfRows=3&putYear=2025&type=json'
+          check 'LH 분양임대 공고(15056765)' 'https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1?PG_SZ=3&PAGE=1'
+          check 'CCTV 표준데이터(15013094)' 'https://api.data.go.kr/openapi/tn_pubr_public_cctv_api?pageNo=1&numOfRows=2&type=json'
+          check '전국도서관 표준데이터(15013109)' 'https://api.data.go.kr/openapi/tn_pubr_public_lbrry_api?pageNo=1&numOfRows=2&type=json'
