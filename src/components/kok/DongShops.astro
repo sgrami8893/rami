@@ -3,12 +3,29 @@
 // 개수 없이 사실만, 15분 안에 없으면 '15분 안에 없어요'(마트는 '큰 마트·체인은 15분 밖' — 동네 개인 마트·시장은 자료에 없어 '없다'고 하면 틀린 말, 2026-12-03 망원동). 누르면 카카오맵 그 자리(새 창). 자료 src/lib/shops.ts.
 import { WALK_MAX } from '../../lib/tour.ts';
 import { SHOP_IC } from '../../../scripts/lib/shops.ts';
-import type { ShopNear } from '../../lib/shops.ts';
-interface Props { list: ShopNear[] }
-const { list } = Astro.props;
+import type { ShopNear, ShopCover } from '../../lib/shops.ts';
+interface Props { list: ShopNear[]; cover?: ShopCover[]; homes?: number }
+const { list, cover = [], homes = 0 } = Astro.props;
 const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURIComponent(s.n!)},${s.lat},${s.lng}`;
 ---
-{list.length > 0 && (
+{cover.length > 0 ? (
+  <section class="mt-5" aria-labelledby="kokd-shops">
+    {/* 2026-12-03 시안 '좋아': 동 가운데 한 점 대신 이 동 집들에서. 막대 = N분 안에 닿는 집 비율 */}
+    <h2 id="kokd-shops" class="kokd-h">걸어서 닿는 생활 <small>이 동 집 {homes.toLocaleString('ko-KR')}곳에서 · 어림</small></h2>
+    <ul class="dc mt-2">
+      {cover.map((c) => (
+        <li>
+          <span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC[c.k]} /></span>
+          <span class="ds-k">{c.label}</span>
+          <b class="dc-m">{c.text}</b>
+          <span class="dc-bar" aria-hidden="true"><i style={`width:${c.share}%`} /></span>
+          {c.far && <span class="dc-far">{c.far}</span>}
+        </li>
+      ))}
+    </ul>
+    <details class="kok-fold mt-2"><summary>어떻게 쟀어요?</summary><p class="kok-note">이 동에서 최근 3년 전월세 거래가 있던 집(건물) {homes.toLocaleString('ko-KR')}곳마다 가장 가까운 가게까지 직선거리로 걸어서 몇 분인지 어림했어요. 막대는 그 시간 안에 닿는 집의 비율이에요. 지도에는 동 가운데에서 가장 가까운 곳이 점으로 떠요. 소상공인시장진흥공단 상가정보{cover.some((c) => c.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 소아과는 이름에 '소아'·'어린이'가 든 곳이에요. 마트는 자료에 빠진 곳이 많아 넣지 않았어요.</p></details>
+  </section>
+) : list.length > 0 && (
   <section class="mt-5" aria-labelledby="kokd-shops">
     <h2 id="kokd-shops" class="kokd-h">걸어서 닿는 생활 <small>동 가운데에서 · 가장 가까운 곳 · 어림</small></h2>
     <ul class="ds mt-2">
@@ -35,4 +52,10 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
   .ds-n { grid-column: 3; grid-row: 1; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .is-none .ds-ic { color: var(--color-ink-3); }
   .is-none .ds-m { grid-column: 3 / 5; justify-self: end; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+  .dc li { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 10px 2px; }
+  .dc li + li { border-top: 1px solid #EEF1F0; }
+  .dc-m { justify-self: end; font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
+  .dc-bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: #E6EEEC; overflow: hidden; }
+  .dc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--kk-act); }
+  .dc-far { grid-column: 2 / 4; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 </style>
