@@ -19,8 +19,9 @@ const facts = (r: (typeof rows)[number]) => [['원룸', w(r.room)], ['빌라', w
 const n30 = rows.filter((r) => r.min <= 30).length;
 const ll = hubLL(h)!;
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${h.name} 출퇴근`, href: `/kok/to/${h.slug}/` }];
-const title = `${h.name} 출퇴근 동네 | 대중교통 ${MAX_MIN}분 안 동네와 월세 실거래`;
-const description = `${h.name}까지 지하철·버스로 ${MAX_MIN}분 안 서울·경기·인천 동네 ${rows.length}곳을 출퇴근 짧은 순으로 보여 줘요. 30분 안은 ${n30}곳. 동마다 원룸·빌라·오피스텔 월세 실거래 가운데값(보증금/월세)을 같이 적었어요.`;
+// 검색어(2026-12-02): '강남역 출퇴근 자취 동네', '판교 신혼집 동네 정리'처럼 동네를 정하기 전에 치는 말에 맞춤. 판정 말 없이.
+const title = `${h.name} 출퇴근 자취·신혼집 동네 정리 | ${MAX_MIN}분 안 ${rows.length}곳과 월세 실거래`;
+const description = `${h.name}(${h.about})으로 출퇴근하면 어느 동네에 살 수 있을까요? 지하철·버스로 ${MAX_MIN}분 안 서울·경기·인천 동네 ${rows.length}곳을 출퇴근 짧은 순으로 정리했어요. 30분 안은 ${n30}곳. 동마다 원룸·빌라·오피스텔 월세 실거래 가운데값(보증금/월세)을 같이 적었어요.`;
 const map = { hub: h.name, ll, lab: Object.fromEntries(rows.map((r) => [r.code, `${r.min}분`])) };
 const others = HUBS.filter((x) => x.slug !== h.slug && hubLL(x));
 ---
