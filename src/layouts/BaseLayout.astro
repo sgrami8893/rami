@@ -81,6 +81,9 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
          폰 지도 화면은 시트 모양(msheet)도 여기서 먼저 켠다: 스크립트가 켤 때까지 목록 화면으로 그렸다가 통째로 바뀌면 화면이 크게 밀린다(2026-12-01 점검, CLS 0.7~1.2) -->
     <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a';if(D.dataset.map&&!matchMedia('(min-width: 1024px)').matches){D.classList.add('msheet','sh-pre');D.dataset.sheet='peek'}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* 2026-12-02 정식 도메인 연결: www·dongnekokkok.pages.dev로 들어오면 같은 경로의 https://dongnekokkok.kr 로 옮긴다.
+         정식 도메인이 열리는지 먼저 확인하고 옮겨서, 도메인 연결이 덜 됐을 때 사이트가 멈추지 않는다. 미리보기(<브랜치>.dongnekokkok.pages.dev)는 그대로 */}
+    {!NOINDEX_ALL && <script is:inline define:vars={{ prod: SITE_URL }}>(function(){var h=location.hostname;if(h!=='www.dongnekokkok.kr'&&h!=='dongnekokkok.pages.dev')return;var i=new Image();i.onload=function(){location.replace(prod+location.pathname+location.search+location.hash)};i.src=prod+'/favicon.svg?ping='+Date.now()})()</script>}
     <title>{title}</title>
     {tileOrigin && <link rel="preconnect" href={tileOrigin} />}
     <meta name="description" content={description} />

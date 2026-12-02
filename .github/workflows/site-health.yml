@@ -2,7 +2,7 @@
 # 깨진 링크·빈 화면·비어 버린 지도 자료·사이트맵 이상·느려진 주요 화면을 찾는다(scripts/site-health.ts).
 # 문제가 있으면 이슈 하나('사이트 점검에서 고칠 게 있어요')로 알리고, 같은 문제면 다시 쓰지 않으며, 다 고쳐지면 자동으로 닫는다.
 # 지난주 숫자(주소 수·자료 건수·속도)는 실행 결과물(site-health-state, 90일 보관)로 넘겨 비교한다.
-# 주소: 저장소 변수 SITE_URL이 있으면 그 주소, 없으면 dongnekokkok.pages.dev. 사이트맵이 정식 도메인을 가리키고 그 도메인이 열리면 자동으로 그쪽을 점검한다.
+# 주소: 저장소 변수 SITE_URL이 있으면 그 주소, 없으면 dongnekokkok.kr. 사이트맵이 정식 도메인을 가리키고 그 도메인이 열리면 자동으로 그쪽을 점검한다.
 # 수동 실행: Actions 탭 → '사이트 지킴이' → Run workflow.
 name: 사이트 지킴이
 on:
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SITE: ${{ inputs.site || vars.SITE_URL || 'https://dongnekokkok.pages.dev' }}
+      SITE: ${{ inputs.site || vars.SITE_URL || 'https://dongnekokkok.kr' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       # 점검 프로그램만 받는다(데이터 100MB는 필요 없음, 설치할 패키지도 없음)
