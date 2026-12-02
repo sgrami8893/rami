@@ -98,7 +98,7 @@ export async function createMap(canvas: HTMLElement) {
       toast(`배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keepOf()} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
     });
   };
-  const useBackup = async () => {
+  const useBackup = async (forced = false) => {
     const [{ default: ml }, , res] = await Promise.all([import('maplibre-gl'), new Promise((ok, no) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: glCss, onload: ok, onerror: no }); document.head.append(l); }), fetch(BACKUP.style)]);
     (window as unknown as { maplibregl: typeof ml }).maplibregl = ml;
     await import('@maplibre/maplibre-gl-leaflet');
@@ -110,10 +110,10 @@ export async function createMap(canvas: HTMLElement) {
     tiles = gl; kept.tiles = gl;
     canvas.dataset.base = 'backup';
     kk('예비 지도로 바꿈', {});
-    toast(`배경지도(브이월드)가 지금 응답하지 않아 예비 지도(OpenStreetMap)로 바꿨어요. ${keepOf()} 그대로예요.`, { key: 'tiles', gap: 60000 });
+    if (!forced) toast(`배경지도(브이월드)가 지금 응답하지 않아 예비 지도(OpenStreetMap)로 바꿨어요. ${keepOf()} 그대로예요.`, { key: 'tiles', gap: 60000 });
   };
   // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
-  if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(); }
+  if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(true); }
   tiles.on('tileload', () => { ok++; });
   tiles.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
   tiles.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
