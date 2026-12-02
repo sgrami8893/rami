@@ -157,7 +157,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {/* 구조 v4(2026-12-01 사용자 폰 A안 선택): 폰은 모든 화면 맨 아래 메뉴 줄 4칸. 늘 같은 자리(시트를 올려도 그대로). PC는 왼쪽 세로 메뉴라 숨김.
         목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). docs/screens/README.md */}
     <nav class="v-tab" aria-label="메뉴">
-      <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
+      {/* 첫 칸 '동네'(2026-12-02 사용자 '모바일은 메인 따로 없어' → A안): 누르면 첫 화면 '동네 알아 가기 지도'. 동네 찾기(/kok/)는 첫 화면 버튼으로 들어가고, 거기서도 이 칸이 켜진다 */}
+      <a href="/" aria-current={isKok || Astro.url.pathname === '/' ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>
     </nav>
