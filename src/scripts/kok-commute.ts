@@ -118,12 +118,13 @@ export const loadCrowd = () => (crowdP ??= fetch(dv('/geo/crowd.json')).then((r)
 export function crowdOn(c: Crowd, ride: number[], slot = '8:00') {
   const k = c.slots.indexOf(slot) + 1;
   if (k < 1) return null;
-  let board: { v: number; i: number } | null = null, top: { v: number; i: number } | null = null;
+  let board: { v: number; i: number; row: number[] } | null = null, top: { v: number; i: number } | null = null;
   for (let j = 0; j + 1 < ride.length; j++) {
-    const v = c.d[ride[j]]?.find((r) => r[0] === ride[j + 1])?.[k];
-    if (v == null) continue;
-    board ??= { v, i: ride[j] };
+    const row = c.d[ride[j]]?.find((r) => r[0] === ride[j + 1]);
+    const v = row?.[k];
+    if (row == null || v == null) continue;
+    board ??= { v, i: ride[j], row: row.slice(1) };
     if (!top || v > top.v) top = { v, i: ride[j] };
   }
-  return board && top ? { board: board.v, at: board.i, top: top.v, topAt: top.i } : null;
+  return board && top ? { board: board.v, at: board.i, row: board.row, top: top.v, topAt: top.i, slots: c.slots } : null;
 }

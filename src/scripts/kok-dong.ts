@@ -64,7 +64,7 @@ function mount(root: HTMLElement) {
       const g = await loadSubway().catch(() => null);
       if (to[0] === 's' && g) { const [nm, lat] = to.slice(1).split('@'); const s = g.s.find((x) => x[0] === nm && x[2].toFixed(3) === lat); if (s) place = { n: `${s[0]}역`, ll: [s[2], s[3]] }; }
       if (place) {
-        let txt = '';
+        let txt = '', crowdHtml = '';
         if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
         else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${x.min}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
             // 역까지 오르막(2026-12-02): 그 길에 타는 역에서 이 동 집들까지(src/data/elev.json, 5m 안쪽은 적지 않음)
@@ -73,9 +73,18 @@ function mount(root: HTMLElement) {
             const lt = await loadLate().then((late) => lastFrom(g, late, place!.ll).get(x.si!)).catch(() => undefined);
             // 출근길 붐빔(2026-12-02): 이 길 첫 열차가 타는 역을 떠날 때 아침 8시 혼잡도(서울교통공사 1~8호선, 정원 대비 %)
             const cw = await loadCrowd().then((c) => crowdOn(c, x.ride!)).catch(() => null);
-            const ex = [cw ? `<span class="kokd-last">${esc(g.s[cw.at][0])}역 아침 8시 붐빔 ${cw.board}%</span>` : '', lt ? `<span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''].filter(Boolean);
+            if (cw) {
+              // 출근길 붐빔 막대(2026-12-02 사용자 '글보다 그래프'): 타는 역에서 회사 쪽 열차, 평일 아침 30분 칸. 8시 칸만 진하게
+              const mx = Math.max(150, ...cw.row), H = (v: number) => `${Math.max(3, Math.round((v / mx) * 100))}%`;
+              const bars = cw.row.map((v, i) => { const on = cw.slots[i] === '8:00', hr = cw.slots[i].endsWith(':00');
+                return `<span class="kokd-cw-c${on ? ' on' : ''}"><span class="kokd-cw-b">${on ? `<b class="kokd-cw-v" style="bottom:${H(v)}">${v}%</b>` : ''}<i style="height:${H(v)}"></i></span><em>${hr ? cw.slots[i].replace(':00', '시') : ''}</em></span>`; }).join('');
+              const st = esc(g.s[cw.at][0]), dir = esc(place.n.replace(/역$/, ''));
+              crowdHtml = `<div class="kokd-me-i kokd-cw"><span>출근길 붐빔 <small>평일 아침, ${st}역에서 ${dir} 쪽</small></span><div class="kokd-cw-g" role="img" aria-label="${st}역 ${dir} 방향 평일 아침 붐빔(정원 대비): ${cw.row.map((v, i) => `${cw.slots[i]} ${v}%`).join(', ')}"><span class="kokd-cw-full" style="bottom:${19 + Math.round((100 / mx) * 64)}px">정원</span>${bars}</div>${cw.topAt !== cw.at && cw.top > cw.board ? `<small>가는 길 가장 붐빌 때 ${esc(g.s[cw.topAt][0])} ${cw.top}%</small>` : ''}</div>`;
+            }
+            const ex = [lt ? `<span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''].filter(Boolean);
             txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림</small>${ex.length ? `<small class="kokd-me-x">${ex.join(' · ')}</small>` : ''}`;
           } }
+        if (crowdHtml) lines.splice(0, 0, crowdHtml);
         lines.unshift(`<div class="kokd-me-i"><span>${esc(place.n)}까지</span><b>${txt}</b>${by === 'c' ? `<small>직선 ${km(self[9], place.ll).toFixed(1)}km · 출근 시간 어림</small>` : ''}</div>`);
         const r = me.querySelector<HTMLAnchorElement>('[data-route]')!; r.hidden = false; r.href = routeLinks(`${root.dataset.sg} ${name}`, place.n).kakao;
       }
