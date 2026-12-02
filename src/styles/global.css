@@ -2171,3 +2171,7 @@ html.msheet[data-home][data-sheet="peek"] .home-cta { visibility: visible; posit
 .tp.tp-shop i { width: 24px; height: 24px; }
 .tp.tp-shop .tp-x b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tp.tp-shop .tp-x em { color: var(--kk-act); font-weight: 800; font-size: .9em; }
+
+/* 지도 출처(2026-12-02 사용자, 브이월드 답변 '우측 하단에 브이월드라는 글씨'): 오른쪽 아래 맨 끝, 판 없이 작은 회색 글씨 한 줄. 흰 글자 테두리로 지도 위에서 읽힘 */
+html .map-pane .leaflet-control-attribution { margin: 0 6px 3px 0 !important; padding: 0; background: none; color: #6B7684; font-size: calc(10px * min(var(--fs, 1), 1.2)); font-weight: 600; line-height: 1.4; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration: none; }
