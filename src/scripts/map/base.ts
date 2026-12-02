@@ -308,9 +308,10 @@ export async function createMap(canvas: HTMLElement) {
         found = true;
       }
       keep = { l: keep.l - 4, r: keep.r + 6, t: keep.t - 4, b: keep.b + 2 };
+      const over = (r: DOMRect) => r.width > 0 && r.left < keep.r && r.right > keep.l && r.top < keep.b && r.bottom > keep.t;
       for (const el of canvas.querySelectorAll<HTMLElement>('.leaflet-marker-icon, .leaflet-tooltip')) {
-        const r = el.getBoundingClientRect();
-        const hit = r.width > 0 && r.left < keep.r && r.right > keep.l && r.top < keep.b && r.bottom > keep.t;
+        // 이름표 바깥 칸은 0×0이고 보이는 건 안쪽 글자 상자라 안쪽까지 본다(2026-12-02 실사이트: '대림동'이 © NAVER Corp.를 덮음)
+        const hit = over(el.getBoundingClientRect()) || [...el.children].some((c) => over(c.getBoundingClientRect()));
         el.classList.toggle('kk-nv-hide', hit);
       }
     };
