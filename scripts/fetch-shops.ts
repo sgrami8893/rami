@@ -1,4 +1,4 @@
-// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·다이소·마트·코인빨래방·헬스장·카페·소아과·동물병원(2026-12-03 반려).
+// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원(2026-12-03 반려).
 // 자료(둘 다 공공데이터포털, 키 DATA_GO_KR_KEY = GitHub 비밀값, 2026-12-02 활용신청 승인):
 //   소상공인시장진흥공단_상가(상권)정보_API(B553077 sdsc2): 업종 소분류 코드로 시·도마다 받는다. 분기마다 새로 나옴.
 //   건강보험심사평가원_병원정보서비스(B551182 hospInfoServicev2): 진료과목 11(소아청소년과), 이름에 '소아'·'어린이'가 든 곳만.
@@ -83,16 +83,12 @@ for (const [sido] of SIDO) {
     for (const s of xs) add(k, nm(s), s.lat, s.lon);
     console.log(`${sido} ${code} ${k}: ${xs.length}`);
   }
-  // 종합 소매(G204)·생활용품(G212)에서 이름으로: 다이소, 마트(대형마트·체인 슈퍼)
-  for (const m of ['G204', 'G212']) {
-    const xs = await stores(sido, { indsMclsCd: m });
-    let d = 0, mt = 0;
-    for (const s of xs) {
-      const n = nm(s);
-      if (/다이소/.test(n)) { add('daiso', n, s.lat, s.lon); d++; }
-      else if (m === 'G204' && MART.test(n.replace(/\s/g, ''))) { add('mart', n, s.lat, s.lon); mt++; }
-    }
-    console.log(`${sido} ${m}: ${xs.length} → 다이소 ${d}, 마트 ${mt}`);
+  // 종합 소매(G204)에서 이름으로: 마트(대형마트·체인 슈퍼·동네 마트). 다이소는 2026-12-03 받기도 그만(상가정보에 수도권 136곳뿐, 채울 공식 자료 없음)
+  {
+    const xs = await stores(sido, { indsMclsCd: 'G204' });
+    let mt = 0;
+    for (const s of xs) if (s.indsSclsCd !== 'G20405' && MART.test(nm(s).replace(/\s/g, ''))) { add('mart', nm(s), s.lat, s.lon); mt++; }
+    console.log(`${sido} G204: ${xs.length} → 마트 ${mt}`);
   }
 }
 

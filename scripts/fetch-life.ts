@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
-const ONLY = new Set(optS('--only', 'pop,age,hh,pharm').split(','));
+const ONLY = new Set(optS('--only', 'pop,age,pharm')  /* hh(1인 세대)는 2026-12-03 화면에서 빠져 기본으로 받지 않음 */.split(','));
 const DELAY = Number(optS('--delay', '150'));
 const TRIES = 6;
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
