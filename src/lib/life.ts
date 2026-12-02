@@ -1,5 +1,5 @@
 // 동네 생활 자료(2026-12-01): 동네 콕보기 동 페이지 '생활' 칸 + 생활 지도(약국·공중화장실).
-// 원천: scripts/fetch-life.ts(인구·1인 세대·약국, GitHub에서 매달 자동), scripts/build-toilet.ts(공중화장실 CSV).
+// 원천: scripts/fetch-life.ts(인구·나이대·약국, GitHub에서 매달 자동), scripts/build-toilet.ts(공중화장실 CSV).
 // 키는 법정동 경계(src/data/geo/emd)의 c: 동은 8자리, 읍·면 아래 리는 10자리. move.ts dongCode()로 얻는다.
 // 사실 숫자만. 순위·좋다/나쁘다 판정 문구를 만들지 않는다. 비교는 수도권 가운데 값(중앙값)만.
 type Pop = { ym: string; d: Record<string, [number, number]> };

@@ -36,7 +36,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
           : <li><span class="ds-i is-none">{ic}<span class="ds-k">{s.label}</span><span class="ds-m">{s.k === 'mart' ? `큰 마트·체인은 ${WALK_MAX}분 밖` : `${WALK_MAX}분 안에 없어요`}</span></span></li>;
       })}
     </ul>
-    <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 상가정보의 수의업 가게예요.'}</p></details>
+    <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼와 이름에 '마트'가 든 동네 마트, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 상가정보의 수의업 가게예요.'}</p></details>
   </section>
 )}
 <style>
