@@ -229,8 +229,12 @@ export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup
   const ac = new AbortController();
   let t = 0;
   const off = () => { ac.abort(); map.off('dragstart', go); clearTimeout(t); };
+  // 동네 찾기 동 화면(data-kokd)에선 그 동 경계를 계속 둔다(2026-12-02 사용자 '이 화면일 때는 경계 계속 있는 게 나을 듯'). 다른 화면으로 가면 그때 사라짐
+  const kokd = () => document.documentElement.dataset.kokd === '1';
+  const leave = () => { if (!kokd()) { document.removeEventListener('dnkk:swap', leave); go(); } };
   const go = () => {
     off();
+    if (kokd()) { document.addEventListener('dnkk:swap', leave); flashOff = () => { document.removeEventListener('dnkk:swap', leave); group.removeLayer(lyr); }; return; }
     t = window.setTimeout(() => {
       lyr.eachLayer((x) => (x as Leaflet.Path).getElement?.()?.classList.add('rm-out'));
       window.setTimeout(() => group.removeLayer(lyr), reduced() ? 0 : 900);
