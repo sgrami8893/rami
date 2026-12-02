@@ -26,11 +26,14 @@ const { code } = Astro.props;
 </section>
 )}
 <style>
-  .dv { display: grid; gap: 8px; }
-  .dv-q { padding: 14px; border-radius: 16px; background: var(--card-fill, #F4F7F6); }
-  .dv-t { font-size: calc(16px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
-  .dv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .dv-btns button { min-height: 44px; border-radius: 12px; background: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); box-shadow: 0 1px 2px rgb(16 24 22 / .06); }
+  /* 한 줄씩(2026-12-02 사용자 '넣어줘'): 질문 왼쪽, 그래요·아니에요 오른쪽. 상자 없이 얇은 구분선만. 결과·안내는 그 아래 줄 전체 */
+  .dv { display: grid; }
+  .dv-q { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid #EEF1F0; }
+  .dv-q > :not(.dv-t):not(.dv-btns) { grid-column: 1 / -1; }
+  .dv-t { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .dv-btns { display: flex; gap: 6px; }
+  .dv-btns button { min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid #DCE5E2; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+  .dv-q [hidden] { display: none; }
   .dv-btns button:disabled { opacity: .55; }
   .dv-btns button:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
   .dv-res { margin-top: 10px; }
