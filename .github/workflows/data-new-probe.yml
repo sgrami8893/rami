@@ -1,28 +1,24 @@
-# 새 자료(연령별 인구·열차시간표) API가 우리 키로 열리는지, 응답 모양이 어떤지 확인한다(임시). 응답 앞부분만 찍는다.
+# 새 자료 확인(임시): 철도 시각표를 한 번 모아 받아, 개발 환경에서 계산해 보도록 기록에 찍는다. 병합 전에 뺀다.
 name: 새 자료 API 확인
 on:
   pull_request:
-    paths: ['.github/workflows/data-new-probe.yml']
-  workflow_dispatch:
+    paths: ['.github/workflows/data-new-probe.yml', 'scripts/geo/fetch-subway-time.py']
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
-      - name: 역 코드 자료 받기
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: .cache/kric, key: kric-tt-v1-2026-12 }
+      - name: 시각표 받기
+        env: { KRIC_KEY: "${{ secrets.KRIC_KEY }}" }
         run: |
-          curl -s -m 60 -o codes.xlsx -w 'HTTP %{http_code} %{size_download}B\n' "https://data.kric.go.kr/rips/download.file?type=L&id=18&answerId=18&fileId=1"
-          file codes.xlsx
           pip install -q openpyxl
-          python3 -c "
-          import openpyxl,csv,sys
-          wb=openpyxl.load_workbook('codes.xlsx',read_only=True)
-          w=csv.writer(sys.stdout)
-          for ws in wb.worksheets:
-            print('##SHEET',ws.title)
-            for r in ws.iter_rows(values_only=True): w.writerow(['' if v is None else v for v in r])
-          " | sed 's/^/CSV|/'
-      - uses: actions/upload-artifact@v4
-        with: { name: kric-codes, path: codes.xlsx }
+          if [ -f .cache/kric/tt-9.json.gz ]; then echo "캐시 있음"; else python3 scripts/geo/fetch-subway-time.py 8,9; fi
+          ls -la .cache/kric
+      - name: 기록에 찍기
+        run: |
+          for f in codes.csv tt-8.json.gz tt-9.json.gz; do echo "FILE|$f"; base64 -w0 .cache/kric/$f | fold -w 20000 | sed "s/^/B64|$f|/"; done
