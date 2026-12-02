@@ -1,6 +1,7 @@
 // 동네 생활 자료 수집(2026-12-01) → src/data/life/*.json. 동네 콕보기 동 페이지 '생활' 칸과 생활 지도(약국·공중화장실)에 쓴다.
 // 모두 공공데이터포털, 이용허락범위 '제한 없음'. 같은 DATA_GO_KR_KEY, API마다 '활용신청' 필요.
 //   pop     행정안전부_법정동별(행정동 통반단위) 주민등록 인구 및 세대현황 (15108071) → 법정동별 인구·세대 (매월 말 기준)
+//   age     행정안전부_법정동별(행정동 통반단위) 성/연령별 주민등록 인구수 (15108074) → [전체, 0~9세, 20대, 30대] (2026-12-02 또래 인구)
 //   hh      행정안전부_지역별(행정동) 세대원수별 주민등록 세대수 (15097974, odcloud) → 1인 세대. 행정동 자료라 hdong.json 넓이 비율로 법정동에 나눈다(어림값)
 //   pharm   국립중앙의료원_전국 약국 정보 조회 서비스 (15000576) → 약국 이름·주소·전화·좌표·요일별 운영시간
 //   (공중화장실은 API가 없어 CSV로 받는다 → scripts/build-toilet.ts)
@@ -19,7 +20,7 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
-const ONLY = new Set(optS('--only', 'pop,hh,pharm').split(','));
+const ONLY = new Set(optS('--only', 'pop,age,hh,pharm').split(','));
 const DELAY = Number(optS('--delay', '150'));
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const K = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
@@ -65,6 +66,7 @@ const r6 = (x: number) => Math.round(x * 1e5) / 1e5;
 
 // ───────── 각 자료 ─────────
 const SRC = {
+  age: (q: Record<string, string>) => `https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=${K}&type=JSON&${new URLSearchParams(q)}`,
   pop: (q: Record<string, string>) => `https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus?serviceKey=${K}&type=JSON&${new URLSearchParams(q)}`,
   hhDoc: 'https://infuser.odcloud.kr/oas/docs?namespace=15097974/v1',
   hh: (path: string, page: number, rows: number) => `https://api.odcloud.kr/api${path}?serviceKey=${K}&page=${page}&perPage=${rows}&returnType=JSON`,
@@ -82,20 +84,20 @@ async function latestHhPath() {
 }
 
 /** 인구: 시·군·구마다 1번(그 아래 법정동 전부). 법정동 코드 10자리 앞 8자리로 모은다 */
-async function fetchPop() {
+async function fetchStdg(api: (q: Record<string, string>) => string, vec: (it: Record<string, unknown>) => number[]) {
   const sgg5 = [...new Set(Object.values(emdFiles).flat().map((f) => f.properties.c.slice(0, 5)))].sort();
   let ym = '';
   for (const back of [1, 2, 3]) { // 지난달 자료가 아직 없으면 그 전달
     const y = ymOf(back);
-    const t = await call(SRC.pop({ stdgCd: '1111000000', srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '10', pageNo: '1' })).catch(() => null); // 종로구로 그달 자료가 나왔는지
+    const t = await call(api({ stdgCd: '1111000000', srchFrYm: y, srchToYm: y, lv: '3', regSeCd: '1', numOfRows: '10', pageNo: '1' })).catch(() => null); // 종로구로 그달 자료가 나왔는지
     if (t?.items.length) { ym = y; break; }
   }
   if (!ym) throw new Error('최근 3개월 인구 자료가 없어요');
-  const d: Record<string, [number, number]> = {};
+  const d: Record<string, number[]> = {};
   const codes = new Set(Object.values(emdFiles).flat().map((f) => f.properties.c)); // 동은 8자리, 읍·면의 리는 10자리
   // 리 경계를 나누지 않은 읍·면(8자리 경계)은 API가 리 줄만 줄 때가 있어(2026-12-01 점검: 안성 보개면·이천 설성면 등 60곳 인구 빈칸)
   // 그 읍·면 아래 리 줄을 더해 둔다. 읍·면 합계 줄(끝 00)이 따로 오면 그 값을 쓴다(두 번 세지 않게)
-  const riSum: Record<string, [number, number]> = {}, hasTotal = new Set<string>();
+  const riSum: Record<string, number[]> = {}, hasTotal = new Set<string>();
   const noData: string[] = [];
   let n = 0;
   for (const s of sgg5) {
@@ -104,22 +106,21 @@ async function fetchPop() {
     for (const lv of lvs) {
       await sleep(DELAY);
       let items: Record<string, unknown>[] = [];
-      try { items = (await all((page, rows) => SRC.pop({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20)).items; }
+      try { items = (await all((page, rows) => api({ stdgCd: `${s}00000`, srchFrYm: ym, srchToYm: ym, lv, regSeCd: '1', numOfRows: String(rows), pageNo: String(page) }), 1000, 20)).items; }
       catch (e) { if (!/NODATA/.test((e as Error).message)) throw e; noData.push(`${s}/lv${lv}`); continue; } // 자료 없는 시·군·구(개편으로 코드가 바뀐 곳 등)는 건너뛴다
       for (const it of items) {
         const code = pick(it, 'stdgCd');
         if (!/^\d{10}$/.test(code)) continue;
-        const p = num(pick(it, 'totNmprCnt')), h = num(pick(it, 'hhCnt'));
-        if (!Number.isFinite(p)) continue;
+        const v = vec(it);
+        if (!Number.isFinite(v[0])) continue;
         const c8 = code.slice(0, 8);
         if (!codes.has(code) && code.slice(8) !== '00' && codes.has(c8)) { // 리 줄인데 경계는 읍·면 하나
-          const r = riSum[c8] ?? [0, 0]; r[0] += p; r[1] += Number.isFinite(h) ? h : 0; riSum[c8] = r; continue;
+          riSum[c8] = v.map((x, i) => (riSum[c8]?.[i] ?? 0) + (Number.isFinite(x) ? x : 0)); continue;
         }
         const c = codes.has(c8) && code.slice(8) === '00' ? c8 : codes.has(code) ? code : '';
         if (!c) continue; // 시·군·구 합계 줄, 리 경계가 따로 있는 읍·면의 합계 줄
         if (c.length === 8) hasTotal.add(c);
-        const cur = d[c] ?? [0, 0];
-        cur[0] += p; cur[1] += Number.isFinite(h) ? h : 0; d[c] = cur; n++;
+        d[c] = v.map((x, i) => (d[c]?.[i] ?? 0) + (Number.isFinite(x) ? x : 0)); n++;
       }
     }
   }
@@ -127,6 +128,11 @@ async function fetchPop() {
   for (const [c, v] of Object.entries(riSum)) if (!hasTotal.has(c)) { d[c] = v; fromRi++; }
   return { ym: `${ym.slice(0, 4)}-${ym.slice(4)}`, d, count: Object.keys(d).length, rows: n, noData, fromRi };
 }
+
+const fetchPop = () => fetchStdg(SRC.pop, (it) => [num(pick(it, 'totNmprCnt')), num(pick(it, 'hhCnt'))]);
+/** 또래 인구(2026-12-02): [전체, 0~9세, 20대, 30대]. 남녀 더함. 행안부 15108074(법정동별 성·연령별, 인구 API와 같은 요청 방식) */
+const AGE = (it: Record<string, unknown>, a: number) => num(pick(it, `male${a}AgeNmprCnt`)) + num(pick(it, `feml${a}AgeNmprCnt`));
+const fetchAge = () => fetchStdg(SRC.age, (it) => [num(pick(it, 'totNmprCnt')), AGE(it, 0), AGE(it, 20), AGE(it, 30)]);
 
 /** 1인 세대: 행정동 → 법정동(넓이 비율). hdong 표는 src/data/geo/hdong.json */
 async function fetchHh() {
@@ -189,6 +195,7 @@ if (SAMPLE) {
   await show(`인구 안성시 lv3 ${y2}(읍·면 합계 줄이 오는지)`, SRC.pop({ stdgCd: '4155000000', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '40', pageNo: '1' }));
   await show(`인구 망원동 ${y2}`, SRC.pop({ stdgCd: '1144012300', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
   try { const h = await latestHhPath(); log(`\n세대원수 최신 파일: ${h.d} ${h.p}`); await show('1인 세대', SRC.hh(h.p, 1, 2)); } catch (e) { log(`세대원수 ✗ ${(e as Error).message}`); }
+  await show(`연령별 인구 망원동 ${y2}`, SRC.age({ stdgCd: '1144012300', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
   await show('약국', SRC.pharm('서울특별시', 1, 2));
   log(`\n법정동 경계 ${idx.size}곳, 망원동 시험: ${JSON.stringify(idx.find(37.5559, 126.9050))}`);
   process.exit(0);
@@ -220,6 +227,7 @@ async function step(key: string, file: string, run: () => Promise<{ count: numbe
 }
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 await step('pop', 'pop.json', fetchPop, (r) => ({ ym: r.ym, d: r.d }));
+await step('age', 'age.json', fetchAge, (r) => ({ ym: r.ym, d: r.d }));
 await step('hh', 'hh.json', fetchHh, (r) => ({ ym: r.ym, d: r.d }));
 await step('pharm', 'pharmacy.json', fetchPharm, (r) => ({ at: today, rows: r.rows }));
 await writeFile(REPORT, JSON.stringify(report, null, 1));
