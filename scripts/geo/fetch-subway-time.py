@@ -38,9 +38,11 @@ def codes():
     rows = []
     for ws in wb.worksheets:
         for i, r in enumerate(ws.iter_rows(values_only=True)):
-            if i == 0 or not r or not r[0]:
+            r = [str(v or '').strip() for v in (r or ())[:6]]
+            # 머리줄·빈 줄·제목 줄은 건너뛴다(역 코드 줄만: 칸 6개, 둘째 줄부터)
+            if len(r) < 6 or not r[0] or not r[4] or r[0] == 'RAIL_OPR_ISTT_CD':
                 continue
-            rows.append([str(v or '').strip() for v in r[:6]])
+            rows.append(r)
     with open(f'{OUT}/codes.csv', 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['opr', 'opr_nm', 'ln', 'ln_nm', 'stin', 'stin_nm'])
