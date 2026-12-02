@@ -549,25 +549,38 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     kk('알약 → 열 곳 없음', { 건물: b.name, id: b.id, 동: b.dong, 파일: f ?? '(모름)' });
     toast(`${b.name || '이 건물'} 이력을 열 화면을 찾지 못했어요. ${b.dong} 목록에서 찾아 주세요.`);
   };
+  let bldSeq = 0;
   const drawBld = async () => {
+    const my = ++bldSeq;
     if (vl() !== 'bld' || !bsrc) { bldList = []; layoutBld(); return; }
     const fsn = filesInView(0.05);
     // 외곽선 파일은 건물 파일과 동시에 받기 시작한다(전엔 건물 파일 → 외곽선 차례로 받아 폰 첫 알약 11.9초, 2026-12-03 점검)
     if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm(fsn); }
     fns ??= await import('../rent-bld.ts');
-    const fs = await Promise.all(fsn.map((f) => fns!.loadBld(bsrc, f)));
-    if (vl() !== 'bld') return;
+    if (my !== bldSeq || vl() !== 'bld') return;
     const t = fns.bldType();
-    const ok = fs.filter((x): x is NonNullable<typeof x> => !!x);
-    if (ok.length) bldSpan = ok[0].span;
-    fs.forEach((x, i) => x?.list.forEach((b) => bldFile.set(b.id, fsn[i])));
-    const pick = () => ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
-    const olDone = ol?.prepare(fsn, ok.flatMap((x) => x.list));
-    // 외곽선 자료는 아파트 알약 자리(단지 안쪽 가운데)를 정할 때만 필요하다 → 아파트가 아니면 알약 먼저, 외곽선(줌 16+)은 오면 덧그린다
-    if (olDone && t === 2) { await olDone; if (vl() !== 'bld') return; }
-    bldList = pick();
-    layoutBld();
-    if (olDone && t !== 2) void olDone.then(() => { if (vl() === 'bld' && bldList.length) layoutBld(); });
+    // 시·군·구 파일이 오는 대로 그 알약부터 그린다(2026-12-03 2차 점검: 화면에 걸친 3곳을 다 기다려, 미리 받아 둔 가운데 알약도 9초에 같이 떴음)
+    const got: (Awaited<ReturnType<Fns['loadBld']>>)[] = fsn.map(() => null);
+    let raf = 0;
+    const relayout = () => {
+      raf = 0;
+      if (my !== bldSeq || vl() !== 'bld') return;
+      const ok = got.filter((x): x is NonNullable<typeof x> => !!x);
+      if (ok.length) bldSpan = ok[0].span;
+      bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
+      layoutBld();
+    };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(relayout); };
+    await Promise.all(fsn.map(async (f, i) => {
+      const x = await fns!.loadBld(bsrc, f);
+      if (!x || my !== bldSeq) return;
+      x.list.forEach((b) => bldFile.set(b.id, f));
+      const olDone = ol?.prepare([f], x.list);
+      // 외곽선 자료는 아파트 알약 자리(단지 안쪽 가운데)를 정할 때만 필요하다 → 아파트가 아니면 알약 먼저, 외곽선(줌 16+)은 오면 덧그린다
+      if (olDone && t === 2) await olDone;
+      got[i] = x; soon();
+      if (olDone && t !== 2) void olDone.then(soon);
+    }));
   };
   // 건물 단계(줌 15) 바로 앞(줌 13~14)에서 멈추면 화면 가운데 시·군·구 건물·외곽선 파일과 알약 코드를 미리 받아 둔다
   // (2026-12-03 확대 속도 점검: 폰 느린 4G에서 줌 15 첫 알약이 코드 2.3초 + 파일 8초를 차례로 기다림). 가운데 한 곳만 받아 데이터를 아낀다
@@ -577,11 +590,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!bsrc || mode().t === 'h' || vl() === 'bld' || map.getZoom() < Z_BLD - 2) return; // 원룸·다가구는 건물 알약이 없다
     warmT = window.setTimeout(() => {
       if (vl() === 'bld' || map.getZoom() < Z_BLD - 2) return;
+      // 줌 13: 가운데 시·군·구 한 곳만(데이터 아끼기). 줌 14: 건물 단계 바로 앞이라 화면에 걸친 이웃 시·군·구도
       const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
-      const f = sgg.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
-      if (!f) return;
-      if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm([f]); }
-      void import('../rent-bld.ts').then((m) => { fns ??= m; return m.loadBld(bsrc, f); }).catch(() => null);
+      const mid = sgg.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
+      const fs = map.getZoom() >= Z_BLD - 1 ? filesInView(0) : mid ? [mid] : [];
+      if (!fs.length) return;
+      if (osrc) { ol ??= makeOutlines(L, map, osrc, (b) => sendBld([b as B], true)); ol.warm(fs); }
+      void import('../rent-bld.ts').then((m) => { fns ??= m; return Promise.all(fs.map((f) => m.loadBld(bsrc, f))); }).catch(() => null);
     }, 500);
   };
   const ac = new AbortController();
