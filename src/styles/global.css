@@ -1057,6 +1057,9 @@ html.app-split #main .v-filters > .v-mapf .v-chip[aria-pressed="true"], html.msh
 .map-pane .mv-locate:focus-visible { outline: 2px solid #3B7366; outline-offset: 2px; }
 .map-pane .mv-locate.is-busy svg { animation: kk-spin 1s linear infinite; }
 @keyframes kk-spin { to { transform: rotate(360deg); } }
+/* 항공사진 버튼(2026-12-02): 내 주변 버튼과 같은 판, 아이콘 대신 짧은 글자 '항공'/'지도' */
+.map-pane .mv-sky { font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+.map-pane .mv-sky[aria-pressed="true"] { color: #3B7366; }
 @media (prefers-reduced-motion: reduce) { .map-pane .mv-locate.is-busy svg { animation: none; } }
 html[data-tool="rent"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="parking"] #main .near-wrap:not([data-auto]) [data-near-btn], html[data-tool="muin"] #main .near-wrap:not([data-auto]) [data-near-btn] { display: none !important; }
 /* 출처: 왼쪽 아래 가장자리, 작은 글자·옅은 바탕 */
@@ -1649,6 +1652,7 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kokd-me-i span { display: block; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2); }
 .kokd-me-i b { display: block; font-size: calc(22px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .kokd-me-i small { display: block; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.kokd-me-i small .kokd-last { font-weight: 700; color: var(--color-ink-2); } /* 막차(2026-12-02) */
 .kokd-me-a { display: flex; align-items: center; gap: 10px; }
 .kokd-me .kok-add { background: #fff; }
 .kokd-me .kok-add[aria-pressed="true"] { background: var(--kk-act); }

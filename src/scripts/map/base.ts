@@ -68,6 +68,35 @@ export async function createMap(canvas: HTMLElement) {
   L.control.zoom({ position: 'bottomright', zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
   new Locate({ position: 'bottomright' }).addTo(map); // 아래 모서리는 나중에 붙인 것이 위로 → 확대 버튼 위
   const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
+  // 항공사진 보기(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 동네 생김새(언덕·녹지·큰길)를 위에서 본다.
+  // 일반 배경과 똑같이 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억(sessionStorage)
+  // 2026-12-02: 새 지도 도구 툴바(사용자 B안·버튼 디자인 고르는 중)와 함께 켠다. 그전까지는 숨김
+  const SKY_ON = false;
+  if (SKY_ON && /\/Base\//.test(cfg.url)) {
+    const satUrl = cfg.url.replace('/Base/', '/Satellite/').replace(/\.png$/, '.jpeg');
+    const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
+    const SKY_KEY = 'kk-sky';
+    const Sky = L.Control.extend({ onAdd() {
+      const b = L.DomUtil.create('button', 'mv-locate mv-sky'); b.type = 'button';
+      L.DomEvent.disableClickPropagation(b);
+      const set = (on: boolean, say = false) => {
+        tiles.setUrl(on ? satUrl : cfg.url);
+        if (on) hyb.addTo(map); else hyb.remove();
+        canvas.classList.toggle('kk-sky', on);
+        b.setAttribute('aria-pressed', String(on));
+        b.textContent = on ? '지도' : '항공';
+        b.title = on ? '일반 지도로 보기' : '항공사진으로 보기';
+        b.setAttribute('aria-label', b.title);
+        try { sessionStorage.setItem(SKY_KEY, on ? '1' : '0'); } catch { /* 기억 못 해도 그대로 */ }
+        if (say) kk('항공사진', { 켬: on });
+      };
+      let on = false; try { on = sessionStorage.getItem(SKY_KEY) === '1'; } catch { /* 없음 */ }
+      set(on);
+      b.addEventListener('click', () => set(b.getAttribute('aria-pressed') !== 'true', true));
+      return b;
+    } });
+    new Sky({ position: 'bottomright' }).addTo(map); // 맨 나중에 붙여 '내 주변' 버튼 위
+  }
   // 배경지도가 안 나올 때 알림(2026-12-02 사용자 '배경지도 안 나오는 메시지가 없다, 브이월드 너무 자주 죽고 점검한다').
   // 예전엔 타일 오류가 12번 쌓여야 한 번 알렸는데, 점검 중엔 오류 없이 응답이 멈추거나 오류가 적어 알림이 안 떴다 →
   // ① 아직 한 장도 못 받았는데 오류 4번 ② 오류가 받은 것보다 많고 12번 넘음 ③ 받기 시작한 뒤 9초 동안 한 장도 안 옴 → 공통 토스트(1분에 한 번)

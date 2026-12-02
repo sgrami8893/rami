@@ -93,7 +93,7 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'life-api', name: '생활 자료(인구·1인 세대·약국)',
-    files: ['src/data/life/pop.json', 'src/data/life/hh.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
+    files: ['src/data/life/pop.json', 'src/data/life/age.json', 'src/data/life/hh.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
     origin: '행안부 주민등록 인구·세대(15108071), 세대원수별 세대(15097974), 국립중앙의료원 약국(15000576)', cycle: '매월(월말 기준, 다음 달 초 공개)',
     mode: 'auto', how: 'life-data.yml 매달 15일 03:47', maxAgeDays: 40,
     asOf: (c) => { const r = c.json('src/data/life.report.json'); return [r?.pop?.at, r?.hh?.at, r?.pharm?.at].map(d10).filter(Boolean).sort()[0] ?? null; },
@@ -217,6 +217,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/elev.json')?.at),
   },
   {
+    id: 'lasttrain', name: '지하철 막차(열차 시각표)',
+    files: ['src/data/lasttrain.json', 'src/data/late.json'],
+    origin: '철도산업정보센터 열차별 운행시각표 OpenAPI(도시·광역철도, 저작권표시) + subway.json 역', cycle: '개편 때(분기·반기)',
+    mode: 'auto', how: 'subway-time.yml 1·4·7·10월 3일 04:53(센터 요청대로 한 번에 모아 받기)', maxAgeDays: 100,
+    asOf: (c) => d10(c.json('src/data/lasttrain.json')?.at),
+  },
+  {
     id: 'outlines', name: '건물 외곽선·아파트 단지 경계',
     files: ['src/data/rent-outlines/', 'src/data/rent-outlines.report.json'],
     origin: '행정안전부 도로명주소 건물 도형(juso.go.kr SHP, 해외 접속 불가)', cycle: '매월',
@@ -229,6 +236,11 @@ export const SOURCES: Source[] = [
     id: 'key-juso', name: '주소검색 API 개발키 만료(2027-02-25)', files: [], origin: 'juso.go.kr', cycle: '-',
     mode: 'deadline', how: 'juso.go.kr에서 운영키로 전환 신청',
     extra: (c) => (c.today >= '2027-02-01' ? ['주소검색 개발키가 2027-02-25에 끝나요 → 운영키 전환 신청'] : []),
+  },
+  {
+    id: 'key-kric', name: '철도산업정보센터 시각표 키 만료(2027-12-02)', files: [], origin: 'openapi.kric.go.kr', cycle: '-',
+    mode: 'deadline', how: 'openapi.kric.go.kr 마이페이지에서 사용 기간 연장 신청 → GitHub 비밀값 KRIC_KEY 갈기',
+    extra: (c) => (c.today >= '2027-11-01' ? ['철도 시각표 키(KRIC_KEY)가 2027-12-02에 끝나요 → 연장 신청'] : []),
   },
   {
     id: 'key-vworld', name: 'VWorld 지도 개발키 만료(2027-05-26)', files: [], origin: 'vworld.kr', cycle: '-',

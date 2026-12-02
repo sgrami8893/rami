@@ -25,7 +25,7 @@
 | 매매 실거래(전세가율) | `sale-buildings/`, `sale.report.json` | 국토부 매매 API 3종 | 매일 | **자동** 월·목 `data-refresh.yml` | 10일 |
 | 공영주차장 | `parking.json`, `parking.report.json` | 전국주차장정보표준데이터 API | 지자체 수시 | **자동** 월·목 `data-refresh.yml` | 10일 |
 | 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 건축물대장 API | 수시 | **자동** 매일 02:37 `bld-reg.yml` | 4일 |
-| 생활 자료(인구·1인 세대·약국) | `life/pop.json`, `life/hh.json`, `life/pharmacy.json`, `life.report.json` | 행안부 주민등록(15108071·15097974), 국립중앙의료원 약국(15000576) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
+| 생활 자료(인구·나이대·1인 세대·약국) | `life/pop.json`, `life/age.json`, `life/hh.json`, `life/pharmacy.json`, `life.report.json` | 행안부 주민등록(15108071·15108074·15097974), 국립중앙의료원 약국(15000576) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
 | 동네 둘러보기(전통시장·공원·축제·볼거리) | `life/tour.json`, `tour.report.json` | 전통시장·도시공원(15012890)·문화축제(15013104) 표준데이터(모두 이용허락 저작자표시), 한국관광공사 TourAPI(15101578) — 출처는 동 페이지 바닥 '자료 출처'와 둘러보기 칸 아래에 표시 | 수시 | **자동** 매주 월 05:23 `tour-data.yml` | 10일, 받기 오류 |
 | 천 물길(산책·러닝) | `life/streams.json` | OpenStreetMap(© OpenStreetMap 기여자, ODbL), Geofabrik 한국 파일을 osmium으로 거름. 수도권 이름 '…천', 덮인 물길 제외, 2km 이상. 출처는 둘러보기 칸 아래·동 페이지 '자료 출처'. 브이월드 하천망은 약관 19조 6항(저장 금지)으로 쓰지 않음 | 수시 | **자동** 매달 1일 06:41 `stream-data.yml` | 45일 |
 | 생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과) | `life/shops.json` | 소상공인시장진흥공단 상가(상권)정보 API(업종 소분류 G20405 편의점·S20902 셀프 빨래방·R10307 헬스장·I21201 카페, 종합 소매 G204·생활용품 G212에서 이름으로 다이소·대형마트/체인 슈퍼), 건강보험심사평가원 병원정보서비스(진료과목 11 중 이름에 '소아'·'어린이'). 둘 다 2026-12-02 활용신청 승인(같은 키) | 분기 | **자동** 매달 5일 06:13 `shop-data.yml` | 40일 |
@@ -38,6 +38,7 @@
 | 지하철 노선·역(출퇴근) | `subway.json` | 서울교통공사 역간거리(15057802) + 도시철도역사정보 표준데이터(15013205) | 반기, 개통 때 | **PC** `scripts/geo/subway-src`에 넣고 `python3 scripts/geo/build-subway.py` | 200일 |
 | 행정구역 경계 | `geo/`(시도·시군구·법정동·행정동 연결) | juso.go.kr 구역의 도형 | 매월(개편은 1월·7월) | **PC** `scripts/geo/build-boundaries.py` → `build-hdong.py` | 365일, 지역 못 알아본 거래 |
 | 역까지 오르막(땅 높이) | `elev.json` | Copernicus DEM GLO-30(무료·출처 표시) + 지하철역 + 전월세 건물 좌표 | 땅 높이는 거의 안 바뀜 | **PC** `python3 scripts/geo/build-elev.py`(클라우드에서도 됨) | 200일 |
+| 지하철 막차(2026-12-02) | `lasttrain.json`(역·방향별 막차), `late.json`(밤 늦은 열차 정차 순서, 출퇴근 막차 계산용) | 철도산업정보센터 열차별 운행시각표 OpenAPI(도시·광역철도만, 저작권표시). 역 코드는 레일포털 자료실 '운영기관_역사_코드정보' 엑셀(받을 때마다 새로). 키는 GitHub 비밀값 `KRIC_KEY`(사용 기간 2027-12-02까지 → 11월에 연장). 센터 요청: 하루 1번·한꺼번에, 과도한 호출 감시 | 개편 때 | **자동** 1·4·7·10월 3일 04:53 `subway-time.yml`(클라우드 개발 환경에선 센터 접속 불가) | 100일 |
 | 건물 외곽선·단지 경계 | `rent-outlines/`, `rent-outlines.report.json` | juso.go.kr 건물 도형 | 매월 | **PC** `python3 scripts/geo/build-outlines.py <폴더>` | 180일 |
 
 시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요. 동네 한 표·정보 확인 개수는 사용자가 누를 때 바로 쌓이는 값이라(Cloudflare D1) 받을 자료가 없어요. '확인 필요'로 모인 장소는 [docs/participate.md](participate.md) 순서로 원천 자료와 견줘 고쳐요.
