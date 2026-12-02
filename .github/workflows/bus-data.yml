@@ -1,0 +1,32 @@
+# 버스 출퇴근(2026-12-02): 서울·경기·인천 버스 노선 정류장 순서·배차를 받아 둔다.
+# 지금은 시험 단계: PR 브랜치에서 돌려 원본(scripts/geo/bus-src/raw.json.gz)을 그 브랜치에 커밋한다.
+name: 버스 노선 받기
+on:
+  pull_request:
+    paths: ['.github/workflows/bus-data.yml', 'scripts/geo/fetch-bus.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bus-data
+  cancel-in-progress: false
+jobs:
+  bus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.head_ref || github.ref_name }}" }
+      - name: 노선 받기
+        env: { K: "${{ secrets.DATA_GO_KR_KEY }}" }
+        run: python3 scripts/geo/fetch-bus.py
+      - name: 커밋
+        if: always()
+        run: |
+          [ -f scripts/geo/bus-src/raw.json.gz ] || exit 0
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f scripts/geo/bus-src/raw.json.gz
+          git diff --cached --quiet && exit 0
+          git commit -q -m "버스 노선 원본 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase origin HEAD && git push -q origin HEAD && exit 0; sleep 10; done; exit 1
