@@ -8,6 +8,8 @@ import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
 import DongTour from '../../../../../components/kok/DongTour.astro';
 import DongArt from '../../../../../components/kok/DongArt.astro';
+import DongShops from '../../../../../components/kok/DongShops.astro';
+import { shopsNear, shopSources } from '../../../../../lib/shops.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
@@ -37,7 +39,11 @@ const life = lifeOf(code);
 const center = (cmpRow(code)?.[9] ?? null) as [number, number] | null;
 const tour = walkView(code, center);
 // 지도 핀(집값 ↔ 걸어서 둘러보기 전환, map/tour.ts): 근처 전부(가까운 순 20곳까지)
-const tourPts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
+const shops = shopsNear(center);
+// 지도 핀: 생활 가게(종류마다 가장 가까운 곳) 먼저, 그다음 천·공원·볼거리·축제
+const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
+const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
+const tourPts = [...shopPts, ...placePts];
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);
@@ -54,7 +60,7 @@ const year = Number((stats.to || '2026').slice(0, 4));
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${sgName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...tourSources(tour.cards)]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
+<BaseLayout title={`${sgName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards)]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
   <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
@@ -85,6 +91,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </div>
     </section>
     <a class="kokd-ask mt-3" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
+    <DongShops list={shops} />
     <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
 
     <!-- ② 집값 -->

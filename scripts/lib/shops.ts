@@ -3,7 +3,7 @@ export type ShopKind = 'conv' | 'daiso' | 'mart' | 'laundry' | 'gym' | 'cafe' | 
 /** 상가정보 업종 소분류 코드 → 종류(2023 업종 분류) */
 export const SHOP_KIND: Record<string, ShopKind> = { G20405: 'conv', S20902: 'laundry', R10307: 'gym', I21201: 'cafe' };
 /** 마트: 종합 소매 중 대형마트·체인 슈퍼 이름(띄어쓰기 없앤 이름에 맞춤). 동네 작은 슈퍼는 넣지 않는다 */
-export const MART = /이마트|홈플러스|롯데마트|롯데슈퍼|GS더프레시|지에스더프레시|노브랜드|하나로마트|하나로클럽|킴스클럽|코스트코|트레이더스|메가마트|농협마트/i;
+export const MART = /이마트(?!24)|홈플러스|롯데마트|롯데슈퍼|GS더프레시|지에스더프레시|노브랜드|하나로마트|하나로클럽|킴스클럽|코스트코|트레이더스|메가마트|농협마트/i;
 /** 화면 순서·이름 */
 export const SHOP_ORDER: ShopKind[] = ['conv', 'mart', 'daiso', 'laundry', 'gym', 'cafe', 'kids'];
 export const SHOP_NAME: Record<ShopKind, string> = { conv: '편의점', daiso: '다이소', mart: '마트', laundry: '코인빨래방', gym: '헬스장', cafe: '카페', kids: '소아과' };

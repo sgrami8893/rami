@@ -5,10 +5,11 @@
 import type Leaflet from 'leaflet';
 import { esc, LG, reduced } from './base.ts';
 import { FEST_IC } from '../../../scripts/lib/tour.ts';
+import { SHOP_IC } from '../../../scripts/lib/shops.ts';
 export { FEST_IC };
 
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
-export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
+export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
 export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][] };
 
@@ -62,7 +63,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     // 천 물길: 핀 아래 부드러운 띠(유칼립투스 옅게). 누를 수 없음
     for (const ln of v.lines ?? []) L.polyline(ln, { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
-      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${FEST_IC[p.ic ?? ''] ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
+      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
       const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html }) }).addTo(group);
       const el = m.getElement(); if (el) L.DomEvent.disableClickPropagation(el);
     });

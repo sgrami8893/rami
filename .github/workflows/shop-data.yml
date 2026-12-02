@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '13 21 4 * *' # 매달 4일 21:13 UTC = 5일 06:13 한국 시각
   workflow_dispatch:
+    inputs:
+      probe:
+        description: 업종 코드·다이소 업종만 확인(저장 안 함)
+        type: boolean
+        default: false
   pull_request:
     paths: ['scripts/fetch-shops.ts', 'scripts/lib/shops.ts', '.github/workflows/shop-data.yml']
 permissions:
@@ -25,8 +30,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+      - name: 업종 확인(PR)
+        if: github.event_name == 'pull_request'
+        run: node scripts/fetch-shops.ts --probe
       - name: 받기
-        run: node --max-old-space-size=4096 scripts/fetch-shops.ts 2>&1 | tee shops.log; exit ${PIPESTATUS[0]}
+        run: node --max-old-space-size=4096 scripts/fetch-shops.ts ${{ github.event_name == 'workflow_dispatch' && inputs.probe && '--probe' || '' }} 2>&1 | tee shops.log; exit ${PIPESTATUS[0]}
       - name: 커밋
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: |

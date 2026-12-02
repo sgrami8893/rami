@@ -29,17 +29,12 @@ async function getJson(u: string): Promise<any> {
 }
 const sdsc = (op: string, q: Record<string, string>) => getJson(`${BASE}/${op}?serviceKey=${encodeURIComponent(KEY)}&type=json&${new URLSearchParams(q)}`);
 
-if (process.argv.includes('--probe')) {
-  const j = await sdsc('smallUpjongList', {});
-  for (const it of j.body?.items ?? []) if (/^G204|^G212|^S209|^R103|^I212|^Q102|^P1/.test(it.indsSclsCd)) console.log(it.indsSclsCd, it.indsSclsNm);
-  process.exit(0);
-}
 
 /** 시·도 하나, 업종 하나(소분류 또는 중분류) 전부 */
-async function stores(sido: string, q: Record<string, string>): Promise<Store[]> {
+async function stores(sido: string, q: Record<string, string>, divId = 'ctprvnCd'): Promise<Store[]> {
   const out: Store[] = [];
   for (let page = 1; ; page++) {
-    const j = await sdsc('storeListInDong', { divId: 'ctprvnCd', key: sido, numOfRows: '1000', pageNo: String(page), ...q });
+    const j = await sdsc('storeListInDong', { divId, key: sido, numOfRows: '1000', pageNo: String(page), ...q });
     const code = j.header?.resultCode;
     if (code === '03') break; // 자료 없음
     if (code !== '00') throw new Error(`상가정보 오류 ${code} ${j.header?.resultMsg}`);
@@ -54,6 +49,18 @@ async function stores(sido: string, q: Record<string, string>): Promise<Store[]>
 const rows: [ShopKind, string, number, number][] = [];
 const r5 = (v: unknown) => Math.round(Number(v) * 1e5) / 1e5;
 const nm = (s: Store) => `${s.bizesNm ?? ''}${s.brchNm ? ` ${s.brchNm}` : ''}`.trim();
+if (process.argv.includes('--probe')) {
+  const j = await sdsc('smallUpjongList', {});
+  for (const it of j.body?.items ?? []) if (/^G204|^G212|^S209|^R103|^I212|^Q102|^P1/.test(it.indsSclsCd)) console.log(it.indsSclsCd, it.indsSclsNm);
+  // 다이소는 어느 업종으로 들어 있나(마포·강남·수원 전체에서 이름으로)
+  for (const sg of ['11440', '11680', '41111']) {
+    const xs = await stores(sg, {}, 'signguCd');
+    const by: Record<string, number> = {};
+    for (const s of xs) if (/다이소/.test(nm(s))) { const k = `${s.indsSclsCd} ${s.indsSclsNm}`; by[k] = (by[k] ?? 0) + 1; }
+    console.log(sg, xs.length, JSON.stringify(by));
+  }
+  process.exit(0);
+}
 const count: Record<string, number> = {};
 const add = (k: ShopKind, n: string, lat: unknown, lng: unknown) => {
   const a = r5(lat), b = r5(lng);
