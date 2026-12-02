@@ -2213,3 +2213,48 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
   .home-intro-m .chips span { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #2F5F54; background: #E4EEEA; border-radius: 8px 8px 8px 0; padding: 3px 8px; }
   .home-intro-m .x { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #8B95A1; }
 }
+
+/* ===== 지도 도구 한 벌(2026-12-02 사용자 B안 배치 + 1안 '옅은 칠'): 흰 판·같은 그림자·둥근 14px, 아이콘 콕 라인 회색(방점만 유칼립투스), 켜진 칸 옅은 유칼립투스 =====
+   PC: 오른쪽 위 '지도|항공' → 그 아래 '생활 편의' 판(전월세), 오른쪽 아래 [내 위치 · + −]. 폰: 아래 판 [항공 · 내 위치 · + −], 생활 편의는 위쪽 카드 아래 가로 줄 */
+:root { --mt-sh: 0 1px 2px rgb(20 40 34 / .06), 0 4px 14px rgb(20 40 34 / .09); --mt-on: #E2EEEA; --mt-on-ink: #2E5C51; --mt-ic: #4E5968; }
+.map-pane .mv-tools, .map-pane .mv-seg, .map-pane .lo-bar { background: #fff; border-radius: 14px; box-shadow: var(--mt-sh); padding: 4px; border: 0; }
+.map-pane .mv-tools { display: flex; flex-direction: column; }
+.map-pane .mv-tools hr { border: 0; border-top: 1px solid #F0F2F1; margin: 2px 8px; }
+.map-pane .mv-tools hr[hidden], .map-pane .mv-t[hidden] { display: none; }
+.map-pane .mv-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 52px; min-height: 52px; border: 0; border-radius: 10px; background: none; color: var(--color-ink-2); font-size: calc(11px * var(--fs, 1)); font-weight: 600; line-height: 1.1; cursor: pointer; }
+.map-pane .mv-t svg { color: var(--mt-ic); }
+.map-pane .mv-t.mv-z { min-height: 42px; }
+.map-pane .mv-t:hover, .map-pane .mv-seg button:hover, .map-pane .lo-btn:hover { background: #F5F7F6; }
+.map-pane .mv-t[aria-pressed="true"], .map-pane .mv-seg button[aria-pressed="true"], .map-pane .lo-btn[aria-pressed="true"] { background: var(--mt-on); color: var(--mt-on-ink); font-weight: 800; }
+.map-pane .mv-t[aria-pressed="true"] svg, .map-pane .mv-seg button[aria-pressed="true"] svg, .map-pane .lo-btn[aria-pressed="true"] svg { color: var(--mt-on-ink); }
+.map-pane .mv-t[aria-pressed="true"] .kd, .map-pane .mv-seg [aria-pressed="true"] .kd, .map-pane .lo-btn[aria-pressed="true"] .kd { fill: var(--kk-act, #3B7366); }
+.map-pane .mv-t:focus-visible, .map-pane .mv-seg button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+.map-pane .mv-t.is-busy svg { animation: kk-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .map-pane .mv-t.is-busy svg { animation: none; } }
+.map-pane .mv-t-sky { display: none !important; } /* PC는 위 '지도|항공' */
+.map-pane .mv-seg { display: flex; gap: 2px; }
+.map-pane .mv-seg button { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--color-ink-2); font-size: calc(13px * var(--fs, 1)); font-weight: 700; cursor: pointer; }
+.map-pane .mv-seg button svg { color: var(--mt-ic); }
+.map-pane .leaflet-top.leaflet-right .mv-seg + .lo-bar, .map-pane .leaflet-top.leaflet-right .leaflet-control.lo-bar { margin-top: 8px; }
+.map-pane .lo-bar { gap: 0; }
+.map-pane .lo-btn { width: 52px; color: var(--color-ink-2); }
+.map-pane .lo-btn svg { color: var(--mt-ic); }
+.map-pane .lo-all { width: 52px; padding: 6px 0 4px; margin-bottom: 0; border-bottom: 0; border-radius: 10px; color: #8B95A1; font-size: calc(10px * var(--fs, 1)); }
+.map-pane .lo-all em { background: #F1F4F3; }
+.map-pane .lo-all[aria-pressed="true"] em { background: var(--mt-on); color: var(--mt-on-ink); }
+@media (max-width: 1023px) {
+  .map-pane .mv-seg { display: none; }
+  .map-pane button.mv-t-sky { display: flex !important; } .map-pane hr.mv-t-sky { display: block !important; }
+  .map-pane .mv-t { width: 44px; min-height: 44px; }
+  .map-pane .mv-t.mv-z { min-height: 40px; }
+  .map-pane .mv-t-loc span { display: none; }
+  .map-pane button.mv-t-sky { min-height: 46px; }
+  /* 생활 편의: 위쪽 카드(지역 줄·칩 줄) 바로 아래 가로 한 줄, 오른쪽 가격 카드를 가리지 않게 */
+  html.msheet:not([data-sheet="full"]) .map-pane .lo-bar { position: fixed; top: 112px; left: 12px; right: auto; margin: 0 !important; flex-direction: row; gap: 4px; padding: 4px; z-index: 20; }
+  html.msheet:not([data-sheet="full"]) .map-pane .lo-all { display: none; }
+  html.msheet:not([data-sheet="full"]) .map-pane .lo-btn { flex-direction: row; gap: 5px; width: auto; min-height: 34px; padding: 0 11px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
+}
+/* 고른 동인데 가격이 없을 때(is-muted + is-sel): 흰 판에 흰 글씨로 안 보이던 것(2026-12-02 사용자 '이런 건 보이지도 않아').
+   흰 판 + 진한 유칼립투스 글씨 + 유칼립투스 테두리로 '고른 곳'을 보여 준다(글자 대비 9:1 이상, KWCAG 1.4.3) */
+html .mv-lbl-wrap .kk-area.is-muted.is-sel { background: #fff; color: #24493F; --kk-fg: #24493F; --kk-sub: #24493F; box-shadow: 0 0 0 2px #3B7366, 0 6px 14px rgb(25 31 40 / .18); }
+html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: #24493F; font-weight: 700; opacity: 1; }
