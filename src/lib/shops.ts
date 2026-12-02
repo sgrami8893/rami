@@ -1,13 +1,14 @@
 // 걸어서 닿는 생활 가게(2026-12-02): 동 가운데에서 종류마다 가장 가까운 곳 + 걸어서 약 N분(어림). 자료 scripts/fetch-shops.ts(매달, shop-data.yml).
 // 개수는 세지 않는다('그저 데이터' 원칙). 15분 안에 없으면 없다고 사실대로. 파일이 없으면 칸이 사라진다.
-import { SHOP_ORDER, SHOP_NAME, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
+import { SHOP_ORDER, SHOP_NAME, MART, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
 import { walkMin, WALK_MAX } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: ShopRow[] } }>('../data/life/shops.json', { eager: true });
 const data = files['../data/life/shops.json']?.default ?? null;
 export const SHOP_AT = data?.at ?? null;
 const grid = new Map<string, ShopRow[]>();
 const cellOf = (lat: number, lng: number) => `${Math.floor(lat * 100)}|${Math.floor(lng * 100)}`;
-for (const r of data?.rows ?? []) { const c = cellOf(r[2], r[3]); (grid.get(c) ?? grid.set(c, []).get(c)!).push(r); }
+// 마트 이름 규칙이 바뀌면 받기 전 자료도 같은 규칙으로(예: 이마트24는 편의점)
+for (const r of data?.rows ?? []) { if (r[0] === 'mart' && !MART.test(r[1].replace(/\s/g, ''))) continue; const c = cellOf(r[2], r[3]); (grid.get(c) ?? grid.set(c, []).get(c)!).push(r); }
 const meters = (a: [number, number], b: [number, number]) => { const k = Math.cos((a[0] * Math.PI) / 180); return Math.hypot(b[0] - a[0], (b[1] - a[1]) * k) * 111_320; };
 export type ShopNear = { k: ShopKind; label: string; n: string | null; min: number | null; lat?: number; lng?: number };
 /** 종류마다 가장 가까운 곳(WALK_MAX분 안). 없으면 n·min null */
