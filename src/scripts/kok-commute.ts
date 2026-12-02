@@ -34,7 +34,7 @@ export function fromPlace(g: Subway, to: [number, number]) {
     for (const [v, t] of adj[u]) { const nd = d + (t < 0 ? XFER_S : t); if (nd < D[v]) { D[v] = nd; via[v] = u; push(nd, v); } }
   }
   /** 동 가운데에서 도착지까지 분. 걸어서가 더 빠르면 걷기. 역이 2km 밖이면 null(+가까운 역 거리) */
-  return (from: [number, number]): { min: number; walk: boolean; st?: string; line?: string } | { min: null; near: number } => {
+  return (from: [number, number]): { min: number; walk: boolean; st?: string; line?: string; si?: number } | { min: null; near: number } => {
     const direct = km(from, to);
     let best = Infinity, bi = -1, nearest = Infinity;
     g.s.forEach((s, i) => {
@@ -47,7 +47,7 @@ export function fromPlace(g: Subway, to: [number, number]) {
     const w = walkS(direct);
     if (direct <= WALK_MAX_KM && w <= best) return { min: Math.round(w / 60), walk: true };
     if (bi < 0) return { min: null, near: Math.round(nearest * 10) / 10 };
-    return { min: Math.round(best / 60), walk: false, st: g.s[bi][0], line: g.s[bi][1] };
+    return { min: Math.round(best / 60), walk: false, st: g.s[bi][0], line: g.s[bi][1], si: bi };
   };
 }
 
