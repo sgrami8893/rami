@@ -12,7 +12,7 @@ type Geo = { features: { properties: Record<string, unknown> }[] };
 const emd = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
 const sgg = import.meta.glob<Geo>('../data/geo/sgg.json', { eager: true, import: 'default' });
 const tour = import.meta.glob<{ default: { rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
-const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market');
+const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market' && r.k !== 'fest'); // 축제도 뺌(2026-12-03 사용자)
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const monthEnd = `${kst.slice(0, 8)}31`;
 const MON = Number(kst.slice(5, 7));

@@ -5,7 +5,10 @@ import { pickForDong, introLine, festDays, walkIntro, pickWalk, walkMin, normNam
 const files = import.meta.glob<{ default: { at?: string; rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
 const raw = files['../data/life/tour.json']?.default ?? null;
 // 2026-12-01 사용자 '차 있는 사람 많아, 시장은 그냥 빼자'(젊은 1인·신혼부부 세입자): 전통시장은 화면 어디에도 쓰지 않는다
-const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market') };
+// 2026-12-03 사용자 '축제는 우리 방향에 안 맞는 듯'(1년에 며칠뿐, 2년 살 집 고르기·동네 홍보 둘 다 약함): 축제도 쓰지 않는다
+const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market' && r.k !== 'fest') };
+/** 둘러보기 카드·핀·소개 한 줄에 쓸 것(2026-12-03 사용자 '살고 싶은 동네 홍보'): 사는 사람이 매일 누리는 곳만 — 공원·천, 이름이 '공원'인 볼거리. 문학관·기념관 같은 관광지는 뺀다(동 위 그림에는 그대로 쓴다) */
+export const daily = (r: TourRow) => r.k === 'park' || r.k === 'water' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim()));
 const byDong = new Map<string, TourRow[]>();
 for (const r of data?.rows ?? []) byDong.set(r.d, [...(byDong.get(r.d) ?? []), r]);
 export const TOUR_AT = data?.at ?? null;
@@ -13,7 +16,8 @@ export const TOUR_AT = data?.at ?? null;
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 export function tourOf(code: string | null | undefined) {
   const rows = code ? byDong.get(code) ?? [] : [];
-  return { cards: pickForDong(rows, today), intro: introLine(rows), hasTourApi: rows.some((r) => r.id.startsWith('t')) };
+  const d = rows.filter(daily);
+  return { cards: pickForDong(d, today), intro: introLine(d), hasTourApi: d.some((r) => r.id.startsWith('t')), all: pickForDong(rows, today) };
 }
 export { festDays, WALK_MAX };
 export type { TourRow, WalkRow };
@@ -62,9 +66,11 @@ export const streamLines = (c: LL, rows: { row: StreamRow }[]) => rows.flatMap((
 /** 동 페이지 위쪽: 소개 한 줄 + 카드 + 지도 핀(걸어서). 근처에 아무것도 없으면 그 동 안 자료로(분 없이) */
 export function walkView(code: string | null | undefined, c: [number, number] | null | undefined) {
   const near = streamsNear(c);
-  const list = walkOf(c);
+  const all = walkOf(c);
+  const list = all.filter(daily);
   const own = tourOf(code);
-  return { list, cards: list.length ? pickWalk(list) : own.cards, intro: walkIntro(list) ?? own.intro, walk: list.length > 0, lines: c && near.length ? streamLines(c, near.slice(0, 2)) : [], hasTourApi: (list.length ? list : own.cards).some((r) => r.id.startsWith('t')) };
+  // art: 동 위 그림(DongArt)은 시장·볼거리 지붕까지 그대로 그린다(2026-12-03 '동네 얼굴' 유지)
+  return { list, art: all.length ? all : own.all, cards: list.length ? pickWalk(list) : own.cards, intro: walkIntro(list) ?? own.intro, walk: list.length > 0, lines: c && near.length ? streamLines(c, near.slice(0, 2)) : [], hasTourApi: (list.length ? list : own.cards).some((r) => r.id.startsWith('t')) };
 }
 /** 축제(끝나지 않은 것, 시작 날짜 순). 화면에서 이번 달 것만 다시 거른다 */
 export const FESTS = (data?.rows ?? []).filter((r) => r.k === 'fest' && (r.e ?? r.s ?? '') >= today).sort((a, b) => (a.s ?? '').localeCompare(b.s ?? ''));
