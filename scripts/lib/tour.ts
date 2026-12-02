@@ -23,12 +23,15 @@ export function pickForDong(rows: TourRow[], today: string) {
 
 /** 소개 한 줄에 쓰지 않는 이름(묘지·묘원: 목록·지도에는 그대로) */
 export const GRAVE = /묘지|묘원/;
+/** 동 소개 첫 줄에 쓰기 어색한 볼거리(2026-12-02 점검 '해병대 104고지 전적비', '4233마음센터', '도자기카페 줄'): 기념비·탑·동상·묘역·석불, 가게(…점·카페·공방, 단 '…거리'는 둔다). 카드에는 그대로 */
+export const NOT_INTRO = /(비|탑|동상|묘역|입상|좌상|위령|전적)$|(점|카페|공방|센터)(\s+\S+)?$|카페 /;
+const introOk = (r: TourRow) => r.k !== 'sight' || /거리$/.test(r.n.trim()) || !NOT_INTRO.test(r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
 /** 받침에 따라 조사 */
 export const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
 /** 소개 한 줄: 시장·큰 공원·볼거리 이름 두 개까지로 '…이 있는 동네예요.' 없으면 null. 좋다·나쁘다 말 없이 사실만 */
 export function introLine(rows: TourRow[]): string | null {
   const parks = rows.filter((r) => r.k === 'park').sort((a, b) => Number(b.s ?? 0) - Number(a.s ?? 0));
-  const names = [...rows.filter((r) => r.k === 'market'), ...parks, ...rows.filter((r) => r.k === 'sight')].filter((r) => !GRAVE.test(r.n)).map((r) => r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
+  const names = [...rows.filter((r) => r.k === 'market'), ...parks, ...rows.filter((r) => r.k === 'sight')].filter((r) => !GRAVE.test(r.n) && introOk(r)).map((r) => r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
   const two = [...new Set(names)].slice(0, 2);
   if (!two.length) return null;
   if (two.length === 1) return `${two[0]}${josa(two[0], '이', '가')} 있는 동네예요.`;
@@ -51,7 +54,7 @@ export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.3) / 67));
 export type WalkRow = TourRow & { min: number };
 /** 소개 한 줄(걸어서): 앞에서 두 개 — 시장, 천(물길), 공원(넓은 순) 또는 이름이 '공원'인 볼거리(사진 있는 것, 가까운 것 먼저) 하나. 좋다·나쁘다 말 없이 사실만 */
 export function walkIntro(list: WalkRow[]): string | null {
-  const ok = list.filter((r) => !GRAVE.test(r.n));
+  const ok = list.filter((r) => !GRAVE.test(r.n) && introOk(r));
   const market = ok.find((r) => r.k === 'market');
   const parks = ok.filter((r) => r.k === 'park').sort((a, b) => Number(b.s ?? 0) - Number(a.s ?? 0));
   const green = ok.filter((r) => r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())).sort((a, b) => Number(!!b.img) - Number(!!a.img) || a.min - b.min);
