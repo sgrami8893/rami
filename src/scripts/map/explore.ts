@@ -88,6 +88,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   ctl.innerHTML = `<div class="ex-seg" role="group" aria-label="보기">
       <button type="button" data-mode="solo">혼자 살 집</button><button type="button" data-mode="duo">둘이 살 집</button></div>
     <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
+    <a class="ex-go" href="/kok/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>출퇴근으로 찾기</a>
     <div class="ex-got" hidden></div>`;
   const card = document.createElement('div');
   card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
@@ -117,7 +118,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     got.hidden = false;
     got.innerHTML = query.conds.length
       ? `<span class="ex-got-t">이렇게 알아들었어요</span>${query.conds.map((c) => `<span class="ex-chip">${esc(c.label)}</span>`).join('')}<button type="button" data-q-clear>지우기</button>`
-      : `<span class="ex-got-t">아직 그 말은 몰라요. 역·평지·빨래방·천변·또래·마트·소아과 같은 말로 써 보세요.</span><button type="button" data-q-clear>지우기</button>`;
+      : `<span class="ex-got-t">아직 그 말은 몰라요. 역·평지·빨래방·천변·20대·마트·소아과 같은 말로 써 보세요.</span><button type="button" data-q-clear>지우기</button>`;
   };
   ctl.querySelector('form')!.addEventListener('submit', (e) => {
     e.preventDefault(); input.blur();
@@ -130,6 +131,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (p.mode) { mode = p.mode; try { localStorage.setItem(MODE_KEY, mode); } catch { /* 그대로 */ } paintSeg(); }
     query = { text, conds: p.conds }; sel = null; paintGot(); paintCard(); void draw();
   }, { signal });
+  // 폰은 검색창 하나(2026-12-02 사용자 시안 1·2 적용): 위 '찾기' 칸에 "역 가깝고 평지"처럼 쓰면 여기 말로 찾기로 넘긴다(SearchSheet가 kkAsk를 부른다)
+  type Ask = { labels: (t: string) => string[]; run: (t: string) => void };
+  const W = window as unknown as { kkAsk?: Ask };
+  const ask: Ask = { labels: (t) => parse(t).conds.map((c) => c.label), run: (t) => { input.value = t; ctl.querySelector('form')!.requestSubmit(); } };
+  W.kkAsk = ask; signal.addEventListener('abort', () => { if (W.kkAsk === ask) delete W.kkAsk; });
+  // 폰 첫 화면 위 찾기 칸 글자: 말로 찾기도 된다는 걸 보이게(나가면 원래대로)
+  const hs = document.querySelector<HTMLElement>('.v-hsearch'); const hsT = hs && [...hs.childNodes].find((n) => n.nodeType === 3 && n.nodeValue?.trim());
+  if (hsT && !pc()) { const was = hsT.nodeValue; hsT.nodeValue = '동네·주소, 또는 “역 가깝고 평지”'; signal.addEventListener('abort', () => { hsT.nodeValue = was; }); }
 
   // ── 카드: 고른 동 한 문단 / 말로 찾기 결과 ──
   const paintCard = () => { paintCard0(); wrap.classList.toggle('ex-carding', !card.hidden); };

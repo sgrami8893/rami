@@ -19,3 +19,12 @@ export const SHOP_IC: Record<ShopKind, string> = {
   kids: '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5Z"/>',
 };
 export type ShopRow = [ShopKind, string, number, number];
+/** 보여 줄 가게 이름(2026-12-02 점검 '롯데쇼핑롯데슈퍼창천점주'처럼 등록 이름 그대로라 읽기 어려움): 회사 이름·'(주)' 빼고 브랜드와 지점 사이 띄우기. 카카오맵 찾기에도 이 이름을 쓴다 */
+const BRANDS = ['GS더프레시', '이마트에브리데이', '이마트24', '이마트', '롯데슈퍼', '롯데마트', '홈플러스익스프레스', '홈플러스', '노브랜드', '농협하나로마트', '하나로마트', '킴스클럽', 'GS25', 'CU', '세븐일레븐', '미니스톱', '워시엔조이', '크린토피아', '이지워시'];
+export function shopName(raw: string) {
+  let n = raw.trim().replace(/^롯데쇼핑\s*/, '').replace(/주식회사|\(주\)|㈜/g, '').replace(/점주(\s.*)?$/, '점').replace(/주\s+(?=\S+점$)/, ' ')
+    .replace(/^지에스25/, 'GS25').replace(/^지에스더프레시/, 'GS더프레시').replace(/^씨유/, 'CU');
+  const b = BRANDS.find((x) => n.startsWith(x) && n.length > x.length && n[x.length] !== ' ' && !/^\d/.test(n.slice(x.length)));
+  if (b) n = `${b} ${n.slice(b.length)}`;
+  return n.replace(/\s+/g, ' ').trim();
+}

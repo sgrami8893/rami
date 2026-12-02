@@ -74,6 +74,14 @@ const kinds = [
   .fb-open { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #fff; color: var(--color-ink); font-weight: 600; box-shadow: 0 1px 3px rgb(15 23 42 / .08); }
   .fb-open:hover { background: var(--color-brand-weak); color: var(--color-brand); }
   .fb-open[aria-expanded="true"] { background: var(--color-brand-weak); color: var(--color-brand); box-shadow: none; }
+  /* 접힌 동안은 바닥글 한 줄(2026-12-02 사용자 시안 5 적용: 본문 아래 큰 회색 상자가 무거웠다). 쓰기 시작하면 원래 상자로 */
+  .fb:not(.fb-page) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0 0 10px; padding: 0; background: none; }
+  .fb:not(.fb-page) .fb-q { font-weight: 500; color: var(--color-ink-2); }
+  .fb:not(.fb-page) .fb-btns { margin: 0; gap: 2px 10px; }
+  .fb:not(.fb-page) .fb-open { min-height: 32px; padding: 0 2px; border-radius: 6px; background: none; box-shadow: none; color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
+  .fb:not(.fb-page) .fb-open :global(svg) { display: none; }
+  .fb:not(.fb-page):has(.fb-form:not([hidden])), .fb:not(.fb-page):has([data-fb-done]:not([hidden])) { display: block; padding: 16px; border-radius: 16px; background: var(--color-subtle); }
+  .fb:not(.fb-page):has(.fb-form:not([hidden])) .fb-open { text-decoration: none; }
   .fb-form { margin-top: 14px; display: grid; gap: 6px; }
   .fb-page .fb-form { margin-top: 0; }
   .fb-form[hidden] { display: none; }

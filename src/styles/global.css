@@ -362,6 +362,10 @@ body { font-size: calc(16px * var(--fs)); }
 .v-srch-tip[hidden] { display: none; }
 #v-s-addr[data-first="1"] { order: -1; }
 .v-sres-row { display: flex; align-items: center; gap: 6px; padding-right: 14px; }
+.v-s-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 16px; text-align: left; background: #F3F7F6; border-bottom: 1px solid #E3EAE8; }
+.v-s-ask b { color: #3B7366; font-size: calc(15px * var(--fs, 1)); }
+.v-s-ask small { color: #5B6B66; font-size: calc(13px * var(--fs, 1)); }
+.v-s-ask:hover, .v-s-ask:focus-visible { background: #E8F0ED; }
 .v-sres-row:hover, .v-sres-row:focus-within { background: #F3F7F6; }
 .v-sres a.main, #v-s-recent a.main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; min-height: 60px; padding: 8px 4px 8px 18px; color: var(--color-ink); outline-offset: -3px; }
 .v-sres .ri, #v-s-recent .ri { flex: none; display: flex; color: var(--color-ink-3); }
@@ -2441,7 +2445,10 @@ html.home-cmp-on { overflow: hidden; }
 .home-cta-kok { margin-top: 12px; }
 /* 폰: 조작판은 지도 위쪽(검색 칸 아래) 칩 한 줄 + 말로 찾기, 카드는 아래쪽(메뉴 위) */
 .ex-on-map .ex-ctl { position: absolute; z-index: 800; left: 12px; right: 12px; top: 68px; margin: 0; gap: 6px; flex-direction: row; flex-wrap: wrap; align-items: center; }
-.ex-on-map .ex-q { flex: 1; min-width: 110px; }
+.ex-go { display: none; }
+/* 폰 첫 화면(2026-12-02 사용자 시안 1·2): 말로 찾기 칸은 위 찾기 칸 하나로 합치고, 그 자리에 동네 찾기 입구 */
+.ex-on-map .ex-q { display: none; }
+.ex-on-map .ex-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #3B7366; font-weight: 700; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); text-decoration: none; white-space: nowrap; }
 .ex-on-map .ex-q:focus-within, .ex-on-map .ex-q:has(input:not(:placeholder-shown)) { flex-basis: 100%; order: 2; }
 .ex-on-map .ex-got { order: 3; flex-basis: 100%; }
 .ex-on-map.ex-carding .leaflet-bottom.leaflet-right .leaflet-control:not(.leaflet-control-attribution) { visibility: hidden; }
