@@ -26,18 +26,18 @@ SEOUL_SKIP_TP = {'7', '8', '9'}
 CAPITAL_TAGO = lambda c: c == 23 or 31000 <= c < 32000
 
 
-def get(url, tries=5, timeout=60):
+def get(url, tries=7, timeout=60):
     for i in range(tries):
         try:
             with urllib.request.urlopen(url, timeout=timeout) as r:
                 b = r.read()
-            if b'(30/30)' in b or b'LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND' in b:
-                raise RuntimeError('busy')
+            if b'30/30' in b or b'30\\/30' in b or b'LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND' in b:
+                raise RuntimeError('busy')  # 동시 세션 30개 넘음 → 조금 쉬었다 다시
             return b
         except Exception:  # noqa: BLE001
             if i == tries - 1:
                 raise
-            time.sleep(2 * (i + 1))
+            time.sleep(4 * (i + 1))
 
 
 def items(j):
@@ -49,7 +49,11 @@ def items(j):
 
 def tago(op, **q):
     q = {'serviceKey': KEY, '_type': 'json', **q}
-    j = json.loads(get(f'{TAGO}/{op}?{urllib.parse.urlencode(q, safe="%")}'))
+    for i in range(6):
+        j = json.loads(get(f'{TAGO}/{op}?{urllib.parse.urlencode(q, safe="%")}'))
+        if str(((j.get('response') or {}).get('header') or {}).get('resultCode')) != '99':
+            break
+        time.sleep(5 * (i + 1))
     code = str(((j.get('response') or {}).get('header') or {}).get('resultCode'))
     if code not in ('00', '0'):
         raise RuntimeError(f'{op} {q.get("routeId") or q.get("cityCode")}: {j.get("response", {}).get("header")}')
@@ -98,6 +102,11 @@ if __name__ == '__main__':
     if os.path.exists(OUT):
         raw = json.load(gzip.open(OUT, 'rt'))
     R = raw['r']
+    def save():
+        raw['at'] = datetime.date.today().isoformat()
+        with gzip.open(OUT, 'wt') as f:
+            json.dump(raw, f, separators=(',', ':'), ensure_ascii=False)
+
     want = set(sys.argv[1:] or ['seoul', 'tago'])
     t0 = time.time()
 
@@ -131,6 +140,7 @@ if __name__ == '__main__':
             if n % 100 == 0:
                 print(f'  서울 {n} ({time.time() - t0:.0f}s)', flush=True)
         raw['seoul_left'] = max(0, len(todo) - SEOUL_MAX)
+        save()
 
     if 'tago' in want:
         cities = [c['citycode'] for c in items(tago('getCtyCodeList', numOfRows=500)) if CAPITAL_TAGO(int(c['citycode']))]
@@ -138,7 +148,16 @@ if __name__ == '__main__':
         for c in cities:
             page = 1
             while True:
-                j = tago('getRouteNoList', cityCode=c, numOfRows=500, pageNo=page)
+                try:
+                    j = tago('getRouteNoList', cityCode=c, numOfRows=500, pageNo=page)
+                except Exception as e:  # noqa: BLE001
+                    print('  노선 목록 실패', c, page, e, flush=True)
+                    time.sleep(20)
+                    try:
+                        j = tago('getRouteNoList', cityCode=c, numOfRows=500, pageNo=page)
+                    except Exception as e2:  # noqa: BLE001
+                        print('  다시 실패', c, page, e2, flush=True)
+                        break
                 its = items(j)
                 for r in its:
                     routes.setdefault(r['routeid'], (c, str(r['routeno']), r.get('routetp') or ''))
@@ -163,8 +182,8 @@ if __name__ == '__main__':
                     R[rid] = v
                 if n % 200 == 0:
                     print(f'  TAGO {n}/{len(todo)} ({time.time() - t0:.0f}s)', flush=True)
+                if n % 1000 == 0:
+                    save()
 
-    raw['at'] = datetime.date.today().isoformat()
-    with gzip.open(OUT, 'wt') as f:
-        json.dump(raw, f, separators=(',', ':'), ensure_ascii=False)
+    save()
     print(f'노선 {len(R)}곳 저장, 정류장 줄 {sum(len(v["s"]) for v in R.values())} ({time.time() - t0:.0f}s)', flush=True)
