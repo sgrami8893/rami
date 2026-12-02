@@ -306,7 +306,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     kb.forEach((x, i) => x.setAttribute('aria-pressed', String((i === 0 ? 'j' : 'w') === kind)));
     sel.value = String(area);
     const kd = (ds: Unit['deals']) => ds.filter((d) => (kind === 'j' ? d.mon === 0 : d.mon > 0));
-    seen?.update(area, kind, kd(units.get(area)!));
+    seen?.update(area, kind, kd(units.get(area)!), units.get(area)!.deals);
     let y = yrs;
     if (!picked && kd(units.get(area)!).filter((d) => d.m > f.span - 12 * y).length < 3) y = 3;
     per.value = String(y);

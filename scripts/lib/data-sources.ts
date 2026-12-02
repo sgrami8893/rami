@@ -217,6 +217,14 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/elev.json')?.at),
   },
   {
+    id: 'loan', name: '전세대출 금리표(나라 버팀목, 전세대출 이자 계산)',
+    files: ['src/data/loan/'],
+    origin: '주택도시기금(국토교통부) 버팀목·청년전용·신혼부부전용 전세자금대출 금리표', cycle: '고시 바뀔 때(해에 한두 번)',
+    mode: 'pc', how: 'npm run pc-refresh (공식 페이지와 맞춰 보고 맞으면 checked를 채움 → src/data/loan/rates.json 올리기)', maxAgeDays: 120,
+    asOf: (c) => d10(c.json('src/data/loan/rates.json')?.checked),
+    extra: (c) => (c.json('src/data/loan/rates.json')?.checked ? [] : ['전세대출 금리표를 아직 공식 페이지와 맞춰 보지 않아 사이트에 안 보여요 → PC에서 npm run pc-refresh']),
+  },
+  {
     id: 'lasttrain', name: '지하철 막차(열차 시각표)',
     files: ['src/data/lasttrain.json', 'src/data/late.json'],
     origin: '철도산업정보센터 열차별 운행시각표 OpenAPI(도시·광역철도, 저작권표시) + subway.json 역', cycle: '개편 때(분기·반기)',
