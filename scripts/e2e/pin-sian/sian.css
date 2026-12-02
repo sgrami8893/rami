@@ -78,7 +78,7 @@ html[data-pin] .mv-lbl-wrap.kp-hide { opacity: 0 !important; }
 }
 
 /* ════ A안(추천) 흰 카드 · 고른 것만 유칼립투스 ════ */
-html[data-pin="A"] { --p-bg: #fff; --p-fg: var(--p-ink); --p-fs: var(--p-sub); --p-line: #EEF0F2; --p-dot: var(--p-eu); --p-dotc: var(--p-eu); --p-on-bg: var(--p-eu); --p-ib: var(--p-eu-t); --p-ic: var(--p-eu); }
+html[data-pin="A"] { --p-bg: #fff; --p-fg: var(--p-ink); --p-fs: var(--p-sub); --p-line: #EEF0F2; --p-dot: var(--p-eu); --p-dotc: var(--p-eu); --p-on-bg: var(--p-eu); --p-ib: var(--p-eu); --p-ic: #fff; }
 html[data-pin="A"] .kk-b2 > b, html[data-pin="A"] .kk-tl > b { color: var(--p-eu-d) !important; }
 html[data-pin="A"] .kk-b2.is-on > b, html[data-pin="A"] .mv-bpin-wrap:hover .kk-b2 > b, html[data-pin="A"] .kk-tl.is-sel > b, html[data-pin="A"] .mv-lbl-wrap:hover .kk-tl > b { color: #fff !important; }
 html[data-pin="A"] .kk-area.is-zero, html[data-pin="A"] .kk-area.is-muted { --p-bg: rgb(255 255 255 / .9); --p-fg: #8B95A1; box-shadow: 0 0 0 .5px rgb(17 24 39 / .08) !important; }
