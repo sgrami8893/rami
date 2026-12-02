@@ -1,125 +1,176 @@
-// 첫 화면 지도(2026-12-02 사용자 '여기 지도가 맘에 안 들어, 설계를 다시' → 와이어프레임 A '출퇴근 지도부터').
-// - 처음: 지도 가운데 질문 칸 하나 '회사·학교가 어디예요?'. 뒤의 이름표는 옅게(시·군·구 이름만) 배경으로만.
-// - 고르면: 동마다 지하철 출퇴근 어림 분을 글자로('18분'). 30분 안은 진하게, 31~60분은 옅게, 그보다 멀면 안 띄운다.
-//   이름표를 누르면 그 동네 화면. 왼쪽 판(index.astro)은 'ex:result' 이벤트로 시간 순 목록을 그린다(순위·추천 아님, 사실 순서).
-// - 출퇴근 곳은 이 브라우저 안에서만 계산한다(동네 찾기와 같은 kok-commute.ts). 주소에는 동네 찾기와 같은 모양의 id만(?to=).
-// - 전월세 값은 띄우지 않는다(상시 원칙: 전월세 값은 전월세 메뉴에서만). 모양은 '글자만' 이름표(2026-12-02 시안 A).
-import type Leaflet from 'leaflet';
+// 첫 화면 지도(2026-12-02 사용자 "그냥 보여 주기가 아니라 가공해서 제공" → A안 '혼자 살 집 / 둘이 살 집').
+// - 들어오자마자 동마다 두드러진 점 2개가 이름표로 떠 있다(묻지 않음, 처음은 '혼자 살 집' 보기). 칩 하나로 '둘이 살 집' 보기로 바뀐다.
+//   두드러진 점 = 여러 공공자료를 묶어 수도권 동 가운데 값보다 나은 것만(src/lib/home-traits.ts). 나쁜 점·점수·순위 없음.
+// - 이름표를 누르면 그 동네를 한 문단으로 풀어 쓴 카드 + '이 동네 자세히'(동네 찾기 동 화면)·'담기'.
+// - 말로 찾기: "역 가깝고 평지인 동네"처럼 쓰면 낱말을 조건으로 알아듣고(규칙, 서버 전송 없음) 맞는 동만 진하게.
+// - 조작판(.ex-ctl)과 카드(.ex-card)는 PC는 왼쪽 판(#main .home-slot), 폰은 지도 위에 놓는다(같은 요소를 옮김).
+// - 전월세 값은 띄우지 않는다(상시 원칙: 전월세 값은 전월세 메뉴에서만).
 import type { Ctx, Layer, Focus } from './shell.ts';
 import { createMap, releaseMap, esc, placeLabels, meIcon, reduced } from './base.ts';
 import { netFail, toast } from '../ui/toast.ts';
 import { dv } from '../dv.ts';
-import { loadSubway, fromPlace, km, type Subway } from '../kok-commute.ts';
-import { jusoFind, geocode, roadShort, OURS, type Juso } from '../addr-search.ts';
+import type { HomeT, Trait } from '../../lib/home-traits.ts';
 
 type Sg = [number, number, string, string | null];
-type Dg = [number, number, string, string | null, string | null, string];
-type Place = { n: string; sub: string; ll: [number, number]; id: string };
-export type ExRow = { n: string; sg: string; min: number; walk: boolean; href: string | null; ll: [number, number] };
-export type ExResult = { name: string; id: string; rows: ExRow[] } | null;
+type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null];
+type Mode = 'solo' | 'duo';
 const Z_DONG = 12;
-const NEAR = 30, FAR = 60;
-/** 글자 없이 한 번에 고르는 업무 지역 역(동네 찾기 QUICK과 같은 목록: 특정 동네를 꼽는 게 아니라 '회사 있는 곳' 바로 고르기) */
-export const QUICK = ['강남역', '여의도역', '시청역', '광화문역', '판교역', '가산디지털단지역'];
+const MODE_KEY = 'dnkk:home:mode:v1', CAND_KEY = 'dnkk:kok:cand:v1', CAND_MAX = 3;
+const AGE = { young: 26.4, kids: 5.7 }; // 수도권 사람 전체 비율(life.ts AGE_ALL, 2026-11). 문장 비교에만
+
+const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+
+/** 동 한 문단: 두드러진 점만 사람 말로(판정 없음) */
+export function sentence(name: string, t: Trait, mode: Mode): string {
+  const b = (x: string | number) => `<b>${esc(String(x))}</b>`;
+  const out: string[] = [];
+  const st = t.st ? `${esc(t.st[0])}역까지 ${t.st[2] ? `${b('오르막 없이')} ` : ''}걸어서 ${b(`${t.st[1]}분`)}쯤이에요.` : '';
+  const gr = t.gr ? `${esc(t.gr[0])}까지 ${mode === 'duo' ? '유모차로' : '걸어서'} ${t.gr[1]}분이에요.` : '';
+  if (mode === 'solo') {
+    const shops = [t.la && `코인빨래방 ${b(`${t.la}분`)}`, t.gy && `헬스장 ${t.gy}분`].filter(Boolean);
+    const first = st || (shops.length ? `${shops.join(', ')} 거리예요.` : gr);
+    out.push(`${esc(name)}${josa(name, '은', '는')} ${first}`);
+    if (st && shops.length) out.push(`${shops.join(', ')} 거리예요.`);
+    if (t.yo) out.push(`주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`);
+    if (gr && first !== gr) out.push(gr);
+  } else {
+    const shops = [t.ma && `마트 ${b(`${t.ma}분`)}`, t.pe && `소아과 ${b(`${t.pe}분`)}`].filter(Boolean);
+    const first = shops.length ? `${shops.join(', ')} 거리예요.` : gr || st;
+    out.push(`${esc(name)}${josa(name, '은', '는')} ${first}`);
+    if (t.ki) out.push(`주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`);
+    if (gr && first !== gr) out.push(gr);
+    if (st && first !== st) out.push(st);
+  }
+  return out.join(' ');
+}
+
+/** 말로 찾기: 낱말 → 조건(규칙). 알아들은 말과 맞는지 보는 함수 */
+/** 맞으면 이름표에 쓸 말(그 조건의 사실), 안 맞으면 null */
+const WORDS: { re: RegExp; label: string; tag: (t: Trait) => string | null }[] = [
+  { re: /역|지하철|전철/, label: '역 가까움', tag: (t) => (t.st && t.st[1] <= 10 ? `역 ${t.st[2] ? '평지 ' : ''}${t.st[1]}분` : null) },
+  { re: /평지|평평|언덕\s*없|오르막\s*없|안\s*가파/, label: '역까지 평지', tag: (t) => (t.st?.[2] ? (t.st[1] <= 10 ? `역 평지 ${t.st[1]}분` : '역까지 평지') : null) },
+  { re: /빨래|세탁/, label: '빨래방', tag: (t) => (t.la ? `빨래방 ${t.la}분` : null) },
+  { re: /또래|젊|20대|30대|이십|삼십|청년/, label: '또래 많음', tag: (t) => (t.yo ? `20~30대 ${Math.round(t.yo)}%` : null) },
+  { re: /천변|하천|강|공원|산책|러닝|달리|숲|초록/, label: '천변·공원', tag: (t) => (t.gr ? `${t.gr[0].length > 7 ? (/(천|강)$/.test(t.gr[0]) ? '천변' : '공원') : t.gr[0]} ${t.gr[1]}분` : null) },
+  { re: /헬스|운동|짐|gym/i, label: '헬스장', tag: (t) => (t.gy ? `헬스장 ${t.gy}분` : null) },
+  { re: /소아과|병원|아기|아이|육아|어린/, label: '소아과·아이', tag: (t) => (t.pe ? `소아과 ${t.pe}분` : t.ki ? '아이 많음' : null) },
+  { re: /마트|장\s*보|장보/, label: '마트', tag: (t) => (t.ma ? `마트 ${t.ma}분` : null) },
+];
+function parse(q: string): { mode: Mode | null; conds: typeof WORDS } {
+  const mode = /둘이|신혼|부부|커플|아이|육아/.test(q) ? 'duo' : /혼자|원룸|1인|자취/.test(q) ? 'solo' : null;
+  return { mode, conds: WORDS.filter((w) => w.re.test(q)) };
+}
+
+const readCand = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
+const writeCand = (v: string[]) => { try { localStorage.setItem(CAND_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(ctx.canvas);
   const ac = new AbortController();
   const { signal } = ac;
-  map.setView([37.53, 126.98], 11, { animate: false });
+  const wrap = map.getContainer();
+  wrap.classList.add('ex-map');
+  map.setView([37.553, 126.95], 13, { animate: false });
   const lbl = L.layerGroup().addTo(map);
   let idx: { sgg: Sg[]; dong: Dg[] } | null = null;
-  let sub: Subway | null = null;
-  let places: Place[] = [];
-  let cur: { place: Place; mins: (number | null)[]; walk: boolean[] } | null = null;
-  let dest: Leaflet.Marker | null = null;
+  let mode: Mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'duo' ? 'duo' : 'solo'; } catch { return 'solo'; } })();
+  let sel: Dg | null = null;
+  let query: { text: string; conds: typeof WORDS } | null = null;
   const go = (href: string) => void import('../soft-nav.ts').then((m) => m.navigate(new URL(href, location.href)));
+  const tags = (d: Dg) => (d[7] ? d[7][mode === 'solo' ? 1 : 2] : []);
+  const match = (d: Dg) => !!d[7] && !!query?.conds.length && query.conds.every((c) => c.tag(d[7]![0]) != null);
+  /** 말로 찾기 중이면 맞은 조건의 사실을, 아니면 보기(혼자·둘이)의 두드러진 점 */
+  const shown = (d: Dg) => (query?.conds.length && d[7] ? [...new Set(query.conds.map((c) => c.tag(d[7]![0])!))].slice(0, 2) : tags(d));
 
-  // ── 질문 칸(지도 가운데, 고른 뒤엔 위쪽 작은 줄로) ──
-  const box = L.DomUtil.create('div', 'ex-ask', map.getContainer());
-  L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
-  box.innerHTML = `<form class="ex-q" role="search"><h2 class="ex-h">회사·학교가 어디예요?</h2>
-    <p class="ex-s">역이나 건물 이름으로 찾으면 동네마다 지하철 출퇴근 시간이 지도에 나와요.</p>
-    <label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 강남역)" /></label>
-    <div class="ex-hits" role="group" aria-label="찾은 곳" hidden></div>
-    <div class="ex-quick" role="group" aria-label="바로 고르기">${QUICK.map((n) => `<button type="button" data-quick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <p class="ex-note">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p><a class="ex-first" href="/guide/first/">처음 집 구한다면 · 계약 전에 볼 것 10걸음<span aria-hidden="true">›</span></a></form>
-    <div class="ex-cur" hidden><span></span><button type="button" data-ex-reset>다른 곳</button></div>`;
-  const q = box.querySelector<HTMLInputElement>('input')!, hits = box.querySelector<HTMLElement>('.ex-hits')!;
-  box.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); hits.querySelector<HTMLButtonElement>('button')?.click(); });
-
-  // ── 찾기: 역·동은 바로, 건물·주소는 행안부 주소 검색(동네 찾기와 같은 방식) ──
-  let addrs: Juso[] = [], aTimer = 0, aSeq = 0;
-  const find = () => {
-    const raw = q.value.trim(), s = raw.replace(/\s+/g, '').replace(/역$/, '');
-    clearTimeout(aTimer); const my = ++aSeq;
-    if (!s) { hits.hidden = true; hits.innerHTML = ''; addrs = []; return; }
-    const f = places.filter((p) => p.n.replace(/\s/g, '').includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s))
-      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, /\d/.test(raw) ? 3 : 5);
-    const local = f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('');
-    const paint = (more: string, msg = '') => { hits.hidden = false; hits.innerHTML = local + more || `<p>${msg || '찾는 곳이 없어요. 가까운 역이나 도로명 주소(예: 테헤란로 152)로 찾아 주세요.'}</p>`; };
-    paint('', places.length ? '찾는 중이에요.' : '찾을 곳을 불러오는 중이에요.');
-    if (raw.length < 2 || !document.getElementById('v-sheet')?.dataset.juso) { if (!local) paint(''); return; }
-    aTimer = window.setTimeout(async () => {
-      const got = await jusoFind(raw.replace(/[%=><[\]]/g, ''));
-      if (my !== aSeq) return;
-      addrs = got.list.filter((a) => OURS.test(a.siNm)).slice(0, 5);
-      paint(addrs.map((a, i) => `<button type="button" data-addr="${i}"><b>${esc(a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a))}</b><span>${esc(`${a.sggNm} ${roadShort(a)}`)}</span></button>`).join(''), got.err === 'net' ? '주소 검색 서버에 연결하지 못했어요. 역이나 동 이름으로 찾아 주세요.' : '');
-    }, 350);
+  // ── 조작판: 보기 전환 칩 + 말로 찾기 ──
+  const ctl = document.createElement('div');
+  ctl.className = 'ex-ctl';
+  ctl.innerHTML = `<div class="ex-seg" role="group" aria-label="보기">
+      <button type="button" data-mode="solo">혼자 살 집</button><button type="button" data-mode="duo">둘이 살 집</button></div>
+    <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
+    <div class="ex-got" hidden></div>`;
+  const card = document.createElement('div');
+  card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
+  for (const el of [ctl, card]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+  const input = ctl.querySelector<HTMLInputElement>('input')!, got = ctl.querySelector<HTMLElement>('.ex-got')!;
+  const pc = () => matchMedia('(min-width: 1024px)').matches;
+  const place = () => {
+    const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
+    const host = slot ?? wrap;
+    if (ctl.parentElement !== host) host.append(ctl);
+    if (card.parentElement !== host) host.append(card);
+    wrap.classList.toggle('ex-on-map', !slot);
+    input.placeholder = slot ? '말로 찾기 · 예: 역 가깝고 평지인 동네' : '말로 찾기';
   };
-  q.addEventListener('input', find, { signal });
-  hits.addEventListener('click', async (e) => {
-    const t = e.target as Element;
-    const bi = t.closest<HTMLButtonElement>('button[data-id]');
-    if (bi) { const p = places.find((x) => x.id === bi.dataset.id); if (p) choose(p); return; }
-    const ba = t.closest<HTMLButtonElement>('button[data-addr]'), a = ba && addrs[Number(ba.dataset.addr)];
-    if (!a || !ba) return;
-    const name = a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a);
-    ba.querySelector('span')!.textContent = '위치 찾는 중…';
-    const ll = await geocode(a.jibunAddr);
-    if (!ll) { toast('이 주소의 위치를 찾지 못했어요. 가까운 역이나 동 이름으로 찾아 주세요.'); find(); return; }
-    const r: [number, number] = [Math.round(ll[0] * 1000) / 1000, Math.round(ll[1] * 1000) / 1000];
-    choose({ n: name, sub: `${a.sggNm} ${roadShort(a)}`, ll: r, id: `a${r[0].toFixed(3)},${r[1].toFixed(3)},${name}` });
-  }, { signal });
-  box.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLButtonElement>('[data-quick]');
-    if (b) { const p = places.find((x) => x.n === b.dataset.quick); if (p) choose(p); else toast('역 자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
-    if ((e.target as Element).closest('[data-ex-reset]')) reset();
+  place();
+  const paintSeg = () => ctl.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  paintSeg();
+  const setMode = (m: Mode) => { if (m === mode) return; mode = m; try { localStorage.setItem(MODE_KEY, m); } catch { /* 그대로 */ } paintSeg(); paintCard(); void draw(); };
+  ctl.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-mode]'); if (b) setMode(b.dataset.mode as Mode);
+    if ((e.target as Element).closest('[data-q-clear]')) { input.value = ''; query = null; paintGot(); paintCard(); void draw(); }
   }, { signal });
 
-  // ── 출퇴근 계산(브라우저 안) ──
-  const setUrl = (id: string) => { const u = new URL(location.href); if (id) u.searchParams.set('to', id); else u.searchParams.delete('to'); history.replaceState(history.state, '', u); };
-  const emit = () => {
-    let detail: ExResult = null;
-    if (cur && idx) {
-      const rows: ExRow[] = [];
-      idx.dong.forEach((d, i) => { const m = cur!.mins[i]; if (m != null && m <= FAR) rows.push({ n: d[2], sg: d[5], min: m, walk: cur!.walk[i], href: d[4], ll: [d[0], d[1]] }); });
-      rows.sort((a, b) => a.min - b.min || a.n.localeCompare(b.n, 'ko'));
-      detail = { name: cur.place.n, id: cur.place.id, rows };
+  // ── 말로 찾기 ──
+  const paintGot = () => {
+    if (!query) { got.hidden = true; got.innerHTML = ''; return; }
+    got.hidden = false;
+    got.innerHTML = query.conds.length
+      ? `<span class="ex-got-t">이렇게 알아들었어요</span>${query.conds.map((c) => `<span class="ex-chip">${esc(c.label)}</span>`).join('')}<button type="button" data-q-clear>지우기</button>`
+      : `<span class="ex-got-t">아직 그 말은 몰라요. 역·평지·빨래방·천변·또래·마트·소아과 같은 말로 써 보세요.</span><button type="button" data-q-clear>지우기</button>`;
+  };
+  ctl.querySelector('form')!.addEventListener('submit', (e) => {
+    e.preventDefault(); input.blur();
+    const text = input.value.trim(); if (!text) { query = null; paintGot(); paintCard(); void draw(); return; }
+    // 동 이름이면 그 동네로
+    const nm = text.replace(/\s/g, '');
+    const hit = idx?.dong.find((d) => d[2] === nm || `${d[5]}${d[2]}` === nm) ?? (nm.length >= 2 ? idx?.dong.find((d) => d[2].startsWith(nm) && d[7]) : undefined);
+    const p = parse(text);
+    if (hit && !p.conds.length) { query = null; paintGot(); pick(hit, true); return; }
+    if (p.mode) { mode = p.mode; try { localStorage.setItem(MODE_KEY, mode); } catch { /* 그대로 */ } paintSeg(); }
+    query = { text, conds: p.conds }; sel = null; paintGot(); paintCard(); void draw();
+  }, { signal });
+
+  // ── 카드: 고른 동 한 문단 / 말로 찾기 결과 ──
+  const paintCard = () => { paintCard0(); wrap.classList.toggle('ex-carding', !card.hidden); };
+  const paintCard0 = () => {
+    if (sel?.[7]) {
+      const d = sel, t = d[7]!, cand = readCand(), on = !!d[6] && cand.includes(d[6]);
+      card.hidden = false;
+      card.innerHTML = `<div class="ex-card-h"><h2>${esc(d[2])}<small>${esc(d[5])}</small></h2><button type="button" class="ex-x" data-close aria-label="닫기">✕</button></div>
+        <p class="ex-card-p">${sentence(d[2], t[0], mode)}</p>
+        <p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료를 묶어 수도권 동 가운데 값보다 나은 것만 썼어요 · 걸어서 분은 어림</p>
+        <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
+      return;
     }
-    document.dispatchEvent(new CustomEvent<ExResult>('ex:result', { detail }));
+    if (query?.conds.length && idx) {
+      const v = map.getBounds(), c = map.getCenter();
+      const list = idx.dong.filter((d) => match(d) && v.contains([d[0], d[1]])).sort((a, b) => c.distanceTo([a[0], a[1]]) - c.distanceTo([b[0], b[1]])).slice(0, 8);
+      card.hidden = false;
+      card.innerHTML = list.length
+        ? `<p class="ex-card-t">지금 보이는 곳에서 맞는 동네 <small>지도 가운데에서 가까운 순</small></p><ul class="ex-res">${list.map((d) => `<li><button type="button" data-pick="${esc(d[6] ?? d[2])}"><span><b>${esc(d[2])}</b><small>${esc(d[5])}</small></span><s>${esc(shown(d).join(' · '))}</s></button></li>`).join('')}</ul>`
+        : '<p class="ex-card-t">지금 보이는 곳엔 다 맞는 동네가 없어요. 지도를 옮기거나 조건을 줄여 보세요.</p>';
+      return;
+    }
+    card.hidden = true; card.innerHTML = '';
   };
-  const choose = (p: Place) => {
-    if (!sub || !idx) { toast('지하철 자료를 불러오는 중이에요. 잠시 뒤 다시 골라 주세요.'); return; }
-    const f = fromPlace(sub, p.ll);
-    const mins: (number | null)[] = [], walk: boolean[] = [];
-    for (const d of idx.dong) { const r = f([d[0], d[1]]); mins.push(r.min); walk.push('walk' in r && r.walk); }
-    cur = { place: p, mins, walk };
-    q.value = ''; find(); setUrl(p.id);
-    box.classList.add('is-done');
-    box.querySelector<HTMLElement>('.ex-cur')!.hidden = false;
-    box.querySelector<HTMLElement>('.ex-cur span')!.innerHTML = `<b>${esc(p.n)}</b>까지 지하철 어림`;
-    dest?.remove();
-    dest = L.marker(p.ll, { keyboard: false, interactive: false, zIndexOffset: 3000, icon: L.divIcon({ className: 'ex-dest-wrap', iconSize: [0, 0], html: `<span class="ex-dest"><i></i><b>${esc(p.n)}</b></span>` }) }).addTo(map);
-    map.flyTo(p.ll, Z_DONG, { animate: !reduced() });
-    emit(); void draw();
+  card.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t.closest('[data-close]')) { sel = null; paintCard(); void draw(); return; }
+    const pk = t.closest<HTMLElement>('[data-pick]'); if (pk && idx) { const d = idx.dong.find((x) => (x[6] ?? x[2]) === pk.dataset.pick); if (d) pick(d, true); return; }
+    if (t.closest('[data-cand]') && sel?.[6]) {
+      const c = sel[6]; let v = readCand();
+      if (v.includes(c)) v = v.filter((x) => x !== c);
+      else { if (v.length >= CAND_MAX) { toast(`담은 동네는 ${CAND_MAX}곳까지예요. 담은 곳에서 하나를 빼 주세요.`); return; } v = [...v, c]; }
+      writeCand(v); paintCard();
+    }
+    const a = t.closest<HTMLAnchorElement>('a.ex-btn'); if (a) { e.preventDefault(); go(a.href); }
+  }, { signal });
+  const pick = (d: Dg, fly: boolean) => {
+    sel = d; paintCard(); void draw();
+    if (fly) map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() });
+    else if (!pc()) map.panTo([d[0], d[1]], { animate: !reduced() });
   };
-  const reset = () => {
-    cur = null; dest?.remove(); dest = null; setUrl('');
-    box.classList.remove('is-done'); box.querySelector<HTMLElement>('.ex-cur')!.hidden = true;
-    emit(); void draw(); q.focus();
-  };
-  document.addEventListener('ex:reset', reset, { signal });
 
   // ── 이름표 ──
   const label = (name: string, line: string | null, ll: [number, number], cls: string, aria: string, onClick: () => void) => {
@@ -135,63 +186,41 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (my !== seq) return;
     lbl.clearLayers();
     const z = map.getZoom(), v = map.getBounds().pad(0.1), size = map.getSize();
-    // 폰은 지도 위쪽에 검색 칸이 떠 있어 그 밑에 깔리는 이름표는 놓지 않는다
-    const top = matchMedia('(max-width: 1023px)').matches ? 72 : 2;
-    const gap = cur ? 6 : z < Z_DONG ? 10 : 8;
+    const cr = wrap.getBoundingClientRect();
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
-    // 가운데 질문 칸 자리는 비워 둔다(이름표가 칸 밑에 깔려 어수선하지 않게)
-    const bx = box.getBoundingClientRect(), cr = map.getContainer().getBoundingClientRect();
-    if (bx.width) items.push({ el: document.createElement('i'), x: bx.left - cr.left + bx.width / 2, y: bx.top - cr.top + bx.height / 2, w: bx.width + 8, h: bx.height + 8 });
-    // 출퇴근 곳 핀 자리도 비워 둔다(이름표가 핀을 덮지 않게)
-    const de = dest?.getElement()?.querySelector('.ex-dest')?.getBoundingClientRect();
-    if (de?.width) items.push({ el: document.createElement('i'), x: de.left - cr.left + de.width / 2, y: de.top - cr.top + de.height / 2, w: de.width + 12, h: de.height + 12 });
-    const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); const w = el.offsetWidth, h = el.offsetHeight; if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
-    if (cur) {
-      // 출퇴근 지도: 가까운 동부터 놓고 겹치면 숨긴다. 60분 넘거나 역이 멀면 안 띄운다
-      const list = idx!.dong.map((d, i) => ({ d, m: cur!.mins[i], w: cur!.walk[i] })).filter((x) => x.m != null && x.m <= FAR && v.contains([x.d[0], x.d[1]])).sort((a, b) => a.m! - b.m!);
-      for (const { d, m, w } of list) {
-        const t = `${w ? '걸어서 ' : ''}${m}분`;
-        push(label(d[2], t, [d[0], d[1]], m! <= NEAR ? 'is-near' : 'is-far', `${d[2]}, ${cur.place.n}까지 ${w ? '걸어서' : '지하철'} 약 ${m}분${d[4] ? '. 동네 화면 보기' : ''}`, () => { if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
-      }
-    } else if (z < Z_DONG) {
-      // 고르기 전: 시·군·구 이름만 옅게(배경). 누르면 그 시·군·구로 확대
+    // 지도 위에 놓인 조작판·카드 자리는 비워 둔다(폰)
+    let top = 2, bottom = size.y;
+    for (const el of [ctl, card]) if (el.parentElement === wrap && !el.hidden) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
+    const gap = z < Z_DONG ? 10 : 8;
+    const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); const w = el.offsetWidth, h = el.offsetHeight; if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
+    if (z < Z_DONG) {
+      // 멀리서는 시·군·구 이름만. 누르면 동 단계로 확대
       for (const s of idx!.sgg.filter((s) => v.contains([s[0], s[1]]))) push(label(s[2], null, [s[0], s[1]], 'is-plain', `${s[2]}. 눌러서 확대`, () => map.flyTo([s[0], s[1]], Z_DONG + 1, { animate: !reduced() })), [s[0], s[1]]);
     } else {
-      // 고르기 전 가까이: 동 이름 + 좋은 점 한 줄(전처럼)
+      // 고른 동 → 말로 찾기에 맞는 동 → 두드러진 점이 있는 동(더 드문 것 먼저는 서버 순서 대신 가운데 가까운 순) → 이름만
       const mid = size.divideBy(2);
-      const list = idx!.dong.filter((d) => v.contains([d[0], d[1]])).map((d) => ({ d, k: (d[3] ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) })).sort((a, b) => a.k - b.k);
-      for (const { d } of list) push(label(d[2], d[3], [d[0], d[1]], d[3] ? '' : 'is-plain', `${d[2]}${d[3] ? `, ${d[3]}` : ''}${d[4] ? '. 동네 화면 보기' : ''}`, () => { if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
+      const list = idx!.dong.filter((d) => v.contains([d[0], d[1]])).map((d) => {
+        const on = query?.conds.length ? match(d) : tags(d).length > 0;
+        return { d, on, k: (d === sel ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
+      }).sort((a, b) => a.k - b.k);
+      for (const { d, on } of list) {
+        const tg = on ? shown(d) : [];
+        const line = tg.length ? tg.join(' · ') : null;
+        push(label(d[2], line, [d[0], d[1]], d === sel ? 'is-sel' : on ? '' : 'is-plain', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
+      }
     }
     placeLabels(items);
+    if (query?.conds.length && !sel) paintCard();
   };
   map.on('zoomend moveend', () => void draw());
   await draw();
 
-  // ── 찾을 곳(역·동) 불러오기 + 주소의 ?to= 되살리기 ──
-  places = idx!.dong.map((d) => ({ n: d[2], sub: d[5], ll: [d[0], d[1]] as [number, number], id: `a${d[0].toFixed(3)},${d[1].toFixed(3)},${d[2]}` }));
-  loadSubway().then((g) => {
-    sub = g;
-    const seen: Place[] = [];
-    g.s.forEach((s) => {
-      const p0 = seen.find((p) => p.n === `${s[0]}역` && km(p.ll, [s[2], s[3]]) < 0.8);
-      if (p0) { if (!p0.sub.includes(s[1])) p0.sub += ` · ${s[1]}`; return; }
-      seen.push({ n: `${s[0]}역`, sub: s[1], ll: [s[2], s[3]], id: `s${s[0]}@${s[2].toFixed(3)}` });
-    });
-    places = [...seen, ...places];
-    if (q.value) find();
-    const to = new URLSearchParams(location.search).get('to') ?? '';
-    let p = places.find((x) => x.id === to) ?? null;
-    const am = !p && to.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/);
-    if (am) p = { n: am[3], sub: '', ll: [Number(am[1]), Number(am[2])], id: to };
-    if (p) choose(p); else emit();
-  }).catch(() => toast('지하철 자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
-
-  let me: Leaflet.Marker | null = null;
+  let me: ReturnType<typeof L.marker> | null = null;
   return {
     focus(_f: Focus) {},
     hover() {},
-    resize() { map.invalidateSize(); },
+    resize() { place(); map.invalidateSize(); void draw(); },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); box.remove(); dest?.remove(); document.dispatchEvent(new CustomEvent<ExResult>('ex:result', { detail: null })); releaseMap(map); },
+    destroy() { ac.abort(); ctl.remove(); card.remove(); wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
   };
 }
