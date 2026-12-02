@@ -16,8 +16,5 @@ jobs:
       - name: 확인
         run: |
           show() { echo "== $1"; curl -s -m 30 "$2" | head -c 1500; echo; echo; }
-          sums() { echo "== 목록 $1"; curl -s -m 30 "https://infuser.odcloud.kr/oas/docs?namespace=$1/v1" | grep -o '"summary":"[^"]*"' | sort -u | tail -8; echo; }
-          sums 15071311
-          for id in 15119412 15143847 15041665 15125762 15145074 15052165 15056647 15108073; do echo "== 목록 $id"; curl -s -m 30 "https://www.data.go.kr/catalog/$id/openapi.json" -o c.json; [ -s c.json ] || curl -s -m 30 "https://www.data.go.kr/catalog/$id/fileData.json" -o c.json; grep -o '"name":"[^"]*"' c.json | head -3; grep -o '"dateModified":"[^"]*"' c.json | head -1; echo; done
-          curl -s -m 30 "https://www.data.go.kr/data/15108074/openapi.do" | grep -o 'apis.data.go.kr/1741000/[A-Za-z/]*' | sort -u
-          curl -s -m 30 "https://www.data.go.kr/data/15108072/openapi.do" | grep -o 'apis.data.go.kr/1741000/[A-Za-z/]*' | sort -u
+          for id in 15143847 15056647 15041665 15108074; do echo "== 주소 $id"; curl -s -m 30 "https://www.data.go.kr/data/$id/openapi.do" -o p.html; grep -o 'https\?://apis\?\.data\.go\.kr/[A-Za-z0-9_/.-]*' p.html | sort -u | head -12; grep -o '<td[^>]*>[^<]*</td>' p.html | sed 's/<[^>]*>//g' | tr -s ' \n' ' ' | head -c 900; echo; done
+          echo "== 연령별 인구 시험(마포 망원동 계열)"; curl -s -m 30 "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=$K&type=JSON&stdgCd=1144000000&srchFrYm=202610&srchToYm=202610&lv=3&regSeCd=1&numOfRows=2&pageNo=1" | head -c 1500; echo
