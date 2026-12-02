@@ -112,7 +112,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const Z_DONG = DONG_CARD_Z, Z_BLD = SYNC_Z.dong, H_DONG = Z_DONG + 1; // 단계 값은 주차장 지도와 같은 것(base.ts)
   // 원룸·다가구는 건물 알약이 없어(지번 일부 비공개) 크게 확대해도 동 단계 그대로: 동 칸 색·가격 이름표가 계속 주인공(2026-12-01)
   // 동네 찾기 전용 지도(2026-12-02 사용자 '동네찾기 전용지도로'): 건물 알약 단계가 없다(누르면 전월세 건물 화면으로 넘어갔다)
-  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' && !kokOn() ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
+  // 동네 찾기 동 화면(html[data-kokd])도 건물 가격 알약 없이 동 단계까지만(2026-12-02 사용자 '추천': 누르면 전월세 메뉴로 넘어가던 것)
+  const kokd = () => document.documentElement.dataset.kokd === '1';
+  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' && !kokOn() && !kokd() ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
   const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
   // 모바일은 칸 색을 절반으로 옅게, 건물 단계에선 색 없이(2026-11-30 '모바일 깔끔하게': 작은 화면에선 가격 글자가 답, 색은 거들기만)
@@ -615,6 +617,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.on('moveend', () => {
     clearTimeout(tmr);
     tmr = window.setTimeout(async () => {
+      keep();
       const v = vl();
       if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); }
       await drawDongs();
@@ -639,7 +642,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     drawSel(); drawLabels();
     void drawBld();
   };
-  const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h');
+  const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h' || kokd()); // 동네 찾기 동 화면: 건물 단계 거리여도 동 카드를 보인다
   keep();
   document.addEventListener('rent:mode', () => { keep(); lastVl = vl(); document.documentElement.dataset.vl = lastVl; restyle(); activeBld = null; void drawBld(); }, sig);
   document.addEventListener('rent:cmp', () => {

@@ -8,7 +8,16 @@ const { sources, muin = false } = Astro.props;
 <footer class="v-foot">
   {Astro.url.pathname !== '/contact/' && <Feedback />}
   <p><b>동네콕콕은 정부·지자체 공식 사이트가 아닌 민간 정보 서비스예요.</b></p>
-  {sources.length > 0 && <>
+  {/* 자료 출처가 3개 이상이면 한 줄로 접는다(2026-12-02 사용자 '추천': PC 왼쪽 판 아래에 길게 깔려 읽기 어려웠음). 첫 출처 이름은 늘 보이고, 누르면 모두·기준일 */}
+  {sources.length > 2 ? (
+    <details class="srcs-fold mt-1">
+      <summary>자료 출처: {sources[0].name.replace(/\(.*$/, '')} 외 {sources.length - 1}개 <span class="sr-only">(펼쳐서 모두 보기)</span></summary>
+      <p class="mt-1">공공데이터를 가공해 보여 줘요.</p>
+      <ul class="srcs">{sources.map((s) => (
+        <li><a href={s.url} rel="noopener noreferrer" target="_blank">{s.name}<span class="sr-only">(새 창)</span></a> <span>{s.label} {s.date}</span></li>
+      ))}</ul>
+    </details>
+  ) : sources.length > 0 && <>
     <p class="mt-1">자료 출처(공공데이터를 가공해 보여 줘요)</p>
     <ul class="srcs">{sources.map((s) => (
       <li><a href={s.url} rel="noopener noreferrer" target="_blank">{s.name}<span class="sr-only">(새 창)</span></a> <span>{s.label} {s.date}</span></li>

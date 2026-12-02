@@ -119,6 +119,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
         <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
+        {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
+        <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={24} /><span>담은 곳</span></a>
       </nav>
       {/* PC 세로 메뉴 아래쪽(2026-12-01 구조 v3): 찾기(검색 시트 안에 글자 크기)·소개 */}
       <div class="v-rail-end">
