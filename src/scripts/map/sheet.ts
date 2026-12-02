@@ -1,4 +1,6 @@
 // 모바일 지도 기반 화면(2026-11-27 사용자 '모바일 화면도 지도 기반이면', 제미나이 12:40 합의).
+// 2026-12-02 사용자 '슬라이드 위로 올라오는 자체가 불편' → A안: 끌어 올리는 시트 대신 '지도 화면'(peek)과 '목록 화면'(full) 두 개를
+// 아래 메뉴 바로 위 버튼 하나(#sh-toggle)로 바꾼다. 끌기·손잡이·반 높이 없음('half'는 목록으로 본다). 아래 옛 설명은 상태 이름을 그대로 쓰는 까닭으로 남김.
 // 전월세·주차장 찾는 화면(폭 1023px 이하)에서: 지도가 화면 전체, 본문(#main)은 아래에서 끌어 올리는 시트.
 // - 3단: 접힘(한 줄 답) · 반(답 카드까지) · 펼침(머리줄 아래 전체). 처음: 목록 단계는 접힘, 동·상세는 반.
 // - 손잡이: 끌기 + 버튼(누르면 접힘→반→펼침→접힘, Enter/Space). 본문을 끌면 접힘·반에선 시트가 움직이고,
@@ -8,8 +10,6 @@
 import { LG, reduced } from './base.ts';
 
 export type SheetState = 'peek' | 'half' | 'full' | 'card';
-const ORDER: SheetState[] = ['peek', 'half', 'full'];
-const HEAD = 12; // 펼친 시트 위 여백(2026-12-01 구조 v3: 지도 화면엔 머리 줄이 없다)
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
 export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
@@ -25,63 +25,41 @@ export function mountSheet(o: Opts) {
   // 아래 고정된 것들 높이: 상세 길찾기 바 + 폰 메뉴 줄(구조 v4). 시트는 그 위에 앉는다
   const bb = () => (document.querySelector<HTMLElement>('#v-bottom [data-bottom-bar]')?.offsetHeight ?? 0) + (document.querySelector<HTMLElement>('.v-tab')?.offsetHeight ?? 0);
 
+  // 지도 화면(peek)은 본문 0, 목록 화면(full)은 메뉴 줄 위 전체
   const heights = () => {
-    const vh = innerHeight, b = bb();
-    const peekEl = main().querySelector<HTMLElement>('.sh-peek');
-    const tabs = main().querySelector<HTMLElement>(':scope > .v-stools')?.offsetHeight ?? 0; // 도구 탭(시트 맨 위)
-    const peek = Math.min(Math.round(vh * 0.36), 44 + tabs + (tabs ? 8 : 0) + (peekEl?.offsetHeight ?? 76));
-    const full = vh - HEAD - 8 - b;
-    return { peek, half: Math.min(full, Math.max(peek + 120, Math.round(vh * 0.5) - b)), full, card: 0 } as Record<SheetState, number>;
+    const full = innerHeight - bb();
+    return { peek: 0, half: full, full, card: 0 } as Record<SheetState, number>;
   };
 
-  // 손잡이·한 줄 답을 본문 맨 앞에 넣는다(화면 이동으로 본문이 바뀌면 다시)
-  const decorate = () => {
-    const m = main();
-    if (!m.querySelector(':scope > .sh-handle')) {
-      const h = document.createElement('button');
-      h.type = 'button'; h.className = 'sh-handle'; h.setAttribute('aria-controls', 'main');
-      h.innerHTML = '<i aria-hidden="true"></i>';
-      m.prepend(h);
-      const p = document.createElement('div');
-      p.className = 'sh-peek'; p.setAttribute('aria-hidden', 'true');
-      h.after(p);
+  // 지도 ↔ 목록 버튼 하나(본문 밖, 메뉴 줄 바로 위). 옛 손잡이·한 줄 답 자리는 지운다
+  const ICON_LIST = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  const ICON_MAP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>';
+  const toggle = () => {
+    let b = document.getElementById('sh-toggle') as HTMLButtonElement | null;
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.id = 'sh-toggle'; b.className = 'sh-toggle'; b.setAttribute('aria-controls', 'main');
+      document.body.append(b);
     }
-    // 도구 탭은 손잡이 바로 아래(한 줄 답 위)
-    const st = m.querySelector<HTMLElement>(':scope > .v-stools');
-    const hd = m.querySelector(':scope > .sh-handle');
-    if (st && hd && hd.nextElementSibling !== st) hd.after(st);
-    fillPeek();
+    return b;
   };
-  const fillPeek = () => {
-    const p = main().querySelector<HTMLElement>('.sh-peek');
-    if (!p) return;
-    const h1 = (main().querySelector('h1') as HTMLElement | null)?.innerText?.replace(/\s+/g, ' ').trim() ?? ''; // 보이는 글자만(아파트/빌라·오피스텔 중 하나)
-    // 지금 보이는 답 칸 첫 값(전월세는 고른 종류의 전세 중위, 주차장은 전체 곳 수)
-    // 보이는 칸 중 값이 있는 것. 전월세는 지금 고른 전세/월세 칸을 먼저(전세 거래가 없는 동은 월세가 나오게)
-    const val = (k: HTMLElement) => k.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    const cells = [...main().querySelectorAll<HTMLElement>('.v-ans .k')].filter((k) => k.getClientRects().length > 0 && val(k) && val(k) !== '-');
-    const deal = [...main().querySelectorAll<HTMLElement>('[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]')].map((e) => e.textContent?.trim()).find((t) => t === '전세' || t === '월세');
-    const cell = cells.find((k) => deal && k.textContent?.includes(deal)) ?? cells[0];
-    const k = (cell?.dataset.l ?? cell?.textContent)?.replace(/\s+/g, ' ').trim() ?? ''; // ⓘ 판 글자는 빼고 이름만(data-l)
-    const v = cell?.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    p.innerHTML = '';
-    const a = document.createElement('p'); a.className = 'sh-peek-t'; a.textContent = h1; p.append(a);
-    // 본문이 맨 위에 꺼내 두고 싶은 작은 버튼(첫 화면 '12월 축제 지도', 2026-12-01): 같은 줄 오른쪽에 복사(누름은 본문 쪽이 위임으로 받는다)
-    const act = main().querySelector<HTMLElement>('[data-peek-act]');
-    if (act && !act.closest('[hidden]')) { const c = act.cloneNode(true) as HTMLElement; c.removeAttribute('data-peek-act'); c.classList.add('sh-peek-act'); a.classList.add('has-act'); const t = document.createElement('span'); t.textContent = h1; a.replaceChildren(t, c); }
-    if (k && v && v !== '-') { const b = document.createElement('p'); b.className = 'sh-peek-v'; b.innerHTML = '<span></span> <b></b>'; b.querySelector('span')!.textContent = k; b.querySelector('b')!.textContent = v; p.append(b); }
-    const u = document.createElement('p'); u.className = 'sh-peek-u'; u.textContent = '위로 올리면 자세히 볼 수 있어요'; p.append(u);
+  const decorate = () => {
+    main().querySelectorAll(':scope > .sh-handle, :scope > .sh-peek').forEach((e) => e.remove());
+    toggle();
   };
+  const fillPeek = () => {};
 
   const label = () => {
-    const h = main().querySelector<HTMLButtonElement>('.sh-handle');
-    if (!h) return;
-    h.setAttribute('aria-expanded', String(state === 'full'));
-    h.setAttribute('aria-label', state === 'full' ? '목록 접기' : state === 'half' ? '목록 더 펼치기' : '목록 펼치기');
+    const b = toggle();
+    const list = state === 'full';
+    b.innerHTML = `${list ? ICON_MAP : ICON_LIST}<span>${list ? '지도로 보기' : '목록으로 보기'}</span>`;
+    b.setAttribute('aria-expanded', String(list));
+    b.hidden = state === 'card';
   };
 
   let settleT = 0;
   const set = (s: SheetState, animate = true) => {
+    if (s === 'half') s = 'full';
     if (s !== 'card' && state !== 'card') before = s;
     state = s;
     html.dataset.sheet = s; // 높이 재기 전에(접힘 한 줄 답은 이 값이 있어야 보인다)
@@ -89,7 +67,7 @@ export function mountSheet(o: Opts) {
     html.style.setProperty('--sh', `${H[s]}px`);
     html.style.setProperty('--bb', `${bb()}px`);
     // 지도 칸: 펼침·카드에선 그대로(지도는 시트 뒤에 있거나 카드가 덮는다)
-    if (s !== 'full' && s !== 'card') html.style.setProperty('--shm', `${H[s] + bb()}px`);
+    if (s === 'peek') html.style.setProperty('--shm', `${bb() + 20}px`);
     label();
     clearTimeout(settleT);
     settleT = window.setTimeout(() => o.settle(s), animate && !reduced() ? 240 : 0);
@@ -106,6 +84,7 @@ export function mountSheet(o: Opts) {
     html.classList.remove('msheet', 'sh-drag', 'sh-pre');
     delete html.dataset.sheet;
     main().querySelectorAll(':scope > .sh-handle, :scope > .sh-peek').forEach((e) => e.remove());
+    document.getElementById('sh-toggle')?.remove();
   };
   if (sheetWanted()) on();
   // iOS 사파리는 body overflow:hidden이어도 창이 밀려 올라갈 때가 있다(키보드·주소창·고무줄 스크롤). 그러면 머리말이 위로 빠지고
@@ -118,13 +97,12 @@ export function mountSheet(o: Opts) {
 
   document.addEventListener('sheet:refresh', () => { if (sheetOn()) fillPeek(); }, sig);
   // 다른 곳에서 시트 높이 바꾸기(축제·둘러보기 지도를 켜면 지도가 보이게 'half'로, 2026-12-01). 이미 그보다 낮으면 그대로
-  document.addEventListener('sheet:to', (e) => { const t = (e as CustomEvent<SheetState>).detail; if (sheetOn() && ORDER.indexOf(state) > ORDER.indexOf(t)) set(t); }, sig);
-  // ---- 손잡이 버튼 ----
+  document.addEventListener('sheet:to', (e) => { const t = (e as CustomEvent<SheetState>).detail; if (sheetOn() && state === 'full' && t !== 'full') set('peek'); }, sig); // 지도가 보이게: 목록이면 지도 화면으로
+  // ---- 지도 ↔ 목록 버튼 ----
   document.addEventListener('click', (e) => {
-    if (!sheetOn() || !(e.target as Element).closest?.('#main > .sh-handle')) return;
-    if (dragged) return;
-    const i = ORDER.indexOf(state === 'card' ? before : state);
-    set(ORDER[(i + 1) % ORDER.length]);
+    if (!sheetOn() || !(e.target as Element).closest?.('#sh-toggle')) return;
+    set(state === 'full' ? 'peek' : 'full');
+    if (state === 'full') main().scrollTop = 0;
   }, sig);
   // 키보드(Tab)로 본문 안(위치 줄·손잡이 밖)에 들어가면 펼쳐서 보이게. 터치·스크립트가 옮긴 초점은 그대로
   let kb = false;
@@ -132,68 +110,15 @@ export function mountSheet(o: Opts) {
   document.addEventListener('pointerdown', () => { kb = false; }, sig);
   document.addEventListener('focusin', (e) => {
     // 키보드로 지도(핀·확대 버튼)에 들어갔는데 시트가 펼쳐져 지도를 덮고 있으면 접어서 초점이 보이게(WCAG 2.4.11)
-    if (sheetOn() && kb && (state === 'full' || state === 'half') && (e.target as Element).closest?.('#map-pane')) { set('peek'); return; }
+    if (sheetOn() && kb && state === 'full' && (e.target as Element).closest?.('#map-pane')) { set('peek'); return; }
     // 손가락으로 시트 안 글자 칸(콕보기 역 찾기·건물 이름 찾기)을 누르면 키보드가 아래 절반을 덮는다 → 시트를 끝까지 올려 칸이 키보드 위에 오게(2026-12-01 점검)
     const tx = e.target as Element;
     if (sheetOn() && !kb && state !== 'full' && tx.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea') && tx.closest('#main') && !tx.closest('.v-place')) { set('full'); return; }
     if (!sheetOn() || state === 'full' || !kb) return;
     const t = e.target as Element;
-    if (!t.closest?.('#main') || t.closest('.sh-handle, .v-place')) return;
+    if (!t.closest?.('#main') || t.closest('.v-place')) return;
     set('full');
   }, sig);
-
-  // ---- 끌기 ----
-  let from: SheetState = 'peek';
-  let y0 = 0, x0 = 0, h0 = 0, t0 = 0, mode: '' | 'wait' | 'drag' | 'scroll' = '', dragged = false, lastY = 0, lastT = 0, v = 0;
-  const start = (e: TouchEvent) => {
-    if (!sheetOn() || state === 'card' || e.touches.length !== 1) return;
-    const t = e.target as Element;
-    if (!t.closest?.('#main') || t.closest('.v-place')) return;
-    y0 = lastY = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = lastT = performance.now();
-    h0 = main().getBoundingClientRect().height; from = state; mode = 'wait'; dragged = false; v = 0;
-  };
-  const move = (e: TouchEvent) => {
-    if (!mode || mode === 'scroll') return;
-    const y = e.touches[0].clientY, dy = y - y0, dx = e.touches[0].clientX - x0;
-    if (mode === 'wait') {
-      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
-      const onHandle = !!(e.target as Element).closest?.('.sh-handle, .sh-peek');
-      const vertical = Math.abs(dy) > Math.abs(dx);
-      const atTop = main().scrollTop <= 0;
-      if (!vertical) { mode = 'scroll'; return; }
-      if (onHandle || state !== 'full' || (atTop && dy > 0)) { mode = 'drag'; html.classList.add('sh-drag'); }
-      else { mode = 'scroll'; return; }
-    }
-    e.preventDefault();
-    dragged = true;
-    const now = performance.now();
-    v = (y - lastY) / Math.max(1, now - lastT); lastY = y; lastT = now;
-    const H = heights();
-    const h = Math.max(H.peek - 30, Math.min(H.full, h0 - dy));
-    html.style.setProperty('--sh', `${h}px`);
-  };
-  const end = () => {
-    if (mode !== 'drag') { mode = ''; return; }
-    mode = '';
-    html.classList.remove('sh-drag');
-    const H = heights();
-    const h = main().getBoundingClientRect().height;
-    let next: SheetState;
-    if (Math.abs(v) > 0.5) {
-      // 빠르게 튕기면 그 방향 다음 단
-      // 빠르게 튕기면 끌기 시작한 단의 바로 다음 단(접힘에서 위로 튕기면 반)
-      const i = ORDER.indexOf(from);
-      next = ORDER[Math.max(0, Math.min(2, i + (v < 0 ? 1 : -1)))];
-    } else {
-      next = ORDER.reduce((a, b) => (Math.abs(H[b] - h) < Math.abs(H[a] - h) ? b : a));
-    }
-    set(next);
-    setTimeout(() => { dragged = false; }, 50);
-  };
-  document.addEventListener('touchstart', start, { passive: true, ...sig });
-  document.addEventListener('touchmove', move, { passive: false, ...sig });
-  document.addEventListener('touchend', end, sig);
-  document.addEventListener('touchcancel', end, sig);
 
   return {
     get state() { return state; },

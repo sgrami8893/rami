@@ -4,8 +4,9 @@ import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
-import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { countIn, pyIn, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { ICONS } from '../lib/icons.ts';
+import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
@@ -23,6 +24,7 @@ const won = (v: number | null) => {
   const e = Math.floor(v / 10000), r = v % 10000;
   return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`;
 };
+const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 const star = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.star}</svg>`;
 // 예산 안 거래의 몫을 '10건 중 N건'으로(2026-12-01 '그저 데이터' 빼기: 큰 동일수록 커지는 건수 대신 동끼리 견줄 수 있는 몫)
@@ -36,6 +38,7 @@ const kokHref = (r: Row) => { const p = r[4].split('/').filter(Boolean); return 
 
 let rowsP: Promise<{ period: string; d: Row[] }> | null = null;
 let histP: Promise<Hist | null> | null = null;
+let moreP: Promise<KokMore | null> | null = null;
 const getJSON = <T,>(u: string) => fetch(dv(u)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; });
 
 const html = document.documentElement.dataset;
@@ -67,13 +70,15 @@ function mount(root: HTMLElement) {
     dep: Number(P.get('dep')) || 0,
     mon: Number(P.get('mon')) || 0,
     t: (['v', 'o', 'a'].includes(P.get('ht') ?? '') || (P.get('ht') === 'h' && document.querySelector('#kok [data-t="h"], [data-t="h"]')) ? P.get('ht') : 'v') as KokType, // 원룸 버튼이 없으면(2026-12-01 참고 한 줄로) h는 빌라로
-    sort: (P.get('sort') === 'many' ? 'many' : 'near') as 'near' | 'many',
+    sort: (P.get('sort') === 'many' ? 'many' : P.get('sort') === 'wide' ? 'wide' : 'near') as 'near' | 'many' | 'wide',
+    base: 0,
     shown: PAGE,
     focus: '',
   };
   let cand: string[] = [];
   try { cand = (P.get('d') ?? '').split(',').filter((c) => /^\d{8}$/.test(c)); if (!cand.length) cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
   cand = cand.slice(0, MAX);
+  let more: KokMore | null = null;
   let rows: Row[] = [], byCode = new Map<string, Row>(), hist: Hist | null = null, sub: Subway | null = null;
   let places: Place[] = [];
   let place: Place | null = null;
@@ -89,13 +94,30 @@ function mount(root: HTMLElement) {
     if (st.dep) { q.set('k', st.k); q.set('dep', String(st.dep)); if (st.k === 'w') q.set('mon', String(st.mon)); }
     if (st.t !== 'v') q.set('ht', st.t);
     if (st.sort !== 'near') q.set('sort', st.sort);
-    if (st.step === 'cand' && cand.length) q.set('d', cand.join(','));
+    // 담은 동네 나란히는 주소 끝 #cand(같은 쪽이라 soft-nav가 새 화면으로 보지 않음). 공유 링크만 ?d=코드를 붙인다(링크 복사)
+    if (st.step !== 'cand' && u.hash === '#cand') u.hash = '';
     history.replaceState(history.state, '', u.href.replace(/%2C/gi, ','));
     noteUrl();
   };
 
   // ── 단계 바꾸기 ──
+  // 폰 긴 상세 = 전체 화면 공용 틀(html.m-full + .bld-top 머리, 다른 화면과 같게 · 2026-12-01 사용자 '다른 스레드 상세 전환이랑 맞춰서').
+  // 열 때 주소에 #cand를 한 칸 쌓아 휴대폰 '뒤로'가 결과 지도로 돌아오게. PC는 그대로 판 안에서 바뀐다(주소 한 칸은 같이 쌓음)
+  let pushed = false;
+  const openFull = () => {
+    if (document.documentElement.classList.contains('msheet')) document.documentElement.classList.add('m-full');
+    if (location.hash !== '#cand') { history.pushState(history.state, '', `${location.pathname}${location.search}#cand`); pushed = true; }
+  };
+  const closeFull = () => document.documentElement.classList.remove('m-full');
+  const leaveCand = () => { if (pushed) { pushed = false; history.back(); } else { closeFull(); flownTo = ''; go(st.dep ? 'list' : 'to'); } };
+  const onPop = () => {
+    if (document.getElementById('kok') !== root) { removeEventListener('popstate', onPop); closeFull(); return; }
+    if (st.step === 'cand' && location.hash !== '#cand') { pushed = false; closeFull(); flownTo = ''; go(st.dep ? 'list' : 'to'); } // 지도도 결과 자리(출퇴근 곳 둘레)로
+  };
+  addEventListener('popstate', onPop);
+  root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-cand-back]')) leaveCand(); });
   const go = (step: typeof st.step) => {
+    if (step !== 'cand') closeFull();
     st.step = step; root.dataset.step = step;
     $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
     if (step === 'list') {
@@ -105,7 +127,7 @@ function mount(root: HTMLElement) {
       if (place && flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
-    else if (step === 'cand') renderCand();
+    else if (step === 'cand') { openFull(); renderCand(); }
     else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
     if (step === 'to') showKeep();
     if (step === 'price') { press('[data-t]', (b) => b.dataset.t === st.t); setK(st.k); press('[data-dep]', (b) => st.k === 'j' && Number(b.dataset.dep) === st.dep); }
@@ -123,18 +145,46 @@ function mount(root: HTMLElement) {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-by]');
     if (b) { st.by = b.dataset.by as 's' | 'c'; press('[data-by]', (x) => x === b); if (place) { setCommute(); showKeep(); } }
   });
+  // 회사·학교는 건물 이름·도로명·지번으로도(2026-12-01 사용자 '정확한 건물명이 낫지 않을까'): 역·동은 바로, 건물·주소는 행안부 주소 검색(검색 창과 같은 것).
+  // 고르면 그때만 브이월드로 좌표를 한 번 받아(못 받으면 그 동 가운데) 브라우저 안에서 출퇴근을 계산한다. 주소에는 100m 단위로 줄인 좌표만 남긴다.
+  let addrs: Juso[] = [], aTimer = 0, aSeq = 0;
+  const addrRow = (a: Juso, i: number) => `<button type="button" data-addr="${i}"><b>${esc(a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a))}</b><span>${esc(`${a.sggNm} ${roadShort(a)}`)}</span><i class="kok-hit-tag">건물</i></button>`;
   const find = () => {
-    const s = q.value.trim().replace(/\s+/g, '').replace(/역$/, '');
-    if (!s) { hits.hidden = true; hits.innerHTML = ''; return; }
+    const raw = q.value.trim();
+    const s = raw.replace(/\s+/g, '').replace(/역$/, '');
+    clearTimeout(aTimer); const my = ++aSeq;
+    if (!s) { hits.hidden = true; hits.innerHTML = ''; addrs = []; return; }
     if (!places.length) { hits.hidden = false; hits.innerHTML = '<p>찾을 곳을 불러오는 중이에요.</p>'; return; }
     const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s))
-      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, 8);
-    hits.hidden = false;
-    hits.innerHTML = f.length
-      ? f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('')
-      : '<p>찾는 곳이 없어요. 역 이름이나 동 이름으로 찾아 주세요(서울·경기·인천).</p>';
+      .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, /\d/.test(raw) ? 3 : 6);
+    const local = f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('');
+    const paint = (more: string, msg = '') => { hits.hidden = false; hits.innerHTML = local + more || `<p>${msg || '찾는 곳이 없어요. 역·동 이름이나 건물 이름, 도로명 주소(예: 테헤란로 152)로 찾아 주세요.'}</p>`; };
+    paint('', '찾는 중이에요.');
+    if (raw.length < 2 || !document.getElementById('v-sheet')?.dataset.juso) { if (!local) paint(''); return; }
+    aTimer = window.setTimeout(async () => {
+      const got = await jusoFind(raw.replace(/[%=><[\]]/g, ''));
+      if (my !== aSeq) return;
+      addrs = got.list.filter((a) => OURS.test(a.siNm)).slice(0, 6);
+      paint(addrs.map(addrRow).join(''), got.err === 'net' ? '주소 검색 서버에 연결하지 못했어요. 역이나 동 이름으로 찾아 주세요.' : '');
+    }, 350);
   };
   q.addEventListener('input', find);
+  hits.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-addr]');
+    const a = b && addrs[Number(b.dataset.addr)];
+    if (!a || !b) return;
+    const name = a.bdNm && !/^\d/.test(a.bdNm) ? a.bdNm : roadShort(a);
+    b.querySelector('span')!.textContent = '위치 찾는 중…';
+    let ll = await geocode(a.jibunAddr);
+    if (!ll) {
+      const d = rows.find((r) => r[1] === a.emdNm && r[9] && a.sggNm.includes(r[3].split(' ').pop()!));
+      if (d) { ll = d[9]; toast(`${name}의 정확한 위치를 찾지 못해 ${a.emdNm} 가운데로 계산할게요.`); }
+    }
+    if (!ll) { toast('이 주소의 위치를 찾지 못했어요. 가까운 역이나 동 이름으로 찾아 주세요.'); find(); return; }
+    const p: Place = { n: name, sub: `${a.sggNm} ${roadShort(a)}`, ll: [Math.round(ll[0] * 1000) / 1000, Math.round(ll[1] * 1000) / 1000], id: '' };
+    p.id = `a${p.ll[0].toFixed(3)},${p.ll[1].toFixed(3)},${name}`;
+    choose(p);
+  });
   hits.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-id]');
     const p = b && places.find((x) => x.id === b.dataset.id);
@@ -230,6 +280,16 @@ function mount(root: HTMLElement) {
     if (h.rt !== st.t || h.rk !== st.k) { h.rt = st.t; h.rk = st.k; document.dispatchEvent(new CustomEvent('rent:mode', { detail: { t: st.t, k: st.k } })); }
     setMap(hit, cand);
   };
+  // 같은 예산이면 넓이(2026-12-01 사용자 '넓은 걸 선택하고 멀지만 싼 집… 고민'): 예산 안 거래 넓이 가운데값(평), 비교할 때 받는 /geo/kok-more.json
+  const pyOf = (r: Row) => pyIn(more, r[0], st.t, st.k, st.dep, st.mon);
+  const pyTxt = (r: Row, long = false) => { const p = pyOf(r); if (!p) return ''; return `약 ${p.py}평${long ? ` <small>${Math.round(p.py * 3.3058)}㎡</small>` : ''}`; };
+  // 동 가운데에서 가장 가까운 역까지 걸어서(직선 × 1.3 ÷ 4.5km/h, 어림)
+  const stOf = (r: Row): { n: string; min: number } | null => {
+    if (!sub || !r[9]) return null;
+    let best = Infinity, n = '';
+    for (const s of sub.s) { const d = km(r[9], [s[2], s[3]]); if (d < best) { best = d; n = s[0]; } }
+    return { n: `${n}역`, min: Math.max(1, Math.round(((best * 1.3) / 4.5) * 60)) };
+  };
   const budgetTxt = () => (st.k === 'j' ? `전세 ${won(st.dep)}까지` : `월세 ${won(st.dep)} / ${st.mon}만까지`);
   // 맨 위 '조건에 맞는 동네 3곳'(2026-12-01 사용자 '여러 지역 고를 필요 없게', '지역 추천해 주고').
   // 지도를 옮기지 않아도 수도권 전체에서 고른다. 좋고 나쁨 판정 없이, 고른 기준을 화면에 그대로 적는다:
@@ -249,7 +309,7 @@ function mount(root: HTMLElement) {
     const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
     return `<li class="kok-it${rank ? ' kok-it-top' : ''}${st.focus === r[0] ? ' is-focus' : ''}" data-c="${r[0]}">
       <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기">${rank ? `<i class="kok-rk" aria-hidden="true">${rank}</i>` : ''}<b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
-      <p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}<span class="kok-n">${share(h, all)}</span></p>
+      <p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}${pyOf(r) ? `<span class="kok-py" aria-label="같은 예산 거래 넓이 가운데 ${pyTxt(r)}">${pyTxt(r)}</span>` : ''}<span class="kok-n">${share(h, all)}</span></p>
       <div class="kok-it-a">
         ${href ? `<a class="kok-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
         <button type="button" class="kok-add" data-add="${r[0]}" aria-pressed="${on}" aria-label="${esc(r[1])} 후보에 담기">${star}</button>
@@ -263,15 +323,18 @@ function mount(root: HTMLElement) {
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
     press('[data-t]', (b) => b.dataset.t === st.t);
     // 출퇴근 곳이 없으면 정렬은 하나뿐 → 고르는 칸을 숨긴다(눌리지 않는 회색 버튼 대신)
-    $('[data-sorts]').hidden = !place; if (!place && st.sort === 'near') st.sort = 'many';
+    $('[data-sort="near"]').hidden = !place; if (!place && st.sort === 'near') st.sort = 'many';
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
     const okAll = rows.filter((r) => (hit[r[0]] ?? 0) > 0);
     const { why, top } = topOf(okAll);
     $('.kok-top').hidden = !top.length;
     $('.kok-top-why').textContent = why;
     $('.kok-top-l').innerHTML = top.map((r, i) => item(r, i + 1)).join('');
-    const ok = okAll.filter((r) => !top.includes(r));
-    const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : (r: Row) => -(hit[r[0]] ?? 0);
+    // 넓은 순은 '출퇴근 1시간 안·예산 안 거래 5건 이상'에서만(먼 시골 동네가 맨 위로 오지 않게, 화면에 기준을 적음)
+    const wideOk = (r: Row) => (hit[r[0]] ?? 0) >= TOP_MIN && (!place || (commuteOf(r)?.sort ?? 1e12) <= 60);
+    const ok = okAll.filter((r) => !top.includes(r) && (st.sort !== 'wide' || wideOk(r)));
+    $('.kok-sort-why').textContent = st.sort === 'wide' ? `${place ? '출퇴근 1시간 안, ' : ''}예산 안 거래 ${TOP_MIN}건 이상인 동네를 같은 예산 넓이(가운데값)가 넓은 순으로 보여 줘요.` : '';
+    const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : st.sort === 'wide' ? (r: Row) => -(pyOf(r)?.py ?? 0) : (r: Row) => -(hit[r[0]] ?? 0);
     ok.sort((a, b) => key(a) - key(b) || (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0));
     if (st.focus) { const i = ok.findIndex((r) => r[0] === st.focus); if (i > 0) ok.unshift(...ok.splice(i, 1)); }
     $('.kok-scope').textContent = okAll.length
@@ -288,14 +351,14 @@ function mount(root: HTMLElement) {
     last().info = { lab: place ? lab : null, top: top.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null };
     document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
     const cb = $<HTMLButtonElement>('.kok-cand-btn');
-    cb.hidden = !cand.length; cb.innerHTML = `${star}담은 후보 ${cand.length}`;
+    cb.hidden = !cand.length; cb.innerHTML = cand.length >= 2 ? `${star}${cand.length}곳 나란히` : `${star}담은 후보 ${cand.length}`;
   };
   $('.kok-morebtn').addEventListener('click', () => { st.shown += PAGE; renderList(); });
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
-    const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many'; st.shown = PAGE; setUrl(); renderList(); return; }
+    const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many' | 'wide'; st.shown = PAGE; setUrl(); renderList(); return; }
     const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; press('[data-t]', (b) => b.dataset.t === st.t); setUrl(); if (st.step === 'list') { paintMap(); renderList(); } announce(`${TN[st.t]}로 바꿨어요.`); return; }
-    const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); } return; }
+    const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' })); document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); /* 폰 목록 화면이면 지도 화면으로 바꾼 뒤 그 동으로 */ } return; }
     const a = t.closest<HTMLButtonElement>('[data-add]'); if (a) { toggle(a.dataset.add!); return; }
     const x = t.closest<HTMLButtonElement>('[data-del]'); if (x) { toggle(x.dataset.del!); renderCand(); return; }
   });
@@ -319,32 +382,72 @@ function mount(root: HTMLElement) {
   document.addEventListener('kok:pick', onPick);
 
   // ── 담은 후보(옛 '동네 비교') ──
+  // 담은 동네 나란히(2026-12-01 사용자 '넓은 걸 선택하고 멀지만 싼 집, 아니면 입지'): 고민의 축을 막대로 나란히, 위에 '기준 동네와의 차이' 문장.
+  // 막대는 크기만 보여 주고 색·순위·추천 없음(모두 같은 색). 지도엔 담은 동네만 ①②③ + 분·평.
+  const NUM = '①②③';
   const renderCand = () => {
     const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
-    $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 출퇴근 · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요. 최대 ${MAX}곳.` : '';
+    $('.kok-cand-top-s').textContent = picked.map((r) => r[1]).join(' · ') || '담은 동네 없음';
+    $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 ${st.by === 'c' ? '자차' : '지하철'} · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요.` : '';
     const box = $('.kok-cand');
-    if (!picked.length) { box.innerHTML = '<p class="kok-empty">아직 담은 동네가 없어요. 목록에서 \'후보에 담기\'를 눌러 주세요.</p>'; return; }
-    const ti = TI[st.t];
-    const row = (label: string, f: (r: Row) => string) => `<tr><th scope="row">${label}</th>${picked.map((r) => `<td>${f(r)}</td>`).join('')}</tr>`;
-    const pct = (v: number | null | undefined) => (v == null ? '<small>거래 적음</small>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
-    box.innerHTML = `<table class="kok-t"><caption class="sr-only">담은 후보 나란히 보기</caption>
-      <thead><tr><td></td>${picked.map((r) => `<th scope="col"><b>${esc(r[1])}</b><small>${esc(r[3])}</small><button type="button" class="kok-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></th>`).join('')}</tr></thead>
-      <tbody>
-        ${place ? row(`${esc(place.n)}까지`, (r) => esc(commuteOf(r)?.txt ?? '–')) : ''}
-        ${row('예산 안 거래', (r) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return share(h, a); })}
-        ${row(`${TN[st.t]} 전세 시세`, (r) => won(r[5][ti]?.[0] ?? null))}
-        ${row(`${TN[st.t]} 월세 시세`, (r) => { const m = r[5][ti]; return m?.[2] == null ? '–' : `${won(m[2])} / ${m[3]}만`; })}
-        ${row('전세 1년 변화', (r) => pct(r[6][ti * 2]))}
-        ${row('공영주차장', (r) => (r[7][0] ? `${r[7][0]}곳<small> · ${r[7][1].toLocaleString('ko-KR')}칸</small>` : '없음'))}
-        ${row('무인발급기', (r) => (r[8][0] ? `${r[8][0]}곳` : '없음'))}
-        ${place ? row('길 찾기', (r) => `<a href="${esc(routeLinks(`${r[3]} ${r[1]}`, place!.n).kakao)}" target="_blank" rel="noopener">카카오맵<span class="sr-only">(새 창)</span></a>`) : ''}
-      </tbody></table>`;
+    const lab: Record<string, string> = {};
+    for (const r of picked) { const c = commuteOf(r), p = pyOf(r); lab[r[0]] = [c ? c.txt.replace(/^지하철 /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, '') : '', p ? `${p.py}평` : ''].filter(Boolean).join(' · ') || '–'; }
+    if (hist) paintMap();
+    last().info = { lab, top: picked.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null, only: Object.fromEntries(picked.filter((r) => r[9]).map((r) => [r[0], [r[9]![0], r[9]![1], r[1]]])) };
+    document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
+    const pts = picked.map((r) => r[9]).filter((x): x is [number, number] => !!x);
+    if (place) pts.push(place.ll);
+    if (pts.length) document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts }));
+    if (!picked.length) { box.innerHTML = '<p class="kok-empty">아직 담은 동네가 없어요. 목록에서 ☆를 눌러 2~3곳을 담으면 여기서 나란히 볼 수 있어요.</p>'; return; }
+    const ti = TI[st.t], yr = new Date().getFullYear();
+    const nm = (i: number) => `<span class="kok-bn"><i>${NUM[i]}</i>${esc(picked[i][1])}</span>`;
+    type V = { v: number | null; t: string };
+    const age = (r: Row): V => { const y = more?.d[r[0]]?.y[st.t]; return y ? { v: yr - y, t: `${yr - y}년` } : { v: null, t: '–' }; };
+    const cm = (r: Row): V => { const c = commuteOf(r); return c && c.sort < 1e8 ? { v: c.sort, t: c.txt } : { v: null, t: c?.txt ?? '–' }; };
+    const ar = (r: Row): V => { const p = pyOf(r); return p ? { v: p.py, t: `약 ${p.py}평 <small>${Math.round(p.py * 3.3058)}㎡</small>` } : { v: null, t: more ? '<small>거래 적음</small>' : '…' }; };
+    const sw = (r: Row): V => { const s = stOf(r); return s ? { v: s.min, t: `${s.min}분 <small>${esc(s.n)}</small>` } : { v: null, t: '–' }; };
+    const pr = (r: Row): V => { const m = r[5][ti]; if (st.k === 'j') { const v = m?.[0] ?? null; return { v, t: won(v) }; } return m?.[3] == null ? { v: null, t: '–' } : { v: m[3], t: `${won(m[2])} / ${m[3]}만` }; };
+    const bars = (title: string, note: string, f: (r: Row) => V) => {
+      const vs = picked.map(f), mx = Math.max(...vs.map((x) => x.v ?? 0), 1);
+      return `<section class="kok-ax"><h3>${title}<small>${note}</small></h3>${vs.map((x, i) => `<div class="kok-bar">${nm(i)}<span class="kok-tr"><i style="width:${x.v == null ? 0 : Math.max(4, Math.round((x.v / mx) * 100))}%"></i></span><b>${x.t}</b></div>`).join('')}</section>`;
+    };
+    // 기준 동네와의 차이(사실만: 더/덜, 좋다·나쁘다 없음)
+    const bi = Math.min(st.base, picked.length - 1), base = picked[bi];
+    const dif = (a: V, b: V, lab: string, unit: string, up: string, down: string, min = 1) => (a.v == null || b.v == null || Math.abs(a.v - b.v) < min ? '' : `<li>${lab} <b>${Math.abs(Math.round(a.v - b.v)).toLocaleString('ko-KR')}${unit}</b> ${a.v > b.v ? up : down}</li>`);
+    const diff = picked.length < 2 ? '' : `<section class="kok-diff" aria-labelledby="kok-df-h">
+      <div class="kok-diff-hd"><h3 id="kok-df-h">기준과 비교하면</h3><div class="kok-seg sm" role="group" aria-label="기준 동네">${picked.map((r, i) => `<button type="button" data-base="${i}" aria-pressed="${i === bi}">${NUM[i]} ${esc(r[1])}</button>`).join('')}</div></div>
+      ${picked.map((r, i) => {
+        if (i === bi) return '';
+        const items = [
+          place ? dif(cm(r), cm(base), '출퇴근', '분', '더 걸려요', '덜 걸려요', 2) : '',
+          dif(ar(r), ar(base), '같은 예산 넓이', '평', '더 넓어요', '더 좁아요'),
+          dif(sw(r), sw(base), '역까지 걸어서', '분', '더 걸려요', '덜 걸려요', 2),
+          dif(pr(r), pr(base), st.k === 'j' ? '전세 시세' : '월세 시세', '만 원', '더 높아요', '더 낮아요', st.k === 'j' ? 500 : 2),
+          dif(age(r), age(base), '건물 나이', '년', '더 많아요', '더 적어요', 3),
+        ].filter(Boolean).join('');
+        return `<div class="kok-diff-i"><p>${nm(i)}<span>${josa(r[1])} ${nm(bi)}보다</span></p><ul>${items || '<li>여기 숫자로는 큰 차이가 없어요</li>'}</ul></div>`;
+      }).join('')}
+    </section>`;
+    const walk = (r: Row) => { const w = more?.d[r[0]]?.w; if (!w) return '–'; const ns = [...w.m, ...w.p].slice(0, 2).map(esc).join(' · '); const n = w.mn + w.pn; return n ? `${ns}${n > 2 ? ` <small>외 ${n - 2}곳</small>` : ''}` : '<small>자료에 없음</small>'; };
+    box.innerHTML = `
+      <ul class="kok-cand-chips">${picked.map((r, i) => `<li>${nm(i)}<small>${esc(r[3])}</small><button type="button" class="kok-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></li>`).join('')}</ul>
+      ${diff}
+      ${place ? bars(`출퇴근 <span>${esc(place.n)}까지</span>`, '어림', cm) : ''}
+      ${bars('같은 예산이면 넓이', '예산 안 거래 넓이 가운데', ar)}
+      ${bars('역까지 걸어서', '동 가운데에서 가장 가까운 역, 어림', sw)}
+      ${bars(st.k === 'j' ? `${TN[st.t]} 전세 시세` : `${TN[st.t]} 월세 시세`, '최근 12개월 가운데값', pr)}
+      ${bars('건물 나이', '거래된 건물 가운데', age)}
+      <section class="kok-ax"><h3>걸어서 15분 안 시장·공원<small>가까운 순</small></h3>${picked.map((r, i) => `<div class="kok-txt">${nm(i)}<span>${walk(r)}</span></div>`).join('')}</section>
+      <section class="kok-ax"><h3>예산 안 거래<small>최근 12개월</small></h3>${picked.map((r, i) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return `<div class="kok-txt">${nm(i)}<span>${share(h, a)}</span></div>`; }).join('')}</section>
+      <section class="kok-ax"><h3>동네 더 보기</h3>${picked.map((r, i) => { const href = kokHref(r); return `<div class="kok-txt">${nm(i)}<span>${href ? `<a href="${esc(href)}${location.search}">동네 보기</a>` : ''}${place ? ` · <a href="${esc(routeLinks(`${r[3]} ${r[1]}`, place.n).kakao)}" target="_blank" rel="noopener">카카오맵 길 찾기<span class="sr-only">(새 창)</span></a>` : ''}</span></div>`; }).join('')}</section>
+      <p class="kok-note mt-3">넓이는 같은 동·같은 집 종류에서 예산 안에 계약된 집 넓이(전용)의 가운데값이에요${st.k === 'j' && st.dep % 5000 ? '. 직접 넣은 금액은 5천만 원 단위로 내려 어림했어요' : ''}. 걸리는 시간은 직선거리로 어림한 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>`;
   };
-  $('.kok-copy').addEventListener('click', (e) => { setUrl(); void copyText(location.href, e.currentTarget as HTMLElement); });
+  root.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-base]'); if (b) { st.base = Number(b.dataset.base); renderCand(); } });
+  $('.kok-copy').addEventListener('click', (e) => { const u = new URL(location.href); u.hash = ''; if (cand.length) u.searchParams.set('d', cand.join(',')); void copyText(u.href.replace(/%2C/gi, ','), e.currentTarget as HTMLElement); });
 
   const off = () => {
     if (document.getElementById('kok') === root) return;
-    document.removeEventListener('kok:pick', onPick); document.removeEventListener('dnkk:swap', off);
+    document.removeEventListener('kok:pick', onPick); document.removeEventListener('dnkk:swap', off); removeEventListener('popstate', onPop); closeFull();
   };
   document.addEventListener('dnkk:swap', off);
   setMap(null, cand);
@@ -358,6 +461,8 @@ function mount(root: HTMLElement) {
     cand = cand.filter((c) => byCode.has(c));
     places = rows.filter((r) => r[9]).map((r) => ({ n: r[1], sub: `${r[2]} ${r[3]}`, ll: r[9]!, id: `d${r[0]}` }));
     $('.kok-loading').hidden = true;
+    moreP ??= getJSON<KokMore | null>('/geo/kok-more.json').catch(() => null);
+    void moreP.then((m) => { more = m; if (document.getElementById('kok') !== root) return; if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand(); });
     return loadSubway().then((g) => {
       sub = g;
       const seen: Place[] = [];
@@ -370,11 +475,16 @@ function mount(root: HTMLElement) {
   }).then(() => {
     if (document.getElementById('kok') !== root) return;
     place = places.find((p) => p.id === st.to) ?? null;
+    // 건물·주소로 고른 곳(a위도,경도,이름)
+    const am = !place && st.to.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/);
+    if (am) place = { n: am[3], sub: '', ll: [Number(am[1]), Number(am[2])], id: st.to };
     if (!place) st.to = '';
     setCommute();
     if (q.value) find();
-    if (st.dep) go('list'); else if (st.to) go('price');
-    else if (P.get('d')) go('cand');
+    // 공유한 나란히 링크(?d=)나 새로 고침(#cand)은 결과 위에 나란히를 연다(뒤로 가면 결과)
+    const wantCand = !!P.get('d') || location.hash === '#cand';
+    if (st.dep) go('list'); else if (st.to && !wantCand) go('price');
+    if (wantCand) go('cand');
   }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
 }
 

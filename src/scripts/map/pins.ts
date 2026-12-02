@@ -7,7 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
-import { createMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
+import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -64,7 +64,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return { rep, free };
   };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 90, spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
+    showCoverageOnHover: false, animate: false, maxClusterRadius: 90, // 묶음이 확대 뒤에 따로 움직이며 제자리로 가던 것 없앰(2026-12-01 사용자 '뒤늦게 제자리로 움직임')
+    spiderfyDistanceMultiplier: 1.6, chunkedLoading: true,
     // 묶음 v3(2026-11-26 '지도 더 편하게'): 'N곳' + 그 안 무료 개수(초록 점). 무료를 찾는 사람이 확대 전에 어디로 갈지 알 수 있게
     iconCreateFunction: (c: { getChildCount(): number; getAllChildMarkers(): Leaflet.Marker[] }) => {
       const n = c.getChildCount(); const sz = n < 10 ? 's' : n < 100 ? 'm' : 'l'; const hit = sz === 'l' ? 52 : 44;
@@ -399,6 +400,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const p = active ? ptBy.get(active) : null;
       if (p && !map.getBounds().pad(-0.12).contains([p.lat, p.lng])) map.panTo([p.lat, p.lng]);
     },
-    destroy() { map.remove(); },
+    destroy() { releaseMap(map); },
   };
 }

@@ -66,7 +66,7 @@ const liveTools = [
   ...TOOLS.filter((t) => t.status === 'live' && !LIFE.includes(t.slug)).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)),
   ...(TOOLS.some((t) => t.status === 'live' && LIFE.includes(t.slug)) ? [{ slug: 'life', name: '생활 지도', path: TOOLS.find((t) => t.slug === 'parking' && t.status === 'live') ? '/parking/' : '/muin/' }] : []),
 ];
-const isKok = Astro.url.pathname.startsWith('/kok/');
+const isKok = Astro.url.pathname === '/' || Astro.url.pathname.startsWith('/kok/'); // 첫 화면 = 동네 찾기(2026-12-01 A안)
 const isMy = Astro.url.pathname.startsWith('/my/');
 const current = (slug: string) => (!isKok && (tool === slug || (slug === 'life' && isLife)) ? 'page' : undefined);
 // 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
@@ -117,7 +117,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
       <nav aria-label="도구" class="v-tools">
         {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
-        <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
+        <a href="/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       </nav>
       {/* PC 세로 메뉴 아래쪽(2026-12-01 구조 v3): 찾기(검색 시트 안에 글자 크기)·소개 */}
@@ -132,14 +132,12 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <main id="main" tabindex="-1" class="split-main min-w-0 px-5 pb-6 pt-4 tabular-nums focus:outline-none lg:border-r lg:border-line lg:px-6 lg:pt-5">
         {/* 폰 시트 손잡이·한 줄 답 자리(map/sheet.ts가 채운다. 순서: 손잡이 · 도구 탭 · 한 줄 답). 미리 두어야 스크립트가 넣을 때 본문이 밀리지 않는다. 시트가 아니면 숨김 */}
-        {sheetTool && <button type="button" class="sh-handle" aria-controls="main" aria-label="목록 펼치기" aria-expanded="false"><i aria-hidden="true"></i></button>}
         {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
         <nav class="v-stools" aria-label="도구">
-          <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={18} />동네 찾기</a>
+          <a href="/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={18} />동네 찾기</a>
           {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
         </nav>
         {isLife && <LifeChips tool={tool!} />}
-        {sheetTool && <div class="sh-peek" aria-hidden="true"></div>}
         <slot />
         <SiteFooter sources={sources} muin={tool === 'muin'} />
         <div class="v-pill-space" aria-hidden="true"></div>
@@ -159,7 +157,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {/* 구조 v4(2026-12-01 사용자 폰 A안 선택): 폰은 모든 화면 맨 아래 메뉴 줄 4칸. 늘 같은 자리(시트를 올려도 그대로). PC는 왼쪽 세로 메뉴라 숨김.
         목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). docs/screens/README.md */}
     <nav class="v-tab" aria-label="메뉴">
-      <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
+      <a href="/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>
     </nav>

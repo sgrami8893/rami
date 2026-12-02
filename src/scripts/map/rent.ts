@@ -14,7 +14,8 @@ import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
-import { createMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { mountLifeOverlay } from './life-overlay.ts';
+import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -38,7 +39,7 @@ const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
 // 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
-type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null };
+type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]> };
 let kokInfo: KokInfo | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
@@ -182,6 +183,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const drawLabels = () => {
     labels.clearLayers(); labelItems = [];
+    if (kokOn() && kokInfo?.only) return; // 담은 동네 나란히: 담은 동네 카드만(kok:info가 따로 그림)
     const k = mode().k;
     const view = map.getBounds().pad(0.1);
     const inView = (ll: [number, number]) => view.contains([ll[0], ll[1]]);
@@ -527,11 +529,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     layoutBld();
   };
   const ac = new AbortController();
+  // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
+  const lifeOv = location.pathname.startsWith('/rent/') ? mountLifeOverlay(ctx, L, map, ac.signal) : null;
   const sig = { signal: ac.signal };
+  let bldPrev: { c: Leaflet.LatLng; z: number } | null = null;
   document.addEventListener('rent:bld-focus', (e) => {
     const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null } | null>).detail;
     activeBld = d?.id ?? null;
-    if (d?.lat != null && d.lng != null) map.setView([d.lat, d.lng], Math.max(map.getZoom(), 17), { animate: !reduced() });
+    // 건물을 닫으면 열기 전 보던 자리로 그대로(2026-12-01 사용자 '돌아가면 보던 위치에서 다시 이상한 곳으로'): 두 번 움직이지 않게
+    // 열 때 자리를 적어 두고 touched를 켜서, 시트 높이가 바뀌며 부르는 resize()가 동 전체 맞추기(fit)로 다시 옮기지 않게 한다
+    if (d?.lat != null && d.lng != null) {
+      if (!bldPrev) bldPrev = { c: map.getCenter(), z: map.getZoom() };
+      touched = true;
+      map.setView([d.lat, d.lng], Math.max(map.getZoom(), 17), { animate: !reduced() });
+    } else if (!d && bldPrev) {
+      map.setView(bldPrev.c, bldPrev.z, { animate: false });
+      bldPrev = null;
+    }
     layoutBld();
   }, sig);
   document.addEventListener('rent:bld-hover', (e) => {
@@ -580,7 +594,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (flashAt) { const pt: [number, number] = [flashAt[1], flashAt[0]]; flashAt = null; for (const l of dongAll.values()) if (inPoly(pt, l.feature.geometry)) { flashArea(L, flashes, l.feature.geometry, 'v2-line'); break; } }
       tellBounds();
       void sync();
-    }, 140);
+    }, 60); // 140 → 60: 확대가 멈춘 뒤 이름표가 늦게 바뀌던 것(2026-12-01)
   });
 
   const tellBounds = () => { if (!kokOn()) return; const b = map.getBounds(); document.dispatchEvent(new CustomEvent('kok:bounds', { detail: { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast(), z: map.getZoom() } })); };
@@ -606,16 +620,24 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; restyle(); }, sig);
   document.addEventListener('kok:redraw', () => restyle(), sig);
   let destM: Leaflet.Marker | null = null;
+  const candL = L.layerGroup().addTo(map);
   document.addEventListener('kok:info', (e) => {
     kokInfo = (e as CustomEvent<KokInfo | null>).detail;
     if (destM) { destM.remove(); destM = null; }
     const d = kokInfo?.dest;
+    candL.clearLayers();
+    if (kokInfo?.only) Object.entries(kokInfo.only).forEach(([c, [la, ln, n]]) => {
+      const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
+      L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
+    });
     if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i>${esc(d.n)}</span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
   }, sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
   document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; flashAt = ll; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.9, easeLinearity: 0.2 }); }, sig); // 동네 찾기로 찾은 동: 부드럽게 날아가 한 번 번쩍(2026-12-01 사용자)
   document.addEventListener('kok:ask', tellBounds, sig);
+  // 담은 동네 나란히: 담은 동네·출퇴근 곳이 한 화면에 다 보이게
+  document.addEventListener('kok:fit', (e) => { const pts = (e as CustomEvent<[number, number][]>).detail; if (!pts.length) return; touched = true; map.flyToBounds(L.latLngBounds(pts.map((p) => L.latLng(p[0], p[1]))), { paddingTopLeft: [40, 90], paddingBottomRight: [150, 40], maxZoom: Z_DONG + 1, animate: !reduced(), duration: 0.8 }); }, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도 카드를 예산 안 동네 수로 바꿨어요.'); });
@@ -668,6 +690,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
       if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
     },
-    destroy() { ac.abort(); map.remove(); },
+    destroy() { ac.abort(); lifeOv?.destroy(); releaseMap(map); },
   };
 }

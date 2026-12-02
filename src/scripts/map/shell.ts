@@ -105,7 +105,7 @@ function setup() {
   const ctx: Ctx = {
     pane, canvas,
     pick(p, kb) {
-      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail && canvas.dataset.kind !== 'explore') { /* 첫 화면 둘러보기 지도는 PC도 카드(넘어가지 않게, 2026-12-01) */ void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
+      if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
     },
@@ -121,7 +121,7 @@ function setup() {
 
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
-    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : await import('./pins.ts');
+    const mod = kind === 'rent' ? await import('./rent.ts') : await import('./pins.ts');
     const l = await mod.mount(ctx);
     layer = l;
     canvas.querySelector('.map-loading')?.remove(); // 경계·핀까지 다 그린 뒤에 치운다
@@ -157,9 +157,10 @@ function setup() {
   // 건물 카드(2026-11-27 제미나이 13:45 합의): 모바일 시트에서 건물 하나를 열면 시트 내용을 통째로 '이 건물'로(반 높이).
   // 동 페이지 나머지는 숨겼다가 '← 동 전체'(rent:bld-focus null)로 돌아온다. 본문 HTML은 그대로, 숨김 표시만.
   const unfocus = () => {
-    document.documentElement.classList.remove('bld-card');
+    document.documentElement.classList.remove('bld-card', 'm-full');
     document.querySelectorAll('[data-bf-hide]').forEach((e) => e.removeAttribute('data-bf-hide'));
   };
+  let bfPrev: SheetState | null = null; // 건물 전체 화면 열기 전 시트 높이(닫으면 그대로)
   document.addEventListener('rent:bld-focus', (ev) => {
     if (!sheetOn()) return;
     const d = (ev as CustomEvent<{ id: string } | null>).detail;
@@ -172,9 +173,13 @@ function setup() {
           if (sib !== el && !sib.matches('.sh-handle, .v-place')) sib.setAttribute('data-bf-hide', '');
         }
       }
-      document.documentElement.classList.add('bld-card');
+      document.documentElement.classList.add('bld-card', 'm-full');
     }
-    sheet?.set('half');
+    // 폰 건물 화면은 전체 화면(2026-12-01 사용자 '호갱처럼 상세 전환'): 열면 끝까지, 닫으면 반으로(지도는 그대로 밑에 있어 같은 자리)
+    const was = document.documentElement.dataset.sheet;
+    if (d && was !== 'full' && !bfPrev) bfPrev = was as SheetState;
+    sheet?.set(d ? 'full' : bfPrev ?? 'half');
+    if (!d) bfPrev = null;
     requestAnimationFrame(() => { m.scrollTop = 0; });
   }, sig);
   // 겹친 알약 목록(rent:bld-group): 시트를 반으로 올리고 건물 목록을 맨 위에

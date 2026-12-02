@@ -10,7 +10,7 @@ import { ICONS } from '../lib/icons.ts';
 import { toast } from './ui/toast.ts';
 
 type Row = [string, string, string, { r?: string; p?: string; m?: string }, 1?];
-type Juso = { roadAddr: string; jibunAddr: string; siNm: string; sggNm: string; emdNm: string; lnbrMnnm: string; lnbrSlno: string; mtYn: string; bdNm: string; bdKdcd?: string };
+export type Juso = { roadAddr: string; jibunAddr: string; siNm: string; sggNm: string; emdNm: string; lnbrMnnm: string; lnbrSlno: string; mtYn: string; bdNm: string; bdKdcd?: string };
 type Res = { results?: { common?: { errorCode?: string; errorMessage?: string }; juso?: Juso[] | null } };
 type Out = { list: Juso[]; err?: string };
 /** 건물 원자료 한 줄(/geo/rent-b/): [동, 지번, 이름, 유형, 건축년도, 위도, 경도, 면적별 거래, …] */
@@ -19,7 +19,7 @@ type BRow = [string, string, string, 0 | 1 | 2, number, number | null, number | 
 const looksLikeAddr = (s: string) => /\d/.test(s) || /(로|길)\s*$/.test(s.trim()) || /(로|길)\s*\d/.test(s);
 /** '은이로 60번길 1'처럼 도로명과 '번길'을 띄어 쓰면 API가 못 찾는다 → 붙여 쓴다(2026-11-30 사용자 제보). '60 번길'도 붙인다 */
 export const normAddr = (s: string) => s.replace(/(\d+)\s+(번길|길|로)(?=\s|$|\d)/g, '$1$2').replace(/([가-힣]+(?:로|길))\s+(\d+(?:번길|길))/g, '$1$2').replace(/(\d+(?:번길|길))(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
-const OURS = /^(서울|경기|인천)/;
+export const OURS = /^(서울|경기|인천)/;
 const TYPE = ['빌라', '오피스텔', '아파트'] as const;
 /** 우리 자료의 건물 이력은 3건 이상일 때만 보여 준다(rent-buildings BLD_MIN과 같은 값) */
 const BLD_MIN = 3;
@@ -51,7 +51,7 @@ const loadFile = (file: string) => {
 const dealsOf = (r: BRow) => r[7].reduce((s, u) => s + Math.floor((u.length - 1) / 3), 0);
 const jibunOf = (a: Juso) => `${a.mtYn === '1' ? '산' : ''}${Number(a.lnbrMnnm)}${a.lnbrSlno && a.lnbrSlno !== '0' ? `-${Number(a.lnbrSlno)}` : ''}`;
 /** '서울특별시 마포구 월드컵로 10 (서교동)' → '월드컵로 10' */
-const roadShort = (a: Juso) => a.roadAddr.replace(/\s*\(.*\)\s*$/, '').split(' ').slice(a.sggNm.split(' ').length + 1).join(' ');
+export const roadShort = (a: Juso) => a.roadAddr.replace(/\s*\(.*\)\s*$/, '').split(' ').slice(a.sggNm.split(' ').length + 1).join(' ');
 
 /** 결과가 없거나 실패하면 검색 안내 줄(#v-s-msg)에 이유를 쓴다. 목록 검색 결과가 이미 보이면(안내 줄이 숨겨짐) 건드리지 않는다 */
 const say = (t: string) => { const m = document.getElementById('v-s-msg'); if (m && !m.hidden) m.textContent = t; };
@@ -100,7 +100,7 @@ async function resolve(a: Juso, rows: Row[], pref: 'r' | 'p' | 'm'): Promise<Hit
 }
 
 /** 누를 때만 브이월드 주소→좌표(지번). 결과는 지도 이동에만 쓰고 저장하지 않는다 */
-async function geocode(addr: string): Promise<[number, number] | null> {
+export async function geocode(addr: string): Promise<[number, number] | null> {
   const key = document.getElementById('v-sheet')?.dataset.vw;
   if (!key) return null;
   type V = { response?: { status?: string; result?: { point?: { x: string; y: string } } } };
@@ -135,22 +135,12 @@ function rowEl(h: Hit) {
   return a;
 }
 
-/** localHits = 동네 목록에서 찾은 수. 숫자·도로명이 없어도 동네가 하나도 안 나오면 건물 이름으로 찾아 본다 */
-export function addrSearch(raw: string, rows: Row[], pref: 'r' | 'p' | 'm', _label: Record<'r' | 'p' | 'm', string>, localHits = 0) {
-  const box = document.getElementById('v-s-addr');
-  const sheet = document.getElementById('v-sheet');
-  const key = sheet?.dataset.juso;
-  if (!box || !key) return;
-  const kw = normAddr(raw.replace(/[%=><[\]]/g, '')); // API가 거부하는 특수문자 제거 + 띄어쓰기 정리
-  clearTimeout(timer);
-  const addr = looksLikeAddr(kw);
-  const byName = !addr && localHits === 0 && /[가-힣A-Za-z]{2,}/.test(kw);
-  if (kw.length < 2 || (!addr && !byName) || (addr && kw.length < 3)) { box.hidden = true; if (/\d/.test(kw) && kw.length < 3) say('주소는 도로명과 건물번호까지 넣어 주세요(예: 월드컵로 10).'); return; }
-  box.dataset.first = addr ? '1' : '';
-  const my = ++seq;
-  timer = window.setTimeout(async () => {
-    let got = cache.get(kw);
-    if (!got) {
+/** 행안부 주소 검색 한 번(캐시). 동네 찾기 출퇴근 곳 찾기(kok-page.ts)도 같이 쓴다 */
+export async function jusoFind(kw: string): Promise<Out> {
+  const key = document.getElementById('v-sheet')?.dataset.juso;
+  if (!key) return { list: [], err: 'nokey' };
+  let got = cache.get(kw);
+  if (!got) {
       const q = { confmKey: key, currentPage: '1', countPerPage: '20', keyword: kw, resultType: 'json' };
       let j: Res = {};
       try {
@@ -166,7 +156,25 @@ export function addrSearch(raw: string, rows: Row[], pref: 'r' | 'p' | 'm', _lab
       const c = j.results?.common;
       got = !c ? { list: [], err: 'net' } : c.errorCode === '0' ? { list: j.results!.juso ?? [] } : { list: [], err: `${c.errorMessage ?? ''}(${c.errorCode ?? ''})` };
       if (got.err !== 'net') cache.set(kw, got); // 연결 실패는 다음 입력 때 다시 해 본다
-    }
+  }
+  return got;
+}
+
+/** localHits = 동네 목록에서 찾은 수. 숫자·도로명이 없어도 동네가 하나도 안 나오면 건물 이름으로 찾아 본다 */
+export function addrSearch(raw: string, rows: Row[], pref: 'r' | 'p' | 'm', _label: Record<'r' | 'p' | 'm', string>, localHits = 0) {
+  const box = document.getElementById('v-s-addr');
+  const sheet = document.getElementById('v-sheet');
+  const key = sheet?.dataset.juso;
+  if (!box || !key) return;
+  const kw = normAddr(raw.replace(/[%=><[\]]/g, '')); // API가 거부하는 특수문자 제거 + 띄어쓰기 정리
+  clearTimeout(timer);
+  const addr = looksLikeAddr(kw);
+  const byName = !addr && localHits === 0 && /[가-힣A-Za-z]{2,}/.test(kw);
+  if (kw.length < 2 || (!addr && !byName) || (addr && kw.length < 3)) { box.hidden = true; if (/\d/.test(kw) && kw.length < 3) say('주소는 도로명과 건물번호까지 넣어 주세요(예: 월드컵로 10).'); return; }
+  box.dataset.first = addr ? '1' : '';
+  const my = ++seq;
+  timer = window.setTimeout(async () => {
+    const got = await jusoFind(kw);
     if (my !== seq) return; // 더 새 입력이 있으면 버린다
     const mine = got.list.filter((a) => OURS.test(a.siNm));
     const seen = new Set<string>();
