@@ -191,7 +191,11 @@ function mount(root: HTMLElement) {
     priHint();
   };
   // 지도에 '고른 것이 두드러진 동' 이름표(map/kok-hint.ts): 결과 목록 전 단계에서만
-  function priHint() { document.dispatchEvent(new CustomEvent('kok:pri', { detail: { keys: st.pr, ask: st.step === 'pri' || st.step === 'to' || (st.step === 'price' && !place) } })); }
+  function priHint() {
+    const detail = { keys: st.pr, ask: st.step === 'pri' || st.step === 'to' || (st.step === 'price' && !place) };
+    (window as unknown as { __kokPri?: typeof detail }).__kokPri = detail; // 지도가 늦게 뜨면(주소로 바로 연 경우) 마지막 값을 읽어 간다
+    document.dispatchEvent(new CustomEvent('kok:pri', { detail }));
+  }
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-pk]');
     if (!b) return;
