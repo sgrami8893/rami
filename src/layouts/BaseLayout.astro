@@ -65,7 +65,7 @@ const LIFE = ['parking', 'muin', 'pharmacy', 'toilet'];
 const isLife = LIFE.includes(tool ?? '');
 const liveTools = [
   ...TOOLS.filter((t) => t.status === 'live' && !LIFE.includes(t.slug)).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)),
-  ...(TOOLS.some((t) => t.status === 'live' && LIFE.includes(t.slug)) ? [{ slug: 'life', name: '생활 지도', path: TOOLS.find((t) => t.slug === 'parking' && t.status === 'live') ? '/parking/' : '/muin/' }] : []),
+  ...(TOOLS.some((t) => t.status === 'live' && LIFE.includes(t.slug)) ? [{ slug: 'life', name: '생활 지도', path: '/pharmacy/' } /* 첫 칸 약국(2026-12-03 사용자: 젊은 세입자에겐 주차장보다 먼저) */] : []),
 ];
 const isKok = Astro.url.pathname.startsWith('/kok/');
 const isMy = Astro.url.pathname.startsWith('/my/');
