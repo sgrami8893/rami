@@ -50,8 +50,8 @@ export const CONTACT_READY = /^[^\s@\[]+@[^\s@]+\.[^\s@]+$/.test(CONTACT_EMAIL);
 
 /** 도구별 데이터 출처(푸터·소개에 표기). 2026-12-01 법적 점검: 이용허락 유형(공공누리 등)은 각 포털 화면에서 사용자가 확인해 about에 적는다. */
 export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
-  // 지방행정 인허가데이터(LOCALDATA) '무인민원발급기정보' 설치정보·발급제증명 파일(file.localdata.go.kr, 2026-11-25 확인)
-  muin: { name: '행정안전부 지방행정 인허가데이터(LOCALDATA) 무인민원발급기 정보', url: 'https://www.localdata.go.kr' },
+  // 행정안전부 무인민원발급기 정보. 처음엔 LOCALDATA 파일(file.localdata.go.kr)로 받았고, localdata.go.kr이 열리지 않아(2026-12-02) 같은 행안부 자료의 공공데이터포털 페이지로 링크(이용허락범위 제한 없음)
+  muin: { name: '행정안전부 무인민원발급기 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15154774/openapi.do' },
   // 공공데이터포털 '전국주차장정보표준데이터'(API tn_pubr_prkplce_info_api). 이용허락범위는 포털 화면에서 확인 후 about에 기록
   parking: { name: '공공데이터포털 전국주차장정보표준데이터', url: 'https://www.data.go.kr/data/15012896/standard.do' },
   // 국토교통부 실거래가 공개 API(이용허락 제한 없음). /rent/ 는 출처가 2개라 BaseLayout이 RENT_SOURCES로 펼친다
