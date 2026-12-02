@@ -4,6 +4,7 @@
 // - 줄 세우기: 동네 찾기에서 고른 중요한 것 순서(?pr=)대로, 비슷한 값(같은 칸)끼리 묶어 다음 것으로. 점수·추천 말은 쓰지 않는다.
 // - 매물은 다루지 않는다: 마지막에 네이버부동산·호갱노노 두 곳으로 똑같이 넘긴다(이름 가나다순, 로고 없이 글자만, 2026-12-03 사용자).
 import { dv } from './dv.ts';
+import { copyText } from './copy.ts';
 import { loadSubway, fromPlace, carMin } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit } from './kok-transit.ts';
 import { parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
@@ -91,25 +92,32 @@ export function nearLine(near: Near | null, place: Place | null, com: string | n
   return el;
 }
 
-/** 부동산 앱으로 넘기는 주소(그 건물 둘레 지도). 매물은 그 앱에서 본다 */
+/** 부동산 앱으로 넘기는 주소(그 건물이 가운데 오게 크게 확대한 지도). 매물은 그 앱에서 본다.
+ *  건물 페이지로 바로는 못 건다(2026-12-03 사용자 질문): 두 앱 모두 자체 번호를 공개하지 않고, 번호를 얻으려면 수집이 필요해 약관상 위험 → 지도 + '주소 복사' */
 export function outLinks(b: Pick<Bld, 't' | 'lat' | 'lng'>): { n: string; href: string }[] {
   if (b.lat == null || b.lng == null) return [];
   const ll = `${b.lat.toFixed(5)},${b.lng.toFixed(5)}`;
-  const naver = b.t === 2 ? `https://new.land.naver.com/complexes?ms=${ll},17&a=APT&e=RETAIL` : b.t === 1 ? `https://new.land.naver.com/offices?ms=${ll},17&a=OPST&e=RETAIL` : `https://new.land.naver.com/houses?ms=${ll},17&a=VL&e=RETAIL`;
+  const naver = b.t === 2 ? `https://new.land.naver.com/complexes?ms=${ll},18&a=APT&e=RETAIL` : b.t === 1 ? `https://new.land.naver.com/offices?ms=${ll},18&a=OPST&e=RETAIL` : `https://new.land.naver.com/houses?ms=${ll},18&a=VL&e=RETAIL`;
   return [
     { n: '네이버부동산', href: naver },
-    { n: '호갱노노', href: `https://hogangnono.com/?lat=${b.lat.toFixed(5)}&lng=${b.lng.toFixed(5)}&zoom=17` },
+    { n: '호갱노노', href: `https://hogangnono.com/?lat=${b.lat.toFixed(5)}&lng=${b.lng.toFixed(5)}&zoom=18` },
   ];
 }
 /** 건물 화면 '지금 나와 있는 집은 부동산 앱에서 봐요' */
-export function goBox(b: Pick<Bld, 't' | 'lat' | 'lng'>): HTMLElement | null {
+export function goBox(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun'>, sg = ''): HTMLElement | null {
   const ls = outLinks(b);
   if (!ls.length) return null;
   const box = h('section', 'home-go');
   box.append(h('h4', 'home-go-h', '지금 나와 있는 집은 부동산 앱에서 봐요'), h('p', 'home-go-p', '이 집 근처 지도로 열려요. 다른 사이트로 넘어가요.'));
   const row = h('div', 'home-go-b');
   for (const l of ls) { const a = h('a', '', `${l.n}에서 보기`); a.href = l.href; a.target = '_blank'; a.rel = 'noopener'; a.append(h('span', 'sr-only', ' (새 창)')); row.append(a); }
-  box.append(row, h('p', 'home-go-s', '동네콕콕은 매물을 다루지 않아요 · 이름 가나다순'));
+  // 주소 복사: 앱 검색창에 붙여 넣어 바로 찾게(지번 주소, 시·군·구 + 동 + 지번)
+  const addr = `${sg ? `${sg} ` : ''}${b.dong} ${b.jibun}`.trim();
+  const cp = h('button', 'home-go-c'); cp.type = 'button';
+  cp.append(h('b', '', addr), h('span', '', '주소 복사'));
+  cp.setAttribute('aria-label', `${addr} 주소 복사`);
+  cp.addEventListener('click', () => { void copyText(addr, cp); });
+  box.append(row, cp, h('p', 'home-go-s', '앱 검색창에 주소를 붙여 넣으면 이 건물을 바로 찾을 수 있어요 · 동네콕콕은 매물을 다루지 않아요'));
   return box;
 }
 

@@ -2405,6 +2405,9 @@ html.home-on .home-sr { position: absolute; width: 1px; height: 1px; overflow: h
 .home-go-b a:hover { border-color: var(--color-brand); color: var(--color-brand); }
 .home-card-go { display: flex; gap: 6px; margin-top: 8px; }
 .home-card-go a { flex: 1; min-height: 34px; display: grid; place-items: center; border: 1px solid var(--color-line); border-radius: 9px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); text-decoration: none; }
+.home-go-c { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin-top: 8px; padding: 0 12px; border-radius: 10px; border: 1px dashed #C9D6D1; background: #fff; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink); text-align: left; }
+.home-go-c b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-go-c span { flex: none; font-weight: 700; color: var(--color-brand); }
 .home-go-s { margin-top: 8px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
 html.home-on #rent-bld .bld-list > label.v-input { display: none; }
 .home-star { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #8B95A1; --st-f: none; position: relative; z-index: 1; }
