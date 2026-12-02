@@ -16,9 +16,8 @@ jobs:
       - name: 확인
         run: |
           show() { echo "== $1"; curl -s -m 30 "$2" | head -c 1500; echo; echo; }
-          show "odcloud 문서 15099158(법정동 성·연령별 인구)" "https://infuser.odcloud.kr/oas/docs?namespace=15099158/v1"
-          show "odcloud 문서 15071311(지하철 혼잡도)" "https://infuser.odcloud.kr/oas/docs?namespace=15071311/v1"
-          show "후보 연령별 인구 API A" "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=$K&type=JSON&stdgCd=1144000000&srchFrYm=202610&srchToYm=202610&lv=3&regSeCd=1&numOfRows=3&pageNo=1"
-          show "TAGO 지하철역 찾기(망원)" "https://apis.data.go.kr/1613000/SubwayInfoService/getKwrdFndSubwaySttnList?serviceKey=$K&_type=json&subwayStationName=%EB%A7%9D%EC%9B%90&numOfRows=5&pageNo=1"
-          show "TAGO 지하철역 시간표(MTRS16612 가정)" "https://apis.data.go.kr/1613000/SubwayInfoService/getSubwaySttnAcctoSchdulList?serviceKey=$K&_type=json&subwayStationId=MTRS16612&dailyTypeCode=01&upDownTypeCode=U&numOfRows=3&pageNo=1"
-          for id in 15108072 15108074; do show "data.go.kr 목록 $id" "https://www.data.go.kr/catalog/$id/openapi.json"; done
+          sums() { echo "== 목록 $1"; curl -s -m 30 "https://infuser.odcloud.kr/oas/docs?namespace=$1/v1" | grep -o '"summary":"[^"]*"' | sort -u | tail -8; echo; }
+          sums 15071311
+          for id in 15119412 15143847 15041665 15125762 15145074 15052165 15056647 15108073; do echo "== 목록 $id"; curl -s -m 30 "https://www.data.go.kr/catalog/$id/openapi.json" -o c.json; [ -s c.json ] || curl -s -m 30 "https://www.data.go.kr/catalog/$id/fileData.json" -o c.json; grep -o '"name":"[^"]*"' c.json | head -3; grep -o '"dateModified":"[^"]*"' c.json | head -1; echo; done
+          curl -s -m 30 "https://www.data.go.kr/data/15108074/openapi.do" | grep -o 'apis.data.go.kr/1741000/[A-Za-z/]*' | sort -u
+          curl -s -m 30 "https://www.data.go.kr/data/15108072/openapi.do" | grep -o 'apis.data.go.kr/1741000/[A-Za-z/]*' | sort -u
