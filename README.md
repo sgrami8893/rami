@@ -16,6 +16,7 @@ npm test              # 데이터 파이프라인 테스트
 - `SITE_NAME`(동네콕콕), `PROD_URL`(https://dongnekokkok.kr), `TOOLS`(허브에 노출할 도구, `soon`은 링크 없이 "준비 중")
 - `SITE_URL`은 빌드 환경변수 `SITE_URL`로 덮어쓴다. 정식 도메인이 아닌 주소로 빌드하면 **모든 페이지 noindex + robots.txt 전체 차단**(임시 주소가 검색에 잡히지 않게).
 - `PUBLIC_JUSO_KEY`: 행안부 주소검색 API 승인키(business.juso.go.kr). Cloudflare Pages 환경변수에만 넣고 코드·채팅에는 쓰지 않는다. 있으면 빌드 때 주소 검색 칸이 켜진다. 키를 바꾸면 재배포해야 반영된다. 개발키 유효기간 2027-02-25 → 그 전에 운영키로 교체.
+- `PUBLIC_NAVER_MAP_KEY`: 네이버 지도(NCP Maps, Application 'dongnekokkok', Dynamic Map) Client ID. Cloudflare Pages 프로덕션 환경변수(2026-12-02 넣음). 있으면 배경지도가 네이버, 없으면 브이월드. Web 서비스 URL은 dongnekokkok.kr·localhost:4321만 등록돼 있어 미리보기 주소(pages.dev)에선 인증 실패 → 브이월드로 넘어간다. 콘솔 한도 월 600만·초과 허용 안 함. 키를 바꾸면 재배포해야 반영된다.
 - 애드센스 `ADSENSE`, 오류 제보 구글 폼 `REPORT_FORM`, 문의 메일 `CONTACT_EMAIL`, 출처 `DATA_SOURCES`는 공개 전 채울 것.
 
 ## Cloudflare Pages
