@@ -53,10 +53,13 @@ export async function createMap(canvas: HTMLElement) {
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
   const area = L.latLngBounds(AREA);
   const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
-    minZoom: 8, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100 });
+    minZoom: 8, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100,
+    // 가장 큰 확대도 지도에 직접 적는다: 네이버 바탕일 땐 Leaflet 타일 층이 없어 주차장 핀 묶음(markercluster)이 'Map has no maxZoom'으로 멈추고
+    // 바탕 지도까지 하얗게 남았다(2026-12-02 실사이트 생활 지도)
+    maxZoom: cfg.maxZoom || 19 });
   // 넓은 화면에서 최대로 줄이면 수도권 범위(AREA)보다 화면이 커져 타일 없는 빈 칸·회색 판이 보였다(2026-11-27 사용자)
   // → 범위가 화면을 늘 꽉 채우는 단계까지만 줄어들게 한다
-  const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * 4) / 4)); };
+  const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; const st = canvas.classList.contains('kk-nv') ? 1 : 4; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * st) / st)); };
   fitMin(); map.on('resize', fitMin);
   // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '© 브이월드(국토교통부)' 한 줄(저작권정책 공공누리 1유형 '출처를 구체적으로'). 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
   // 브이월드라는 글씨가 있어도 됨'(약관 13조 9항). 확대 버튼보다 먼저 붙여 그 아래(맨 끝)에 놓인다. 'Leaflet' 글자는 /about/#licenses에 적어 두어 지도 위에선 뺀다(BSD-2)
@@ -186,6 +189,8 @@ export async function createMap(canvas: HTMLElement) {
   };
   const naverBase = async () => {
     canvas.dataset.base = 'naver-wait';
+    // 어디서 멈추든(SDK·첫 화면 맞추기) 12초 안에 네이버가 안 깔리면 브이월드로: 하얀 지도로 남지 않게
+    window.setTimeout(() => { if (canvas.dataset.base === 'naver-wait') useVworld('12초 안에 준비 안 됨'); }, 12000);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     type NV = any;
     const w = window as unknown as { naver?: { maps: NV }; navermap_authFailure?: () => void };
@@ -202,17 +207,17 @@ export async function createMap(canvas: HTMLElement) {
     if (!(map as unknown as { _loaded?: boolean })._loaded) await new Promise<void>((ok) => map.whenReady(() => ok()));
     if (canvas.dataset.base !== 'naver-wait') return;
     map.options.zoomSnap = 1; map.options.zoomDelta = 1;
-    // 확대 단계는 정수만: 최소 단계(화면 꽉 채우기, 소수일 수 있음)는 올림. 소수 단계로 쉬면 네이버 판을 늘려야 해서 흐리고 로고가 칸 밖으로 밀린다
-    const intMin = () => { if (canvas.dataset.base?.startsWith('naver')) map.setMinZoom(Math.ceil(map.getMinZoom() - 1e-6)); };
-    intMin(); map.on('resize', intMin);
+    // 쉬는 단계가 소수면(화면이 setView로 직접 정함) 정수로: 소수면 네이버 판을 늘려야 해서 흐리고 로고가 칸 밖으로 밀린다
     const toInt = () => { const z = map.getZoom(); if (Math.abs(z - Math.round(z)) < 1e-6) return false;
-      const t = Math.round(z) < map.getMinZoom() ? Math.ceil(z) : Math.round(z); map.setZoom(t, { animate: false }); return true; };
-    toInt();
+      map.setZoom(Math.max(map.getMinZoom(), Math.round(z)), { animate: false }); return Math.abs(map.getZoom() - z) > 1e-6; };
     const under = document.createElement('div');
     under.className = 'kk-naver';
     under.setAttribute('aria-hidden', 'true');
     canvas.prepend(under);
     canvas.classList.add('kk-nv');
+    // 가장 작은 확대도 정수로: 9.25처럼 사이 단계면 네이버 판이 1.19배로 늘어나 흐려지고, 왼쪽 아래 NAVER 로고가 화면 밖으로 밀려났다(2026-12-02 실사이트 /kok/)
+    fitMin();
+    if (map.getZoom() % 1) map.setZoom(Math.max(map.getMinZoom(), Math.round(map.getZoom())), { animate: false });
     const c0 = map.getCenter();
     const nm = new N.Map(under, { center: new N.LatLng(c0.lat, c0.lng), zoom: map.getZoom(), minZoom: 6, maxZoom: 21,
       zoomControl: false, mapTypeControl: false, scaleControl: false, logoControl: true, mapDataControl: true,

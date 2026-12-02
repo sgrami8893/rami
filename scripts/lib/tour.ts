@@ -58,7 +58,9 @@ export function walkIntro(list: WalkRow[]): string | null {
   const sight = ok.filter((r) => r.k === 'sight').sort((a, b) => Number(!!b.img) - Number(!!a.img) || a.min - b.min);
   const water = ok.find((r) => r.k === 'water');
   const P = parks[0] ?? green[0] ?? sight[0];
-  const two = [market, water, P, sight.find((r) => r !== P)].filter(Boolean).map((r) => r!.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
+  // 공원 이름이 '궁동'처럼 동 이름만이면 동네로 읽힌다(2026-12-02 점검 '홍제천과 궁동이…') → 끝에 '공원'을 붙인다
+  const nm = (r: WalkRow) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return r.k === 'park' && !/(공원|숲|정원|광장|마당|쉼터|놀이터|동산|산)$/.test(n) ? `${n}공원` : n; };
+  const two = [market, water, P, sight.find((r) => r !== P)].filter(Boolean).map((r) => nm(r!));
   const u = [...new Set(two)].slice(0, 2);
   if (!u.length) return null;
   if (u.length === 1) return `${u[0]}${josa(u[0], '이', '가')} 걸어서 ${WALK_MAX}분 안에 있는 동네예요.`;
