@@ -63,6 +63,9 @@ export async function createMap(canvas: HTMLElement) {
   fitMin(); map.on('resize', fitMin);
   // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '© 브이월드(국토교통부)' 한 줄(저작권정책 공공누리 1유형 '출처를 구체적으로'). 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
   // 브이월드라는 글씨가 있어도 됨'(약관 13조 9항). 확대 버튼보다 먼저 붙여 그 아래(맨 끝)에 놓인다. 'Leaflet' 글자는 /about/#licenses에 적어 두어 지도 위에선 뺀다(BSD-2)
+  // 바탕 지도(네이버)가 다는 이벤트는 지도 종류가 바뀔 때 떼면 안 된다: 아래에서 map.on을 '기록해서 떼는' 것으로 바꾸기 전 원래 on을 잡아 둔다
+  // (2026-12-02 실사이트: 네이버가 늦게 깔리며 단 따라가기 이벤트가 기록돼, 첫 화면→동 화면에서 releaseMap이 떼어 바탕이 멈춰 있었다)
+  const onRaw = map.on.bind(map);
   L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
   // 기록: 지도 위를 누르면 맨 위에서 받은 요소와 확대 단계(좌표는 남기지 않음). 점검·자동 테스트용으로 지도 객체도 전역에 둔다
   (window as unknown as { kkMap: typeof map }).kkMap = map;
@@ -124,9 +127,24 @@ export async function createMap(canvas: HTMLElement) {
       L.DomUtil.create('hr', 'mv-t-sky', box);
     }
     const loc = btn(box, 'mv-t mv-t-loc', `${SV(IC.loc)}<span>내 위치</span>`, '내 주변 보기');
-    const locHr = L.DomUtil.create('hr', '', box);
-    loc.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { toast('이 화면에서는 내 주변 보기를 쓸 수 없어요.'); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } loc.classList.add('is-busy'); t.click(); setTimeout(() => loc.classList.remove('is-busy'), 1500); });
-    const sync = () => { loc.hidden = locHr.hidden = !document.querySelector('#main [data-near-root]'); };
+    L.DomUtil.create('hr', '', box);
+    // 내 위치(2026-12-02 사용자 '내 위치 보기 툴은 어디 갔어'): 그 화면에 '내 주변' 기능이 있으면 그것을 부르고(전월세·생활 지도),
+    // 없으면(첫 화면·동네 찾기) 지도만 내 자리로 옮기고 점 하나. 위치는 누를 때만 묻고, 좌표는 이 브라우저 안에서만 쓰고 어디에도 보내거나 저장하지 않는다
+    let meMk: Leaflet.CircleMarker | null = null;
+    const goMe = () => {
+      if (!navigator.geolocation) { toast('이 브라우저에서는 위치를 쓸 수 없어요.'); return; }
+      loc.classList.add('is-busy');
+      navigator.geolocation.getCurrentPosition((p) => {
+        loc.classList.remove('is-busy');
+        const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+        if (!area.contains(ll)) { toast('지금 계신 곳이 수도권 밖이라 지도를 옮기지 않았어요.'); return; }
+        meMk?.remove();
+        meMk = L.circleMarker(ll, { radius: 8, weight: 3, color: '#fff', fillColor: KK, fillOpacity: 1, interactive: false }).addTo(map);
+        map.setView(ll, Math.max(map.getZoom(), 15));
+      }, () => { loc.classList.remove('is-busy'); toast('위치를 가져오지 못했어요. 브라우저에서 위치 허용을 확인해 주세요.'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    };
+    loc.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { goMe(); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } loc.classList.add('is-busy'); t.click(); setTimeout(() => loc.classList.remove('is-busy'), 1500); });
+    const sync = () => { const near = !!document.querySelector('#main [data-near-root]'); loc.title = near ? '내 주변 보기' : '내 위치로 지도 옮기기'; loc.setAttribute('aria-label', loc.title); };
     sync(); document.addEventListener('dnkk:swap', sync);
     btn(box, 'mv-t mv-z', SV(IC.plus), '지도 확대').addEventListener('click', () => map.zoomIn());
     btn(box, 'mv-t mv-z', SV(IC.minus), '지도 축소').addEventListener('click', () => map.zoomOut());
@@ -251,16 +269,16 @@ export async function createMap(canvas: HTMLElement) {
         fit(c, z);
       }
     };
-    map.on('move zoom', follow);
+    onRaw('move zoom', follow);
     // 확대 움직임(버튼·휠·두 번 누르기): Leaflet과 같은 시간·곡선으로 판을 늘인다
-    map.on('zoomanim', (e: Leaflet.ZoomAnimEvent) => {
+    onRaw('zoomanim', (e: Leaflet.ZoomAnimEvent) => {
       if (canvas.dataset.base !== 'naver') return;
       anim = true;
       under.style.transition = 'transform .25s cubic-bezier(0,0,.25,1)';
       fit(e.center, e.zoom);
     });
-    map.on('zoomend moveend', settle);
-    map.on('resize', () => { const s = map.getSize(); nm.setSize(new N.Size(s.x, s.y)); settle(); });
+    onRaw('zoomend moveend', settle);
+    onRaw('resize', () => { const s = map.getSize(); nm.setSize(new N.Size(s.x, s.y)); settle(); });
     // 항공사진: 네이버 위성+이름
     nvSky = (on) => nm.setMapTypeId(on ? N.MapTypeId.HYBRID : N.MapTypeId.NORMAL);
     // 네이버 로고·저작권 글씨 자리에 겹치는 우리 이름표·핀은 숨긴다(지도 화면이 바뀔 때마다 다시 봄)
@@ -275,7 +293,7 @@ export async function createMap(canvas: HTMLElement) {
     };
     let gT = 0;
     const guardSoon = () => { cancelAnimationFrame(gT); gT = requestAnimationFrame(guard); };
-    map.on('move moveend zoomend layeradd', guardSoon);
+    onRaw('move moveend zoomend layeradd', guardSoon);
     new MutationObserver(guardSoon).observe(canvas.querySelector('.leaflet-marker-pane') ?? canvas, { childList: true });
     canvas.dataset.base = 'naver';
     settle(); guardSoon();
