@@ -18,7 +18,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let idx: { sgg: Sg[]; dong: Dg[] } | null = null;
   const go = (href: string) => void import('../soft-nav.ts').then((m) => m.navigate(new URL(href, location.href)));
   const card = (html: string, ll: [number, number], label: string, onClick: () => void) => {
-    const m = L.marker(ll, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-ex">${html}</span>` }) });
+    const m = L.marker(ll, { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area kk-tl kk-ex">${html}</span>` }) });
     m.on('click', onClick); m.addTo(lbl);
     const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', label);
     return el?.querySelector<HTMLElement>('.kk-area') ?? null;
@@ -31,7 +31,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     lbl.clearLayers();
     const z = map.getZoom(), v = map.getBounds().pad(0.1);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
-    const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); items.push({ el, x: p.x, y: p.y, w: el.offsetWidth, h: el.offsetHeight }); };
+    // 사이트 공통 '모서리 콕' 카드: 왼쪽 아래 각진 모서리가 동 가운데, 몸통은 오른쪽 위(rent.ts layoutLabels와 같은 셈)
+    const push = (el: HTMLElement | null, ll: [number, number]) => { if (!el) return; const p = map.latLngToContainerPoint(ll); const w = el.offsetWidth, h = el.offsetHeight; items.push({ el: el.parentElement ?? el, x: p.x + w / 2, y: p.y - h / 2, w, h }); };
     if (z < Z_DONG) {
       for (const s of idx!.sgg) {
         if (!v.contains([s[0], s[1]])) continue;

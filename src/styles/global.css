@@ -2117,9 +2117,11 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .lo-more a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 700; color: var(--kk-act, #3B7366); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 첫 화면 '동네 알아 가기 지도'(2026-12-02 사용자 D안, src/scripts/map/explore.ts): 흰 이름표, 이름 크게 + 좋은 점 한 줄 작게. 가격·색칠 없음 */
-.mv-lbl-wrap .kk-ex { --c: #fff; --t: #191F28; align-items: flex-start; text-align: left; padding: 4px 9px 5px; }
-.kk-ex b { font-size: calc(13px * var(--fs, 1)); }
-.kk-ex s { order: 2; margin-top: 2px; max-width: 13em; font-size: calc(11px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; color: #4E5968; opacity: 1; font-weight: 500; }
+/* 사이트 공통 '모서리 콕' 카드(kk-tl) 모양 그대로, 가격 카드와 헷갈리지 않게 흰 바탕. 이름 크게 + 좋은 점 한 줄 */
+html .mv-lbl-wrap .kk-area.kk-tl.kk-ex:not(.is-sel) { --kk-bg: rgb(255 255 255 / .98); --kk-fg: #191F28; --kk-sub: #5B6370; }
+html .mv-lbl-wrap .kk-area.kk-tl.kk-ex { padding: 5px 10px 6px; cursor: pointer; }
+.kk-ex b { font-size: calc(13.5px * var(--fs, 1)); }
+.kk-ex s { order: 2; margin-top: 2px; max-width: 13em; font-size: calc(11px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; color: var(--kk-sub); opacity: 1; font-weight: 600; }
 .home-d { padding: 20px 4px 8px; }
 .home-lead { margin-top: 10px; font-size: calc(15px * var(--fs, 1)); line-height: 1.6; color: #4E5968; }
 .home-tip { margin-top: 6px; font-size: calc(13.5px * var(--fs, 1)); color: #6B7684; }
