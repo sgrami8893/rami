@@ -2368,3 +2368,21 @@ html.home-cmp-on { overflow: hidden; }
   html .map-pane .mv-seg.kd-mseg { display: flex; } /* 폰에서 '지도 | 항공' 판은 숨기지만 이 판은 보인다 */
   html.msheet[data-sheet="full"] .map-pane .kd-mseg { display: none; }
 }
+
+/* 본 집 값 넣어 보기(2026-12-02 C안, home-seen.ts): 건물 이력 안 상자 하나, 말하듯 두 줄 + 점 줄 */
+.home-seen { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--color-brand-weak); }
+.home-seen-h { font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.home-seen-s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.home-seen-f { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: stretch; }
+.home-seen-i { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #DCE4E1; }
+.home-seen-i[hidden] { display: none; }
+.home-seen-i span { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); white-space: nowrap; }
+.home-seen-i input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; font-size: calc(16px * var(--fs, 1)); font-weight: 600; color: var(--color-ink); outline: none; }
+.home-seen-i:focus-within { box-shadow: inset 0 0 0 2px var(--color-brand); }
+.home-seen-i em { font-style: normal; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.home-seen-f .v-btn { min-height: 44px; }
+.home-seen-r { margin-top: 10px; font-size: calc(15px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink); }
+.home-seen-r b { font-weight: 800; }
+.home-seen-svg { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 6px; }
+.home-seen-n { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+.home-card-s { margin-top: 4px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--color-brand); }
