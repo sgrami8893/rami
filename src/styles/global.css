@@ -178,7 +178,7 @@ body { font-size: calc(16px * var(--fs)); }
 /* 주차장 목록 '더 보기'로 아직 펼치지 않은 행(parking-list.ts) */
 .lot[data-clip] { display: none; }
 
-/* ===================== v2 화면 문법(2026-11-26 사용자·제미나이 합의 'UX 처음부터') =====================
+/* ===================== v2 화면 문법(2026-11-26 사용자·제미나이 합의 'UX 처음부터') ==============}
    모든 찾는 화면 = ① 위치 줄(.v-place, 유일한 지역 선택기) ② 답 카드(.v-ans) ③ 조건 한 줄(.v-seg/.v-chip/.v-sort) + 목록(.v-row) ④ 접힘(.v-fold).
    색: 주 조작은 잉크(#191F28), 선택된 탭·칩만 자두색(brand). 진한 테두리 없음. 누르는 것은 모두 44px 안팎. */
 .v-h1 { font-size: calc(24px * var(--fs, 1)); line-height: 1.35; font-weight: 800; letter-spacing: -0.02em; color: var(--color-ink); }
@@ -2304,4 +2304,12 @@ html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: #24493F; font-weight: 700;
 @media (max-width: 1023px) {
   .ex-ask { top: 46%; }
   .ex-ask.is-done { top: 70px; }
+=======
+/* 동네 찾기 동 화면: '집값 | 생활 가게 | 천·공원·볼거리'는 지도 왼쪽 위 흰 판(2026-12-02 사용자 A안). 지도에 붙으면 목록의 탭은 숨김 */
+[data-tour-seg][data-on-map] { display: none; }
+.map-pane .kd-mseg { white-space: nowrap; }
+@media (max-width: 1023px) {
+  html.msheet .map-pane .leaflet-top .leaflet-control.kd-mseg { margin-top: 68px; margin-left: 12px; }
+  html .map-pane .mv-seg.kd-mseg { display: flex; } /* 폰에서 '지도 | 항공' 판은 숨기지만 이 판은 보인다 */
+  html.msheet[data-sheet="full"] .map-pane .kd-mseg { display: none; }
 }
