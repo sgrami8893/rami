@@ -2,6 +2,7 @@
 // 동네 찾기 본문(2026-12-01 사용자 A안: 첫 화면 = 동네 찾기). 첫 화면(/)이 이것을 쓴다. 지도(slot="map")는 BaseLayout 바로 아래에 둬야 해서 페이지 쪽에.
 import Icon from '../Icon.astro';
 import { HAS_PAGES, periodText } from '../../lib/rent.ts';
+import { PRI, PRI_MAX } from '../../../scripts/lib/kok-pri.ts';
 const QUICK = ['강남역', '여의도역', '시청역', '광화문역', '판교역', '가산디지털단지역'];
 const J = [10000, 15000, 20000, 25000, 30000];
 const WD = [500, 1000, 2000, 3000, 5000];
@@ -9,17 +10,27 @@ const WM = [40, 50, 60, 80, 100];
 const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000) / 1000}천` : ''}` : `${v.toLocaleString('ko-KR')}만`);
 ---
   {HAS_PAGES ? (
-  <div id="kok" data-step="to" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
+  <div id="kok" data-step="pri" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
     <!-- 처음 온 사람에게 '무엇을 하고 무엇을 받는지'를 한 줄 + 결과 예시 한 줄로(2026-12-01 사용자 '대뜸 이렇게 나오면 이게 뭔지 어케 앎' → 시안 B).
          폰 반쯤 올라온 시트에서 검색 칸이 그대로 보이게 두 줄까지만. 첫 단계에서만 보이고, 다음 단계부터는 숨는다(#kok[data-step]). -->
     <div class="kok-intro">
-      <p class="kok-lead">출퇴근 시간과 집값으로 이사 갈 동네를 찾아요.</p>
-      <p class="kok-ex"><span class="kok-ex-tag">예시</span><span class="sr-only">결과는 이렇게 나와요:</span><b>망원동</b> 지하철 약 25분 · <strong>예산 안 14건</strong></p>
+      <p class="kok-lead">내가 중요하게 여기는 것과 집값으로 이사 갈 동네를 찾아요.</p>
     </div>
 
+    <!-- ⓪ 중요한 것(2026-12-02 사용자 '나한테 우선순위를 물었으면' → 시안 A). 누른 순서가 ①②③. 출퇴근을 안 고르면 회사 질문은 건너뛴다 -->
+    <section class="kok-step" data-step="pri" aria-labelledby="kok-pri-h">
+      <h1 class="v-h1" id="kok-pri-h">이사할 때 무엇이 가장 중요해요?</h1>
+      <p class="kok-note mt-1">{PRI_MAX}개까지 눌러요. 먼저 누른 것부터 줄 세워 보여 줘요.</p>
+      <div class="kok-pri mt-3" role="group" aria-label="중요한 것(누른 순서대로)">
+        {PRI.map((p) => <button type="button" data-pk={p.k} aria-pressed="false"><b>{p.n}</b><small>{p.s}</small><i class="kok-pri-n" aria-hidden="true"></i></button>)}
+      </div>
+      <button type="button" class="v-btn pri mt-4 w-full" data-pri-go>다음</button>
+    </section>
+
     <!-- ① 출퇴근 -->
-    <section class="kok-step" data-step="to" aria-labelledby="kok-to-h">
-      <h1 class="v-h1" id="kok-to-h">회사나 학교는 어디예요?</h1>
+    <section class="kok-step" data-step="to" aria-labelledby="kok-to-h" hidden>
+      <button type="button" class="kok-back" data-go="pri"><Icon name="chevron-left" size={18} /><span>중요한 것</span></button>
+      <h2 class="v-h1" id="kok-to-h">회사나 학교는 어디예요?</h2>
       <div class="kok-seg mt-3" role="group" aria-label="출퇴근 방법">
         <button type="button" data-by="s" aria-pressed="true">지하철</button>
         <button type="button" data-by="c" aria-pressed="false">자차</button>
@@ -39,7 +50,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
 
     <!-- ② 집값 -->
     <section class="kok-step" data-step="price" aria-labelledby="kok-pr-h" hidden>
-      <button type="button" class="kok-back" data-go="to"><Icon name="chevron-left" size={18} /><span class="kok-back-t">출퇴근</span></button>
+      <button type="button" class="kok-back" data-go="to" data-price-back><Icon name="chevron-left" size={18} /><span class="kok-back-t">출퇴근</span></button>
       <h2 class="v-h1" id="kok-pr-h">집값은 얼마까지요?</h2>
       <!-- 집 종류를 결과 아래 '집 종류' 접힘에 숨겨 두면 처음 온 사람은 빌라 기준인 줄 모른다 → 집값과 함께 고른다(기본 빌라, 누르는 횟수 그대로) -->
       <div class="kok-seg mt-3" role="group" aria-label="집 종류">
@@ -75,6 +86,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       <div class="kok-sum" role="group" aria-label="고른 조건(누르면 바꿔요)">
         <button type="button" class="kok-sum-c" data-go="to"><span class="kok-sum-k">출퇴근</span><span class="kok-sum-to"></span></button>
         <button type="button" class="kok-sum-c" data-go="price"><span class="kok-sum-k">집값</span><span class="kok-sum-pr"></span></button>
+        <button type="button" class="kok-sum-c kok-sum-w" data-go="pri"><span class="kok-sum-k">중요한 것</span><span class="kok-sum-pri"></span></button>
       </div>
       <section class="kok-top mt-4" aria-labelledby="kok-ls-h" hidden>
         <div class="kok-top-hd"><h2 id="kok-ls-h" class="kok-top-h">조건에 맞는 동네 3곳</h2><button type="button" class="kok-cand-btn" data-go="cand" hidden></button></div>
@@ -84,6 +96,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       <div class="kok-tools mt-5">
         <h2 class="kok-rest-h">다른 동네도 보기</h2>
         <div class="kok-seg sm mt-2" role="group" aria-label="정렬" data-sorts>
+          <button type="button" data-sort="pri" aria-pressed="false">고른 순서</button>
           <button type="button" data-sort="near" aria-pressed="true">출퇴근 짧은 순</button>
           <button type="button" data-sort="wide" aria-pressed="false">넓은 순</button>
           <button type="button" data-sort="many" aria-pressed="false">예산 안 많은 순</button>
@@ -93,7 +106,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       <p class="kok-scope sr-only" aria-live="polite"></p>
       <ol class="kok-list mt-1"></ol>
       <button type="button" class="v-btn sec mt-2 w-full kok-morebtn" hidden>더 보기</button>
-      <p class="kok-note mt-3">'10건 중 N건'은 {periodText() ? `최근 12개월` : ''} 국토교통부 실거래(같은 동·같은 집 종류) 가운데 예산 안 거래의 몫이에요. 출퇴근 시간은 어림값이라 실제와 다를 수 있어요. 좋고 나쁨이 아니라 숫자예요.</p>
+      <p class="kok-note mt-3">'10건 중 N건'은 {periodText() ? `최근 12개월` : ''} 국토교통부 실거래(같은 동·같은 집 종류) 가운데 예산 안 거래의 몫이에요. 출퇴근·걸어서 몇 분은 직선거리로 어림한 값이고, 역까지 오르막은 30m 땅 높이 자료(Copernicus), 생활 가게는 소상공인 상가정보·심평원, 천·공원은 OpenStreetMap·공공데이터로 동 가운데에서 계산했어요. 좋고 나쁨이 아니라 숫자예요.</p>
     </section>
 
     <!-- 담은 후보 -->

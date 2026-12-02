@@ -39,7 +39,7 @@ const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
 // 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
-type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]> };
+type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]> };
 let kokInfo: KokInfo | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
@@ -111,7 +111,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   const Z_DONG = DONG_CARD_Z, Z_BLD = SYNC_Z.dong, H_DONG = Z_DONG + 1; // 단계 값은 주차장 지도와 같은 것(base.ts)
   // 원룸·다가구는 건물 알약이 없어(지번 일부 비공개) 크게 확대해도 동 단계 그대로: 동 칸 색·가격 이름표가 계속 주인공(2026-12-01)
-  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
+  // 동네 찾기 전용 지도(2026-12-02 사용자 '동네찾기 전용지도로'): 건물 알약 단계가 없다(누르면 전월세 건물 화면으로 넘어갔다)
+  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' && !kokOn() ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
   const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
   // 모바일은 칸 색을 절반으로 옅게, 건물 단계에선 색 없이(2026-11-30 '모바일 깔끔하게': 작은 화면에선 가격 글자가 답, 색은 거들기만)
@@ -184,6 +185,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const drawLabels = () => {
     labels.clearLayers(); labelItems = [];
     if (kokOn() && kokInfo?.only) return; // 담은 동네 나란히: 담은 동네 카드만(kok:info가 따로 그림)
+    // 동네 찾기 전용 지도: 결과 전엔 전월세 가격 이름표를 띄우지 않는다. 멀리(시·군·구 단계)선 결과 3곳만(drawKokTop)
+    if (kokOn() && (!kokHit || vl() === 'sgg')) { drawKokTop(); return; }
+    kokTopL.clearLayers();
     const k = mode().k;
     const view = map.getBounds().pad(0.1);
     const inView = (ll: [number, number]) => view.contains([ll[0], ll[1]]);
@@ -225,6 +229,24 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     requestAnimationFrame(layoutLabels);
   };
 
+  // 동네 찾기: 멀리서도 결과 3곳은 보이게(누르면 그 동 카드)
+  const kokTopL = L.layerGroup().addTo(map);
+  function drawKokTop() {
+    kokTopL.clearLayers();
+    if (!kokOn() || !kokHit || !kokInfo?.pts || kokInfo.only) return;
+    Object.entries(kokInfo.pts).forEach(([c, [la, ln, n]]) => {
+      const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
+      const m = L.marker([la, ln], { keyboard: true, zIndexOffset: 1500, title: n, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s>${v ? `<b>${unit(v)}</b>` : ''}</span>` }) });
+      m.on('click', (e) => { L.DomEvent.stopPropagation(e); kokCard(c, n); touched = true; flashAt = [la, ln]; map.flyTo([la, ln], Z_DONG + 1, { animate: !reduced(), duration: 0.8 }); });
+      m.addTo(kokTopL);
+    });
+  }
+  // 동 칸을 누르면 전월세 화면으로 넘어가지 않고 지도 위 카드 한 장(내용은 동네 찾기 화면이 채운다: kok:card)
+  const kokCard = (c: string, k: string) => {
+    document.dispatchEvent(new CustomEvent('kok:pick', { detail: { c, k } }));
+    ctx.pick({ key: `kok:${c}`, title: k, detail: (body) => document.dispatchEvent(new CustomEvent('kok:card', { detail: { c, body } })) });
+  };
+
   // ---- 고르기·마우스 ----
   const pickOf = (p: SggP | DongP, isDong: boolean): Pick => {
     const name = isDong ? (p as DongP).k : `${(p as SggP).sd} ${(p as SggP).nm}`;
@@ -260,7 +282,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   function goArea(lyr: Leaflet.Path, isDong: boolean) {
       const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature;
       if (isDong && (kokOn() || cmpOn())) flashArea(L, flashes, f.geometry, 'v2-line');
-      if (isDong && kokOn()) { const p = f.properties as DongP; kk('콕보기: 동 카드 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('kok:pick', { detail: { c: p.c, k: p.k } })); return; }
+      if (isDong && kokOn()) { const p = f.properties as DongP; kk('동네 찾기: 동 카드 누름', { 이름: p.k }); kokCard(p.c, p.k); return; }
+      if (kokOn()) { flyNext(map, L, (lyr as unknown as Leaflet.Polygon).getBounds(), Z_DONG); touched = true; return; } // 동네 찾기: 시·군·구는 확대만
       if (isDong && cmpOn()) { const p = f.properties as DongP; kk('비교: 동 카드 누름', { 이름: p.k }); document.dispatchEvent(new CustomEvent('rent:cmp-pick', { detail: { c: p.c, k: p.k } })); return; }
       flashArea(L, flashes, f.geometry, 'v2-line');
       kk('지역 카드 누름 → 그곳으로 확대', { 이름: isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f) });

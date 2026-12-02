@@ -1449,8 +1449,30 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-ex-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: #fff; font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
 .kok-ex b { font-weight: 800; color: var(--color-ink); }
 .kok-ex strong { font-weight: 800; color: var(--kk-act); }
-#kok:not([data-step="to"]) .kok-intro { display: none; }
-#kok [data-step="to"] .v-h1 { margin-top: 10px; }
+#kok:not([data-step="pri"]) .kok-intro { display: none; }
+#kok [data-step="pri"] .v-h1 { margin-top: 10px; }
+/* 중요한 것(2026-12-02 A안): 두 칸 큰 단추, 누른 순서 번호 ①②③ */
+.kok-pri { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kok-pri button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 60px; padding: 8px 34px 8px 12px; border-radius: 14px; background: var(--color-bg); text-align: left; }
+.kok-pri b { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); line-height: 1.3; }
+.kok-pri small { margin-top: 2px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); line-height: 1.3; }
+.kok-pri button[aria-pressed="true"] { background: var(--color-brand-weak); box-shadow: inset 0 0 0 1.5px var(--kk-act); }
+.kok-pri button[aria-pressed="true"] b { color: var(--kk-act); }
+.kok-pri-n { position: absolute; top: 8px; right: 8px; display: none; width: 22px; height: 22px; border-radius: 50%; background: var(--kk-act); color: #fff; font-size: 13px; font-weight: 800; font-style: normal; line-height: 22px; text-align: center; }
+.kok-pri button[aria-pressed="true"] .kok-pri-n { display: block; }
+.kok-sum-w { grid-column: 1 / -1; }
+.kok-sum-pri b + b::before { content: ' '; }
+/* 카드: 고른 것 ①②③ 줄 + 나머지 회색 한 줄 */
+.kok-fx { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.kok-fx p { display: flex; align-items: baseline; gap: 6px; font-size: calc(14px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.kok-fx p b { color: var(--kk-act); font-weight: 800; }
+.kok-fx em { flex: none; font-style: normal; font-size: calc(12px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); }
+.kok-fx .o { color: var(--color-ink-3); font-size: calc(13px * var(--fs, 1)); }
+.kok-fx .o b { color: var(--color-ink-2); font-weight: 700; }
+/* 지도 위 동 카드(동네 찾기 전용 지도) */
+.kok-mc .kok-fx { margin-top: 0; }
+.kok-mc-a { display: flex; gap: 8px; margin-top: 10px; }
+.kok-mc-a .v-btn { flex: 1; }
 .kok-no { margin-top: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
 .kok-step .v-h1 { margin-top: 2px; }
 .kok-step:focus, .kok-step [tabindex="-1"]:focus { outline: none; }
