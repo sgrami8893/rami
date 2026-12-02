@@ -64,6 +64,9 @@ function mount(root: HTMLElement) {
       if (to[0] === 'd') { const r = rows.d.find((x) => x[0] === to.slice(1)); if (r?.[9]) place = { n: r[1], ll: r[9] }; }
       const g = await loadSubway().catch(() => null);
       if (to[0] === 's' && g) { const [nm, lat] = to.slice(1).split('@'); const s = g.s.find((x) => x[0] === nm && x[2].toFixed(3) === lat); if (s) place = { n: `${s[0]}역`, ll: [s[2], s[3]] }; }
+      // 건물 주소로 넣은 출퇴근지(a위도,경도,이름 — 동네 찾기 kok-page.ts와 같은 모양)도 동 화면에서 그대로
+      const am = !place && to.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/);
+      if (am) place = { n: am[3], ll: [Number(am[1]), Number(am[2])] };
       if (place) {
         let txt = '', bus: Bus | null = null;
         if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
