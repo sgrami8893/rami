@@ -16,10 +16,13 @@ jobs:
       - name: 확인
         run: |
           show() { echo "== $1"; curl -s -m 30 "$2" | head -c ${3:-2500}; echo; echo; }
-          show "연령별 인구(마포구 동)" "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=$K&type=JSON&stdgCd=1144000000&srchFrYm=202610&srchToYm=202610&lv=3&regSeCd=1&numOfRows=2&pageNo=1" 4000
-          P=$(curl -s -m 30 "https://infuser.odcloud.kr/oas/docs?namespace=15071311/v1" | python3 -c "import json,sys,re;d=json.load(sys.stdin);ps=sorted(d['paths'].items(),key=lambda kv:re.findall(r'(\d{8})',kv[1]['get']['summary'])[-1]);print(ps[-1][0])")
-          echo "혼잡도 최신 경로 $P"
-          show "혼잡도" "https://api.odcloud.kr/api$P?serviceKey=$K&page=1&perPage=2&returnType=JSON" 3000
+          E=$(python3 -c "import urllib.parse as u;print(u.quote('강남'))"); L=$(python3 -c "import urllib.parse as u;print(u.quote('2호선'))")
+          for q in "stnNm=$E" "stnNm=$E&lineNm=$L" "lineNm=$L" "dptreStnNm=$E" "stnNm=$E&lineNm=$L&wkndSe=1" ; do show "시간표 getTrainSch $q" "https://apis.data.go.kr/B553766/schedule/getTrainSch?serviceKey=$K&dataType=JSON&numOfRows=3&pageNo=1&$q" 1500; done
           curl -s -m 30 "https://www.data.go.kr/data/15143847/openapi.do" -o p.html
-          echo "== 시간표 페이지 단서"; grep -o 'schedule[A-Za-z0-9_/]*' p.html | sort -u | head; grep -o '"[a-zA-Z]*Nm\?"\|<td[^>]*>[a-zA-Z_]\{3,30\}</td>' p.html | sed 's/<[^>]*>//g' | sort -u | head -60 | tr '\n' ' '; echo
-          for op in getTrainSch getStnSchedule ""; do show "시간표 $op" "https://apis.data.go.kr/B553766/schedule/$op?serviceKey=$K&dataType=JSON&numOfRows=2&pageNo=1" 1200; done
+          python3 - <<"PY"
+          import re,html
+          t=open('p.html',encoding='utf-8',errors='ignore').read()
+          for m in re.finditer(r'(paramtr|subDef|stnNm|lineNm|wknd|dayCd|upbd|tm)[^<]{0,0}',t): pass
+          txt=re.sub(r'<[^>]+>',' ',t); txt=html.unescape(re.sub(r'\s+',' ',txt))
+          i=txt.find('요청변수'); print(txt[i:i+2500] if i>=0 else txt[:200])
+          PY
