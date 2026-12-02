@@ -1,0 +1,56 @@
+# 생활 가게(소상공인 상가정보 + 심평원 소아과) 받기(2026-12-02). 상가정보는 분기마다 새로 나와서 매달 5일 06:13(한국 시각)에 받아 main에 커밋한다.
+# PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게). 활용신청(같은 DATA_GO_KR_KEY): 상가(상권)정보_API, 병원정보서비스.
+name: 생활 가게 자료 받기
+on:
+  schedule:
+    - cron: '13 21 4 * *' # 매달 4일 21:13 UTC = 5일 06:13 한국 시각
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: 업종 코드·다이소 업종만 확인(저장 안 함)
+        type: boolean
+        default: false
+  pull_request:
+    paths: ['scripts/fetch-shops.ts', 'scripts/lib/shops.ts', '.github/workflows/shop-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('shop-pr-{0}', github.ref) || 'shop-data' }}
+  cancel-in-progress: false
+jobs:
+  shops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 업종 확인(PR)
+        if: github.event_name == 'pull_request'
+        run: node scripts/fetch-shops.ts --probe
+      - name: 받기
+        run: node --max-old-space-size=4096 scripts/fetch-shops.ts ${{ github.event_name == 'workflow_dispatch' && inputs.probe && '--probe' || '' }} 2>&1 | tee shops.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/shops.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "생활 가게 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 생활 가게' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 4 shops.log >> "$GITHUB_STEP_SUMMARY" || true

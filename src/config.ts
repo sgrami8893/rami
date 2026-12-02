@@ -67,6 +67,8 @@ export const DATA_SOURCES: Record<string, { name: string; url: string }> = {
   juso: { name: '행정안전부 주소정보(내비게이션용DB)', url: 'https://business.juso.go.kr' },
   /** 건물 정보(사용승인·세대·주차 등, 2026-12-01). scripts/fetch-bld.ts */
   bldReg: { name: '국토교통부 건축HUB 건축물대장정보 서비스', url: 'https://www.data.go.kr/data/15134735/openapi.do' },
+  /** 역까지 오르막(2026-12-02). 무료·상업 이용 가능, 출처 표시 조건: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA */
+  elev: { name: 'Copernicus DEM GLO-30 땅 높이(© DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA)', url: 'https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM' },
 };
 
 /**

@@ -1,6 +1,7 @@
 // 동네 둘러보기(2026-12-01) 공통: 자료 모양, 이름 다듬기, 동마다 고르기, 소개 한 줄 만들기. 네트워크 없음(테스트: scripts/test/tour.test.ts).
 export const TOUR_KINDS = ['market', 'park', 'fest', 'sight'] as const;
-export type TourKind = (typeof TOUR_KINDS)[number];
+/** water: 천 물길(2026-12-01, scripts/lib/streams.ts). 받는 자료 종류(TOUR_KINDS)가 아니라 빌드 때 붙는다 */
+export type TourKind = (typeof TOUR_KINDS)[number] | 'water';
 /** k 종류, id, n 이름, sub 한 줄, d 법정동 8자리, s·e 축제 기간(YYYY-MM-DD)·공원은 s=면적(㎡), img 공공누리 1유형 사진, u 공식 홈페이지(축제, 있을 때만), c 관광공사 분류 코드(축제, 있을 때만) */
 export interface TourRow { k: TourKind; id: string; n: string; sub: string; lat: number; lng: number; d: string; s?: string; e?: string; img?: string; u?: string; c?: string }
 
@@ -48,23 +49,25 @@ export function festDays(s?: string, e?: string) {
 export const WALK_MAX = 15;
 export const walkMin = (m: number) => Math.max(1, Math.round((m * 1.3) / 67));
 export type WalkRow = TourRow & { min: number };
-/** 소개 한 줄(걸어서): 시장 하나 + 공원(넓은 순) 또는 이름이 '공원'인 볼거리(사진 있는 것, 가까운 것 먼저) 하나. 좋다·나쁘다 말 없이 사실만 */
+/** 소개 한 줄(걸어서): 앞에서 두 개 — 시장, 천(물길), 공원(넓은 순) 또는 이름이 '공원'인 볼거리(사진 있는 것, 가까운 것 먼저) 하나. 좋다·나쁘다 말 없이 사실만 */
 export function walkIntro(list: WalkRow[]): string | null {
   const ok = list.filter((r) => !GRAVE.test(r.n));
   const market = ok.find((r) => r.k === 'market');
   const parks = ok.filter((r) => r.k === 'park').sort((a, b) => Number(b.s ?? 0) - Number(a.s ?? 0));
   const green = ok.filter((r) => r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())).sort((a, b) => Number(!!b.img) - Number(!!a.img) || a.min - b.min);
   const sight = ok.filter((r) => r.k === 'sight').sort((a, b) => Number(!!b.img) - Number(!!a.img) || a.min - b.min);
-  const two = [market, parks[0] ?? green[0] ?? sight[0], market ? null : sight.find((r) => r !== (parks[0] ?? green[0]))].filter(Boolean).map((r) => r!.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
+  const water = ok.find((r) => r.k === 'water');
+  const P = parks[0] ?? green[0] ?? sight[0];
+  const two = [market, water, P, sight.find((r) => r !== P)].filter(Boolean).map((r) => r!.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim());
   const u = [...new Set(two)].slice(0, 2);
   if (!u.length) return null;
   if (u.length === 1) return `${u[0]}${josa(u[0], '이', '가')} 걸어서 ${WALK_MAX}분 안에 있는 동네예요.`;
   return `${u[0]}${josa(u[0], '과', '와')} ${u[1]}${josa(u[1], '이', '가')} 걸어서 ${WALK_MAX}분 안에 있는 동네예요.`;
 }
-/** 카드로 보여 줄 것(가까운 순): 시장 2 · 공원 2 · 볼거리 3 · 축제 2 */
+/** 카드로 보여 줄 것(가까운 순): 시장 2 · 천 2 · 공원 2 · 볼거리 3 · 축제 2 */
 export function pickWalk(list: WalkRow[]) {
   const by = (k: TourKind, n: number) => list.filter((r) => r.k === k).slice(0, n);
-  return [...by('market', 2), ...by('park', 2), ...by('sight', 3), ...by('fest', 2)].sort((a, b) => a.min - b.min);
+  return [...by('market', 2), ...by('water', 2), ...by('park', 2), ...by('sight', 3), ...by('fest', 2)].sort((a, b) => a.min - b.min);
 }
 
 /** 홈페이지 주소 다듬기(축제, 2026-12-01 사용자 '축제 같은 건 링크 없었어?'): 관광공사는 '<a href="…">' 글로 오고, 표준데이터는 'www.…'처럼 오기도 한다. http(s)만, 아니면 없음 */

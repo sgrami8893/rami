@@ -2139,3 +2139,8 @@ html .mv-lbl-wrap .kk-area.kk-tl.kk-ex { padding: 5px 10px 6px; cursor: pointer;
 /* 폰: 지도 먼저. 아래 메뉴 바로 위 버튼 하나 = '출퇴근으로 동네 찾기'(목록 버튼 대신, 떠 있는 버튼은 하나만) */
 html.msheet[data-home] .sh-toggle { display: none !important; }
 html.msheet[data-home][data-sheet="peek"] .home-cta { visibility: visible; position: fixed; z-index: 900; left: 50%; transform: translateX(-50%); bottom: calc(var(--bb, 64px) + 12px); margin: 0; white-space: nowrap; box-shadow: 0 4px 14px rgb(25 31 40 / .22); }
+/* 생활 가게 핀(2026-12-02): 아이콘 + 분만 작게(가까이 몰려 있어도 서로 덜 가리게). 이름은 화면 읽기용으로 남긴다 */
+.tp.tp-shop { min-height: 30px; gap: 4px; padding: 3px 8px 3px 3px; }
+.tp.tp-shop i { width: 24px; height: 24px; }
+.tp.tp-shop .tp-x b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tp.tp-shop .tp-x em { color: var(--kk-act); font-weight: 800; font-size: .9em; }

@@ -123,6 +123,20 @@ export const SOURCES: Source[] = [
     },
   },
   {
+    id: 'streams', name: '천 물길(걸어서 둘러보기 산책·러닝)',
+    files: ['src/data/life/streams.json'],
+    origin: 'OpenStreetMap(© OpenStreetMap 기여자, ODbL) — Geofabrik 한국 파일', cycle: '수시(물길은 거의 안 바뀜)',
+    mode: 'auto', how: 'stream-data.yml 매달 1일 06:41', maxAgeDays: 45,
+    asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
+  },
+  {
+    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과)',
+    files: ['src/data/life/shops.json'],
+    origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',
+    mode: 'auto', how: 'shop-data.yml 매달 5일 06:13', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/life/shops.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
@@ -194,6 +208,13 @@ export const SOURCES: Source[] = [
     files: ['src/data/subway.json'],
     origin: '서울교통공사 역간거리·소요시간(15057802 CSV) + 전국 도시철도역사정보 표준데이터(15013205)', cycle: '역사정보 반기, 역간거리는 개통·개편 때',
     mode: 'pc', how: '공공데이터포털에서 두 파일을 받아 scripts/geo/subway-src 에 넣고 python3 scripts/geo/build-subway.py', maxAgeDays: 200,
+  },
+  {
+    id: 'elev', name: '역까지 오르막(땅 높이)',
+    files: ['src/data/elev.json'],
+    origin: 'Copernicus DEM GLO-30(30m 땅 높이, 무료·출처 표시) + subway.json 역 + rent-buildings 건물 좌표', cycle: '땅 높이는 거의 안 바뀜. 역·건물이 바뀔 때 다시 계산',
+    mode: 'pc', how: 'pip install numpy tifffile imagecodecs → python3 scripts/geo/build-elev.py (지하철 자료를 새로 만든 뒤, 또는 반년에 한 번)', maxAgeDays: 200,
+    asOf: (c) => d10(c.json('src/data/elev.json')?.at),
   },
   {
     id: 'outlines', name: '건물 외곽선·아파트 단지 경계',
