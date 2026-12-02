@@ -17,7 +17,7 @@ const noPins = kind === 'pins' && points.length === 0 && !!emptyNote;
 const show = MAP.enabled && (kind === 'rent' || kind === 'explore' || kind === 'my' || points.length > 0 || noPins || all); // all: 핀은 지도가 전체 목록을 받아 그린다(/parking/ 첫 화면)
 const cfg = { url: MAP.url, attribution: MAP.attribution, maxZoom: MAP.maxZoom };
 const cleanFocus = Object.fromEntries(Object.entries(focus).filter(([, v]) => v));
-const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중위값) · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : kind === 'explore' ? '공원: 전국도시공원정보표준데이터 · 축제: 한국관광공사·전국문화축제표준데이터 · 볼거리: 한국관광공사 · 경계: 행정안전부' : kind === 'my' ? '이 브라우저에 담은 것만 · 경계: 행정안전부 · 건물 위치: 행정안전부 주소정보 · 한 줄: 전국도시공원정보표준데이터·한국관광공사' : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
+const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중위값) · 경계: 행정안전부 도로명주소 법정동 경계' + (HAS_BUILDINGS ? ' · 건물 위치: 행정안전부 주소정보' : '') + (HAS_OUTLINES ? ' · 건물 모양: 행정안전부 도로명주소 건물 도형(참고용)' : '') : kind === 'explore' ? '역: 서울교통공사·전국도시철도역사정보 · 오르막: Copernicus DEM(© DLR e.V., © Airbus) · 생활 가게: 소상공인시장진흥공단·건강보험심사평가원 · 천변: OpenStreetMap · 공원: 전국도시공원정보표준데이터 · 인구: 행정안전부 주민등록 · 경계: 행정안전부' : kind === 'my' ? '이 브라우저에 담은 것만 · 경계: 행정안전부 · 건물 위치: 행정안전부 주소정보 · 한 줄: 전국도시공원정보표준데이터·한국관광공사' : (note ?? (Astro.url.pathname.startsWith('/muin/') ? '위치: 도로명주소로 찾은 건물 가운데(행정안전부 주소정보), 층·출입구 아님' : (PARKING_GEO_N ? '위치: 공공데이터 좌표(없는 곳은 행정안전부 주소정보로 찾은 건물 가운데)' : '위치: 공공데이터 좌표')));
 ---
 {show && (
   <section id="map-pane" class="map-pane" aria-label={title}>
@@ -48,9 +48,10 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
       </div>
       <button type="button" data-map-close class="v-pill mv-back lg:!hidden" aria-label="지도 닫고 목록으로"><Icon name="list" size={20} />목록</button>
     </div>
-    <p class="map-note shrink-0 border-t border-line bg-card px-4 py-1.5 text-[length:calc(13px*var(--fs,1))] text-ink-3">
+    {/* 지도 아래 두 줄 출처 띠 대신 지도 왼쪽 아래 작은 '자료 출처'(2026-12-02 디자인 점검). 브이월드 표기는 오른쪽 아래 그대로 */}
+    <details class="map-note"><summary>자료 출처</summary><p>
       {src}{src && MAP.name && ' · '}{MAP.name && <>배경지도 {MAP.policyUrl ? <a href={MAP.policyUrl} class="underline" target="_blank" rel="noopener noreferrer">{MAP.name}<span class="sr-only">(새 창)</span></a> : MAP.name} 이용</>}
-    </p>
+    </p></details>
   </section>
 )}
 {show && (

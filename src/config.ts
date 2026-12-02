@@ -137,7 +137,7 @@ export const CHECKLIST_VERIFIED = false;
  * 값은 영문·숫자·-_ 만 허용(다른 문자가 섞이면 출력하지 않음). 비어 있으면 태그를 출력하지 않는다. 홈(/)에만 출력.
  */
 // 2026-12-02: 확인 코드는 공개 값(누구나 홈 소스에서 봄)이라 여기 적어도 된다. 환경변수가 있으면 그 값이 우선.
-const VERIFY_CODES = { google: '', naver: '' };
+const VERIFY_CODES = { google: '', naver: '23f625eab084024889d86438dae6fa5e197f31c1' };
 const verification = (k: string, d: string) => { const v = env(k) || d; return /^[A-Za-z0-9_-]{8,128}$/.test(v) ? v : ''; };
 export const SITE_VERIFICATION = { google: verification('GOOGLE_SITE_VERIFICATION', VERIFY_CODES.google), naver: verification('NAVER_SITE_VERIFICATION', VERIFY_CODES.naver) };
 

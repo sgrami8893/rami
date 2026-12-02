@@ -1,7 +1,7 @@
 {
   "note": "주택도시기금 전세자금대출 금리표(수도권). checked가 빈 값이면 공식 표와 아직 안 맞춰 본 것 → 화면에 안 보임(미리 보기 ?loan=1만). npm run pc-refresh가 공식 페이지와 맞춰 보고 checked를 채운다.",
-  "asOf": "2026-10-05",
-  "checked": null,
+  "asOf": "2026-12-02",
+  "checked": "2026-12-02",
   "source": "주택도시기금(국토교통부)",
   "url": "https://nhuf.molit.go.kr",
   "floor": 1.0,

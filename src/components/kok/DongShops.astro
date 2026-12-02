@@ -19,17 +19,20 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
           : <li><span class="ds-i is-none">{ic}<span class="ds-k">{s.label}</span><span class="ds-m">{WALK_MAX}분 안에 없어요</span></span></li>;
       })}
     </ul>
-    <p class="kok-note mt-2">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.</p>
+    <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.</p></details>
   </section>
 )}
 <style>
-  .ds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .ds-i { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; gap: 0 8px; align-items: center; height: 100%; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--card-fill, #F4F7F6); color: var(--color-ink); text-decoration: none; }
+  /* 상자 대신 선 하나로 나눈 목록(2026-12-02 디자인 점검: 칩·카드·타일이 모두 상자라 눈이 쉴 곳이 없었음) */
+  .ds { display: block; }
+  .ds li + li { border-top: 1px solid #EEF1F0; }
+  .ds-i { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 44px; padding: 8px 2px; color: var(--color-ink); text-decoration: none; }
   a.ds-i:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
-  .ds-ic { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--kk-act); }
-  .ds-k { font-size: calc(14px * var(--fs, 1)); font-weight: 800; }
-  .ds-m { font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
-  .ds-n { grid-column: 2 / 4; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  a.ds-i:hover .ds-k { text-decoration: underline; text-underline-offset: 3px; }
+  .ds-ic { display: grid; place-items: center; width: 28px; height: 28px; color: var(--kk-act); }
+  .ds-k { font-size: calc(15px * var(--fs, 1)); font-weight: 700; }
+  .ds-m { grid-column: 4; grid-row: 1; font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
+  .ds-n { grid-column: 3; grid-row: 1; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .is-none .ds-ic { color: var(--color-ink-3); }
-  .is-none .ds-m { grid-column: 2 / 4; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+  .is-none .ds-m { grid-column: 3 / 5; justify-self: end; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
 </style>

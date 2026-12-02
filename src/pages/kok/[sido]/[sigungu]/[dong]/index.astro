@@ -98,7 +98,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
   <div id="kokd" data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
-    <h1 class="v-h1">{dong}</h1>
+    <h1 class="v-h1 kokd-name">{dong}</h1>
     <DongArt rows={tour.walk ? tour.list : tour.cards} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {(life?.pop != null || tour.walk) && (
@@ -169,7 +169,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
         {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
-      {(life || elev || last) && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p>}
+      {(life || elev || last) && <details class="kok-fold mt-2"><summary>생활 숫자의 자료와 기준</summary><p class="kok-note">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p></details>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
@@ -187,7 +187,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <a class="kokd-first" href="/guide/first/">계약이 처음이라면 · 처음 집 구하는 10걸음<Icon name="chevron-right" size={16} /></a>
       </div>
     </section>
-    <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>
+    <details class="kok-fold mt-4"><summary>집값은 최근 실거래 가운데 값이에요</summary><p class="kok-note">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p></details>
   </div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 지도`} />}

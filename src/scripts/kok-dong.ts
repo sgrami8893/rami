@@ -161,7 +161,7 @@ const SEG_IC: Record<string, string> = {
   tour: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
 };
 function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
-  document.querySelector('.kd-mseg')?.remove();
+  document.querySelector('.kd-mseg')?.remove(); document.querySelector('.kd-mlegend')?.remove();
   const box = document.createElement('div');
   box.className = 'leaflet-control mv-seg kd-mseg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에 보일 것');
   const mine = btns.map((b) => {
@@ -170,16 +170,24 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
     n.addEventListener('click', (e) => { e.stopPropagation(); b.click(); paint(); });
     box.append(n); return n;
   });
-  const paint = () => mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
+  // 지도 숫자가 무엇의 값인지 한 줄로(2026-12-02 디자인 점검: '5.5억'만 떠서 처음 집 구하는 사람이 겁먹음). 집값 칸일 때만
+  const D = document.documentElement, rt = (D.dataset.rt ?? 'a') as KokType;
+  const legend = document.createElement('p');
+  legend.className = 'leaflet-control kd-mlegend';
+  legend.innerHTML = `<b>지도 숫자</b> ${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년 실거래 가운데 값`;
+  const paint = () => {
+    mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
+    legend.hidden = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg !== 'price';
+  };
   paint();
   ['mousedown', 'dblclick', 'touchstart', 'wheel'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   const put = (tries = 0) => {
     const at = document.querySelector('.map-canvas .leaflet-top.leaflet-left');
-    if (at) { at.prepend(box); seg.dataset.onMap = '1'; return; }
+    if (at) { at.prepend(box); box.after(legend); seg.dataset.onMap = '1'; return; }
     if (tries < 40) setTimeout(() => put(tries + 1), 150);
   };
   put();
-  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); document.removeEventListener('dnkk:swap', off); };
+  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); legend.remove(); document.removeEventListener('dnkk:swap', off); };
   document.addEventListener('dnkk:swap', off);
 }
 
