@@ -1,0 +1,55 @@
+---
+// 출퇴근지 페이지(2026-12-02 사용자 A안 '지도 + 목록 나란히'). 큰 직장 지역마다 대중교통 45분 안 동네를 출퇴근 짧은 순으로.
+// 계산은 동네 찾기와 같은 값(src/lib/commute-hubs.ts → kok-transit.ts). 사실 숫자만: 좋다·나쁘다·추천·순위 없음.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import MapView from '../../../components/v2/MapView.astro';
+import MapPill from '../../../components/v2/MapPill.astro';
+import Icon from '../../../components/Icon.astro';
+import { RENT_MAP, RENT_SOURCES, periodText } from '../../../lib/rent.ts';
+import { HUBS, MAX_MIN, hubRows, hubLL, hubKokHref, type Hub } from '../../../lib/commute-hubs.ts';
+export function getStaticPaths() { return HUBS.filter((h) => hubLL(h)).map((h) => ({ params: { hub: h.slug }, props: { h } })); }
+const { h } = Astro.props as { h: Hub };
+const rows = hubRows(h);
+const SHOW = 30;
+const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : v.toLocaleString('ko-KR'));
+const w = (x: { dep: number | null; mon: number } | null) => (x ? `${x.dep != null ? `${amt(x.dep)}/` : ''}${x.mon}만` : null);
+const facts = (r: (typeof rows)[number]) => [['원룸', w(r.room)], ['빌라', w(r.villa)], ['오피스텔', w(r.off)]].filter((x): x is [string, string] => !!x[1]).slice(0, 2);
+const n30 = rows.filter((r) => r.min <= 30).length;
+const ll = hubLL(h)!;
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${h.name} 출퇴근`, href: `/kok/to/${h.slug}/` }];
+const title = `${h.name} 출퇴근 동네 | 대중교통 ${MAX_MIN}분 안 동네와 월세 실거래`;
+const description = `${h.name}까지 지하철·버스로 ${MAX_MIN}분 안 서울·경기·인천 동네 ${rows.length}곳을 출퇴근 짧은 순으로 보여 줘요. 30분 안은 ${n30}곳. 동마다 원룸·빌라·오피스텔 월세 실거래 가운데값(보증금/월세)을 같이 적었어요.`;
+const map = { hub: h.name, ll, lab: Object.fromEntries(rows.map((r) => [r.code, `${r.min}분`])) };
+const others = HUBS.filter((x) => x.slug !== h.slug && hubLL(x));
+---
+<BaseLayout title={title} description={description} crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+  <div id="hub" data-sheet-start="half" data-map={JSON.stringify(map)}>
+    <p class="hub-crumb"><a href="/kok/">동네 찾기</a> › 출퇴근지</p>
+    <h1 class="v-h1">{h.name} 출퇴근,<br class="hub-br" /> 동네별로 보기</h1>
+    <p class="hub-sub">대중교통 {MAX_MIN}분 안 동네 <b>{rows.length.toLocaleString('ko-KR')}곳</b> · 30분 안 {n30}곳 · 출퇴근 짧은 순<br /><small>동마다 월세 실거래 가운데값(보증금/월세)</small></p>
+    <ol class="hub-list">
+      {rows.map((r, i) => (
+        <li class="hub-it" data-c={r.code} hidden={i >= SHOW}>
+          <a class="hub-go" href={r.href}><b>{r.dong}</b><span>{r.sgg}</span></a>
+          <p class="hub-t"><b>{r.min}분</b><small>{r.route || r.how}</small></p>
+          <p class="hub-f">
+            {facts(r).length ? facts(r).map(([k, v]) => <span>{k} <b>{v}</b></span>) : <span class="hub-none">월세 거래 적음</span>}
+          </p>
+        </li>
+      ))}
+    </ol>
+    {rows.length > SHOW && <button type="button" class="hub-more v-btn" data-more>{`나머지 ${rows.length - SHOW}곳 더 보기`}</button>}
+    <a class="hub-cta" href={hubKokHref(h)}><span>내 예산·중요한 것 넣어 다시 보기</span><Icon name="chevron-right" size={18} /></a>
+    <p class="hub-note">출퇴근은 동 가운데에서 {h.name}까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 국토교통부 실거래 가운데값(보증금/월세, 거래 5건 이상만). 좋고 나쁨이 아니라 숫자예요.</p>
+    <nav class="hub-other" aria-label="다른 출퇴근지">
+      <h2>다른 출퇴근지</h2>
+      <p>{others.map((x) => <a href={`/kok/to/${x.slug}/`}>{x.name}</a>)}</p>
+    </nav>
+  </div>
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title={`${h.name} 출퇴근 지도`} />}
+</BaseLayout>
+<script>
+  import { initHubPage } from '../../../scripts/hub-page.ts';
+  initHubPage();
+</script>

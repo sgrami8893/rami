@@ -2642,3 +2642,30 @@ a.kc-row:hover .nm { text-decoration: underline; text-underline-offset: 3px; tex
 .loan-bank { margin-top: 10px; }
 .loan-bank a { color: #24584C; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 html.home-cmp-on .kc-tip { z-index: 1600; }
+
+/* 출퇴근지 페이지(2026-12-02 A안 지도 + 목록). 동네 찾기 목록과 같은 결 */
+.hub-crumb { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); margin-bottom: 6px; }
+.hub-crumb a { color: inherit; }
+.hub-sub { margin-top: 6px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
+.hub-sub b { color: var(--color-ink); }
+.hub-list { margin-top: 12px; }
+.hub-it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 13px 2px; box-shadow: inset 0 -1px 0 var(--color-line); }
+.hub-go { display: flex; align-items: baseline; gap: 6px; min-height: 28px; }
+.hub-go b { font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.hub-go span { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.hub-go:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.hub-t { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-variant-numeric: tabular-nums; }
+.hub-t b { font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.hub-t small { max-width: 9em; text-align: right; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.hub-f { grid-column: 1; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.hub-f b { font-weight: 700; color: var(--color-ink); }
+.hub-r, .hub-none { color: var(--color-ink-3); }
+.hub-more { width: 100%; margin-top: 12px; }
+.hub-cta { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin-top: 16px; padding: 0 16px; border-radius: 14px; background: var(--kk-act); color: #fff; font-weight: 700; }
+.hub-note { margin-top: 12px; font-size: calc(13px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); }
+.hub-other { margin-top: 20px; }
+.hub-other h2 { font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.hub-other p { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.hub-other a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+@media (min-width: 768px) { .hub-br { display: none; } }
+.hub-sub small { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }

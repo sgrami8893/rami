@@ -20,7 +20,7 @@ for (const [p, g] of Object.entries(emdFiles)) {
 }
 export const dongCode = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.c ?? null;
 /** 동 칸 가운데(이름표 자리, 경계 파일 l). 비교 화면의 '가까운 동네' 고르기용. 사용자 위치 아님 */
-const dongCenter = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.l ?? null;
+export const dongCenter = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.l ?? null;
 
 /** 이 동의 공영주차장(동 페이지가 있으면 그 주소, 없으면 시·군·구) */
 const pDongs = parkingDongs(parkingLots);
