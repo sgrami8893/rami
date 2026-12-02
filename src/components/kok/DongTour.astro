@@ -44,7 +44,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
     ))}
   </ul>
   </div>
-  <p class="kok-note mt-2">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p>
+  <details class="kok-fold mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '자료 출처'}</summary><p class="kok-note">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p></details>
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 곳(시장·공원·볼거리·축제): `}>빠진 곳이나 축제 알려 주기</button>}
 </section>
 )}
