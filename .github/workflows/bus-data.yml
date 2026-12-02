@@ -22,6 +22,7 @@ jobs:
         run: python3 scripts/geo/fetch-bus.py
       - name: 커밋
         if: always()
+        env: { B: "${{ github.head_ref || github.ref_name }}" }
         run: |
           [ -f scripts/geo/bus-src/raw.json.gz ] || exit 0
           git config user.name "dongnekokkok-data-bot"
@@ -29,4 +30,4 @@ jobs:
           git add -f scripts/geo/bus-src/raw.json.gz
           git diff --cached --quiet && exit 0
           git commit -q -m "버스 노선 원본 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-          for i in 1 2 3; do git pull -q --rebase origin HEAD && git push -q origin HEAD && exit 0; sleep 10; done; exit 1
+          for i in 1 2 3; do git pull -q --rebase origin "$B" && git push -q origin "HEAD:$B" && exit 0; sleep 10; done; exit 1
