@@ -46,7 +46,7 @@ export async function createMap(canvas: HTMLElement) {
   // → 범위가 화면을 늘 꽉 채우는 단계까지만 줄어들게 한다
   const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * 4) / 4)); };
   fitMin(); map.on('resize', fitMin);
-  // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '브이월드' 한 줄. 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
+  // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '© 브이월드(국토교통부)' 한 줄(저작권정책 공공누리 1유형 '출처를 구체적으로'). 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
   // 브이월드라는 글씨가 있어도 됨'(약관 13조 9항). 확대 버튼보다 먼저 붙여 그 아래(맨 끝)에 놓인다. 'Leaflet' 글자는 /about/#licenses에 적어 두어 지도 위에선 뺀다(BSD-2)
   L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
   // 기록: 지도 위를 누르면 맨 위에서 받은 요소와 확대 단계(좌표는 남기지 않음). 점검·자동 테스트용으로 지도 객체도 전역에 둔다
