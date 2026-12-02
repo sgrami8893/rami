@@ -112,6 +112,8 @@ export async function createMap(canvas: HTMLElement) {
     kk('예비 지도로 바꿈', {});
     toast(`배경지도(브이월드)가 지금 응답하지 않아 예비 지도(OpenStreetMap)로 바꿨어요. ${keepOf()} 그대로예요.`, { key: 'tiles', gap: 60000 });
   };
+  // 비교용: 주소 끝에 ?base=osm 을 붙이면 처음부터 예비 지도로 본다(점검·시안 확인용)
+  if (new URLSearchParams(location.search).get('base') === 'osm') { swapped = true; void useBackup(); }
   tiles.on('tileload', () => { ok++; });
   tiles.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
   tiles.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
