@@ -33,7 +33,7 @@ const { tool } = Astro.props;
   const res = document.getElementById('v-s-res')!;
   const msg = document.getElementById('v-s-msg')!;
   const clr = sheet.querySelector<HTMLButtonElement>('[data-q-clear]')!;
-  let loadingRows = false; const TIP = msg.textContent;
+  let loadingRows = false; const TIP = msg.textContent; const PH = q.placeholder;
   const root = document.documentElement;
   let rows: Row[] | null = null;
   let opener: HTMLElement | null = null;
@@ -76,6 +76,16 @@ const { tool } = Astro.props;
     }));
   };
   sheet.querySelector('[data-rec-clear]')!.addEventListener('click', () => { try { localStorage.removeItem('dnkk:recent:v1'); } catch { /* 없음 */ } drawRecent(); q.focus(); });
+  type Ask = { labels: (t: string) => string[]; run: (t: string) => void };
+  const kkAsk = () => (window as unknown as { kkAsk?: Ask }).kkAsk;
+  const askLabels = (t: string) => (t.trim() ? kkAsk()?.labels(t) ?? [] : []);
+  const runAsk = () => { const a = kkAsk(); if (!a) return; const t = q.value.trim(); close(false); a.run(t); };
+  const askRow = (labels: string[]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'v-s-ask';
+    const t = document.createElement('b'); t.textContent = labels.join(' · ');
+    const s = document.createElement('small'); s.textContent = '이 조건이 맞는 동을 지도에서 보기';
+    b.append(t, s); b.addEventListener('click', runAsk); return b;
+  };
   const draw = () => {
     const v = norm(q.value);
     clr.hidden = !q.value;
@@ -88,8 +98,11 @@ const { tool } = Astro.props;
     if (sheet.dataset.juso) void import('../../scripts/addr-search.ts').then((m) => m.addrSearch(q.value, rows!, pref, LABEL, hits.length));
     msg.hidden = hits.length > 0;
     if (!hits.length) msg.textContent = sheet.dataset.juso && v.length > 1 ? '주소·건물로 찾는 중이에요…' : '찾는 지역이 없어요. 시·군·구 이름(예: 분당 → 성남시)이나 동 이름으로 찾아 보세요.';
+    // 첫 화면(말로 찾기가 있는 지도)에선 "역 가깝고 평지" 같은 말도 여기서(2026-12-02 사용자 시안 1·2: 검색창 하나로)
+    const ask = askLabels(q.value);
+    if (ask.length) msg.hidden = true;
     const h = document.createElement('p'); h.className = 'v-srch-h'; h.textContent = '동네';
-    res.replaceChildren(...(hits.length ? [h] : []), ...hits.map(([n, c, k5, hr, isD]) => {
+    res.replaceChildren(...(ask.length ? [askRow(ask)] : []), ...(hits.length ? [h] : []), ...hits.map(([n, c, k5, hr, isD]) => {
       const row5 = (nm: string, k: string) => (isD && !ch && !norm(nm).includes(v) ? k.split(' ').find((x) => norm(x).includes(v)) : undefined);
       const key = hr[pref] ? pref : (['r', 'p', 'm'] as const).find((x) => hr[x])!;
       // 한 줄: 이름·지역(지금 도구로 가는 큰 링크) + 다른 도구 작은 링크
@@ -120,6 +133,7 @@ const { tool } = Astro.props;
   };
   const open = (from?: HTMLElement) => {
     opener = from ?? (document.activeElement as HTMLElement | null);
+    q.placeholder = kkAsk() ? '동네·주소, 또는 “역 가깝고 평지”' : PH;
     place(); sheet.hidden = false; root.classList.add('srch-open');
     q.focus(); draw();
     if (!rows && !loadingRows) {
@@ -163,6 +177,9 @@ const { tool } = Astro.props;
     if (e.key !== 'Enter') return;
     const ab = document.getElementById('v-s-addr');
     const f = (ab && !ab.hidden && ab.dataset.first ? ab.querySelector<HTMLAnchorElement>('a') : null) ?? res.querySelector<HTMLAnchorElement>('a') ?? (ab && !ab.hidden ? ab.querySelector<HTMLAnchorElement>('a') : null);
+    // 말로 찾기 조건이 있고, 이름이 그 글자로 시작하는 동이 없으면 말로 찾기(예: '역삼'은 동네로, '역 가깝고 평지'는 조건으로)
+    const v = norm(q.value);
+    if (askLabels(q.value).length && !rows?.some(([n]) => norm(n).startsWith(v))) { e.preventDefault(); runAsk(); return; }
     if (f) { e.preventDefault(); f.click(); }
   });
   if (location.hash === '#search') open();

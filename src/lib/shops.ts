@@ -1,6 +1,6 @@
 // 걸어서 닿는 생활 가게(2026-12-02): 동 가운데에서 종류마다 가장 가까운 곳 + 걸어서 약 N분(어림). 자료 scripts/fetch-shops.ts(매달, shop-data.yml).
 // 개수는 세지 않는다('그저 데이터' 원칙). 15분 안에 없으면 없다고 사실대로. 파일이 없으면 칸이 사라진다.
-import { SHOP_ORDER, SHOP_NAME, MART, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
+import { SHOP_ORDER, SHOP_NAME, MART, shopName, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
 import { walkMin, WALK_MAX } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: ShopRow[] } }>('../data/life/shops.json', { eager: true });
 const data = files['../data/life/shops.json']?.default ?? null;
@@ -22,7 +22,7 @@ export function shopsNear(c: [number, number] | null | undefined): ShopNear[] {
   }
   return SHOP_ORDER.map((k) => {
     const b = best.get(k), min = b ? walkMin(b.d) : null;
-    return b && min! <= WALK_MAX ? { k, label: SHOP_NAME[k], n: b.r[1], min, lat: b.r[2], lng: b.r[3] } : { k, label: SHOP_NAME[k], n: null, min: null };
+    return b && min! <= WALK_MAX ? { k, label: SHOP_NAME[k], n: shopName(b.r[1]), min, lat: b.r[2], lng: b.r[3] } : { k, label: SHOP_NAME[k], n: null, min: null };
   });
 }
 export function shopSources(list: ShopNear[]) {
