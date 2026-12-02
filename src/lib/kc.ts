@@ -64,3 +64,13 @@ export function niceTicks(lo: number, hi: number, n = 4) {
   const out: number[] = []; for (let v = a; v <= b + st / 2; v += st) out.push(v);
   return { lo: a, hi: b, ticks: out };
 }
+
+export type KcSpan = { nm: string; sub?: string; lo: number; hi: number; dot: number | null; txt: string; small: string; me?: boolean; tip?: KcTip };
+/** 범위 막대(정해진 범위 하나 + 내 칸 점). 금리표처럼 '최저~최고' 사이에서 내 값이 어디인지 */
+export function kcSpans(rows: KcSpan[], ticks: { v: number; l: string }[], lo: number, hi: number, lw = 110, label = '') {
+  const P = (v: number) => pc((v - lo) / (hi - lo || 1));
+  const grid = ticks.map((t) => `<i class="kc-gl" style="left:${P(t.v)}"></i>`).join('');
+  const body = rows.map((r) => `<div class="kc-row${r.me ? ' me' : ''}" tabindex="0"${tipAttr(r.tip)}><span class="nm">${esc(r.nm)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="tr">${grid}<i class="bx" style="left:${P(r.lo)};width:calc(${P(r.hi)} - ${P(r.lo)})"></i>${r.dot != null ? `<i class="md" style="left:${P(r.dot)}"></i>` : ''}</span><span class="val">${esc(r.txt)}<small>${esc(r.small)}</small></span></div>`).join('');
+  const ax = ticks.map((t) => `<span style="left:${P(t.v)}">${esc(t.l)}</span>`).join('');
+  return `<div class="kc-rg" style="--kc-lw:${lw}px"${label ? ` role="group" aria-label="${esc(label)}"` : ''}>${body}<div class="kc-ax" aria-hidden="true"><span class="in">${ax}</span></div></div>`;
+}

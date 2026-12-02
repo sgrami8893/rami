@@ -6,6 +6,7 @@ import { easy } from './rent-bld.ts';
 import { readHomes, toggleHome, type HomeCand, HOME_KEY } from './home-cand.ts';
 import { m2py } from '../lib/pyeong.ts';
 import { announce } from './copy.ts';
+import { loanLine, type Rent } from './loan-ui.ts';
 
 type Deal = { m: number; dep: number; mon: number };
 export type Seen = { k: 'j' | 'w'; dep: number; mon: number; area: number };
@@ -45,7 +46,8 @@ export function seenBox(home: HomeCand, from: string) {
   form.append(dep.l, mon.l, go);
   const out = h('div', 'home-seen-o'); out.setAttribute('aria-live', 'polite');
   box.append(head, sub, form, out);
-  let cur: { area: number; k: 'j' | 'w'; deals: Deal[] } | null = null;
+  let cur: { area: number; k: 'j' | 'w'; deals: Deal[]; rent: Rent } | null = null;
+  const sido = home.file.split('__')[0] || '';
   // 담은 집에 이 값이 있으면 채워 둔다
   const saved = (readHomes().find((x) => x.id === home.id) as (HomeCand & { seen?: Seen }) | undefined)?.seen;
   if (saved) { dep.inp.value = easy(saved.dep); mon.inp.value = saved.mon ? String(saved.mon) : ''; }
@@ -64,6 +66,9 @@ export function seenBox(home: HomeCand, from: string) {
       const p2 = h('p', 'home-seen-r');
       p2.append(document.createTextNode(`넣은 값 ${exact(d)}은 가장 최근 계약(${ymText(from, last.m)} ${exact(last.dep)})보다 `), h('b', '', gap(d - last.dep)), document.createTextNode('.'));
       out.append(p1, strip(ds.map((x) => x.dep), d), p2);
+      // 전세대출 이자 한 줄(2026-12-02, loan-ui.ts) — 공식 금리표와 맞춰 본 뒤에만 보임
+      const ln = loanLine({ dep: d, sido, rent: cur.rent });
+      if (ln) out.append(ln);
     } else {
       const ml = Math.min(...ds.map((x) => x.mon)), mh = Math.max(...ds.map((x) => x.mon));
       p1.append(document.createTextNode(`같은 넓이(${m2py(cur.area)}) 최근 3년 월세 ${ds.length}건은 `), h('b', '', ml === mh ? `월 ${ml}만` : `월 ${ml}~${mh}만`), document.createTextNode('이에요.'));
@@ -86,10 +91,13 @@ export function seenBox(home: HomeCand, from: string) {
     out.append(keep);
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); show(); });
+  document.addEventListener('loan:change', () => { if (box.isConnected) show(); });
   return {
     el: box,
-    update(area: number, k: 'j' | 'w', deals: Deal[]) {
-      cur = { area, k, deals };
+    update(area: number, k: 'j' | 'w', deals: Deal[], all: Deal[] = deals) {
+      // 같은 넓이 가장 최근 월세 계약(전세대출 계산 판의 '월세였다면'에 씀)
+      const w = all.filter((x) => x.mon > 0).sort((a, b) => b.m - a.m || b.mon - a.mon)[0];
+      cur = { area, k, deals, rent: w ? { dep: w.dep, mon: w.mon, ym: ymText(from, w.m) } : null };
       mon.l.hidden = k === 'j';
       dep.inp.placeholder = k === 'j' ? '예: 1억 9천' : '예: 1천';
       show();

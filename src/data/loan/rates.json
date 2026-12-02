@@ -1,0 +1,47 @@
+{
+  "note": "주택도시기금 전세자금대출 금리표(수도권). checked가 빈 값이면 공식 표와 아직 안 맞춰 본 것 → 화면에 안 보임(미리 보기 ?loan=1만). npm run pc-refresh가 공식 페이지와 맞춰 보고 checked를 채운다.",
+  "asOf": "2026-10-05",
+  "checked": null,
+  "source": "주택도시기금(국토교통부)",
+  "url": "https://nhuf.molit.go.kr",
+  "floor": 1.0,
+  "products": [
+    {
+      "id": "youth", "name": "청년전용 버팀목", "sub": "만 19~34세", "who": ["y"],
+      "maxDep": 30000, "limit": 15000, "ratio": 0.8,
+      "deps": [30000],
+      "incomes": [2000, 4000, 6000, 7500],
+      "rates": [[2.2], [2.5], [2.9], [3.3]]
+    },
+    {
+      "id": "newly", "name": "신혼부부전용", "sub": "혼인 7년 안", "who": ["n"],
+      "maxDep": 40000, "limit": 25000, "ratio": 0.8,
+      "deps": [5000, 10000, 15000, 40000],
+      "incomes": [2000, 4000, 6000, 7500],
+      "rates": [[1.9, 2.0, 2.1, 2.2], [2.2, 2.3, 2.4, 2.5], [2.6, 2.7, 2.8, 2.9], [3.0, 3.1, 3.2, 3.3]]
+    },
+    {
+      "id": "basic", "name": "버팀목", "sub": "그 밖", "who": ["y", "n", "o"],
+      "maxDep": 30000, "limit": 12000, "ratio": 0.7,
+      "deps": [5000, 10000, 30000],
+      "incomes": [2000, 4000, 6000, 7500],
+      "rates": [[2.5, 2.6, 2.7], [2.7, 2.8, 2.9], [3.0, 3.1, 3.2], [3.3, 3.4, 3.5]]
+    }
+  ],
+  "incomeCap": { "y": 5000, "o": 5000, "n": 7500 },
+  "cuts": [
+    { "id": "sme", "l": "중소·중견기업 다녀요", "p": 0.3, "for": ["youth"] },
+    { "id": "u25", "l": "만 25세 안 혼자 세대주", "p": 0.3, "for": ["youth"] },
+    { "id": "ectr", "l": "부동산 전자계약", "p": 0.1, "until": "2026-12-31" },
+    { "id": "kid1", "l": "자녀 1명", "p": 0.3, "group": "kid" },
+    { "id": "kid2", "l": "자녀 2명", "p": 0.5, "group": "kid" },
+    { "id": "kid3", "l": "자녀 3명 이상", "p": 0.7, "group": "kid" }
+  ],
+  "cutCap": 0.5,
+  "local": [
+    { "sido": "seoul", "who": ["n"], "name": "서울시 신혼부부 임차보증금 이자 지원", "l": "전세대출 이자 일부를 서울시가 내 줘요", "url": "https://housing.seoul.go.kr" },
+    { "sido": "seoul", "who": ["y"], "name": "서울시 청년 임차보증금 이자 지원", "l": "청년 전세대출 이자 일부를 서울시가 내 줘요", "url": "https://housing.seoul.go.kr" }
+  ],
+  "localMore": { "name": "온통청년", "url": "https://www.youthcenter.go.kr" },
+  "bank": { "name": "금융감독원 '금융상품 한눈에'", "url": "https://finlife.fss.or.kr" }
+}

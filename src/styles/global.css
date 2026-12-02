@@ -2518,3 +2518,46 @@ a.kc-row:hover .nm { text-decoration: underline; text-underline-offset: 3px; tex
 .home-seen-svg { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 6px; }
 .home-seen-n { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
 .home-card-s { margin-top: 4px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--color-brand); }
+
+/* 전세대출 이자(2026-12-02, loan-ui.ts): 본 집 값 상자 안 한 줄 + 화면 전체 계산 판(#loan). 나라 금리표만, 판정 없음 */
+.loan-line { position: relative; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px #DCE4E1; }
+.loan-q { font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2); }
+.loan-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.loan-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 13px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px #D1D8D5; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.loan-chip small { font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: #6B7684; }
+.loan-chip[aria-pressed="true"] { background: var(--color-brand-weak); box-shadow: inset 0 0 0 1.5px #9DBDB3; color: #24584C; font-weight: 700; }
+.loan-chip:hover { background: var(--color-bg); }
+.loan-chip[aria-pressed="true"]:hover { background: var(--color-brand-weak); }
+.loan-mo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 10px; }
+.loan-mo b { font-size: calc(20px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); letter-spacing: -.02em; }
+.loan-mo span { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.loan-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+.loan-more { min-height: 40px; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: #24584C; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9DBDB3; }
+.loan-wrap { z-index: 1500; }
+.loan-in { max-width: 720px; }
+.loan-sec { margin-top: 22px; font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.loan-sec2 .loan-sec { margin-top: 26px; }
+.loan-s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.loan-lab { margin-top: 14px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.loan-lab small { font-weight: 500; color: #6B7684; }
+.loan-form { display: flex; gap: 8px; margin-top: 10px; max-width: 420px; }
+.loan-form .v-btn { min-height: 44px; }
+.loan-res { margin-top: 16px; padding: 16px 18px; border-radius: 16px; background: var(--color-brand-weak); }
+.loan-res .k { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #24584C; }
+.loan-res .big { margin-top: 2px; font-size: calc(26px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); letter-spacing: -.02em; }
+.loan-res .big small { margin-left: 6px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.loan-res .n { margin-top: 8px; font-size: calc(12.5px * var(--fs, 1)); color: #5F6B78; }
+.loan-res .why { margin-top: 4px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink); }
+.loan-g { margin-top: 8px; }
+.loan-loc { display: grid; gap: 8px; margin-top: 10px; }
+.loan-loc a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--color-bg); color: var(--color-ink); text-decoration: none; }
+.loan-loc a:hover { background: var(--color-brand-weak); }
+.loan-loc b { display: block; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; }
+.loan-loc small { display: block; margin-top: 2px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+.loan-loc .go { flex: none; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #24584C; }
+.loan-warn { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.6; color: #5F6B78; }
+.loan-bt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.loan-bt .v-btn { min-height: 44px; }
+.loan-bank { margin-top: 10px; }
+.loan-bank a { color: #24584C; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+html.home-cmp-on .kc-tip { z-index: 1600; }
