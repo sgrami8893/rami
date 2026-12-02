@@ -202,7 +202,12 @@ export async function createMap(canvas: HTMLElement) {
     if (!(map as unknown as { _loaded?: boolean })._loaded) await new Promise<void>((ok) => map.whenReady(() => ok()));
     if (canvas.dataset.base !== 'naver-wait') return;
     map.options.zoomSnap = 1; map.options.zoomDelta = 1;
-    if (map.getZoom() % 1) map.setZoom(Math.round(map.getZoom()), { animate: false });
+    // 확대 단계는 정수만: 최소 단계(화면 꽉 채우기, 소수일 수 있음)는 올림. 소수 단계로 쉬면 네이버 판을 늘려야 해서 흐리고 로고가 칸 밖으로 밀린다
+    const intMin = () => { if (canvas.dataset.base?.startsWith('naver')) map.setMinZoom(Math.ceil(map.getMinZoom() - 1e-6)); };
+    intMin(); map.on('resize', intMin);
+    const toInt = () => { const z = map.getZoom(); if (Math.abs(z - Math.round(z)) < 1e-6) return false;
+      const t = Math.round(z) < map.getMinZoom() ? Math.ceil(z) : Math.round(z); map.setZoom(t, { animate: false }); return true; };
+    toInt();
     const under = document.createElement('div');
     under.className = 'kk-naver';
     under.setAttribute('aria-hidden', 'true');
@@ -228,6 +233,7 @@ export async function createMap(canvas: HTMLElement) {
     const settle = () => {
       if (canvas.dataset.base !== 'naver') return;
       anim = false;
+      if (toInt()) return; // 소수 단계로 멈췄으면(화면이 setView로 직접 정함) 정수로 맞추고 그 뒤 zoomend에서 다시
       const c = map.getCenter(), z = Math.round(map.getZoom());
       under.style.transition = '';
       nz = z; nc = c;
@@ -259,8 +265,18 @@ export async function createMap(canvas: HTMLElement) {
     // 네이버 로고·저작권 글씨 자리에 겹치는 우리 이름표·핀은 숨긴다(지도 화면이 바뀔 때마다 다시 봄)
     const guard = () => {
       if (canvas.dataset.base !== 'naver') return;
-      const box = canvas.getBoundingClientRect(), keep = { l: box.left, r: box.left + 240, t: box.bottom - 32, b: box.bottom };
-      for (const el of canvas.querySelectorAll<HTMLElement>('.leaflet-marker-pane > *, .leaflet-tooltip-pane > *')) {
+      const box = canvas.getBoundingClientRect();
+      // 네이버 로고·저작권 글씨의 실제 자리(왼쪽 아래 'NAVER'·'©' 글씨나 그림). 못 찾으면 왼쪽 아래 260×40
+      let keep = { l: box.left, r: box.left + 260, t: box.bottom - 40, b: box.bottom }, found = false;
+      for (const el of under.querySelectorAll<HTMLElement>('a, img, span, div')) {
+        if (el.children.length > 2 || !(el.tagName === 'IMG' || /NAVER|©/.test(el.textContent ?? ''))) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || r.width > 400 || r.height > 60 || r.bottom < box.bottom - 90 || r.left > box.left + 420) continue;
+        keep = found ? { l: Math.min(keep.l, r.left), r: Math.max(keep.r, r.right), t: Math.min(keep.t, r.top), b: Math.max(keep.b, r.bottom) } : { l: r.left, r: r.right, t: r.top, b: r.bottom };
+        found = true;
+      }
+      keep = { l: keep.l - 4, r: keep.r + 6, t: keep.t - 4, b: keep.b + 2 };
+      for (const el of canvas.querySelectorAll<HTMLElement>('.leaflet-marker-icon, .leaflet-tooltip')) {
         const r = el.getBoundingClientRect();
         const hit = r.width > 0 && r.left < keep.r && r.right > keep.l && r.top < keep.b && r.bottom > keep.t;
         el.classList.toggle('kk-nv-hide', hit);
@@ -269,7 +285,7 @@ export async function createMap(canvas: HTMLElement) {
     let gT = 0;
     const guardSoon = () => { cancelAnimationFrame(gT); gT = requestAnimationFrame(guard); };
     map.on('move moveend zoomend layeradd', guardSoon);
-    new MutationObserver(guardSoon).observe(canvas.querySelector('.leaflet-marker-pane') ?? canvas, { childList: true });
+    new MutationObserver(guardSoon).observe(canvas.querySelector('.leaflet-map-pane') ?? canvas, { childList: true, subtree: true });
     canvas.dataset.base = 'naver';
     settle(); guardSoon();
     try { if (sessionStorage.getItem('kk-sky') === '1') setSky(true); } catch { /* 없음 */ }
