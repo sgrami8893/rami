@@ -81,7 +81,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
                 <span class="u">{m.what}</span>
               </div>
               <p class="tr-read num" data-tr-read><b>{m.read[m.g.last.i][0]}</b><span>{m.read[m.g.last.i][1]}</span></p>
-              <svg class="tr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={m.alt}>
+              <svg class="tr-svg" data-kc-own viewBox={`0 0 ${W} ${H}`} role="img" aria-label={m.alt}>
                 {m.g.ticks.map((v) => <g class="grid"><line x1={L} x2={R} y1={m.g.y(v)} y2={m.g.y(v)} /><text x={L} y={m.g.y(v) - 4}>{short(m.kk, v)}</text></g>)}
                 {xl.map(({ i, t }) => <text class="xl" x={m.g.x(i)} y={H - 16} text-anchor={i === 0 ? 'start' : i === 11 ? 'end' : 'middle'}>{t}</text>)}
                 {m.c && <path class="ln cmp" d={m.g.cd} />}
@@ -119,12 +119,19 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
 )}
 <script>
   import { onPage } from '../../scripts/soft-nav.ts';
+  import { showKc, hideKc } from '../../scripts/ui/kc-tip.ts';
   onPage(() => {
     document.querySelectorAll<HTMLElement>('#main [data-tr]').forEach((box) => {
       if (box.dataset.ready) return; box.dataset.ready = '1';
       const read = JSON.parse(box.dataset.read!) as [string, string][], xs = JSON.parse(box.dataset.x!) as number[], ys = JSON.parse(box.dataset.y!) as (number | null)[];
       const out = box.querySelector<HTMLElement>('[data-tr-read]')!, guide = box.querySelector<SVGLineElement>('[data-tr-guide]')!, hot = box.querySelector<SVGCircleElement>('[data-tr-hot]')!;
       const last = ys.map((v, i) => (v === null ? -1 : i)).filter((i) => i >= 0).at(-1)!;
+      // 말풍선(2026-12-02 콕 그래프): 마우스 올리거나 누른 석 달 값을 점 위에. 위 글자 줄도 그대로 바뀐다
+      const tip = (i: number) => {
+        const [a, b, c] = read[i][0].split(' · ');
+        if (ys[i] === null) return hideKc();
+        showKc(hot, { t: `${a} · 석 달`, v: b, r: [...(c ? [['', '거래', c] as ['', string, string]] : []), ...(read[i][1] ? [['ref', read[i][1].replace(/^(.* 전체) .*$/, '$1'), read[i][1].replace(/^.* 전체 /, '')] as ['ref', string, string]] : [])] });
+      };
       const show = (i: number) => {
         out.children[0].textContent = read[i][0]; out.children[1].textContent = read[i][1];
         guide.setAttribute('x1', String(xs[i])); guide.setAttribute('x2', String(xs[i]));
@@ -132,10 +139,10 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
       };
       box.querySelectorAll<SVGRectElement>('rect.hit').forEach((r) => {
         const i = Number(r.dataset.i);
-        r.addEventListener('pointerenter', () => show(i));
-        r.addEventListener('click', () => show(i));
+        r.addEventListener('pointerenter', () => { show(i); tip(i); });
+        r.addEventListener('click', () => { show(i); tip(i); });
       });
-      box.querySelector('svg')!.addEventListener('pointerleave', (e) => { if ((e as PointerEvent).pointerType === 'mouse') show(last); });
+      box.querySelector('svg')!.addEventListener('pointerleave', (e) => { if ((e as PointerEvent).pointerType === 'mouse') { show(last); hideKc(); } });
     });
   });
 </script>

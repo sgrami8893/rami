@@ -15,6 +15,7 @@ import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_M
 import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
+import { kcBars, kcMeter } from '../../../../../lib/kc.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
 import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.ts';
 import { fileOf } from '../../../../../lib/rent-geo.ts';
@@ -34,6 +35,11 @@ const rows = TYPES.map(([t, name, k]) => {
   return x ? { t, name, k, n: x.n, j: x.jeonse?.median ?? null, jn: x.jeonse?.n ?? 0, wd: x.wolse?.deposit?.median ?? null, wm: x.wolse?.monthly?.median ?? null, wn: x.wolse?.n ?? 0, by: x.buildYearMedian, cap } : null;
 }).filter((r): r is NonNullable<typeof r> => !!r && r.n > 0).sort((x, y) => y.n - x.n);
 const main = rows[0];
+// 집값 막대(2026-12-02): 전세·월세 따로, 수도권 동 가운데 눈금. 말풍선에 거래 건수·월세 보증금까지
+const jRows = rows.filter((r) => r.j != null).map((r) => ({ nm: r.name, v: r.j, txt: amt(r.j), ref: r.cap.j, refTxt: `수도권 동 가운데 ${amt(r.cap.j)}`, me: true,
+  tip: { t: `${dong} ${r.name} 전세 · 최근 12개월`, v: amt(r.j), r: [['', '전세 거래', `${r.jn.toLocaleString('ko-KR')}건`], ['ref', '수도권 동 가운데', amt(r.cap.j)], ...(r.wm != null ? [['t', '월세 가운데', `${amt(r.wd)} / ${r.wm}만`]] : [])] } }));
+const wRows = rows.filter((r) => r.wm != null).map((r) => ({ nm: r.name, v: r.wm, txt: `${r.wm}만`, vs: r.wd != null ? `보증금 ${amt(r.wd)}` : undefined, ref: r.cap.w, refTxt: r.cap.w != null ? `수도권 동 가운데 ${r.cap.w}만` : undefined, me: true,
+  tip: { t: `${dong} ${r.name} 월세 · 최근 12개월`, v: `${amt(r.wd)} / ${r.wm}만`, r: [['', '월세 거래', `${r.wn.toLocaleString('ko-KR')}건`], ['ref', '수도권 동 가운데(월세)', r.cap.w == null ? '–' : `${r.cap.w}만`], ...(r.j != null ? [['t', '전세 가운데', amt(r.j)]] : [])] } }));
 // '이 동네 집 구경하기'(2026-12-02 B안): 건물별 거래가 있는 동만. 누르면 전월세 동 화면에 내 조건을 걸고 집 목록만(kok-dong.ts가 주소를 채움)
 const homeOk = HAS_BUILDINGS && buildingSplit(fileOf(sido, a.sigungu), dong).many > 0;
 const homeT = main && main.t !== 'house' ? main.k : 'v';
@@ -55,6 +61,17 @@ const shops = shopsNear(center);
 const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
 const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
 const tourPts = placePts;
+// 생활 눈금자(2026-12-02 '글보다 그래프'): 수도권 동 가운데와 견줄 수 있는 것만(1인 세대, 역에서 오르막). 사람 수처럼 견줄 게 없는 건 글 그대로
+const upMax = elev ? Math.max(40, elev.up, ELEV_MEDIAN ?? 0) : 40;
+const lifeM = [
+  life?.one != null ? kcMeter({ label: '1인 세대', v: life.one, max: 100, txt: `약 ${life.one}%`, sub: '혼자 사는 세대(어림)', ref: LIFE_MEDIAN.one, refL: LIFE_MEDIAN.one != null ? `수도권 ${LIFE_MEDIAN.one}%` : undefined, ends: ['0%', '100%'], tip: { t: `${dong} 1인 세대 비율(어림)`, v: `약 ${life.one}%`, r: [...(LIFE_MEDIAN.one != null ? [['ref', '수도권 동 가운데', `${LIFE_MEDIAN.one}%`]] as [('ref'), string, string][] : []), ['', '세대', `${(life.hh ?? 0).toLocaleString('ko-KR')}세대`]] } }) : null,
+  elev ? kcMeter({ label: '역에서 오르막', v: elev.up < FLAT_M ? 0 : elev.up, max: upMax, txt: elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`, sub: `${elev.st}역에서 집들까지`, ref: ELEV_MEDIAN, refL: ELEV_MEDIAN != null ? `수도권 ${ELEV_MEDIAN}m` : undefined, ends: ['평지', `${upMax}m`], tip: { t: `${elev.st}역에서 ${dong} 집들까지 오르막(어림)`, v: elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`, r: ELEV_MEDIAN != null ? [['ref', '수도권 동 가운데', `${ELEV_MEDIAN}m`]] : [] } }) : null,
+].filter((x): x is string => !!x);
+// 다음 동네 막대(2026-12-02): 지금 동네를 진하게 맨 위에, 옆 동네는 가까운 순. 소개 한 줄은 막대 아래 그대로
+const ti = main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0;
+const nbRows = nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[ti]; const v = m?.[0] ?? null; const intro = walkIntro(walkOf(r[9] as [number, number] | null));
+  return { nm: String(r[1]), sub: `${d.toFixed(1)}km`, v, txt: amt(v), href, attr: 'data-keep-q', after: intro ?? undefined, tip: { t: `${r[1]}${main ? ` ${main.name} 전세 시세` : ' 전세 시세'}`, v: amt(v), r: [['', '최근 12개월 가운데값', ''], ['t', `${dong}에서`, `${d.toFixed(1)}km`]] as [('' | 't'), string, string][] } }; });
+const nbBars = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.j ?? null, txt: amt(main?.j ?? null), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 전세 시세`, v: amt(main?.j ?? null), r: [['', '최근 12개월 가운데값', '']] } }, ...nbRows], { lw: 92, label: '옆 동네 전세 시세' }) : '';
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);
@@ -68,6 +85,9 @@ const share = rentShare(dong, a);
 const ro = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };
 const dongRo = ro(dong); // 공유 미리보기: '망원동 빌라 전세 시세 2억 4,000만 원'
 const year = Number((stats.to || '2026').slice(0, 4));
+// 건물 나이 눈금자(2026-12-02): 주로 거래되는 종류 하나
+const ageMax = main?.by ? Math.max(40, year - main.by, main.cap.by ? year - main.cap.by : 0) : 40;
+const ageM = main?.by ? kcMeter({ label: `건물 나이 · ${main.name}`, v: year - main.by, max: ageMax, txt: `${year - main.by}년`, sub: `${main.by}년쯤 지은 집이 가운데`, ref: main.cap.by ? year - main.cap.by : null, refL: main.cap.by ? `수도권 ${year - main.cap.by}년` : undefined, ends: ['새 건물', `${ageMax}년`] }) : null;
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
@@ -111,22 +131,24 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     {main && (
       <section class="mt-5" aria-labelledby="kokd-pr">
         <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데값</small></h2>
-        <dl class="kokd-3 mt-2">
-          <div><dt>{main.name} 전세</dt><dd>{amt(main.j)}</dd><p>수도권 동 가운데 {amt(main.cap.j)}</p></div>
-          <div><dt>{main.name} 월세</dt><dd>{main.wm == null ? '–' : `${main.wm}만`}</dd><p>{main.wd != null ? `보증금 ${amt(main.wd)} · ` : ''}수도권 {main.cap.w == null ? '–' : `${main.cap.w}만`}</p></div>
-          <div><dt>건물 나이</dt><dd>{main.by ? `${year - main.by}년` : '–'}</dd><p>수도권 {main.cap.by ? `${year - main.cap.by}년` : '–'}</p></div>
-        </dl>
-        {rows.length > 1 && (
-          <details class="kokd-more mt-2">
-            <summary>집 종류별로 보기</summary>
-            <div class="kok-cand mt-2" tabindex="0" role="region" aria-label="집 종류별 숫자(옆으로 밀어 볼 수 있어요)">
-              <table class="kok-t">
-                <thead><tr><td></td><th scope="col">전세</th><th scope="col">월세</th><th scope="col">거래</th></tr></thead>
-                <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th><td>{amt(r.j)}<small> / 수도권 {amt(r.cap.j)}</small></td><td>{r.wm == null ? '–' : `${amt(r.wd)} / ${r.wm}만`}</td><td>{r.n.toLocaleString('ko-KR')}건</td></tr>)}</tbody>
-              </table>
-            </div>
-          </details>
-        )}
+        {/* 그래프(2026-12-02 사용자 '글보다 그래프'): 종류별 막대 + 수도권 동 가운데 눈금. 마우스 올리면·누르면 실제 값. 표는 '숫자로 보기'에 그대로 */}
+        <div class="kk-seg kc-tg" role="group" aria-label="전세·월세 고르기" data-kc-tg>
+          <button type="button" aria-pressed="true" data-k="j">전세</button>
+          <button type="button" aria-pressed="false" data-k="w">월세</button>
+        </div>
+        <div data-kc-k="j" set:html={kcBars(jRows, { refL: '수도권', label: '집 종류별 전세 가운데값' })} />
+        <div data-kc-k="w" hidden set:html={kcBars(wRows, { refL: '수도권', label: '집 종류별 월세 가운데값' })} />
+        <div class="kc-key" aria-hidden="true"><span><i></i>{dong}</span><span><i class="ref"></i>수도권 동 가운데</span></div>
+        {ageM && <div class="mt-4" set:html={ageM} />}
+        <details class="kokd-more mt-3">
+          <summary>숫자로 보기</summary>
+          <div class="kok-cand mt-2" tabindex="0" role="region" aria-label="집 종류별 숫자(옆으로 밀어 볼 수 있어요)">
+            <table class="kok-t">
+              <thead><tr><td></td><th scope="col">전세</th><th scope="col">월세</th><th scope="col">거래</th></tr></thead>
+              <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th><td>{amt(r.j)}<small> / 수도권 {amt(r.cap.j)}</small></td><td>{r.wm == null ? '–' : `${amt(r.wd)} / ${r.wm}만`}<small> / 수도권 {r.cap.w == null ? '–' : `${r.cap.w}만`}</small></td><td>{r.n.toLocaleString('ko-KR')}건</td></tr>)}</tbody>
+            </table>
+          </div>
+        </details>
         <a class="kokd-link mt-2" href={rentPath(sido, a.sigungu, dong)}>건물별 거래·면적별 시세 자세히<Icon name="chevron-right" size={18} /></a>
       </section>
     )}
@@ -135,13 +157,12 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <!-- ④ 생활 -->
     <section class="mt-5" aria-labelledby="kokd-life">
       <h2 id="kokd-life" class="kokd-h">생활</h2>
+      {lifeM.length > 0 && <div class={`kc-meters${lifeM.length > 1 ? ' two' : ''}`} set:html={lifeM.join('')} />}
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
         <li><Icon name="file-text" size={20} /><span>무인민원발급기</span><b>{ks.list.length ? `${ks.list.length}곳${k24 ? ` · 24시간 ${k24}` : ''}` : '없음'}</b>{ks.href && <a href={ks.href}>보기</a>}</li>
-        {elev && <li><Icon name="slope" size={20} /><span>역에서 오르막</span><b>{elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`}<small> · {elev.st}역에서{ELEV_MEDIAN != null && ` · 수도권 동 가운데 ${ELEV_MEDIAN}m`}</small></b></li>}
         {last && <li><Icon name="moon" size={20} /><span>역 막차</span><b>평일 {clock(last.wk)}<small> · {last.st}역 {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small></b></li>}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
-        {life?.one != null && <li><Icon name="info" size={20} /><span>1인 세대</span><b>약 {life.one}%{LIFE_MEDIAN.one != null && <small> · 수도권 동 가운데 {LIFE_MEDIAN.one}%</small>}</b></li>}
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
         {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
@@ -152,11 +173,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     {nb.length > 0 && (
       <section class="mt-5" aria-labelledby="kokd-nb">
         <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? ` · ${main.name} 전세 시세` : ''}</small></h2>
-        <ul class="kokd-next mt-2">
-          {nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0]; const intro = walkIntro(walkOf(r[9] as [number, number] | null)); return (
-            <li><a href={href} data-keep-q><b>{r[1]}<small>{d.toFixed(1)}km</small></b>{intro && <span>{intro}</span>}<em>{amt(m?.[0] ?? null)}</em></a></li>
-          ); })}
-        </ul>
+        <div set:html={nbBars} />
       </section>
     )}
     <section class="kokd-end mt-5" aria-label="다 본 뒤">

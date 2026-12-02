@@ -15,6 +15,7 @@ import { m2py, py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 import { ICONS } from '../lib/icons.ts';
+import { kcSeg } from '../lib/kc.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
 // 원룸·다가구(3)는 건물별 자료가 없다(지번 일부 비공개, 2026-12-01) → 목록이 비고 안내만
 export const bldType = () => ({ v: 0, o: 1, a: 2, h: 3 } as const)[rentMode().t];
@@ -183,7 +184,15 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
     const avg = months.map((m) => { const xs = g.filter((d) => d.m === m).map(val); return [m, xs.reduce((a, c) => a + c, 0) / xs.length] as const; });
     if (avg.length > 1) add('polyline', { points: avg.map(([m, v]) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' '), fill: 'none', stroke: bands ? BANDS[gi].c : '#3B7366', 'stroke-width': 2, 'stroke-linejoin': 'round', opacity: bands ? 0.7 : 1 });
   });
-  for (const d of sorted) add('circle', { cx: x(d.m).toFixed(1), cy: y(val(d)).toFixed(1), r: 4, fill: bands ? BANDS[bandOf(d.dep)].c : '#3B7366', stroke: '#fff', 'stroke-width': 1.5 });
+  // 점마다 말풍선(2026-12-02 사용자 '마우스 갖다대면 실제 값'): 계약한 달·값·넓이. 누르기 쉬운 투명 원(r 12)을 함께
+  for (const d of sorted) {
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'kc-pt'); g.setAttribute('tabindex', '0');
+    g.dataset.kc = JSON.stringify({ t: `${ymText(f.from, d.m)} 계약 · ${m2py(area)}`, v: d.mon ? `월세 ${amt(d.dep)} / ${d.mon}만` : `전세 ${amt(d.dep)}`, r: [['', `이 넓이 ${kind === 'j' ? '전세' : '월세'} 3년`, `${deals.length}건`]] });
+    const cx = x(d.m).toFixed(1), cy = y(val(d)).toFixed(1);
+    const hit = document.createElementNS(NS, 'circle'); for (const [k, v] of Object.entries({ cx, cy, r: 12, fill: 'transparent' })) hit.setAttribute(k, String(v));
+    const dot = document.createElementNS(NS, 'circle'); for (const [k, v] of Object.entries({ cx, cy, r: 4.5, fill: bands ? BANDS[bandOf(d.dep)].c : '#3B7366', stroke: '#fff', 'stroke-width': 2, class: 'md' })) dot.setAttribute(k, String(v));
+    g.append(hit, dot); svg.appendChild(g);
+  }
   return svg;
 }
 
@@ -234,8 +243,10 @@ function renewBox([n, m, same, over5, down]: Renew) {
   const box = h('div', 'bld-renew');
   const t = h('p', 'bld-renew-t');
   t.append(document.createTextNode('전세 재계약 '), h('b', 'num', `보통 ${sgn(m)}`), document.createTextNode(` · 3년 ${n}건`));
-  const parts = [same ? `그대로 ${same}건` : '', over5 ? `5% 넘게 올림 ${over5}건` : '', down ? `내림 ${down}건` : ''].filter(Boolean);
-  box.append(t, h('p', 'bld-renew-s', `${parts.length ? `${parts.join(' · ')} · ` : ''}같은 집 종전 계약과 견준 값`));
+  // 나눈 막대(2026-12-02 '글보다 그래프'): 내림 · 그대로 · 5% 이하로 올림 · 5% 넘게 올림. 마우스 올리면·누르면 건수
+  const up = Math.max(0, n - same - over5 - down);
+  const bar = h('div'); bar.innerHTML = kcSeg([{ l: '내림', n: down, c: 3 }, { l: '그대로', n: same, c: 4 }, { l: '5% 이하로 올림', n: up, c: 1 }, { l: '5% 넘게 올림', n: over5, c: 0 }], { label: `전세 재계약 ${n}건` });
+  box.append(t, ...bar.childNodes, h('p', 'bld-renew-s', '같은 집 종전 계약과 견준 값'));
   return box;
 }
 
