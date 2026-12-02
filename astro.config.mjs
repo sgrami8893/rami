@@ -49,9 +49,9 @@ const chunks = Object.fromEntries(
 export default defineConfig({
   site: SITE_URL, // robots.txt 도 이 값으로 생성(src/pages/robots.txt.ts)
   trailingSlash: 'always',
-  // CSS는 파일 하나로 따로(2026-12-02 첫 로딩 점검): 예전엔 왕복 1회를 줄이려 HTML에 넣었는데 CSS가 300KB로 커져 모든 페이지 HTML이
-  // 매번 그만큼 무거웠다(압축 73KB). 따로 두면 한 번 받고 1년 캐시, 다음 화면부터는 HTML만 받는다. 작은 조각(4KB 미만)만 HTML에 넣는다
-  build: { format: 'directory', inlineStylesheets: 'auto' },
+  // 첫 화면까지 왕복 1회를 줄이려고 CSS를 HTML에 넣는다(대부분 검색으로 한 페이지만 보고 나가는 방문이라 이득이 큼).
+  // 2026-12-02 따로 떼어(auto) 재 보니 느린 4G 첫 글자가 1.1초→2.0초로 늦어지고(58KB CSS가 그리기를 막음) 지도 스크립트도 그만큼 늦게 돌아 되돌림
+  build: { format: 'directory', inlineStylesheets: 'always' },
   // 링크에 손가락·마우스를 올리면 다음 페이지를 미리 받아 둔다(화면에 보이는 링크 전체를 받지는 않음: 데이터 절약)
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return !noindex.has(p) && !notLive.some((t) => p.startsWith(t)); }, chunks,
