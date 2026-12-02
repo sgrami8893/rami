@@ -1,4 +1,4 @@
-// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·다이소·마트·코인빨래방·헬스장·카페·소아과.
+// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·다이소·마트·코인빨래방·헬스장·카페·소아과·동물병원(2026-12-03 반려).
 // 자료(둘 다 공공데이터포털, 키 DATA_GO_KR_KEY = GitHub 비밀값, 2026-12-02 활용신청 승인):
 //   소상공인시장진흥공단_상가(상권)정보_API(B553077 sdsc2): 업종 소분류 코드로 시·도마다 받는다. 분기마다 새로 나옴.
 //   건강보험심사평가원_병원정보서비스(B551182 hospInfoServicev2): 진료과목 11(소아청소년과), 이름에 '소아'·'어린이'가 든 곳만.
@@ -6,7 +6,7 @@
 //   npm run fetch-shops              # 수도권 전체(20분쯤)
 //   npm run fetch-shops -- --probe   # 업종 코드 목록·응답 모양만(저장 안 함)
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { SHOP_KIND, MART, type ShopKind } from './lib/shops.ts';
+import { SHOP_KIND, MART, VET_NAME, type ShopKind } from './lib/shops.ts';
 
 const KEY = process.env.DATA_GO_KR_KEY ?? '';
 if (!KEY) throw new Error('DATA_GO_KR_KEY가 없어요');
@@ -51,7 +51,7 @@ const r5 = (v: unknown) => Math.round(Number(v) * 1e5) / 1e5;
 const nm = (s: Store) => `${s.bizesNm ?? ''}${s.brchNm ? ` ${s.brchNm}` : ''}`.trim();
 if (process.argv.includes('--probe')) {
   const j = await sdsc('smallUpjongList', {});
-  for (const it of j.body?.items ?? []) if (/^G204|^G212|^S209|^R103|^I212|^Q102|^P1/.test(it.indsSclsCd)) console.log(it.indsSclsCd, it.indsSclsNm);
+  for (const it of j.body?.items ?? []) if (/^G204|^G212|^S209|^R103|^I212|^Q102|^P1/.test(it.indsSclsCd) || VET_NAME.test(it.indsSclsNm ?? '')) console.log(it.indsSclsCd, it.indsSclsNm);
   // 다이소는 어느 업종으로 들어 있나(마포·강남·수원 전체에서 이름으로)
   for (const sg of ['11440', '11680', '41111']) {
     const xs = await stores(sg, {}, 'signguCd');
@@ -68,7 +68,15 @@ const add = (k: ShopKind, n: string, lat: unknown, lng: unknown) => {
   rows.push([k, n, a, b]); count[k] = (count[k] ?? 0) + 1;
 };
 
+// 동물병원 업종 코드(2026-12-03): 소분류 목록에서 이름으로 찾는다
+const vetCodes: string[] = ((await sdsc('smallUpjongList', {})).body?.items ?? []).filter((it: Store) => VET_NAME.test(String(it.indsSclsNm ?? ''))).map((it: Store) => String(it.indsSclsCd));
+console.log(`동물병원 업종: ${vetCodes.join(', ') || '못 찾음'}`);
 for (const [sido] of SIDO) {
+  for (const code of vetCodes) {
+    const xs = await stores(sido, { indsSclsCd: code });
+    for (const s of xs) add('vet', nm(s), s.lat, s.lon);
+    console.log(`${sido} ${code} vet: ${xs.length}`);
+  }
   // 소분류 하나에 한 종류(편의점·빨래방·헬스장·카페)
   for (const [code, k] of Object.entries(SHOP_KIND)) {
     const xs = await stores(sido, { indsSclsCd: code });
@@ -103,7 +111,7 @@ for (const [, sido] of SIDO) {
 }
 
 console.log(`전체 ${rows.length}: ${JSON.stringify(count)}`);
-for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
+for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids', 'vet']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
 mkdirSync('src/data/life', { recursive: true });
 const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 writeFileSync('src/data/life/shops.json', JSON.stringify({ at, rows }));
