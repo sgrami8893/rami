@@ -15,7 +15,7 @@ const ICON: Record<string, string> = {
   fest: '<path d="M5 21V4"/><path d="M5 4l14 4-14 5"/>',
   water: '<path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2.5-2 4.5-2S19 9 21 9"/><path d="M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/><path d="M6 20h12"/>',
 };
-const label = (r: TourRow) => (r.k === 'water' ? '천 · 산책·러닝' : r.k === 'market' ? '전통시장' : r.k === 'park' ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
+const label = (r: TourRow) => (r.k === 'water' ? '천 · 산책·러닝' : r.k === 'market' ? '전통시장' : r.k === 'park' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())) ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
 const sub = (r: TourRow) => (r.k === 'water' || r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
 // 축제는 공식 홈페이지(없으면 이름 검색), 나머지는 카카오맵 그 자리
 const map = (r: TourRow) => (r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`);
@@ -45,7 +45,7 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
   </ul>
   </div>
   <details class="kok-fold mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '자료 출처'}</summary><p class="kok-note">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p></details>
-  {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 곳(시장·공원·볼거리·축제): `}>빠진 곳이나 축제 알려 주기</button>}
+  {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 공원·산책길: `}>빠진 공원·산책길 알려 주기</button>}
 </section>
 )}
 <style is:global>

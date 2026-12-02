@@ -18,8 +18,8 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
   </div>
   {kind && (
     <div class="v-seg" role="group" aria-label="전세·월세">
-      <button type="button" data-rm-k="j" aria-pressed="true">전세</button>
-      <button type="button" data-rm-k="w" aria-pressed="false">월세</button>
+      <button type="button" data-rm-k="j" aria-pressed="false">전세</button>
+      <button type="button" data-rm-k="w" aria-pressed="true">월세</button>
     </div>
   )}
   {kind && <FilterSheet tool="rent" />}

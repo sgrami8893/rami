@@ -107,15 +107,15 @@ export const SOURCES: Source[] = [
     },
   },
   {
-    id: 'tour', name: '동네 둘러보기(전통시장·공원·축제·볼거리)',
+    id: 'tour', name: '동네 둘러보기(공원·볼거리, 2026-12-03 시장·축제 뺌)',
     files: ['src/data/life/tour.json', 'src/data/tour.report.json'],
-    origin: '전국전통시장표준데이터, 전국도시공원정보표준데이터(15012890), 전국문화축제표준데이터(15013104), 한국관광공사 국문 관광정보 TourAPI(15101578)', cycle: '수시(축제는 계속 바뀜)',
+    origin: '전국도시공원정보표준데이터(15012890), 한국관광공사 국문 관광정보 TourAPI(15101578)', cycle: '수시',
     mode: 'auto', how: 'tour-data.yml 매주 월 05:23', maxAgeDays: 10,
     asOf: (c) => d10(c.json('src/data/life/tour.json')?.at),
     extra: (c) => {
       const r = c.json('src/data/tour.report.json'); const out: string[] = [];
       if (!c.exists('src/data/life/tour.json')) return ['동네 둘러보기 자료가 아직 없어요 → 공공데이터포털에서 4가지 활용신청 뒤 tour-data.yml 실행'];
-      for (const [k, n] of [['market', '전통시장'], ['park', '도시공원'], ['fest', '축제'], ['sight', '관광공사 볼거리']] as const) {
+      for (const [k, n] of [['park', '도시공원'], ['sight', '관광공사 볼거리']] as const) {
         const e = r?.[`${k}Error`];
         if (e && (!r?.[k]?.at || d10(e.at)! >= r[k].at)) out.push(`${n} 자료를 마지막으로 받을 때 오류: ${e.msg}`);
       }
@@ -130,7 +130,7 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
-    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과)',
+    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원)',
     files: ['src/data/life/shops.json'],
     origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',
     mode: 'auto', how: 'shop-data.yml 매달 5일 06:13', maxAgeDays: 40,
@@ -155,18 +155,18 @@ export const SOURCES: Source[] = [
     id: 'kiosks', name: '무인민원발급기',
     files: ['src/data/kiosks.json', 'src/data/kiosks.report.json', 'src/data/region-stats.json'],
     origin: '지방행정 인허가(localdata.go.kr) 무인민원발급기 CSV 2개(해외 접속 불가)', cycle: '매일(지자체 입력)',
-    mode: 'pc', how: `localdata.go.kr에서 CSV 2개를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh`, maxAgeDays: 90,
+    mode: 'pc', how: '멈춤 — 2026-12-03 사용자 "요즘 무인발급기를 쓰냐"로 페이지를 뺐어요(옛 주소는 첫 화면으로). 더 받지 않아요',
   },
   {
     id: 'kiosk-geo', name: '무인민원발급기 좌표',
     files: ['src/data/kiosk-geo.json'],
     origin: '주소정보 내비게이션용DB로 도로명주소 → 좌표', cycle: '발급기 자료를 새로 받을 때',
-    mode: 'pc', how: `${PC_PULL}npm run pc-refresh`,
+    mode: 'pc', how: '멈춤(2026-12-03 무인발급기 페이지 뺌)',
     extra: (c) => {
       const k = c.json('src/data/kiosks.json'), g = c.json('src/data/kiosk-geo.json');
       if (!Array.isArray(k) || !g) return [];
       const miss = new Set(k.filter((x: any) => !x.lat && x.roadAddress && !g[x.roadAddress]).map((x: any) => x.roadAddress)).size;
-      return miss > 60 ? [`좌표 없는 무인발급기 주소가 ${miss}곳이에요 → PC에서 좌표 채우기`] : [];
+      return miss < 0 ? [] : []; // 2026-12-03 페이지를 빼서 좌표 알림도 멈춤
     },
   },
   {

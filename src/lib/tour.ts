@@ -5,7 +5,15 @@ import { pickForDong, introLine, festDays, walkIntro, pickWalk, walkMin, normNam
 const files = import.meta.glob<{ default: { at?: string; rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
 const raw = files['../data/life/tour.json']?.default ?? null;
 // 2026-12-01 사용자 '차 있는 사람 많아, 시장은 그냥 빼자'(젊은 1인·신혼부부 세입자): 전통시장은 화면 어디에도 쓰지 않는다
-const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market') };
+// 2026-12-03 사용자 '축제는 우리 방향에 안 맞는 듯'(1년에 며칠뿐, 2년 살 집 고르기·동네 홍보 둘 다 약함): 축제도 쓰지 않는다
+const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market' && r.k !== 'fest') };
+/** 둘러보기 카드·핀·소개 한 줄에 쓸 것(2026-12-03 사용자 '살고 싶은 동네 홍보', '관광지 없으면 아쉽지 않나'): 사는 사람이 매일 누리는 곳 —
+ *  공원·천, 걸어서 갈 곳(언덕·길·숲·광장·둘레길·궁 등), 도서관·미술관·박물관. 기념관·관청·묘역·종교시설 같은 곳은 뺀다(동 위 그림에는 그대로 쓴다) */
+const nm0 = (n: string) => n.replace(/\s*[\[(][^\])]*[\])]\s*/g, '').trim();
+const WALK_SPOT = /(공원|숲|산|천|강|호수|저수지|길|거리|광장|수목원|유원지|둘레길|언덕|동산|정원|궁|성곽|성|마을|한옥마을|전망대|섬|코스|계곡|습지|원|정)$/;
+const CULTURE = /(도서관|미술관|박물관|문학관|갤러리|아트센터|문화센터|문화회관|문화원|아트홀|공연장|극장)/;
+const NOT_DAILY = /(묘|추모|납골|봉안|장례|기념관|기념탑|기념비|구청|시청|군청|청사|사무소|교회|성당|사찰|사당|절|암$|사$|본부|빌딩|타워$|리조트|병원|학원)/;
+export const daily = (r: TourRow) => r.k === 'park' || r.k === 'water' || (r.k === 'sight' && !NOT_DAILY.test(nm0(r.n)) && (WALK_SPOT.test(nm0(r.n)) || CULTURE.test(nm0(r.n))));
 const byDong = new Map<string, TourRow[]>();
 for (const r of data?.rows ?? []) byDong.set(r.d, [...(byDong.get(r.d) ?? []), r]);
 export const TOUR_AT = data?.at ?? null;
@@ -13,7 +21,8 @@ export const TOUR_AT = data?.at ?? null;
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 export function tourOf(code: string | null | undefined) {
   const rows = code ? byDong.get(code) ?? [] : [];
-  return { cards: pickForDong(rows, today), intro: introLine(rows), hasTourApi: rows.some((r) => r.id.startsWith('t')) };
+  const d = rows.filter(daily);
+  return { cards: pickForDong(d, today), intro: introLine(d), hasTourApi: d.some((r) => r.id.startsWith('t')), all: pickForDong(rows, today) };
 }
 export { festDays, WALK_MAX };
 export type { TourRow, WalkRow };
@@ -62,9 +71,11 @@ export const streamLines = (c: LL, rows: { row: StreamRow }[]) => rows.flatMap((
 /** 동 페이지 위쪽: 소개 한 줄 + 카드 + 지도 핀(걸어서). 근처에 아무것도 없으면 그 동 안 자료로(분 없이) */
 export function walkView(code: string | null | undefined, c: [number, number] | null | undefined) {
   const near = streamsNear(c);
-  const list = walkOf(c);
+  const all = walkOf(c);
+  const list = all.filter(daily);
   const own = tourOf(code);
-  return { list, cards: list.length ? pickWalk(list) : own.cards, intro: walkIntro(list) ?? own.intro, walk: list.length > 0, lines: c && near.length ? streamLines(c, near.slice(0, 2)) : [], hasTourApi: (list.length ? list : own.cards).some((r) => r.id.startsWith('t')) };
+  // art: 동 위 그림(DongArt)은 시장·볼거리 지붕까지 그대로 그린다(2026-12-03 '동네 얼굴' 유지)
+  return { list, art: all.length ? all : own.all, cards: list.length ? pickWalk(list) : own.cards, intro: walkIntro(list) ?? own.intro, walk: list.length > 0, lines: c && near.length ? streamLines(c, near.slice(0, 2)) : [], hasTourApi: (list.length ? list : own.cards).some((r) => r.id.startsWith('t')) };
 }
 /** 축제(끝나지 않은 것, 시작 날짜 순). 화면에서 이번 달 것만 다시 거른다 */
 export const FESTS = (data?.rows ?? []).filter((r) => r.k === 'fest' && (r.e ?? r.s ?? '') >= today).sort((a, b) => (a.s ?? '').localeCompare(b.s ?? ''));

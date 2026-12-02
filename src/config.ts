@@ -20,14 +20,14 @@ export const SITE_URL = isPreview
   : OLD_HOSTS[new URL(rawSite).hostname] ?? rawSite;
 /** 정식 도메인이 아닌 주소(*.pages.dev 등)로 빌드하면 검색엔진 수집을 막는다(임시 주소 색인·중복 방지). */
 export const NOINDEX_ALL = new URL(SITE_URL).hostname !== new URL(PROD_URL).hostname;
-export const SITE_DESC = '세입자 편에서 보는 동네 지도. 혼자 살 첫 집도, 둘이 살 신혼집도 서울·경기·인천 동네를 출퇴근 시간과 실제 계약된 전월세 값으로 고르고, 걸어서 갈 공원·이번 달 축제 같은 그 동네의 좋은 점까지 알아 가요.';
+export const SITE_DESC = '세입자 편에서 보는 동네 지도. 혼자 살 첫 집도, 둘이 살 신혼집도 서울·경기·인천 동네를 출퇴근 시간과 실제 계약된 전월세 값으로 고르고, 걸어서 갈 공원·천변 산책길 같은 그 동네의 좋은 점까지 알아 가요.';
 
 /**
  * 허브(/)에 노출할 도구. 도구마다 독립 하위 폴더 + 독립 사이트맵(sitemap-<slug>-0.xml).
  * status 'soon' 은 링크 없이 "준비 중"으로만 표시(빈 페이지를 색인시키지 않음).
  */
 export const TOOLS = [
-  { slug: 'muin', name: '무인민원발급기 찾기', path: '/muin/', status: 'live', desc: '서울·경기·인천 무인민원발급기 위치, 지금 운영시간인 곳, 24시간·주말 운영, 등기부등본·가족관계증명서 발급 기기.' },
+  { slug: 'muin', name: '무인민원발급기 찾기', path: '/muin/', status: 'soon', desc: '서울·경기·인천 무인민원발급기 위치, 지금 운영시간인 곳, 24시간·주말 운영, 등기부등본·가족관계증명서 발급 기기.' },
   { slug: 'waste', name: '대형폐기물 수수료', path: '/waste/', status: 'soon', desc: '가구·가전 버릴 때 우리 동네 대형폐기물 배출 수수료 확인.' },
   { slug: 'parking', name: '공영주차장 찾기', path: '/parking/', status: 'live', desc: '서울·경기·인천 공영주차장 4,700여 곳의 요금과 운영시간, 무료 주차장, 2시간 주차 요금 비교.' },
   { slug: 'rent', name: '아파트·빌라·오피스텔 전월세 시세', path: '/rent/', status: 'live', desc: '서울·경기·인천 아파트·빌라·오피스텔 전월세 실거래 시세(최근 12개월). 빌라·오피스텔도 지도에서 건물마다 실거래 가격을 보여 주고, 중개보수·전월세 전환 계산기도 있어요.' },

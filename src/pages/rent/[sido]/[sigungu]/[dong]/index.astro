@@ -33,7 +33,7 @@ import { rentPlace, amt } from '../../../../../lib/rent-view.ts';
 import { HAS_BUILDINGS, buildingSplit, buildingListSsr } from '../../../../../lib/rent-buildings.ts';
 import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
-import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
+import { dongCode, parkingOf } from '../../../../../lib/move.ts';
 export function getStaticPaths() { return DONG_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -54,14 +54,12 @@ const v = a.byType.villa, o = a.byType.officetel;
 const main = v && (!o || v.n >= o.n) ? v : o;
 // 이사할 때 함께 보기(2026-11-30 이사 동네 묶음, 2026-11-27 제미나이 '이사 동선' 확장): 이 동 공영주차장·무인발급기는 이름까지, 없으면 시·군·구로. 이사 준비·비교로 잇는다
 const code = dongCode(sido, a.sigungu, dong);
-const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
+const pk = parkingOf(sido, a.sigungu, dong);
 const topLots = [...pk.lots].sort((x, y) => (y.spaces ?? 0) - (x.spaces ?? 0)).slice(0, 2);
-const k24 = ks.list.filter((k) => k.is24h).length;
 // '이사 가면 · 출퇴근·옆 동네'는 위쪽 답 아래에서 여기 맨 앞으로(2026-12-01 사용자 '저기 필요한 거?')
 const links = [
   ...(code ? [{ href: `/kok/${sido}/${a.sigungu}/${encodeURIComponent(dong)}/`, t: `${dong} 출퇴근 시간 · 옆 동네`, s: '회사까지 걸리는 시간, 가까운 동네 시세', ic: 'navigation' as const, k: 'kok' }] : []),
   ...(pk.href ? [{ href: pk.href, t: pk.lots.length ? `${dong} 공영주차장 ${pk.lots.length}곳` : `${a.sigunguName} 공영주차장`, s: topLots.length ? topLots.map((l) => `${l.name.replace(/\s+/g, '')}${l.spaces ? ` ${l.spaces}칸` : ''}`).join(' · ') : '요금·운영시간', ic: 'square-parking' as const, k: 'parking' }] : []),
-  ...(ks.href ? [{ href: ks.href, t: ks.list.length ? `${dong} 무인민원발급기 ${ks.list.length}곳` : `${a.sigunguName} 무인민원발급기`, s: ks.list.length ? `${k24 ? `24시간 ${k24}곳 · ` : ''}등본·건축물대장 떼는 곳` : '전입신고 뒤 등본·서류 떼는 곳', ic: 'file-text' as const, k: 'muin' }] : []),
   { href: '/rent/move/', t: '계약하고 꼭 할 일 3가지', s: '전입신고·확정일자·임대차 신고 마감일', ic: 'list-check' as const, k: 'rent' },
 ];
 const share = rentShare(dong, a);

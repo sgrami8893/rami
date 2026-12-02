@@ -72,7 +72,7 @@ function mount(root: HTMLElement) {
     ar: (P.get('ar') ?? '').split(',').filter((x) => /^[a-z]+\.[a-z0-9-]+$/.test(x)).slice(0, 3),
     by: (P.get('by') === 'c' ? 'c' : 's') as 's' | 'c',
     to: P.get('to') ?? '',
-    k: (P.get('k') === 'w' ? 'w' : 'j') as 'j' | 'w',
+    k: (P.get('k') === 'j' ? 'j' : 'w') as 'j' | 'w', // 기본 월세(2026-12-03)
     dep: Number(P.get('dep')) || 0,
     mon: Number(P.get('mon')) || 0,
     t: (['v', 'o', 'a'].includes(P.get('ht') ?? '') || (P.get('ht') === 'h' && document.querySelector('#kok [data-t="h"], [data-t="h"]')) ? P.get('ht') : 'v') as KokType, // 원룸 버튼이 없으면(2026-12-01 참고 한 줄로) h는 빌라로

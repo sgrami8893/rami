@@ -6,7 +6,7 @@ export type RentModeState = { t: 'v' | 'o' | 'a' | 'h'; k: 'j' | 'w' };
 export const T_NAME = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
 export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
-  return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'w' ? 'w' : 'j' }; // 기본은 아파트(2026-11-30 사용자)
+  return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'j' ? 'j' : 'w' }; // 기본은 아파트(2026-11-30 사용자)·월세(2026-12-03 사용자: 대상 세입자 대부분이 월세)
 };
 const paint = () => {
   const m = rentMode();
@@ -30,7 +30,7 @@ export function setRentType(t: RentModeState['t']) {
   if (rentMode().t === t) return;
   d.rt = t;
   const m = rentMode();
-  try { if (m.t === 'a' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
+  try { if (m.t === 'a' && m.k === 'w') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
   paint(); syncUrl(m);
   document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
 }
@@ -56,7 +56,7 @@ export function initRentMode() {
     // 원룸·다가구로 바꾸면 월세로(원룸 거래의 약 84%가 월세, 2026-12-01). 그 뒤 전세를 누르면 그대로 둔다
     if (b.dataset.rmT) { if (b.dataset.rmT === 'h' && d.rt !== 'h') d.rk = 'w'; d.rt = b.dataset.rmT; } else if (b.dataset.rmK) d.rk = b.dataset.rmK;
     const m = rentMode();
-    try { if (m.t === 'a' && m.k === 'j') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
+    try { if (m.t === 'a' && m.k === 'w') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m.t + m.k); } catch { /* 이번 화면에만 */ }
     paint();
     syncUrl(m);
     document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));

@@ -37,7 +37,7 @@ jobs:
 
       - name: 받기
         if: github.event_name != 'pull_request'
-        run: npm run fetch-tour -- --only "${{ inputs.only || 'market,park,fest,sight' }}" 2>&1 | tee tour.log; exit ${PIPESTATUS[0]}
+        run: npm run fetch-tour -- --only "${{ inputs.only || 'park,sight' }}" 2>&1 | tee tour.log; exit ${PIPESTATUS[0]}
 
       - name: 검사
         if: github.event_name != 'pull_request'
