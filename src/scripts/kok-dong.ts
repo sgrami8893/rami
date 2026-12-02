@@ -6,7 +6,7 @@ import { announce } from './copy.ts';
 import { toast } from './ui/toast.ts';
 import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
-import { loadSubway, loadLate, lastFrom, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
+import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
 import { clock } from '../lib/clock.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
@@ -71,7 +71,10 @@ function mount(root: HTMLElement) {
             const up = (JSON.parse(root.dataset.elev || '[]') as [number, number][]).find((e) => e[0] === x.si)?.[1];
             // 막차(2026-12-02): 도착지 쪽 역에서 이 길에 타는 역(x.si)까지 열차로 오는 가장 늦은 평일 출발(시각표, /geo/late.json)
             const lt = await loadLate().then((late) => lastFrom(g, late, place!.ll).get(x.si!)).catch(() => undefined);
-            txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림${lt ? ` · <span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''}</small>`;
+            // 출근길 붐빔(2026-12-02): 이 길 첫 열차가 타는 역을 떠날 때 아침 8시 혼잡도(서울교통공사 1~8호선, 정원 대비 %)
+            const cw = await loadCrowd().then((c) => crowdOn(c, x.ride!)).catch(() => null);
+            const ex = [cw ? `<span class="kokd-last">${esc(g.s[cw.at][0])}역 아침 8시 붐빔 ${cw.board}%</span>` : '', lt ? `<span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''].filter(Boolean);
+            txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림</small>${ex.length ? `<small class="kokd-me-x">${ex.join(' · ')}</small>` : ''}`;
           } }
         lines.unshift(`<div class="kokd-me-i"><span>${esc(place.n)}까지</span><b>${txt}</b>${by === 'c' ? `<small>직선 ${km(self[9], place.ll).toFixed(1)}km · 출근 시간 어림</small>` : ''}</div>`);
         const r = me.querySelector<HTMLAnchorElement>('[data-route]')!; r.hidden = false; r.href = routeLinks(`${root.dataset.sg} ${name}`, place.n).kakao;

@@ -34,7 +34,13 @@ export function fromPlace(g: Subway, to: [number, number]) {
     for (const [v, t] of adj[u]) { const nd = d + (t < 0 ? XFER_S : t); if (nd < D[v]) { D[v] = nd; via[v] = u; push(nd, v); } }
   }
   /** 동 가운데에서 도착지까지 분. 걸어서가 더 빠르면 걷기. 역이 2km 밖이면 null(+가까운 역 거리) */
-  return (from: [number, number]): { min: number; walk: boolean; st?: string; line?: string; si?: number } | { min: null; near: number } => {
+  /** 타는 역에서 도착지 쪽 역까지 정차 순서(같은 이름 역=갈아타기·운영 경계는 하나로) */
+  const ride = (i: number) => {
+    const out = [i];
+    while (via[i] >= 0) { i = via[i]; if (g.s[i][0] !== g.s[out[out.length - 1]][0]) out.push(i); else out[out.length - 1] = i; }
+    return out;
+  };
+  return (from: [number, number]): { min: number; walk: boolean; st?: string; line?: string; si?: number; ride?: number[] } | { min: null; near: number } => {
     const direct = km(from, to);
     let best = Infinity, bi = -1, nearest = Infinity;
     g.s.forEach((s, i) => {
@@ -47,7 +53,7 @@ export function fromPlace(g: Subway, to: [number, number]) {
     const w = walkS(direct);
     if (direct <= WALK_MAX_KM && w <= best) return { min: Math.round(w / 60), walk: true };
     if (bi < 0) return { min: null, near: Math.round(nearest * 10) / 10 };
-    return { min: Math.round(best / 60), walk: false, st: g.s[bi][0], line: g.s[bi][1], si: bi };
+    return { min: Math.round(best / 60), walk: false, st: g.s[bi][0], line: g.s[bi][1], si: bi, ride: ride(bi) };
   };
 }
 
@@ -101,4 +107,23 @@ export function lastFrom(g: Subway, late: Late, to: [number, number], day: 'wk' 
     if (out.size >= n) break;
   }
   return out;
+}
+
+// ───── 출근길 붐빔(2026-12-02) ─────
+// 서울교통공사 지하철 혼잡도(/geo/crowd.json, scripts/geo/build-crowd.py): 역 × 다음 역 방향 × 평일 아침 30분 칸, 정원 대비 %.
+export type Crowd = { v: 1; at: string; slots: string[]; d: Record<string, number[][]> };
+let crowdP: Promise<Crowd> | null = null;
+export const loadCrowd = () => (crowdP ??= fetch(dv('/geo/crowd.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Crowd>; }));
+/** 그 길에서 서울교통공사 구간(1~8호선)에 처음 타는 역을 떠날 때와, 가는 동안 가장 붐빌 때(아침 8시 칸). 그 구간이 없으면 null */
+export function crowdOn(c: Crowd, ride: number[], slot = '8:00') {
+  const k = c.slots.indexOf(slot) + 1;
+  if (k < 1) return null;
+  let board: { v: number; i: number } | null = null, top: { v: number; i: number } | null = null;
+  for (let j = 0; j + 1 < ride.length; j++) {
+    const v = c.d[ride[j]]?.find((r) => r[0] === ride[j + 1])?.[k];
+    if (v == null) continue;
+    board ??= { v, i: ride[j] };
+    if (!top || v > top.v) top = { v, i: ride[j] };
+  }
+  return board && top ? { board: board.v, at: board.i, top: top.v, topAt: top.i } : null;
 }
