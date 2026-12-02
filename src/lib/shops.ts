@@ -33,3 +33,30 @@ export function shopSources(list: ShopNear[]) {
     list.some((s) => s.k === 'kids') && { name: '건강보험심사평가원 병원정보서비스(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('병원정보서비스'), label: '수집일', date },
   ].filter(Boolean) as { name: string; url: string; label: string; date: string }[];
 }
+
+/** 가장 가까운 한 곳까지 걸어서 분(주변 3×3 칸, 약 1km 안). 그보다 멀면 null */
+function nearestMin(k: ShopKind, c: [number, number]) {
+  const la = Math.floor(c[0] * 100), ln = Math.floor(c[1] * 100);
+  let best = Infinity;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const r of grid.get(`${la + i}|${ln + j}`) ?? []) if (r[0] === k) best = Math.min(best, meters(c, [r[2], r[3]]));
+  return Number.isFinite(best) ? walkMin(best) : null;
+}
+export type ShopCover = { k: ShopKind; label: string; t: number; share: number; text: string; far: string | null };
+/** 동 화면 '걸어서 닿는 생활'(2026-12-03 사용자 '동 가운데 기준이면 의미가 있나?' → 시안 '좋아'):
+ *  동 가운데 한 점 대신 이 동에서 전월세 거래가 있던 집(건물)마다 가장 가까운 곳까지 재서, 몇 집이 N분 안인지.
+ *  마트는 뺀다(체인만 수도권 1,004곳, 홈플러스 합정점 빠짐 → 틀린 말이 됨). 집이 10곳 안 되면 빈 배열(화면은 예전 동 가운데 방식) */
+export const COVER_MIN_HOMES = 10;
+export function shopsCover(homes: [number, number][]): ShopCover[] {
+  if (!data || homes.length < COVER_MIN_HOMES) return [];
+  return SHOP_ORDER.filter((k) => k !== 'mart' && k !== 'daiso').map((k) => {
+    const ms = homes.map((h) => nearestMin(k, h));
+    const pct = (t: number) => Math.round((100 * ms.filter((m) => m != null && m <= t).length) / ms.length);
+    const t = pct(5) >= 50 ? 5 : pct(10) >= 50 ? 10 : 15;
+    const share = pct(t);
+    const who = share >= 100 ? '모든 집' : share >= 95 ? '거의 모든 집' : share < 5 ? null : `집 열에 ${Math.max(1, Math.round(share / 10))}곳`;
+    const text = who ? `${who} ${t}분 안` : `대부분 ${WALK_MAX}분 밖`;
+    const worst = ms.some((m) => m == null || m > WALK_MAX) ? null : Math.max(...(ms as number[]));
+    const far = !who || share >= 100 ? null : worst == null ? `먼 집은 ${WALK_MAX}분 넘게` : worst > t ? `먼 집은 ${worst}분` : null;
+    return { k, label: SHOP_NAME[k], t, share, text, far };
+  });
+}
