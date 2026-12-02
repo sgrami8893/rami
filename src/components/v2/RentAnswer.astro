@@ -6,7 +6,7 @@ import { periodShort } from '../../lib/rent-period.ts';
 import EmptyState from '../ui/EmptyState.astro';
 import Term from './Term.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
-type Cmp = { here: string; name: string; x: number; y: number };
+type Cmp = { here: string; name: string; x: number; y: number; xw?: number; yw?: number };
 interface Props { a: RentArea; compare?: { v?: Cmp; o?: Cmp; a?: Cmp; h?: Cmp } }
 const { a, compare = {} } = Astro.props;
 const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트'], ['h', 'house', '원룸·다가구']] as const;
@@ -21,13 +21,20 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
             <div><div class="k" data-l="전세 시세">전세 시세<Term k="median" d={s.jeonse} what={`${a.dong ?? a.sigunguName} ${label} 전세`} /></div><p class="v num">{s.jeonse ? amt(s.jeonse.median) : '-'}</p></div>
             <div><div class="k" data-l="월세 시세">월세 시세 <span class="font-normal">(보증금/월)</span></div><p class="v num">{s.wolse?.deposit && s.wolse.monthly ? <><span class="nw">{amt(s.wolse.deposit.median)}<small> /</small></span> <span class="nw">{s.wolse.monthly.median}<small>만</small></span></> : '-'}</p></div>
           </div>
-          {c && (() => { const d = c.x - c.y, same = Math.abs(d) / c.y < 0.03, mx = Math.max(c.x, c.y); return (
-            <div class="v-cmp">
+          {c && c.x > 0 && c.y > 0 && (() => { const d = c.x - c.y, same = Math.abs(d) / c.y < 0.03, mx = Math.max(c.x, c.y); return (
+            <div class="v-cmp rk-j">
               <div class="cb" aria-hidden="true"><span>{c.here}</span><i style={`width:${Math.round((c.x / mx) * 100)}%`}></i><em>{eok(c.x)}</em></div>
               <div class="cb g" aria-hidden="true"><span>{c.name}</span><i style={`width:${Math.round((c.y / mx) * 100)}%`}></i><em>{eok(c.y)}</em></div>
               <p class="cmpt">{same ? <>{c.name} 전세 시세({amt(c.y)})와 <b>거의 같아요</b></> : <>{c.name} 전세 시세보다 <b>{amt(Math.abs(d))} 원 {d < 0 ? '낮아요' : '높아요'}</b></>}</p>
             </div>
           ); })()}
+          {c && c.xw && c.yw ? (() => { const x = c.xw!, y = c.yw!, d = x - y, same = Math.abs(d) / y < 0.03, mx = Math.max(x, y); return (
+            <div class="v-cmp rk-w">
+              <div class="cb" aria-hidden="true"><span>{c.here}</span><i style={`width:${Math.round((x / mx) * 100)}%`}></i><em>월 {x}만</em></div>
+              <div class="cb g" aria-hidden="true"><span>{c.name}</span><i style={`width:${Math.round((y / mx) * 100)}%`}></i><em>월 {y}만</em></div>
+              <p class="cmpt">{same ? <>{c.name} 월세 시세(월 {y}만)와 <b>거의 같아요</b></> : <>{c.name} 월세 시세보다 <b>한 달 {Math.abs(d)}만 원 {d < 0 ? '낮아요' : '높아요'}</b></>}</p>
+            </div>
+          ); })() : null}
           <p class="note">최근 1년 실제 계약된 {label} · {periodShort()}{s.n < 30 && ' · 거래가 적어 참고만'}</p>
         </>
       ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}

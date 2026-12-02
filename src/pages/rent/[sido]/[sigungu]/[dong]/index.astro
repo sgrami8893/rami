@@ -41,8 +41,10 @@ const sg = stats.areas.find((x) => x.dong === null && x.sido === a.sido && x.sig
 // 시·군·구와 비교(사실 비교만, 판단 없음): 전세 시세 두 값을 막대 + 금액 차이 한 줄로(RentAnswer, 2026-12-01 쉬운 말)
 const cmp = (t: 'villa' | 'officetel' | 'apt' | 'house') => {
   const x = a.byType[t]?.jeonse?.median, y = sg.byType[t]?.jeonse?.median;
-  if (!x || !y) return undefined;
-  return { here: dong, name: a.sigunguName, x, y };
+  const xw = a.byType[t]?.wolse?.monthly?.median, yw = sg.byType[t]?.wolse?.monthly?.median;
+  if ((!x || !y) && (!xw || !yw)) return undefined;
+  // 월세 비교(2026-12-03 기본값 월세): 월세 시세(월)끼리. html[data-rk]에 따라 하나만 보인다
+  return { here: dong, name: a.sigunguName, x: x ?? 0, y: y ?? 0, xw: xw ?? 0, yw: yw ?? 0 };
 };
 const file = fileOf(sido, a.sigungu);
 const bs = HAS_BUILDINGS ? buildingSplit(file, dong) : { many: 0, few: 0 };
