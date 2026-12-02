@@ -1,0 +1,25 @@
+# 새 자료(연령별 인구·지하철 혼잡도·열차시간표) API가 우리 키로 열리는지, 응답 모양이 어떤지 확인한다. 응답 앞부분만 찍는다.
+name: 새 자료 API 확인
+on:
+  pull_request:
+    paths: ['.github/workflows/data-new-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      K: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - name: 확인
+        run: |
+          show() { echo "== $1"; curl -s -m 30 "$2" | head -c ${3:-2500}; echo; echo; }
+          show "연령별 인구(마포구 동)" "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=$K&type=JSON&stdgCd=1144000000&srchFrYm=202610&srchToYm=202610&lv=3&regSeCd=1&numOfRows=2&pageNo=1" 4000
+          P=$(curl -s -m 30 "https://infuser.odcloud.kr/oas/docs?namespace=15071311/v1" | python3 -c "import json,sys,re;d=json.load(sys.stdin);ps=sorted(d['paths'].items(),key=lambda kv:re.findall(r'(\d{8})',kv[1]['get']['summary'])[-1]);print(ps[-1][0])")
+          echo "혼잡도 최신 경로 $P"
+          show "혼잡도" "https://api.odcloud.kr/api$P?serviceKey=$K&page=1&perPage=2&returnType=JSON" 3000
+          curl -s -m 30 "https://www.data.go.kr/data/15143847/openapi.do" -o p.html
+          echo "== 시간표 페이지 단서"; grep -o 'schedule[A-Za-z0-9_/]*' p.html | sort -u | head; grep -o '"[a-zA-Z]*Nm\?"\|<td[^>]*>[a-zA-Z_]\{3,30\}</td>' p.html | sed 's/<[^>]*>//g' | sort -u | head -60 | tr '\n' ' '; echo
+          for op in getTrainSch getStnSchedule ""; do show "시간표 $op" "https://apis.data.go.kr/B553766/schedule/$op?serviceKey=$K&dataType=JSON&numOfRows=2&pageNo=1" 1200; done
