@@ -1583,6 +1583,9 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kok-n b { font-weight: 800; color: var(--kk-act); }
 .kok-n small { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 .kok-it-a { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
+.kokd-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kokd-title .kokd-add { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #CFDCD8; }
+.kokd-title .kokd-add[aria-pressed="true"] { background: var(--kk-act); border-color: var(--kk-act); color: #fff; }
 .kok-add { min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
 .kok-add[aria-pressed="true"] { background: var(--kk-act); color: #fff; }
 .kok-open { display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #C5CBD2; }

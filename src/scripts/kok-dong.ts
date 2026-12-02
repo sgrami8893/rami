@@ -31,7 +31,7 @@ function mount(root: HTMLElement) {
   const adds = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
   let cand: string[] = [];
   try { cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
-  const paintAdd = () => { const on = cand.includes(code); adds.forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '담음' : '후보에 담기'; }); };
+  const paintAdd = () => { const on = cand.includes(code); adds.forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '담음' : b.dataset.short != null ? '담기' : '후보에 담기'; }); };
   paintAdd();
   adds.forEach((add) => add.addEventListener('click', () => {
     if (cand.includes(code)) { cand = cand.filter((c) => c !== code); announce(`${name} 후보에서 뺐어요.`); }
