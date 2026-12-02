@@ -104,6 +104,14 @@ const DEFAULT_MAP = { provider: 'vworld', key: '382E903F-B63C-43C4-AC23-5811EBF7
 const mapProvider = (env('MAP_PROVIDER') || DEFAULT_MAP.provider) as MapProviderKey | 'none' | '';
 const mapKey = env('PUBLIC_MAP_KEY') || (mapProvider === DEFAULT_MAP.provider ? DEFAULT_MAP.key : '');
 const preset = mapProvider && mapProvider in MAP_PROVIDERS ? MAP_PROVIDERS[mapProvider] : null;
+/**
+ * 네이버 지도 바탕(2026-12-02 사용자 '네이버 그대로 바꾸기': 사람들이 익숙한 지도). NCP Maps Web Dynamic Map, 공식 JS SDK(v3)로만 그린다.
+ * 키: 빌드 환경변수 PUBLIC_NAVER_MAP_KEY(콘솔 Application 'dongnekokkok'의 Client ID, 브라우저에 보이는 공개 값, Web 서비스 URL dongnekokkok.kr·localhost:4321로 묶임).
+ * 콘솔 한도: 월 600만(무료량)·초과 허용 안 함 → 한도에 걸리거나 인증이 안 되면 브이월드 → 예비 지도(OpenFreeMap) 순으로 자동 전환(base.ts).
+ * 키가 비면 지금처럼 브이월드만 쓴다. 우리 이름표·카드는 Leaflet 그대로 위에 얹는다(네이버 지도는 아래에서 가운데·확대만 따라감).
+ */
+// astro dev는 .env를 process.env에 넣지 않아 import.meta.env도 본다(로컬 확인용)
+export const NAVER_MAP = { key: env('PUBLIC_NAVER_MAP_KEY') || String((import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_NAVER_MAP_KEY ?? '').trim(), name: '네이버 지도', policyUrl: 'https://www.ncloud.com/product/applicationService/maps' } as const;
 /** 주소 검색에서 '지도에서 보기'를 누를 때만 브라우저가 부르는 브이월드 주소→좌표 변환 키(지도와 같은 공개 키, 결과 저장 안 함) */
 export const VWORLD_KEY = mapProvider === 'vworld' ? mapKey : '';
 /** 실제로 쓸 지도 설정. 테스트용으로 MAP_TILE_URL(키 포함 전체 주소)을 직접 줄 수도 있다. */
@@ -112,6 +120,8 @@ export const MAP = env('MAP_TILE_URL')
   : preset && preset.url && mapKey
     ? { enabled: true, url: preset.url.replace('{key}', encodeURIComponent(mapKey)), attribution: preset.attribution, maxZoom: preset.maxZoom, name: preset.name, policyUrl: preset.policyUrl }
     : { enabled: false, url: '', attribution: '', maxZoom: 19, name: '', policyUrl: '' };
+/** 화면에 적는 배경지도 이름(네이버 키가 있으면 네이버, 없으면 브이월드) */
+export const BASE_MAP = NAVER_MAP.key && MAP.enabled ? { name: NAVER_MAP.name, policyUrl: NAVER_MAP.policyUrl } : { name: MAP.name, policyUrl: MAP.policyUrl };
 
 /**
  * /parking/ 미리보기. PARKING_PREVIEW=1 로 빌드하면 TOOLS의 parking이 'soon'이어도 페이지를 만든다

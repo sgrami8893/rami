@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Email from '../components/Email.astro';
-import { SITE_NAME, CONTACT_READY, PRIVACY_OFFICER, MAP, REPORT_FORM, JUSO, FEEDBACK, ADSENSE } from '../config.ts';
+import { SITE_NAME, CONTACT_READY, PRIVACY_OFFICER, MAP, REPORT_FORM, JUSO, FEEDBACK, ADSENSE, NAVER_MAP } from '../config.ts';
 import { PARTICIPATE } from '../lib/participate.ts';
 const adsOn = Boolean(ADSENSE.client);
 // 항목 번호는 실제로 켜진 기능만 세어 매긴다(방침과 실제 동작 일치)
@@ -76,7 +76,7 @@ const keepY = Math.round(FEEDBACK.retentionDays / 365);
     {MAP.enabled && (
       <section>
         <h2 class="font-bold text-ink">{nMap}. 지도 표시</h2>
-        <p>일부 페이지의 지도는 {MAP.name}이 제공하는 배경지도 이미지를 불러와 표시해요. 이때 이용자의 브라우저가 해당 기관의 서버에 직접 접속하므로, IP 주소·브라우저 정보 같은 접속 정보가 그 기관에 전달될 수 있어요. 사이트는 지도를 위해 쿠키를 저장하지 않아요. '내 주변'을 허용해 지도가 내 위치 근처로 옮겨지면, 그 근처의 배경지도 이미지를 브라우저가 해당 기관에서 받아요.{MAP.policyUrl && <> 제공기관의 정책은 <a href={MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">{MAP.policyUrl}</a>에서 확인할 수 있어요.</>} 동네 페이지 '동네 둘러보기'의 사진도 브라우저가 한국관광공사 서버(visitkorea.or.kr)에서 직접 불러와서, 같은 접속 정보가 그 기관에 전달될 수 있어요.</p>
+        <p>일부 페이지의 지도는 {NAVER_MAP.key ? <>네이버 지도(네이버클라우드)의 지도 프로그램과 배경지도 이미지를 불러와 표시하고, 네이버 지도가 응답하지 않을 때만 {MAP.name}의 배경지도를 써요</> : <>{MAP.name}이 제공하는 배경지도 이미지를 불러와 표시해요</>}. 이때 이용자의 브라우저가 해당 기관의 서버에 직접 접속하므로, IP 주소·브라우저 정보 같은 접속 정보가 그 기관에 전달될 수 있어요. 사이트는 지도를 위해 쿠키를 저장하지 않아요{NAVER_MAP.key && '(지도 제공자가 처리하는 정보는 그 제공자의 정책을 따라요)'}. '내 주변'을 허용해 지도가 내 위치 근처로 옮겨지면, 그 근처의 배경지도 이미지를 브라우저가 해당 기관에서 받아요.{NAVER_MAP.key && <> 네이버 지도 서비스와 정책은 <a href={NAVER_MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">네이버클라우드 Maps 안내</a>에서 확인할 수 있어요.</>}{MAP.policyUrl && <> 제공기관의 정책은 <a href={MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">{MAP.policyUrl}</a>에서 확인할 수 있어요.</>} 동네 페이지 '동네 둘러보기'의 사진도 브라우저가 한국관광공사 서버(visitkorea.or.kr)에서 직접 불러와서, 같은 접속 정보가 그 기관에 전달될 수 있어요.</p>
       </section>
     )}
     {JUSO.enabled && (<section>

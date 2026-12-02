@@ -3,8 +3,8 @@
 //   전월세: <MapView slot="map" kind="rent" focus={{ sido, slug, dong }} />
 //   장소 핀: <MapView slot="map" kind="pins" points={pts} focusId={id} />
 // 지도 위에는 확대·축소(오른쪽 아래), 작은 범례(왼쪽 위, 전월세), 출처만. 모바일은 위 막대(닫기) + 아래 카드 1장 + '목록' 알약.
-// 바깥 요청은 배경지도 타일뿐(브이월드에서 브라우저가 직접, 저장·캐시 없음). 경계·통계는 우리 정적 JSON.
-import { MAP } from '../../config.ts';
+// 바깥 요청은 배경지도뿐(네이버 지도 SDK 또는 브이월드 타일을 브라우저가 직접, 저장·캐시 없음). 경계·통계는 우리 정적 JSON.
+import { MAP, NAVER_MAP, BASE_MAP } from '../../config.ts';
 import Icon from '../Icon.astro';
 import { HAS_BUILDINGS } from '../../lib/rent-buildings.ts';
 import { HAS_OUTLINES } from '../../lib/rent-outlines.ts';
@@ -27,7 +27,7 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
     </div>
     <div class="relative min-h-0 flex-1">
       <div class="map-canvas absolute inset-0" data-kind={kind} data-tool={Astro.url.pathname.split('/')[1] || undefined} data-src="/geo/rent/" data-bsrc={kind === 'rent' && HAS_BUILDINGS ? '/geo/rent-b/' : undefined} data-osrc={kind === 'rent' && HAS_BUILDINGS && HAS_OUTLINES ? '/geo/rent-o/' : undefined}
-        data-cfg={JSON.stringify(cfg)} data-focus={kind === 'rent' && !keepView ? JSON.stringify(cleanFocus) : undefined}
+        data-cfg={JSON.stringify(cfg)} data-nv={NAVER_MAP.key || undefined} data-focus={kind === 'rent' && !keepView ? JSON.stringify(cleanFocus) : undefined}
         data-points={kind === 'pins' ? JSON.stringify(points) : undefined} data-focus-id={focusId} data-area={kind === 'pins' && area ? JSON.stringify(area) : undefined}>
         <p class="map-loading flex h-full flex-col items-center justify-center gap-2 text-cap text-ink-3" role="status"><svg class="ml-pin" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><defs><linearGradient id="mlgr" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#3B7366"/><stop offset="1" stop-color="#6FA294"/></linearGradient></defs><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="url(#mlgr)"/><circle cx="12" cy="10.7" r="4" fill="#fff"/><circle class="ml-dot" cx="12" cy="10.7" r="1.7" fill="#3B7366"/></svg><span class="ml-t">지도를 펼치고 있어요</span></p>
       </div>
@@ -50,7 +50,7 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
     </div>
     {/* 지도 아래 두 줄 출처 띠 대신 지도 왼쪽 아래 작은 '자료 출처'(2026-12-02 디자인 점검). 브이월드 표기는 오른쪽 아래 그대로 */}
     <details class="map-note"><summary>자료 출처</summary><p>
-      {src}{src && MAP.name && ' · '}{MAP.name && <>배경지도 {MAP.policyUrl ? <a href={MAP.policyUrl} class="underline" target="_blank" rel="noopener noreferrer">{MAP.name}<span class="sr-only">(새 창)</span></a> : MAP.name} 이용</>}
+      {src}{src && BASE_MAP.name && ' · '}{BASE_MAP.name && <>배경지도 {BASE_MAP.policyUrl ? <a href={BASE_MAP.policyUrl} class="underline" target="_blank" rel="noopener noreferrer">{BASE_MAP.name}<span class="sr-only">(새 창)</span></a> : BASE_MAP.name} 이용</>}
     </p></details>
   </section>
 )}

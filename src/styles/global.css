@@ -94,6 +94,10 @@ input[type="search"]:focus-visible { outline: none; }
 .map-hit:focus-visible > span:first-child { outline: 3px solid var(--color-brand); outline-offset: 3px; }
 /* 확대·축소 버튼: 흰 떠 있는 상자, 44px */
 .map-pane .leaflet-container { font-family: inherit; background: #EEF1F4; }
+/* 네이버 지도 바탕(2026-12-02): Leaflet 칸 맨 아래 한 장, 손 조작은 Leaflet이 받는다. 로고·저작권 자리의 우리 이름표는 숨김(base.ts guard) */
+.map-pane .leaflet-container.kk-nv { background: transparent; }
+.kk-naver { position: absolute !important; inset: 0; z-index: 0; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.kk-nv-hide { visibility: hidden !important; }
 .map-pane .leaflet-touch .leaflet-bar, .map-pane .leaflet-bar { border: 1px solid #E5E8EB; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgb(25 31 40 / 0.06), 0 6px 20px rgb(25 31 40 / 0.10); }
 .map-pane .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; font-weight: 400; color: #191F28; border-bottom-color: #E5E8EB; }
 .map-pane .leaflet-bar a:hover { background: #F3F5F8; }
@@ -2700,3 +2704,5 @@ html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '
 .kok-fold > summary::before { content: 'ⓘ'; }
 .kok-fold > summary::after { content: '자료·기준 보기 ›'; font-weight: 600; color: var(--kk-act); }
 .kok-fold[open] > summary::after { content: '접기'; }
+/* 네이버 지도 바탕일 때: 왼쪽 아래는 네이버 로고·'© NAVER Corp.' 자리(가리면 안 됨) → '자료 출처'를 그 위로 올린다 */
+.map-pane:has(.kk-nv) > .map-note { bottom: 34px; }
