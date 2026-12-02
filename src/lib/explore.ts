@@ -67,3 +67,23 @@ export function exploreIndex() {
   }
   return { sgg: sgOut, dong };
 }
+
+/** 담은 곳 지도(/my/, 2026-12-02 사용자 C안 '지도에서 제대로'): 동 코드 → [위도, 경도, 동 이름, 좋은 점 한 줄, 동네 화면 주소, 시·군·구 이름, 경계 파일].
+ *  담은 동네(dnkk:kok:cand:v1)는 동 코드만 저장하므로 이름·자리·경계 파일을 여기서 찾는다. 첫 화면과 같은 한 줄(dongLine), 가격 없음 */
+export function myIndex() {
+  const kok = new Set(KOK_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
+  const rent = new Set(DONG_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
+  const out: Record<string, [number, number, string, string | null, string | null, string, string]> = {};
+  for (const [p, g] of Object.entries(emd)) {
+    const file = p.split('/').pop()!.replace(/\.json$/, '');
+    const [sido, sg] = file.split('__');
+    const sgn = stats.areas.find((a) => a.dong === null && a.sido === sido && a.sigungu === sg)?.sigunguName ?? sg;
+    for (const f of g.features) {
+      const { k, c, l } = f.properties as { k: string; c: string; l: [number, number] };
+      if (!k || !l || !c) continue;
+      const key = `${file}|${k}`;
+      out[c] = [l[0], l[1], k, dongLine(l), kok.has(key) ? kokPath(sido, sg, k) : rent.has(key) ? rentPath(sido as never, sg, k) : null, sgn, file];
+    }
+  }
+  return out;
+}

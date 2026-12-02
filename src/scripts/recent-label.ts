@@ -8,3 +8,15 @@ export function recentMenu(r: { t?: string; m?: string; h?: string }): string {
   const t = r.t || (r.h ?? '').split('/')[1] || '';
   return MENU[t] ?? '';
 }
+
+// 담은 곳 화면(2026-12-02 '내 지도')에서 더 쓰는 것: 단계 한 글자와 목록 읽기. 저장 모양은 그대로 { l, h, lv: 0 시·도 · 1 시·군·구 · 2 동, t }.
+export type Recent = { l: string; h: string; lv: number; t: string; m?: string };
+/** 단계 한 글자: 동 · 구/시/군 · 시/도 */
+export const recentLevel = (r: Pick<Recent, 'l' | 'lv'>) => (r.lv >= 2 ? '동' : r.lv === 1 ? (/[구시군]$/.test(r.l) ? r.l.slice(-1) : '구') : (/^(서울|인천)/.test(r.l) ? '시' : '도'));
+/** 저장된 목록 읽기(깨진 값은 뺀다) */
+export function readRecent(max = 8): Recent[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('dnkk:recent:v1') || '[]');
+    return (Array.isArray(v) ? v : []).filter((r) => r && typeof r.h === 'string' && r.h.startsWith('/') && typeof r.l === 'string').slice(0, max);
+  } catch { return []; }
+}
