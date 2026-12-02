@@ -16,6 +16,8 @@ import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../.
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
+import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.ts';
+import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
 import { lastOf, clock, LAST_SOURCE } from '../../../../../lib/lasttrain.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
@@ -32,6 +34,9 @@ const rows = TYPES.map(([t, name, k]) => {
   return x ? { t, name, k, n: x.n, j: x.jeonse?.median ?? null, jn: x.jeonse?.n ?? 0, wd: x.wolse?.deposit?.median ?? null, wm: x.wolse?.monthly?.median ?? null, wn: x.wolse?.n ?? 0, by: x.buildYearMedian, cap } : null;
 }).filter((r): r is NonNullable<typeof r> => !!r && r.n > 0).sort((x, y) => y.n - x.n);
 const main = rows[0];
+// '이 동네 집 구경하기'(2026-12-02 B안): 건물별 거래가 있는 동만. 누르면 전월세 동 화면에 내 조건을 걸고 집 목록만(kok-dong.ts가 주소를 채움)
+const homeOk = HAS_BUILDINGS && buildingSplit(fileOf(sido, a.sigungu), dong).many > 0;
+const homeT = main && main.t !== 'house' ? main.k : 'v';
 const nb = neighbors(code);
 const pk = parkingOf(sido, a.sigungu, dong), ks = kiosksOf(sido, a.sigungu, dong);
 const k24 = ks.list.filter((k) => k.is24h).length;
@@ -98,6 +103,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </div>
     </section>
     <a class="kokd-ask mt-3" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
+    {homeOk && <a class="kokd-home" href={`${rentPath(sido, a.sigungu, dong)}?home=1`} data-home data-ht={homeT}><span class="ic" aria-hidden="true"><Icon name="home" size={24} /></span><span><b>{dong} 집 구경하기</b><small data-home-s>이 동네에서 계약됐던 집을 지도에서 보여 줘요</small></span><Icon name="chevron-right" size={22} class="chev" /></a>}
     <DongShops list={shops} />
     <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
 

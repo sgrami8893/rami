@@ -39,6 +39,7 @@ function mount(root: HTMLElement) {
     paintAdd();
   }));
   tourSeg(root);
+  homeLink(root, P);
 
   const to = P.get('to') ?? '', by = P.get('by') === 'c' ? 'c' : 's';
   const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
@@ -80,6 +81,31 @@ function mount(root: HTMLElement) {
     me.querySelector('.kokd-me-t')!.textContent = '내 조건으로';
     paint();
   }).catch(() => { toast('내 조건 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
+}
+
+/** '이 동네 집 구경하기'(2026-12-02 B안): 동네 찾기 조건(ht·k·dep·mon)을 전월세 화면의 유형(t)·가격 범위(pj 또는 pd·pm)로 바꿔 넘긴다.
+ *  동네 찾기 조건(to·by·pr…)도 그대로 붙여 그 화면의 '바꾸기'가 동네 찾기로 돌아오게. 원룸·다가구는 건물별 자료가 없어 카드를 숨긴다 */
+function homeLink(root: HTMLElement, P: URLSearchParams) {
+  const a = root.querySelector<HTMLAnchorElement>('[data-home]');
+  if (!a) return;
+  const ht = (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : a.dataset.ht || 'v') as KokType;
+  if (ht === 'h') { a.hidden = true; return; }
+  const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
+  const q = new URLSearchParams(P);
+  q.set('home', '1');
+  if (ht === 'a') q.delete('t'); else q.set('t', ({ v: 'villa', o: 'officetel' } as const)[ht]);
+  if (dep && k === 'j') q.set('pj', `0-${dep}`);
+  if (dep && k === 'w') { q.set('pd', `0-${dep}`); if (mon) q.set('pm', `0-${mon}`); }
+  a.href = `${a.getAttribute('href')!.split('?')[0]}?${q}`;
+  const s = a.querySelector('[data-home-s]');
+  const tn = TN[ht], obj = ht === 'o' ? '을' : '를';
+  if (s && dep) s.textContent = `${k === 'j' ? `전세 ${won(dep)}` : `월세 ${won(dep)}${mon ? ` / ${mon}만` : ''}`} 안쪽에 계약됐던 ${tn}${obj} 지도에서 보여 줘요`;
+  else if (s) s.textContent = `이 동네에서 계약됐던 ${tn}${obj} 지도에서 보여 줘요`;
+  // 전월세 화면의 유형·전세/월세는 html[data-rt][data-rk]와 저장값으로 정해진다(BaseLayout 머리, soft-nav로 가도 같게)
+  a.addEventListener('click', () => {
+    const d = document.documentElement; d.dataset.rt = ht; d.dataset.rk = k;
+    try { localStorage.setItem('dnkk:rm:v1', ht + k); } catch { /* 이번 화면만 */ }
+  });
 }
 
 /** 집값 ↔ 걸어서 둘러보기(2026-12-01 사용자 '지도로 보여 줄 수 있으면 지도로'): 지도 핀을 바꾼다. 들어올 때는 늘 집값 */
