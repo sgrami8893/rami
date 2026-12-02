@@ -68,7 +68,9 @@ const liveTools = [
 ];
 const isKok = Astro.url.pathname.startsWith('/kok/');
 const isMy = Astro.url.pathname.startsWith('/my/');
-const current = (slug: string) => (!isKok && (tool === slug || (slug === 'life' && isLife)) ? 'page' : undefined);
+// 생활 가이드 글은 지도 도구가 아니라서 메뉴를 켜지 않는다(2026-12-02 디자인 점검: 글을 보는데 '전월세'가 켜져 있었음)
+const isGuide = Astro.url.pathname.startsWith('/guide/');
+const current = (slug: string) => (!isKok && !isGuide && (tool === slug || (slug === 'life' && isLife)) ? 'page' : undefined);
 // 페이지가 jsonld로 BreadcrumbList를 이미 넘기면 같은 것을 두 번 싣지 않는다(검색엔진이 중복 구조화 데이터로 본다)
 const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === 'BreadcrumbList');
 const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];

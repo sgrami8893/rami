@@ -48,9 +48,10 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
       </div>
       <button type="button" data-map-close class="v-pill mv-back lg:!hidden" aria-label="지도 닫고 목록으로"><Icon name="list" size={20} />목록</button>
     </div>
-    <p class="map-note shrink-0 border-t border-line bg-card px-4 py-1.5 text-[length:calc(13px*var(--fs,1))] text-ink-3">
+    {/* 지도 아래 두 줄 출처 띠 대신 지도 왼쪽 아래 작은 '자료 출처'(2026-12-02 디자인 점검). 브이월드 표기는 오른쪽 아래 그대로 */}
+    <details class="map-note"><summary>자료 출처</summary><p>
       {src}{src && MAP.name && ' · '}{MAP.name && <>배경지도 {MAP.policyUrl ? <a href={MAP.policyUrl} class="underline" target="_blank" rel="noopener noreferrer">{MAP.name}<span class="sr-only">(새 창)</span></a> : MAP.name} 이용</>}
-    </p>
+    </p></details>
   </section>
 )}
 {show && (

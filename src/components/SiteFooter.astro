@@ -7,29 +7,28 @@ const { sources, muin = false } = Astro.props;
 ---
 <footer class="v-foot">
   {Astro.url.pathname !== '/contact/' && <Feedback />}
-  <p><b>동네콕콕은 정부·지자체 공식 사이트가 아닌 민간 정보 서비스예요.</b></p>
-  {/* 자료 출처가 3개 이상이면 한 줄로 접는다(2026-12-02 사용자 '추천': PC 왼쪽 판 아래에 길게 깔려 읽기 어려웠음). 첫 출처 이름은 늘 보이고, 누르면 모두·기준일 */}
-  {sources.length > 2 ? (
-    <details class="srcs-fold mt-1">
-      <summary>자료 출처: {sources[0].name.replace(/\(.*$/, '')} 외 {sources.length - 1}개 <span class="sr-only">(펼쳐서 모두 보기)</span></summary>
-      <p class="mt-1">공공데이터를 가공해 보여 줘요.</p>
-      <ul class="srcs">{sources.map((s) => (
-        <li><a href={s.url} rel="noopener noreferrer" target="_blank">{s.name}<span class="sr-only">(새 창)</span></a> <span>{s.label} {s.date}</span></li>
-      ))}</ul>
-    </details>
-  ) : sources.length > 0 && <>
-    <p class="mt-1">자료 출처(공공데이터를 가공해 보여 줘요)</p>
-    <ul class="srcs">{sources.map((s) => (
-      <li><a href={s.url} rel="noopener noreferrer" target="_blank">{s.name}<span class="sr-only">(새 창)</span></a> <span>{s.label} {s.date}</span></li>
-    ))}</ul>
-  </>}
-  {muin && <p>운영시간과 발급 서류는 현장 사정에 따라 다를 수 있어요. 중요한 방문 전에는 관리기관에 다시 확인하세요.</p>}
-  <nav aria-label="사이트 정보">
-    <a href="/about/">소개</a><a href="/guide/">생활 가이드</a><a href="/privacy/">개인정보처리방침</a><a href="/contact/">문의</a><a href="/about/#licenses">오픈소스 라이선스</a>
-  </nav>
-  <div class="v-fs" role="group" aria-label="글자 크기">
-    <span>글자 크기</span>
-    {[{ v: 'm', label: '보통', px: 14 }, { v: 'l', label: '크게', px: 16 }, { v: 'xl', label: '아주 크게', px: 18 }].map((s) => <button type="button" data-fs-v={s.v} aria-pressed="false" style={`font-size:${s.px}px`}>{s.label}</button>)}
+  {/* 두 줄 바닥글(2026-12-02 디자인 점검: 고지·출처·링크·글자 크기가 판마다 길게 깔려 '한 화면엔 한 가지 일'이 흐려졌음). 출처는 '자료 출처'를 누르면 펼침 */}
+  <p class="vf-note">동네콕콕은 정부·지자체 공식 사이트가 아닌 민간 정보 서비스예요.</p>
+  {muin && <p class="vf-note">운영시간과 발급 서류는 현장 사정에 따라 다를 수 있어요. 중요한 방문 전에는 관리기관에 다시 확인하세요.</p>}
+  <div class="vf-row">
+    <nav aria-label="사이트 정보" class="vf-links">
+      <a href="/about/">소개</a><a href="/guide/">생활 가이드</a><a href="/privacy/" class="vf-pp">개인정보처리방침</a><a href="/contact/">문의</a><a href="/about/#licenses">라이선스</a>
+    </nav>
+    {sources.length > 0 && (
+      <details class="srcs-fold vf-src">
+        <summary>자료 출처<span class="sr-only">(펼쳐서 모두 보기)</span></summary>
+        <div class="vf-src-body">
+          <p>공공데이터를 가공해 보여 줘요.</p>
+          <ul class="srcs">{sources.map((s) => (
+            <li><a href={s.url} rel="noopener noreferrer" target="_blank">{s.name}<span class="sr-only">(새 창)</span></a> <span>{s.label} {s.date}</span></li>
+          ))}</ul>
+        </div>
+      </details>
+    )}
+    <div class="v-fs" role="group" aria-label="글자 크기">
+      <span aria-hidden="true">글자 크기</span>
+      {[{ v: 'm', label: '보통', px: 13 }, { v: 'l', label: '크게', px: 15 }, { v: 'xl', label: '아주 크게', px: 17 }].map((s) => <button type="button" data-fs-v={s.v} aria-pressed="false" aria-label={`글자 크기 ${s.label}`} title={s.label} style={`font-size:${s.px}px`}>가</button>)}
+    </div>
   </div>
 </footer>
 <script>

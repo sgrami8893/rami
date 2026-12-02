@@ -2669,3 +2669,48 @@ html.home-cmp-on .kc-tip { z-index: 1600; }
 .hub-other a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 10px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
 @media (min-width: 768px) { .hub-br { display: none; } }
 .hub-sub small { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+
+/* ===== 디자인 점검(2026-12-02 'Review site like a pro designer') ===== */
+/* 1 동 화면 지도 숫자가 무엇의 값인지: 지도 왼쪽 위 한 줄 + 이름표에 전세/월세 */
+.kd-mlegend { margin: 6px 0 0 10px !important; padding: 6px 10px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgb(16 18 22 / .12); font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); pointer-events: none; clear: both; }
+.kd-mlegend[hidden] { display: none; }
+.kd-mlegend b { margin-right: 4px; font-weight: 700; color: var(--color-ink); }
+html[data-kokd="1"] .kk-area.kk-tl > b::before { content: '전세 '; font-size: 11px; font-weight: 600; opacity: .85; }
+html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '; }
+
+/* 2 바닥글 두 줄 + 지도 출처는 지도 왼쪽 아래 작은 '자료 출처' */
+.v-foot .vf-note { font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+.v-foot .vf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.v-foot .vf-links { display: contents; }
+.v-foot .vf-links a, .v-foot .vf-src > summary { min-width: 0; justify-content: flex-start; display: inline-flex; align-items: center; min-height: 32px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-2); text-decoration: none; cursor: pointer; }
+.v-foot .vf-links a:hover, .v-foot .vf-src > summary:hover { color: var(--color-ink); text-decoration: underline; }
+.v-foot .vf-links a.vf-pp { font-weight: 700; color: var(--color-ink); } /* 개인정보처리방침은 눈에 띄게(개인정보보호법 안내) */
+.v-foot .vf-src > summary { list-style: none; }
+.v-foot .vf-src > summary::-webkit-details-marker { display: none; }
+.v-foot .vf-src[open] { flex-basis: 100%; order: 9; }
+.v-foot .vf-src-body { padding: 4px 0 8px; font-size: calc(12px * var(--fs, 1)); }
+.v-foot .v-fs { margin: 0; gap: 0 2px; }
+.v-foot .v-fs > span { margin-right: 4px; font-size: calc(12px * var(--fs, 1)); }
+.v-foot .v-fs button { min-height: 32px; min-width: 32px; padding: 0 6px; border-radius: 8px; }
+.map-pane > .map-note { position: absolute; z-index: 900; left: 8px; bottom: 6px; max-width: min(560px, calc(100% - 200px)); font-size: 12px; color: var(--color-ink-3); }
+.map-pane > .map-note > summary { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 6px; background: rgb(255 255 255 / .82); list-style: none; cursor: pointer; }
+.map-pane > .map-note > summary::-webkit-details-marker { display: none; }
+.map-pane > .map-note[open] > p { margin-bottom: 4px; padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgb(16 18 22 / .14); line-height: 1.6; }
+.map-pane > .map-note[open] { display: flex; flex-direction: column-reverse; align-items: flex-start; }
+
+/* 3 폰 '지도로 보기'를 아래 메뉴 위 흰 띠에 얹어 글·폼을 가리지 않게. 의견 폼을 펼쳤을 때·담은 곳이 비었을 때는 숨김 */
+@media (max-width: 1023px) {
+  html.msheet[data-sheet="full"] .sh-toggle { box-shadow: 0 0 0 100vmax #fff; clip-path: inset(-12px -100vmax -12px -100vmax); }
+  html.msheet:has(.fb-form:not([hidden])) .sh-toggle, html.msheet:has(.my-empty:not([hidden])) .sh-toggle { display: none; }
+}
+
+/* 4 동 화면: 동 이름 키우고 상자 덜기, 회색 출처 문단은 한 줄로 접기 */
+.kokd-name { font-size: calc(30px * var(--fs, 1)); line-height: 1.25; }
+.kokd-facts { gap: 2px 14px; }
+.kokd-facts li { padding: 0; background: none; }
+.kokd-ask { padding: 6px 0; background: none; border-radius: 0; }
+.kok-fold > summary { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 32px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); list-style: none; cursor: pointer; }
+.kok-fold > summary::-webkit-details-marker { display: none; }
+.kok-fold > summary::before { content: 'ⓘ'; }
+.kok-fold > summary::after { content: '자료·기준 보기 ›'; font-weight: 600; color: var(--kk-act); }
+.kok-fold[open] > summary::after { content: '접기'; }
