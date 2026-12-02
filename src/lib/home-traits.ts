@@ -58,6 +58,7 @@ export function buildHomeTraits(centers: Map<string, [number, number]>): Map<str
   };
   const out = new Map<string, HomeT>();
   const short = (n: string) => (n.length > 7 ? (/(천|강)$/.test(n) ? '천변' : '공원') : n);
+  const cand: { c: string; t: Trait; solo: [number, string][]; duo: [number, string][] }[] = [];
   for (const { c, r } of rows) {
     const t: Trait = {}, solo: [number, string][] = [], duo: [number, string][] = [];
     const ps = P.st(r), pl = P.la(r), pg = P.gy(r), pr = P.gr(r), pp = P.pe(r), pm = P.ma(r), py = P.yo(r), pk = P.ki(r);
@@ -70,8 +71,25 @@ export function buildHomeTraits(centers: Map<string, [number, number]>): Map<str
     if (pp >= 0) { t.pe = r.pe; duo.push([pp, `소아과 ${r.pe}분`]); }
     if (pm >= 0) { t.ma = r.ma; duo.push([pm + 0.05, `마트 ${r.ma}분`]); }
     if (pk >= 0) { t.ki = r.ki!; duo.push([pk, `아이 ${Math.round(r.ki!)}%`]); }
-    const top = (a: [number, string][]) => a.sort((x, y) => y[0] - x[0]).slice(0, 2).map((x) => x[1]);
-    if (Object.keys(t).length) out.set(c, [t, top(solo), top(duo)]);
+    if (Object.keys(t).length) cand.push({ c, t, solo, duo });
+  }
+  // 이웃끼리 같은 말 줄이기(2026-12-02 사용자 '한 줄이 다 비슷해, 빨래방·또래 많음 반복'): 가까운 동 8곳이 먼저 고른 종류(빨래방·역·공원…)와
+  // 같은 종류는 이웃 수만큼 조금 깎아, 옆 동네와 다른 사실이 앞에 오게 한다. 사실은 그대로이고 순서만 바뀐다(점수·순위 말은 화면에 없음)
+  const kind = (l: string) => (/^역/.test(l) ? '역' : /^(빨래방|헬스장|소아과|마트|20·30대|아이)/.exec(l)?.[1] ?? '초록');
+  const ord = (a: [number, string][]) => [...a].sort((x, y) => y[0] - x[0]);
+  const firstKind = new Map(cand.map((x) => [x.c, [kind(ord(x.solo)[0]?.[1] ?? ''), kind(ord(x.duo)[0]?.[1] ?? '')]]));
+  const near = (c: string) => {
+    const at = centers.get(c)!; if (!at) return [];
+    return cand.map((x) => [x.c, centers.get(x.c)!] as const).filter(([k, ll]) => k !== c && ll && Math.abs(ll[0] - at[0]) < 0.03 && Math.abs(ll[1] - at[1]) < 0.04)
+      .sort((a, b) => meters(at, a[1]) - meters(at, b[1])).slice(0, 8).map(([k]) => k);
+  };
+  for (const x of cand) {
+    const nb = near(x.c);
+    const pick = (a: [number, string][], i: 0 | 1) => {
+      const same = (l: string) => nb.filter((k) => firstKind.get(k)?.[i] === kind(l)).length;
+      return a.map(([v, l]) => [v - 0.06 * same(l), l] as [number, string]).sort((p, q) => q[0] - p[0]).slice(0, 2).map((y) => y[1]);
+    };
+    out.set(x.c, [x.t, pick(x.solo, 0), pick(x.duo, 1)]);
   }
   cache = out;
   return out;
