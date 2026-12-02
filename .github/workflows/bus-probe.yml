@@ -2,7 +2,7 @@
 name: 버스 API 확인
 on:
   pull_request:
-    paths: ['.github/workflows/bus-probe.yml']
+    paths: ['.github/workflows/bus-probe.yml', 'scripts/geo/bus-probe.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,27 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: 호출
         env: { K: "${{ secrets.DATA_GO_KR_KEY }}" }
         run: |
-          E=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['K'],safe=''))")
-          p() { echo "=== $1"; code=$(curl -s -m 40 -o b.txt -w '%{http_code}' "$2" || true); echo "HTTP $code $(wc -c < b.txt)B"; head -c ${3:-1200} b.txt; echo; echo; }
-          T=https://apis.data.go.kr/1613000/BusRouteInfoInqireService
-          p tago-city "$T/getCtyCodeList?serviceKey=$E&_type=json" 4000
-          p tago-routes-incheon "$T/getRouteNoList?serviceKey=$E&_type=json&cityCode=23&routeNo=1&numOfRows=5"
-          p tago-routes-suwon "$T/getRouteNoList?serviceKey=$E&_type=json&cityCode=31010&routeNo=7770&numOfRows=5"
-          p tago-routes-seoul "$T/getRouteNoList?serviceKey=$E&_type=json&cityCode=11&routeNo=146&numOfRows=5"
-          M=https://apis.data.go.kr/1613000/BusRoutespecificStopInformation
-          for op in "" getBusRoutespecificStopInformation getRouteSttnList getBusRouteSttnList getStopInfo; do
-            p "molit-route/$op" "$M/$op?serviceKey=$E&pageNo=1&numOfRows=3&opr_ymd=20261101&ctpv_cd=11&sgg_cd=11680&dataType=JSON" 600
-          done
-          S=https://apis.data.go.kr/1613000/BusStop
-          for op in "" getBusStop getBusStopList getSttnList; do
-            p "molit-stop/$op" "$S/$op?serviceKey=$E&pageNo=1&numOfRows=3&opr_ymd=20261101&ctpv_cd=11&sgg_cd=11680&dataType=JSON" 600
-          done
-          p seoul-route "http://ws.bus.go.kr/api/rest/busRouteInfo/getStaionByRoute?serviceKey=$E&busRouteId=100100118&resultType=json" 800
-          p seoul-routeinfo "http://ws.bus.go.kr/api/rest/busRouteInfo/getRouteInfo?serviceKey=$E&busRouteId=100100118&resultType=json" 800
-          G=https://apis.data.go.kr/6410000/busrouteservice/v2
-          p gg-list "$G/getBusRouteListv2?serviceKey=$E&keyword=7770&format=json" 800
-          p gg-info "$G/getBusRouteInfoItemv2?serviceKey=$E&routeId=234000026&format=json" 1200
-          p gg-stations "$G/getBusRouteStationListv2?serviceKey=$E&routeId=234000026&format=json" 800
+          python3 scripts/geo/bus-probe.py
