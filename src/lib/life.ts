@@ -51,6 +51,13 @@ export const LIFE_MEDIAN = (() => {
   return { pop: m('pop'), hh: m('hh'), one: m('one'), pharm: m('pharm'), toilet: m('toilet'), young: m('young'), kids: m('kids') };
 })();
 
+/** 나이 비율은 리처럼 사람이 아주 적은 곳이 많아 '동 가운데'가 낮게 나온다(20~30대 18.5%) → 수도권 사람 전체로 나눈 값(2026-12-02) */
+export const AGE_ALL = (() => {
+  const v = Object.values(age?.d ?? {}); const t = v.reduce((a, x) => a + (x[0] || 0), 0);
+  const r = (f: (x: number[]) => number) => (t > 0 ? Math.round((v.reduce((a, x) => a + (f(x) || 0), 0) / t) * 1000) / 10 : null);
+  return { young: r((x) => x[2] + x[3]), kids: r((x) => x[1]) };
+})();
+
 /** 지도용 약국: [id, 이름, 위도, 경도, 동코드, 주소, 전화, 요일별 시간(월…일, 공휴일 'HHMM-HHMM' '|' 8칸)] */
 export const pharmacies = () => (pharm?.rows ?? []) as [string, string, number, number, string, string, string, string][];
 /** 공중화장실: all = [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화], geo = { 주소: [위도, 경도] }(PC에서 geo-toilets) */

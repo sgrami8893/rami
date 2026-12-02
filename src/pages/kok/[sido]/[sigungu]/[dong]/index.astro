@@ -16,7 +16,7 @@ import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../.
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { kcBars, kcMeter } from '../../../../../lib/kc.ts';
-import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
+import { lifeOf, LIFE_MEDIAN, LIFE_BASIS, AGE_ALL } from '../../../../../lib/life.ts';
 import { HAS_BUILDINGS, buildingSplit } from '../../../../../lib/rent-buildings.ts';
 import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
@@ -65,6 +65,9 @@ const tourPts = placePts;
 const upMax = elev ? Math.max(40, elev.up, ELEV_MEDIAN ?? 0) : 40;
 const lifeM = [
   life?.one != null ? kcMeter({ label: '1인 세대', v: life.one, max: 100, txt: `약 ${life.one}%`, sub: '혼자 사는 세대(어림)', ref: LIFE_MEDIAN.one, refL: LIFE_MEDIAN.one != null ? `수도권 ${LIFE_MEDIAN.one}%` : undefined, ends: ['0%', '100%'], tip: { t: `${dong} 1인 세대 비율(어림)`, v: `약 ${life.one}%`, r: [...(LIFE_MEDIAN.one != null ? [['ref', '수도권 동 가운데', `${LIFE_MEDIAN.one}%`]] as [('ref'), string, string][] : []), ['', '세대', `${(life.hh ?? 0).toLocaleString('ko-KR')}세대`]] } }) : null,
+  // 또래 인구(2026-12-02): 주민등록 20~30대, 0~9세 비율. 수도권 사람 전체 비율과 나란히(판정 없음)
+  life?.young != null ? kcMeter({ label: '20~30대', v: life.young, max: Math.max(60, life.young), txt: `${life.young}%`, sub: '주민등록 인구 중', ref: AGE_ALL.young, refL: AGE_ALL.young != null ? `수도권 전체 ${AGE_ALL.young}%` : undefined, ends: ['0%', `${Math.max(60, life.young)}%`], tip: { t: `${dong} 20~30대 비율`, v: `${life.young}%`, r: [...(AGE_ALL.young != null ? [['ref', '수도권 전체', `${AGE_ALL.young}%`]] as [('ref'), string, string][] : []), ['', '기준', LIFE_BASIS.age ?? '']] } }) : null,
+  life?.kids != null ? kcMeter({ label: '아이(0~9세)', v: life.kids, max: Math.max(15, life.kids), txt: `${life.kids}%`, sub: '주민등록 인구 중', ref: AGE_ALL.kids, refL: AGE_ALL.kids != null ? `수도권 전체 ${AGE_ALL.kids}%` : undefined, ends: ['0%', `${Math.max(15, life.kids)}%`], tip: { t: `${dong} 0~9세 아이 비율`, v: `${life.kids}%`, r: [...(AGE_ALL.kids != null ? [['ref', '수도권 전체', `${AGE_ALL.kids}%`]] as [('ref'), string, string][] : []), ['', '기준', LIFE_BASIS.age ?? '']] } }) : null,
   elev ? kcMeter({ label: '역에서 오르막', v: elev.up < FLAT_M ? 0 : elev.up, max: upMax, txt: elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`, sub: `${elev.st}역에서 집들까지`, ref: ELEV_MEDIAN, refL: ELEV_MEDIAN != null ? `수도권 ${ELEV_MEDIAN}m` : undefined, ends: ['평지', `${upMax}m`], tip: { t: `${elev.st}역에서 ${dong} 집들까지 오르막(어림)`, v: elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`, r: ELEV_MEDIAN != null ? [['ref', '수도권 동 가운데', `${ELEV_MEDIAN}m`]] : [] } }) : null,
 ].filter((x): x is string => !!x);
 // 다음 동네 막대(2026-12-02): 지금 동네를 진하게 맨 위에, 옆 동네는 가까운 순. 소개 한 줄은 막대 아래 그대로
@@ -166,7 +169,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
         {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
-      {(life || elev || last) && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p>}
+      {(life || elev || last) && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
