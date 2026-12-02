@@ -9,7 +9,7 @@ html[data-pin] {
   --p-r: 9px 9px 9px 2px;
   --p-sh: 0 0 0 .5px rgb(17 24 39 / .10), 0 1px 2px rgb(17 24 39 / .12), 0 4px 10px -2px rgb(17 24 39 / .16);
   --p-sh-on: 0 0 0 .5px rgb(17 24 39 / .12), 0 3px 6px rgb(17 24 39 / .16), 0 12px 24px -4px rgb(17 24 39 / .26);
-  --p-stack: 3px -3px 0 -.5px #fff, 3px -3px 0 0 rgb(17 24 39 / .14);
+  --p-stack: 3px -3px 0 -.5px #F4F6F8, 3px -3px 0 0 rgb(17 24 39 / .18);
 }
 
 /* ── 공통 뼈대: 건물 핀(.kk-b2) · 생활 핀(.kk-p) · 묶음(.kk-grp) · 동네 이름표(.kk-area) ── */
@@ -18,7 +18,7 @@ html[data-pin] .map-hit .kk-grp, html[data-pin] .map-hit .kk-pin,
 html[data-pin] .mv-lbl-wrap .kk-area {
   position: absolute !important; left: 0 !important; top: 0 !important;
   display: grid !important; grid-template-columns: auto auto; grid-template-areas: "s m" "b b"; align-items: baseline; justify-items: start; column-gap: 5px; row-gap: 1px;
-  min-width: 0 !important; min-height: 0 !important; height: auto !important; padding: 4px 8px 5px !important; border: 0 !important; border-radius: var(--p-r) !important;
+  width: max-content !important; max-width: none !important; min-width: 0 !important; min-height: 0 !important; height: auto !important; padding: 4px 8px 5px !important; border: 0 !important; border-radius: var(--p-r) !important;
   transform: translate(0, -100%) !important; transform-origin: 0 100% !important;
   background: var(--p-bg) !important; color: var(--p-fg) !important; box-shadow: var(--p-sh) !important;
   line-height: 1.15 !important; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
