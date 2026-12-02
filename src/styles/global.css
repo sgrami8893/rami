@@ -2000,13 +2000,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .my-chip .lv { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 13px 13px 13px 3px; background: #fff; font-size: calc(11.5px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); }
 .my-empty { margin-top: 22px; font-size: calc(15px * var(--fs, 1)); line-height: 1.6; color: var(--color-ink-2); }
 .my-empty-t { font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
-.my-ex { margin-top: 30px; padding-top: 18px; border-top: 1px solid #ECEFEE; }
-.my-fs { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.my-fs-l { font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
-.my-seg { display: flex; padding: 3px; border-radius: 10px; background: var(--color-bg); }
-.my-seg button { min-height: 36px; padding: 0 11px; border-radius: 8px; font-weight: 600; color: var(--color-ink-3); }
-.my-seg button[aria-pressed="true"] { background: #fff; color: var(--kk-act); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
-.my-more { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.my-more { margin-top: 28px; padding-top: 10px; border-top: 1px solid #ECEFEE; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
 .my-more a { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: calc(14.5px * var(--fs, 1)); color: var(--color-ink-2); }
 .my-more a svg { color: #B0B8C1; }
 @media (max-width: 380px) { .my-more { grid-template-columns: 1fr; } }

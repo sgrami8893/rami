@@ -23,7 +23,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const pts: [number, number][] = [];
 
   const add = (key: string, ll: [number, number], html: string, aria: string, cls: string, anchor: [number, number], pick: Parameters<Ctx['pick']>[0]) => {
-    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, icon: L.divIcon({ className: `my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) });
+    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) });
     m.on('click', () => ctx.pick(pick));
     m.on('mouseover', () => ctx.hovered(key)); m.on('mouseout', () => ctx.hovered(null));
     const label = () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', aria); };
@@ -81,7 +81,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const boxes: { l: number; t: number; r: number; b: number }[] = [];
     const hit = (r: DOMRect) => boxes.some((p) => r.left < p.r && r.right > p.l && r.top < p.b && r.bottom > p.t);
     const all = [...byKey.keys()].sort().map((k) => [k, elOf(k)] as const).filter((x): x is readonly [string, HTMLElement] => !!x[1]); // 'd:' 먼저
-    for (const [, el] of all) { const ic = el.querySelector('.my-mk > svg, .my-mk > i'); const r = ic?.getBoundingClientRect(); if (r?.width) boxes.push({ l: r.left - 2, t: r.top - 2, r: r.right + 2, b: r.bottom + 2 }); }
+    const far = map.getZoom() < 13;
+    // 멀리서는 담은 집 네모가 작아 동네 이름표가 덮어도 된다(이름표가 위, zIndexOffset)
+    for (const [k, el] of all) { if (far && k.startsWith('h:')) continue; const ic = el.querySelector('.my-mk > svg, .my-mk > i'); const r = ic?.getBoundingClientRect(); if (r?.width) boxes.push({ l: r.left - 2, t: r.top - 2, r: r.right + 2, b: r.bottom + 2 }); }
     for (const [, el] of all) {
       const lb = el.querySelector<HTMLElement>('.my-lb'); if (!lb) continue;
       lb.style.visibility = '';
