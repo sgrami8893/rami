@@ -20,6 +20,10 @@ jobs:
           echo "== 이름 칸"; grep -o '"name" *: *"[a-zA-Z]*"' p.html | sort -u | tr '\n' ' '; echo
           echo "== description 칸"; grep -o '"description" *: *"[^"]\{0,80\}"' p.html | sort -u | head -40
           for u in $(grep -o '/tcs/dss/[A-Za-z]*\.do[^"'"'"' ]*' p.html | sort -u | head -5); do echo "-- $u"; done
+      - name: 연령 API 종로구
+        run: |
+          for ym in 202611 202610; do echo "== $ym"; curl -s -m 30 "https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn?serviceKey=$K&type=JSON&stdgCd=1111000000&srchFrYm=$ym&srchToYm=$ym&lv=3&regSeCd=1&numOfRows=10&pageNo=1" | head -c 700; echo; done
+          echo "== 인구 API 같은 요청"; curl -s -m 30 "https://apis.data.go.kr/1741000/stdgPpltnHhStus/selectStdgPpltnHhStus?serviceKey=$K&type=JSON&stdgCd=1111000000&srchFrYm=202610&srchToYm=202610&lv=3&regSeCd=1&numOfRows=2&pageNo=1" | head -c 500; echo
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version, cache: npm }
