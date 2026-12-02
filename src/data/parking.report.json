@@ -1,20 +1,20 @@
 {
- "fetchedAt": "2026-11-27T03:50:07.142Z",
- "nationalTotal": 19012,
- "capitalArea": 4739,
+ "fetchedAt": "2026-12-02T21:20:11.366Z",
+ "nationalTotal": 19699,
+ "capitalArea": 5403,
  "bySido": {
-  "gyeonggi": 2881,
+  "gyeonggi": 3520,
   "seoul": 856,
-  "incheon": 1002
+  "incheon": 1027
  },
  "feeType": {
-  "free": 1815,
-  "paid": 2584,
-  "mixed": 340
+  "free": 2462,
+  "paid": 2605,
+  "mixed": 336
  },
  "kind": {
-  "public": 4645,
-  "private": 94
+  "public": 5310,
+  "private": 93
  },
  "noCoord": 55,
  "flags": {
@@ -22,14 +22,14 @@
  },
  "baseDate": {
   "min": "2026-04-14",
-  "max": "2026-11-18"
+  "max": "2026-11-19"
  },
- "duplicateIds": 82,
+ "duplicateIds": 83,
  "duplicateExactRemoved": 2,
- "duplicateSplit": 174,
+ "duplicateSplit": 176,
  "hoursAmbiguousDetail": {
-  "ok": 1134,
-  "zeroToZero": 1545
+  "ok": 1129,
+  "zeroToZero": 1550
  },
  "mapping": {
   "mode": "english",
