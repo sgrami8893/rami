@@ -39,7 +39,13 @@ async function fillRates(html: string, url: string): Promise<number[] | null> {
   const r = await fetch(ep, { method: 'POST', body: form, headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', 'x-requested-with': 'XMLHttpRequest', referer: url, 'user-agent': 'Mozilla/5.0 (rate check)' } });
   const raw = await r.text();
   let j: Record<string, unknown> = {};
-  try { const v = JSON.parse(raw.trim()); j = Array.isArray(v) ? v[0] ?? {} : v; } catch { console.log(`· 금리 JSON을 못 읽었어요(${ep}): ${raw.slice(0, 200)}`); return null; }
+  writeFileSync(`${OUT}/raw-${ids.length}-${(sel ?? 'x').replace(/\W/g, '')}.txt`, raw);
+  // 응답은 '{arrJson : [{"LOANRATE" : "1.9", …}]}'처럼 바깥 이름에 따옴표가 없어 JSON.parse가 안 된다 → 안쪽 배열만 읽는다
+  try {
+    const arr = raw.match(/arrJson\s*:\s*(\[[\s\S]*\])/)?.[1];
+    const v = JSON.parse(arr ?? raw.trim());
+    j = Array.isArray(v) ? v[0] ?? {} : (v.arrJson?.[0] ?? v);
+  } catch { console.log(`· 금리 JSON을 못 읽었어요(${ep}): ${raw.trim().slice(0, 200)}`); return null; }
   const vals = ids.map((id) => Number(String(j[id] ?? j[id.toLowerCase()] ?? '').replace(/[^\d.]/g, '')));
   writeFileSync(`${OUT}/json-${ids.length}-${(sel ?? 'x').replace(/\W/g, '')}.json`, `${JSON.stringify({ ep, sel, gb, ids, j }, null, 2)}\n`);
   return vals.every((v) => v > 0 && v < 10) ? vals : null;
