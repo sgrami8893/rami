@@ -6,7 +6,8 @@ import { announce } from './copy.ts';
 import { toast } from './ui/toast.ts';
 import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
-import { loadSubway, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
+import { loadSubway, loadLate, lastFrom, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
+import { clock } from '../lib/clock.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -68,7 +69,9 @@ function mount(root: HTMLElement) {
         else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${x.min}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
             // 역까지 오르막(2026-12-02): 그 길에 타는 역에서 이 동 집들까지(src/data/elev.json, 5m 안쪽은 적지 않음)
             const up = (JSON.parse(root.dataset.elev || '[]') as [number, number][]).find((e) => e[0] === x.si)?.[1];
-            txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림</small>`;
+            // 막차(2026-12-02): 도착지 쪽 역에서 이 길에 타는 역(x.si)까지 열차로 오는 가장 늦은 평일 출발(시각표, /geo/late.json)
+            const lt = await loadLate().then((late) => lastFrom(g, late, place!.ll).get(x.si!)).catch(() => undefined);
+            txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림${lt ? ` · <span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''}</small>`;
           } }
         lines.unshift(`<div class="kokd-me-i"><span>${esc(place.n)}까지</span><b>${txt}</b>${by === 'c' ? `<small>직선 ${km(self[9], place.ll).toFixed(1)}km · 출근 시간 어림</small>` : ''}</div>`);
         const r = me.querySelector<HTMLAnchorElement>('[data-route]')!; r.hidden = false; r.href = routeLinks(`${root.dataset.sg} ${name}`, place.n).kakao;

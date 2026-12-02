@@ -9,7 +9,7 @@
    {v, at, from: 22*60, wk: [[역번호, 분, 역번호, 분, ...], ...], hol: [...]}
 판단 없이 시각표 그대로. 열차번호가 같은 정차들을 시간순으로 이어 열차 하나의 길로 본다(같은 노선 안에서만).
 """
-import csv, gzip, json, re, sys, collections
+import csv, json, re, sys, zlib, collections
 from datetime import date
 from pathlib import Path
 
@@ -46,7 +46,7 @@ def main():
     kmap, miss = {}, collections.Counter()
     for r in codes:
         ln = LINE.get(r['ln_nm'])
-        if not ln:
+        if not ln or r['opr'] in ('BG', 'BS', 'DG', 'DJ', 'GJ') or (r['opr'], r['ln']) in (('KR', 'K6'), ('KR', 'K7')):
             continue
         i = idx.get((ln, norm(r['stin_nm'])))
         if i is None:
@@ -62,7 +62,7 @@ def main():
         f = CACHE / f'tt-{day}.json.gz'
         if not f.exists():
             continue
-        tt = json.load(gzip.open(f, 'rt'))
+        tt = json.loads(zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(f.read_bytes()))  # gzip 한 덩어리만(뒤에 붙은 것 무시)
         trains = collections.defaultdict(list)  # (노선, 열차번호) → [(분, 역번호)]
         for key, rows in tt.items():
             i = kmap.get(key)

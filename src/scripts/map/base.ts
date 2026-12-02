@@ -70,7 +70,9 @@ export async function createMap(canvas: HTMLElement) {
   const tiles = L.tileLayer(cfg.url, TILE_OPTS(cfg, area)).addTo(map);
   // 항공사진 보기(2026-12-02 사용자 '항공사진 정도면 충분'): 브이월드 Satellite 사진 + Hybrid 이름 글자. 동네 생김새(언덕·녹지·큰길)를 위에서 본다.
   // 일반 배경과 똑같이 방문자 브라우저가 브이월드에서 직접 받는다(저장 없음). 고른 것은 이 탭에서만 기억(sessionStorage)
-  if (/\/Base\//.test(cfg.url)) {
+  // 2026-12-02: 새 지도 도구 툴바(사용자 B안·버튼 디자인 고르는 중)와 함께 켠다. 그전까지는 숨김
+  const SKY_ON = false;
+  if (SKY_ON && /\/Base\//.test(cfg.url)) {
     const satUrl = cfg.url.replace('/Base/', '/Satellite/').replace(/\.png$/, '.jpeg');
     const hyb = L.tileLayer(cfg.url.replace('/Base/', '/Hybrid/'), { ...TILE_OPTS(cfg, area), attribution: '' });
     const SKY_KEY = 'kk-sky';

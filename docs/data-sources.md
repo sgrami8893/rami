@@ -38,6 +38,7 @@
 | 지하철 노선·역(출퇴근) | `subway.json` | 서울교통공사 역간거리(15057802) + 도시철도역사정보 표준데이터(15013205) | 반기, 개통 때 | **PC** `scripts/geo/subway-src`에 넣고 `python3 scripts/geo/build-subway.py` | 200일 |
 | 행정구역 경계 | `geo/`(시도·시군구·법정동·행정동 연결) | juso.go.kr 구역의 도형 | 매월(개편은 1월·7월) | **PC** `scripts/geo/build-boundaries.py` → `build-hdong.py` | 365일, 지역 못 알아본 거래 |
 | 역까지 오르막(땅 높이) | `elev.json` | Copernicus DEM GLO-30(무료·출처 표시) + 지하철역 + 전월세 건물 좌표 | 땅 높이는 거의 안 바뀜 | **PC** `python3 scripts/geo/build-elev.py`(클라우드에서도 됨) | 200일 |
+| 지하철 막차(2026-12-02) | `lasttrain.json`(역·방향별 막차), `late.json`(밤 늦은 열차 정차 순서, 출퇴근 막차 계산용) | 철도산업정보센터 열차별 운행시각표 OpenAPI(도시·광역철도만, 저작권표시). 역 코드는 레일포털 자료실 '운영기관_역사_코드정보' 엑셀(받을 때마다 새로). 키는 GitHub 비밀값 `KRIC_KEY`(사용 기간 2027-12-02까지 → 11월에 연장). 센터 요청: 하루 1번·한꺼번에, 과도한 호출 감시 | 개편 때 | **자동** 1·4·7·10월 3일 04:53 `subway-time.yml`(클라우드 개발 환경에선 센터 접속 불가) | 100일 |
 | 건물 외곽선·단지 경계 | `rent-outlines/`, `rent-outlines.report.json` | juso.go.kr 건물 도형 | 매월 | **PC** `python3 scripts/geo/build-outlines.py <폴더>` | 180일 |
 
 시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요. 동네 한 표·정보 확인 개수는 사용자가 누를 때 바로 쌓이는 값이라(Cloudflare D1) 받을 자료가 없어요. '확인 필요'로 모인 장소는 [docs/participate.md](participate.md) 순서로 원천 자료와 견줘 고쳐요.

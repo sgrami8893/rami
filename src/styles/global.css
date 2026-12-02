@@ -1652,6 +1652,7 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kokd-me-i span { display: block; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2); }
 .kokd-me-i b { display: block; font-size: calc(22px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .kokd-me-i small { display: block; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.kokd-me-i small .kokd-last { font-weight: 700; color: var(--color-ink-2); } /* 막차(2026-12-02) */
 .kokd-me-a { display: flex; align-items: center; gap: 10px; }
 .kokd-me .kok-add { background: #fff; }
 .kokd-me .kok-add[aria-pressed="true"] { background: var(--kk-act); }
