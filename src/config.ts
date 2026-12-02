@@ -110,7 +110,8 @@ const preset = mapProvider && mapProvider in MAP_PROVIDERS ? MAP_PROVIDERS[mapPr
  * 콘솔 한도: 월 600만(무료량)·초과 허용 안 함 → 한도에 걸리거나 인증이 안 되면 브이월드 → 예비 지도(OpenFreeMap) 순으로 자동 전환(base.ts).
  * 키가 비면 지금처럼 브이월드만 쓴다. 우리 이름표·카드는 Leaflet 그대로 위에 얹는다(네이버 지도는 아래에서 가운데·확대만 따라감).
  */
-export const NAVER_MAP = { key: env('PUBLIC_NAVER_MAP_KEY'), name: '네이버 지도', policyUrl: 'https://www.ncloud.com/product/applicationService/maps' } as const;
+// astro dev는 .env를 process.env에 넣지 않아 import.meta.env도 본다(로컬 확인용)
+export const NAVER_MAP = { key: env('PUBLIC_NAVER_MAP_KEY') || String((import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_NAVER_MAP_KEY ?? '').trim(), name: '네이버 지도', policyUrl: 'https://www.ncloud.com/product/applicationService/maps' } as const;
 /** 주소 검색에서 '지도에서 보기'를 누를 때만 브라우저가 부르는 브이월드 주소→좌표 변환 키(지도와 같은 공개 키, 결과 저장 안 함) */
 export const VWORLD_KEY = mapProvider === 'vworld' ? mapKey : '';
 /** 실제로 쓸 지도 설정. 테스트용으로 MAP_TILE_URL(키 포함 전체 주소)을 직접 줄 수도 있다. */

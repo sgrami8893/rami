@@ -198,6 +198,9 @@ export async function createMap(canvas: HTMLElement) {
     }
     if (canvas.dataset.base !== 'naver-wait') return; // 그사이 인증 실패로 넘어감
     const N = w.naver!.maps;
+    // SDK가 이미 받아져 있으면(다른 화면에서 옴) 이 화면이 지도 가운데를 정하기 전일 수 있다 → 정해질 때까지 기다림
+    if (!(map as unknown as { _loaded?: boolean })._loaded) await new Promise<void>((ok) => map.whenReady(() => ok()));
+    if (canvas.dataset.base !== 'naver-wait') return;
     map.options.zoomSnap = 1; map.options.zoomDelta = 1;
     if (map.getZoom() % 1) map.setZoom(Math.round(map.getZoom()), { animate: false });
     const under = document.createElement('div');
@@ -235,7 +238,11 @@ export async function createMap(canvas: HTMLElement) {
       if (anim || canvas.dataset.base !== 'naver') return;
       const c = map.getCenter(), z = map.getZoom();
       if (Math.abs(z - nz) < 1e-6) { nc = c; nm.setCenter(new N.LatLng(c.lat, c.lng)); under.style.transform = ''; } // 끌기: 그대로 따라감
-      else fit(c, z); // 두 손가락 확대·날아가기 중
+      else { // 두 손가락 확대·날아가기 중: 네이버 단계를 아래 정수로 따라가 판은 1~2배만 늘인다(흐림·빈 칸 방지)
+        const fz = Math.floor(z + 1e-6);
+        if (fz !== nz) { nz = fz; nc = c; nm.setZoom(fz, false); nm.setCenter(new N.LatLng(c.lat, c.lng)); }
+        fit(c, z);
+      }
     };
     map.on('move zoom', follow);
     // 확대 움직임(버튼·휠·두 번 누르기): Leaflet과 같은 시간·곡선으로 판을 늘인다
@@ -261,7 +268,7 @@ export async function createMap(canvas: HTMLElement) {
     };
     let gT = 0;
     const guardSoon = () => { cancelAnimationFrame(gT); gT = requestAnimationFrame(guard); };
-    map.on('moveend zoomend layeradd', guardSoon);
+    map.on('move moveend zoomend layeradd', guardSoon);
     new MutationObserver(guardSoon).observe(canvas.querySelector('.leaflet-marker-pane') ?? canvas, { childList: true });
     canvas.dataset.base = 'naver';
     settle(); guardSoon();
