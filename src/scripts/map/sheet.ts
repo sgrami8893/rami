@@ -101,6 +101,7 @@ export function mountSheet(o: Opts) {
   // ---- 지도 ↔ 목록 버튼 ----
   document.addEventListener('click', (e) => {
     if (!sheetOn() || !(e.target as Element).closest?.('#sh-toggle')) return;
+    html.classList.add('sh-swap'); window.setTimeout(() => html.classList.remove('sh-swap'), 200);
     set(state === 'full' ? 'peek' : 'full');
     if (state === 'full') main().scrollTop = 0;
   }, sig);

@@ -53,12 +53,15 @@ export function kokHint(L: typeof Leaflet, map: Leaflet.Map, signal: AbortSignal
   };
   const onMove = () => void draw();
   map.on('moveend zoomend', onMove);
-  document.addEventListener('kok:pri', (e) => {
-    const d = (e as CustomEvent<{ keys: string[]; ask: boolean }>).detail;
+  const apply = (d: { keys: string[]; ask: boolean }) => {
     keys = d.keys; on = d.ask;
     // 처음 고른 순간 동 이름이 보이는 거리로(서울 가운데). 사용자가 이미 옮겼으면 그대로
     if (on && hintable(keys).length && map.getZoom() < Z_DONG && !flew) { flew = true; map.flyTo([37.553, 126.95], 12, { animate: !reduced(), duration: 0.8 }); return; }
     void draw();
-  }, { signal });
+  };
+  document.addEventListener('kok:pri', (e) => apply((e as CustomEvent<{ keys: string[]; ask: boolean }>).detail), { signal });
+  // 지도보다 먼저 보낸 값(주소에 pr=가 있어 바로 '회사' 단계로 연 경우, 2026-12-03 점검)
+  const last = (window as unknown as { __kokPri?: { keys: string[]; ask: boolean } }).__kokPri;
+  if (last) apply(last);
   signal.addEventListener('abort', () => { map.off('moveend zoomend', onMove); lbl.remove(); });
 }
