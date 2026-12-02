@@ -42,6 +42,7 @@ async function checkPage(page, size, path) {
     const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('href') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
     for (const el of document.querySelectorAll(sel)) {
       if (el.closest('.leaflet-container') && !el.closest('.leaflet-control')) continue; // 지도 위 표시는 따로 본다
+      if (el.closest('#map-pane') && document.documentElement.dataset.sheet === 'full' && innerWidth < 1024) continue; // 폰 목록 화면: 지도는 목록 뒤(버튼으로 바꿈)
       if (el.matches('.sr-only, .sr-only *') || el.closest('[hidden], [aria-hidden="true"]')) continue;
       const dt = el.closest('details:not([open])'); if (dt && el.parentElement !== dt) continue; // 닫힌 판 속
       if (dt && dt.parentElement?.closest('details:not([open])')) continue; // 닫힌 판 속의 접힌 판(겉 판이 닫혀 있으면 안 보임)
@@ -57,6 +58,7 @@ async function checkPage(page, size, path) {
       if (clipped) continue;
       const hit = document.elementFromPoint(cx, cy);
       if (hit?.closest('.v-tab') && document.scrollingElement.scrollHeight > innerHeight) continue; // 폰 아래 메뉴 줄(고정) 밑은 스크롤하면 닿는다(구조 v4)
+      if (hit?.closest('#sh-toggle') && el.closest('#main')) continue; // 목록 끝은 버튼 높이만큼 비워 둬서 스크롤하면 닿는다
       const lab = el.tagName === 'INPUT' && el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(lab && (lab === hit || lab.contains(hit))) && !(el.tagName === 'INPUT' && hit.closest('label')?.contains(el)))
         out.covered.push(`${name(el)} ← ${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}`);
@@ -96,12 +98,13 @@ async function flows(page, size, path) {
     for (let i = 0; i < n; i++) { if (size === 'phone' && await page.evaluate(() => document.documentElement.classList.contains('msheet'))) await setSheet(page, 'full'); await tabs.nth(i).click({ timeout: T }); if (await tabs.nth(i).getAttribute('aria-selected') !== 'true') throw new Error(`${i + 1}번째 탭이 안 열림`); }
     await tabs.first().click({ timeout: T });
   });
-  // 모바일 시트 손잡이: 접힘 → 반 → 펼침
-  if (size === 'phone' && await page.locator('#main .sh-handle').count()) await tryStep(size, path, '시트 손잡이', async () => {
-    const seen = new Set();
-    for (let i = 0; i < 3; i++) { await page.locator('#main .sh-handle').click({ timeout: T }); await page.waitForTimeout(400); seen.add(await page.evaluate(() => document.documentElement.dataset.sheet)); }
-    if (seen.size < 3) throw new Error(`단계가 다 안 바뀜: ${[...seen].join(',')}`);
-    await setSheet(page, 'peek');
+  // 폰 지도 ↔ 목록 버튼
+  if (size === 'phone' && await page.locator('#sh-toggle').isVisible().catch(() => false)) await tryStep(size, path, '지도↔목록 버튼', async () => {
+    const a = await page.evaluate(() => document.documentElement.dataset.sheet);
+    await page.locator('#sh-toggle').click({ timeout: T }); await page.waitForTimeout(300);
+    const b = await page.evaluate(() => document.documentElement.dataset.sheet);
+    if (a === b) throw new Error(`눌러도 그대로(${a})`);
+    await page.locator('#sh-toggle').click({ timeout: T }); await page.waitForTimeout(300);
   });
   // 지역 고르기 판
   const picks = page.locator('#main .v-place .v-pick > summary');
@@ -146,8 +149,10 @@ async function flows(page, size, path) {
   });
 }
 
+// 2026-12-02 폰은 끌어 올리는 시트 대신 '지도 ↔ 목록' 버튼(#sh-toggle) 하나: peek = 지도 화면, full = 목록 화면
 async function setSheet(page, want) {
-  for (let i = 0; i < 4; i++) { if (await page.evaluate(() => document.documentElement.dataset.sheet) === want) return; await page.locator('#main .sh-handle').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(350); }
+  if (want === 'half') want = 'full';
+  for (let i = 0; i < 3; i++) { if (await page.evaluate(() => document.documentElement.dataset.sheet) === want) return; await page.locator('#sh-toggle').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(350); }
 }
 
 // ⑦ 두 지도 일관성(2026-11-30 사용자 '같은 사이트는 일관성도 중요'): 전월세 건물 알약과 주차장 핀을 같은 잣대로 재서 다른 값을 적는다

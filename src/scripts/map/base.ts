@@ -95,13 +95,21 @@ export async function createMap(canvas: HTMLElement) {
     } });
     new Sky({ position: 'bottomright' }).addTo(map); // 맨 나중에 붙여 '내 주변' 버튼 위
   }
-  let failed = 0;
-  tiles.on('tileerror', () => {
-    if (++failed !== 12) return;
-    // 지도 위에 계속 떠 있던 안내 대신 잠깐 뜨는 공통 토스트(2026-12-01, 떠 있는 것이 지도를 가리지 않게)
-    const keep = canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
-    toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도를 불러오지 못하고 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
-  });
+  // 배경지도가 안 나올 때 알림(2026-12-02 사용자 '배경지도 안 나오는 메시지가 없다, 브이월드 너무 자주 죽고 점검한다').
+  // 예전엔 타일 오류가 12번 쌓여야 한 번 알렸는데, 점검 중엔 오류 없이 응답이 멈추거나 오류가 적어 알림이 안 떴다 →
+  // ① 아직 한 장도 못 받았는데 오류 4번 ② 오류가 받은 것보다 많고 12번 넘음 ③ 받기 시작한 뒤 9초 동안 한 장도 안 옴 → 공통 토스트(1분에 한 번)
+  let ok = 0, bad = 0, slowT = 0, warned = 0;
+  const warn = (why: string) => {
+    if (Date.now() - warned < 60000) return;
+    warned = Date.now();
+    const keep = canvas.dataset.kind === 'rent' ? '가격 카드와 목록은' : canvas.dataset.kind === 'explore' ? '동네 이름과 목록은' : '핀과 목록은'; // 전월세 지도는 칸 색칠 없이 가격 카드(2026-12-01)
+    kk('배경지도 알림', { 이유: why, 받음: ok, 실패: bad });
+    toast(navigator.onLine === false ? `인터넷 연결이 끊겨 배경지도를 못 받고 있어요. ${keep} 그대로 볼 수 있어요.` : `배경지도(브이월드)가 지금 응답하지 않아요. 점검 중일 수 있어요. ${keep} 그대로 볼 수 있어요.`, { key: 'tiles', gap: 60000 });
+  };
+  tiles.on('tileload', () => { ok++; });
+  tiles.on('tileerror', () => { bad++; if ((ok === 0 && bad >= 4) || (bad >= 12 && bad > ok)) warn('오류'); });
+  tiles.on('loading', () => { clearTimeout(slowT); const at = ok; slowT = window.setTimeout(() => { if (ok === at) warn('응답 없음'); }, 9000); });
+  tiles.on('load', () => clearTimeout(slowT));
   const ro = new ResizeObserver(() => map.invalidateSize());
   ro.observe(canvas);
   map.on('unload', () => ro.disconnect());
@@ -180,9 +188,11 @@ export function flashArea(L: typeof import('leaflet'), group: Leaflet.LayerGroup
 /** 고른 지역 안쪽 옅은 칠: 건물·핀이 낱개로 보이는 동 단계부터는 더 옅게 */
 export const selTint = (z: number) => (z >= SYNC_Z.dong ? 0.05 : 0.12);
 /** 지역 카드를 누르면: 그 지역 가운데로, 다음 단계(minZ) 이상이면서 지역 전체가 들어오게 확대 */
-export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leaflet.LatLngBounds, minZ: number) {
+// at: 그 지역 이름표 자리(지역 안쪽 점). 네모 범위 가운데는 섬·바다가 낀 지역(안산 대부도 등)에선 바다라서
+// 그쪽으로 가면 이름표도 없고 가운데 따라가기도 엉뚱한 화면으로 갔다(2026-12-02 전체 점검) → 있으면 이름표 자리로 간다
+export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leaflet.LatLngBounds, minZ: number, at?: [number, number]) {
   const z = Math.min(map.getMaxZoom(), Math.max(minZ, map.getBoundsZoom(bb, false, L.point(48, 48))));
-  map.flyTo(bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
+  map.flyTo(at ? L.latLng(at[0], at[1]) : bb.getCenter(), z, { animate: !reduced(), duration: 0.5 });
 }
 export const LG = matchMedia('(min-width: 1024px)');
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
