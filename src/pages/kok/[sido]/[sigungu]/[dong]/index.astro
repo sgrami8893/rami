@@ -133,11 +133,11 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데값</small></h2>
         {/* 그래프(2026-12-02 사용자 '글보다 그래프'): 종류별 막대 + 수도권 동 가운데 눈금. 마우스 올리면·누르면 실제 값. 표는 '숫자로 보기'에 그대로 */}
         <div class="kk-seg kc-tg" role="group" aria-label="전세·월세 고르기" data-kc-tg>
-          <button type="button" aria-pressed="true" data-k="j">전세</button>
-          <button type="button" aria-pressed="false" data-k="w">월세</button>
+          <button type="button" aria-pressed="false" data-k="j">전세</button>
+          <button type="button" aria-pressed="true" data-k="w">월세</button>
         </div>
-        <div data-kc-k="j" set:html={kcBars(jRows, { refL: '수도권', label: '집 종류별 전세 가운데값' })} />
-        <div data-kc-k="w" hidden set:html={kcBars(wRows, { refL: '수도권', label: '집 종류별 월세 가운데값' })} />
+        <div data-kc-k="j" hidden set:html={kcBars(jRows, { refL: '수도권', label: '집 종류별 전세 가운데값' })} />
+        <div data-kc-k="w" set:html={kcBars(wRows, { refL: '수도권', label: '집 종류별 월세 가운데값' })} />
         <div class="kc-key" aria-hidden="true"><span><i></i>{dong}</span><span><i class="ref"></i>수도권 동 가운데</span></div>
         {ageM && <div class="mt-4" set:html={ageM} />}
         <details class="kokd-more mt-3">
