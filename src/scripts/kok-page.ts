@@ -10,6 +10,7 @@ import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts'
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
 import { PRI, PRI_MAX, parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
 import { funnel } from './funnel.ts';
+import { esc as kesc } from '../lib/kc.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
@@ -559,7 +560,10 @@ function mount(root: HTMLElement) {
     const pr = (r: Row): V => { const m = r[5][ti]; if (st.k === 'j') { const v = m?.[0] ?? null; return { v, t: won(v) }; } return m?.[3] == null ? { v: null, t: '–' } : { v: m[3], t: `${won(m[2])} / ${m[3]}만` }; };
     const bars = (title: string, note: string, f: (r: Row) => V) => {
       const vs = picked.map(f), mx = Math.max(...vs.map((x) => x.v ?? 0), 1);
-      return `<section class="kok-ax"><h3>${title}<small>${note}</small></h3>${vs.map((x, i) => `<div class="kok-bar">${nm(i)}<span class="kok-tr"><i style="width:${x.v == null ? 0 : Math.max(4, Math.round((x.v / mx) * 100))}%"></i></span><b>${x.t}</b></div>`).join('')}</section>`;
+      // 콕 그래프 모양(2026-12-02): 막대 줄에 마우스 올리면·누르면 그 동네 값 말풍선. 기준 동네는 진하게
+      const plain = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const tl = plain(title), bi0 = Math.min(st.base, picked.length - 1);
+      return `<section class="kok-ax"><h3>${title}<small>${note}</small></h3>${vs.map((x, i) => `<div class="kok-bar${i === bi0 ? ' me' : ''}" tabindex="0" data-kc="${kesc(JSON.stringify({ t: `${NUM[i]} ${picked[i][1]} · ${tl}`, v: plain(x.t), r: [['', plain(note), '']] }))}">${nm(i)}<span class="kok-tr"><i class="f" style="width:${x.v == null ? 0 : Math.max(4, Math.round((x.v / mx) * 100))}%"></i></span><b>${x.t}</b></div>`).join('')}</section>`;
     };
     // 기준 동네와의 차이(사실만: 더/덜, 좋다·나쁘다 없음)
     const bi = Math.min(st.base, picked.length - 1), base = picked[bi];

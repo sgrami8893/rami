@@ -8,6 +8,7 @@ import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
 import { clock } from '../lib/clock.ts';
+import { kcSeg, esc as kesc } from '../lib/kc.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -39,6 +40,7 @@ function mount(root: HTMLElement) {
     paintAdd();
   }));
   tourSeg(root);
+  kcToggle(root);
   homeLink(root, P);
 
   const to = P.get('to') ?? '', by = P.get('by') === 'c' ? 'c' : 's';
@@ -57,7 +59,10 @@ function mount(root: HTMLElement) {
     if (dep && hist) {
       const [h, all] = countIn(hist.d[code]?.[t], k, dep, mon);
       const b = k === 'j' ? `전세 ${won(dep)}까지` : `월세 ${won(dep)} / ${mon}만까지`;
-      lines.push(`<div class="kokd-me-i"><span>${esc(b)} ${TN[t]}</span><b>${h.toLocaleString('ko-KR')}건</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중</small></div>`);
+      // 예산 안 거래(2026-12-02 '글보다 그래프'): 최근 12개월 전체를 막대 하나로 나눠 안쪽/넘음. 마우스 올리면·누르면 N건 · N%
+      const pcT = (x: number) => (all ? Math.round((x / all) * 100) : 0);
+      const bar = all ? kcSeg([{ l: '예산 안쪽', n: h, c: 0, tip: { t: `${b} ${TN[t]}`, v: `${h.toLocaleString('ko-KR')}건 · 약 ${pcT(h)}%`, r: [['', '최근 12개월 거래', `${all.toLocaleString('ko-KR')}건`]] } }, { l: '예산 넘음', n: all - h, c: 4, tip: { t: '예산을 넘은 거래', v: `${(all - h).toLocaleString('ko-KR')}건 · 약 ${pcT(all - h)}%` } }], { label: `최근 12개월 ${TN[t]} 거래 ${all}건 중 예산 안쪽` }) : '';
+      lines.push(`<div class="kokd-me-i kokd-bg"><span>${esc(b)} ${TN[t]}</span><b>${h.toLocaleString('ko-KR')}건</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중</small>${bar}</div>`);
     }
     if (to && self?.[9]) {
       let place: { n: string; ll: [number, number] } | null = null;
@@ -78,7 +83,8 @@ function mount(root: HTMLElement) {
               // 출근길 붐빔 막대(2026-12-02 사용자 '글보다 그래프'): 타는 역에서 회사 쪽 열차, 평일 아침 30분 칸. 8시 칸만 진하게
               const mx = Math.max(150, ...cw.row), H = (v: number) => `${Math.max(3, Math.round((v / mx) * 100))}%`;
               const bars = cw.row.map((v, i) => { const on = cw.slots[i] === '8:00', hr = cw.slots[i].endsWith(':00');
-                return `<span class="kokd-cw-c${on ? ' on' : ''}"><span class="kokd-cw-b">${on ? `<b class="kokd-cw-v" style="bottom:${H(v)}">${v}%</b>` : ''}<i style="height:${H(v)}"></i></span><em>${hr ? cw.slots[i].replace(':00', '시') : ''}</em></span>`; }).join('');
+                const tip = { t: `평일 ${cw.slots[i]}부터 30분 · ${g.s[cw.at][0]}역 → ${place!.n.replace(/역$/, '')} 쪽`, v: `정원의 ${v}%`, r: [['', '서울교통공사 혼잡도(분기)', '']] };
+                return `<span class="kokd-cw-c${on ? ' on' : ''}" tabindex="0" data-kc="${kesc(JSON.stringify(tip))}"><span class="kokd-cw-b">${on ? `<b class="kokd-cw-v" style="bottom:${H(v)}">${v}%</b>` : ''}<i class="f" style="height:${H(v)}"></i></span><em>${hr ? cw.slots[i].replace(':00', '시') : ''}</em></span>`; }).join('');
               const st = esc(g.s[cw.at][0]), dir = esc(place.n.replace(/역$/, ''));
               crowdHtml = `<div class="kokd-me-i kokd-cw"><span>출근길 붐빔 <small>평일 아침, ${st}역에서 ${dir} 쪽</small></span><div class="kokd-cw-g" role="img" aria-label="${st}역 ${dir} 방향 평일 아침 붐빔(정원 대비): ${cw.row.map((v, i) => `${cw.slots[i]} ${v}%`).join(', ')}"><span class="kokd-cw-full" style="bottom:${19 + Math.round((100 / mx) * 64)}px">정원</span>${bars}</div>${cw.topAt !== cw.at && cw.top > cw.board ? `<small>가는 길 가장 붐빌 때 ${esc(g.s[cw.topAt][0])} ${cw.top}%</small>` : ''}</div>`;
             }
@@ -175,5 +181,17 @@ export function initKokDong() {
     // 지도가 옆 동으로 따라갈 때 전월세 화면 대신 콕보기 동 페이지로(map/rent.ts sync)
     if (root) document.documentElement.dataset.kokd = '1'; else delete document.documentElement.dataset.kokd;
     if (root && !root.dataset.ready) mount(root);
+  });
+}
+
+/** 집값 막대 전세 ↔ 월세(2026-12-02 그래프): 두 막대 묶음 중 하나만 보인다 */
+function kcToggle(root: HTMLElement) {
+  const g = root.querySelector<HTMLElement>('[data-kc-tg]');
+  if (!g) return;
+  g.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-k]');
+    if (!b) return;
+    g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('[data-kc-k]').forEach((x) => { x.hidden = x.dataset.kcK !== b.dataset.k; });
   });
 }
