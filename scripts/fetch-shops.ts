@@ -1,0 +1,110 @@
+// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·다이소·마트·코인빨래방·헬스장·카페·소아과.
+// 자료(둘 다 공공데이터포털, 키 DATA_GO_KR_KEY = GitHub 비밀값, 2026-12-02 활용신청 승인):
+//   소상공인시장진흥공단_상가(상권)정보_API(B553077 sdsc2): 업종 소분류 코드로 시·도마다 받는다. 분기마다 새로 나옴.
+//   건강보험심사평가원_병원정보서비스(B551182 hospInfoServicev2): 진료과목 11(소아청소년과), 이름에 '소아'·'어린이'가 든 곳만.
+// 결과 src/data/life/shops.json: { at, rows: [[종류, 이름, 위도, 경도], …] }. 좌표는 5자리(약 1m).
+//   npm run fetch-shops              # 수도권 전체(20분쯤)
+//   npm run fetch-shops -- --probe   # 업종 코드 목록·응답 모양만(저장 안 함)
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { SHOP_KIND, MART, type ShopKind } from './lib/shops.ts';
+
+const KEY = process.env.DATA_GO_KR_KEY ?? '';
+if (!KEY) throw new Error('DATA_GO_KR_KEY가 없어요');
+const BASE = 'https://apis.data.go.kr/B553077/api/open/sdsc2';
+const SIDO = [['11', '110000'], ['28', '220000'], ['41', '310000']] as const; // 서울·인천·경기(상가정보 코드, 심평원 코드)
+const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+type Store = Record<string, string | number>;
+
+async function getJson(u: string): Promise<any> {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(90_000) });
+      const t = await r.text();
+      if (r.ok) return JSON.parse(t);
+      console.log(`HTTP ${r.status} ${t.slice(0, 200)}`);
+    } catch (e) { console.log(`다시 시도: ${(e as Error).message}`); }
+    await sleep(3000 * (i + 1));
+  }
+  throw new Error(`받지 못했어요: ${u.replace(KEY, '***').replace(encodeURIComponent(KEY), '***')}`);
+}
+const sdsc = (op: string, q: Record<string, string>) => getJson(`${BASE}/${op}?serviceKey=${encodeURIComponent(KEY)}&type=json&${new URLSearchParams(q)}`);
+
+
+/** 시·도 하나, 업종 하나(소분류 또는 중분류) 전부 */
+async function stores(sido: string, q: Record<string, string>, divId = 'ctprvnCd'): Promise<Store[]> {
+  const out: Store[] = [];
+  for (let page = 1; ; page++) {
+    const j = await sdsc('storeListInDong', { divId, key: sido, numOfRows: '1000', pageNo: String(page), ...q });
+    const code = j.header?.resultCode;
+    if (code === '03') break; // 자료 없음
+    if (code !== '00') throw new Error(`상가정보 오류 ${code} ${j.header?.resultMsg}`);
+    const items = (j.body?.items ?? []) as Store[];
+    out.push(...items);
+    if (items.length < 1000 || out.length >= Number(j.body?.totalCount ?? 0)) break;
+    await sleep(120);
+  }
+  return out;
+}
+
+const rows: [ShopKind, string, number, number][] = [];
+const r5 = (v: unknown) => Math.round(Number(v) * 1e5) / 1e5;
+const nm = (s: Store) => `${s.bizesNm ?? ''}${s.brchNm ? ` ${s.brchNm}` : ''}`.trim();
+if (process.argv.includes('--probe')) {
+  const j = await sdsc('smallUpjongList', {});
+  for (const it of j.body?.items ?? []) if (/^G204|^G212|^S209|^R103|^I212|^Q102|^P1/.test(it.indsSclsCd)) console.log(it.indsSclsCd, it.indsSclsNm);
+  // 다이소는 어느 업종으로 들어 있나(마포·강남·수원 전체에서 이름으로)
+  for (const sg of ['11440', '11680', '41111']) {
+    const xs = await stores(sg, {}, 'signguCd');
+    const by: Record<string, number> = {};
+    for (const s of xs) if (/다이소/.test(nm(s))) { const k = `${s.indsSclsCd} ${s.indsSclsNm}`; by[k] = (by[k] ?? 0) + 1; }
+    console.log(sg, xs.length, JSON.stringify(by));
+  }
+  process.exit(0);
+}
+const count: Record<string, number> = {};
+const add = (k: ShopKind, n: string, lat: unknown, lng: unknown) => {
+  const a = r5(lat), b = r5(lng);
+  if (!n || !a || !b || a < 36 || a > 39 || b < 125 || b > 128.5) return;
+  rows.push([k, n, a, b]); count[k] = (count[k] ?? 0) + 1;
+};
+
+for (const [sido] of SIDO) {
+  // 소분류 하나에 한 종류(편의점·빨래방·헬스장·카페)
+  for (const [code, k] of Object.entries(SHOP_KIND)) {
+    const xs = await stores(sido, { indsSclsCd: code });
+    for (const s of xs) add(k, nm(s), s.lat, s.lon);
+    console.log(`${sido} ${code} ${k}: ${xs.length}`);
+  }
+  // 종합 소매(G204)·생활용품(G212)에서 이름으로: 다이소, 마트(대형마트·체인 슈퍼)
+  for (const m of ['G204', 'G212']) {
+    const xs = await stores(sido, { indsMclsCd: m });
+    let d = 0, mt = 0;
+    for (const s of xs) {
+      const n = nm(s);
+      if (/다이소/.test(n)) { add('daiso', n, s.lat, s.lon); d++; }
+      else if (m === 'G204' && MART.test(n.replace(/\s/g, ''))) { add('mart', n, s.lat, s.lon); mt++; }
+    }
+    console.log(`${sido} ${m}: ${xs.length} → 다이소 ${d}, 마트 ${mt}`);
+  }
+}
+
+// 소아과(심평원): 진료과목 11 중 이름에 '소아'·'어린이'
+for (const [, sido] of SIDO) {
+  let n = 0;
+  for (let page = 1; ; page++) {
+    const j = await getJson(`https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?ServiceKey=${encodeURIComponent(KEY)}&_type=json&dgsbjtCd=11&sidoCd=${sido}&numOfRows=1000&pageNo=${page}`);
+    const b = j.response?.body; let items = b?.items?.item ?? [];
+    if (!Array.isArray(items)) items = [items];
+    for (const h of items) if (/소아|어린이/.test(h.yadmNm ?? '')) { add('kids', h.yadmNm, h.YPos, h.XPos); n++; }
+    if (items.length < 1000 || page * 1000 >= Number(b?.totalCount ?? 0)) break;
+    await sleep(150);
+  }
+  console.log(`소아과 ${sido}: ${n}`);
+}
+
+console.log(`전체 ${rows.length}: ${JSON.stringify(count)}`);
+for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
+mkdirSync('src/data/life', { recursive: true });
+const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+writeFileSync('src/data/life/shops.json', JSON.stringify({ at, rows }));
+console.log('저장 src/data/life/shops.json');

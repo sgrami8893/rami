@@ -83,15 +83,18 @@ function mount(root: HTMLElement) {
 function tourSeg(root: HTMLElement) {
   const seg = root.querySelector<HTMLElement>('[data-tour-seg]');
   if (!seg) return;
-  const pts = JSON.parse(seg.dataset.pts || '[]') as TourPt[], center = JSON.parse(seg.dataset.center || 'null') as [number, number] | null;
+  const pts = JSON.parse(seg.dataset.pts || '[]') as TourPt[], shop = JSON.parse(seg.dataset.shopPts || '[]') as TourPt[], center = JSON.parse(seg.dataset.center || 'null') as [number, number] | null;
+  const lines = JSON.parse(seg.dataset.lines || '[]') as [number, number][][];
   const btns = [...seg.querySelectorAll<HTMLButtonElement>('[data-seg]')];
-  const set = (tour: boolean) => {
-    btns.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.seg === 'tour') === tour)));
-    if (tour) document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); // 폰: 지도가 보이게
-    setTour(tour ? { pts, center: center ?? undefined, label: `${root.dataset.name} 걸어서 둘러보기` } : null);
-    announce(tour ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
+  // 집값 | 생활 가게(종류마다 가장 가까운 곳, 가깝게 확대) | 천·공원·볼거리(천 물길 띠와 함께)
+  const set = (k: string) => {
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seg === k)));
+    if (k !== 'price') document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); // 폰: 지도가 보이게
+    const name = root.dataset.name;
+    setTour(k === 'life' ? { pts: shop, center: center ?? undefined, maxZoom: 17, label: `${name} 생활 가게` } : k === 'tour' ? { pts, lines, center: center ?? undefined, label: `${name} 걸어서 둘러보기` } : null);
+    announce(k === 'life' ? `지도에 종류마다 가장 가까운 생활 가게 ${shop.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : k === 'tour' ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
   };
-  btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg === 'tour')));
+  btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg ?? 'price')));
 }
 
 export function initKokDong() {

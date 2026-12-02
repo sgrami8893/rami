@@ -2115,3 +2115,8 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 .lo-pin { position: absolute; left: 0; top: 0; transform: translate(-2px, -100%); display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--kk-corner, 12px 12px 12px 0); background: #fff; color: var(--kk-act, #3B7366); box-shadow: 0 0 0 1.5px rgb(59 115 102 / .55), 0 2px 6px rgb(25 31 40 / .18); cursor: pointer; }
 .lo-wrap:focus-visible .lo-pin { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .lo-more a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 700; color: var(--kk-act, #3B7366); text-decoration: underline; text-underline-offset: 3px; }
+/* 생활 가게 핀(2026-12-02): 아이콘 + 분만 작게(가까이 몰려 있어도 서로 덜 가리게). 이름은 화면 읽기용으로 남긴다 */
+.tp.tp-shop { min-height: 30px; gap: 4px; padding: 3px 8px 3px 3px; }
+.tp.tp-shop i { width: 24px; height: 24px; }
+.tp.tp-shop .tp-x b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tp.tp-shop .tp-x em { color: var(--kk-act); font-weight: 800; font-size: .9em; }
