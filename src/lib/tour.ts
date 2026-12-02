@@ -7,8 +7,13 @@ const raw = files['../data/life/tour.json']?.default ?? null;
 // 2026-12-01 사용자 '차 있는 사람 많아, 시장은 그냥 빼자'(젊은 1인·신혼부부 세입자): 전통시장은 화면 어디에도 쓰지 않는다
 // 2026-12-03 사용자 '축제는 우리 방향에 안 맞는 듯'(1년에 며칠뿐, 2년 살 집 고르기·동네 홍보 둘 다 약함): 축제도 쓰지 않는다
 const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market' && r.k !== 'fest') };
-/** 둘러보기 카드·핀·소개 한 줄에 쓸 것(2026-12-03 사용자 '살고 싶은 동네 홍보'): 사는 사람이 매일 누리는 곳만 — 공원·천, 이름이 '공원'인 볼거리. 문학관·기념관 같은 관광지는 뺀다(동 위 그림에는 그대로 쓴다) */
-export const daily = (r: TourRow) => r.k === 'park' || r.k === 'water' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim()));
+/** 둘러보기 카드·핀·소개 한 줄에 쓸 것(2026-12-03 사용자 '살고 싶은 동네 홍보', '관광지 없으면 아쉽지 않나'): 사는 사람이 매일 누리는 곳 —
+ *  공원·천, 걸어서 갈 곳(언덕·길·숲·광장·둘레길·궁 등), 도서관·미술관·박물관. 기념관·관청·묘역·종교시설 같은 곳은 뺀다(동 위 그림에는 그대로 쓴다) */
+const nm0 = (n: string) => n.replace(/\s*[\[(][^\])]*[\])]\s*/g, '').trim();
+const WALK_SPOT = /(공원|숲|산|천|강|호수|저수지|길|거리|광장|수목원|유원지|둘레길|언덕|동산|정원|궁|성곽|성|마을|한옥마을|전망대|섬|코스|계곡|습지|원|정)$/;
+const CULTURE = /(도서관|미술관|박물관|문학관|갤러리|아트센터|문화센터|문화회관|문화원|아트홀|공연장|극장)/;
+const NOT_DAILY = /(묘|추모|납골|봉안|장례|기념관|기념탑|기념비|구청|시청|군청|청사|사무소|교회|성당|사찰|사당|절|암$|사$|본부|빌딩|타워$|리조트|병원|학원)/;
+export const daily = (r: TourRow) => r.k === 'park' || r.k === 'water' || (r.k === 'sight' && !NOT_DAILY.test(nm0(r.n)) && (WALK_SPOT.test(nm0(r.n)) || CULTURE.test(nm0(r.n))));
 const byDong = new Map<string, TourRow[]>();
 for (const r of data?.rows ?? []) byDong.set(r.d, [...(byDong.get(r.d) ?? []), r]);
 export const TOUR_AT = data?.at ?? null;
