@@ -43,7 +43,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     <label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 강남역)" /></label>
     <div class="ex-hits" role="group" aria-label="찾은 곳" hidden></div>
     <div class="ex-quick" role="group" aria-label="바로 고르기">${QUICK.map((n) => `<button type="button" data-quick="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <p class="ex-note">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p></form>
+    <p class="ex-note">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p><a class="ex-first" href="/guide/first/">처음 집 구한다면 · 계약 전에 볼 것 10걸음<span aria-hidden="true">›</span></a></form>
     <div class="ex-cur" hidden><span></span><button type="button" data-ex-reset>다른 곳</button></div>`;
   const q = box.querySelector<HTMLInputElement>('input')!, hits = box.querySelector<HTMLElement>('.ex-hits')!;
   box.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); hits.querySelector<HTMLButtonElement>('button')?.click(); });

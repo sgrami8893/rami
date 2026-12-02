@@ -12,17 +12,14 @@ const jsonld = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['동네 콕콕', 'dongnekokkok'], url: `${SITE_URL}/`, inLanguage: 'ko-KR' },
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
 ];
-const LINKS = [
-  { href: '/rent/', icon: 'home', t: '전월세', s: '실제 계약된 값, 건물마다 3년 이력' },
-  { href: '/pharmacy/', icon: 'map-life', t: '생활 지도', s: '지금 여는 약국 · 주차장 · 화장실' },
-  { href: '/guide/first/', icon: 'book-open', t: '처음 집 구할 때', s: '계약 전에 볼 것 10걸음' },
-] as const;
 ---
 <BaseLayout title={`${SITE_NAME} | 세입자 편에서 보는 동네 지도 · 출퇴근 시간과 실거래로 동네 찾기`} ogTitle={`${SITE_NAME} · 세입자 편에서 보는 동네 지도`} ogDescription={SITE_DESC} description={`혼자 살 첫 집도, 둘이 살 신혼집도. 출퇴근 시간과 실제 계약된 값으로 이사 갈 동네를 고르고, 동마다 걸어서 갈 공원·볼거리·이번 달 축제까지 지도에서 봐요. 서울·경기·인천 빌라·오피스텔·아파트 전월세 실거래 ${n(rentTotal)}건, 지금 여는 약국·공영주차장까지. 설치·로그인 없이 써요.`} jsonld={jsonld}>
   <div class="home-d">
     {/* 처음 온 사람이 '뭐 하는 사이트인지' 한눈에(2026-12-02 사용자 시안 A): 제목 + 세 질문. 폰은 지도 가운데 질문 칸이 소개를 겸한다 */}
     <h1 class="v-h1">이사 갈 동네,<br />실제 숫자로 골라요</h1>
     <p class="home-lead">혼자 살 첫 집도, 둘이 살 신혼집도. 세입자 편에서 보는 동네 지도예요.</p>
+    {/* 처음 집 10걸음(2026-12-02 사용자 A2: 상자 없이 글자 한 줄). 메뉴와 겹치던 전월세·생활 지도 링크는 뺌 */}
+    <a class="home-first" href="/guide/first/">처음 집이라면, 계약 전에 볼 것 10걸음 ›</a>
     <ol class="home-steps">
       <li><i>1</i><span><b>출퇴근 몇 분이에요?</b><s>회사·학교까지 지하철 시간으로 동네를 추려요</s></span></li>
       <li><i>2</i><span><b>실제로 얼마에 계약됐어요?</b><s>빌라·오피스텔·아파트 전월세 실거래, 건물마다 3년</s></span></li>
@@ -36,9 +33,6 @@ const LINKS = [
       <ol class="home-res-l"></ol>
       <button type="button" class="home-res-more" hidden>더 보기</button>
     </section>
-    <ul class="home-links">
-      {LINKS.map((l) => <li><a href={l.href}><Icon name={l.icon} size={20} /><span><b>{l.t}</b><s>{l.s}</s></span></a></li>)}
-    </ul>
   </div>
   {MAP.enabled && <MapView slot="map" kind="explore" title="동네 알아 가기 지도" />}
 </BaseLayout>

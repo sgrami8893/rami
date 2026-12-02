@@ -164,6 +164,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <div>
         <p><b>{dong}</b>{josa(dong, '을', '를')} 끝까지 봤어요. 마음에 들면 담아 두고, 나중에 담은 곳에서 나란히 볼 수 있어요.</p>
         <button type="button" class="kok-add mt-2" data-add={code ?? ''} aria-pressed="false">후보에 담기</button>
+        <a class="kokd-first" href="/guide/first/">계약이 처음이라면 · 처음 집 구하는 10걸음<Icon name="chevron-right" size={16} /></a>
       </div>
     </section>
     <p class="kok-note mt-4">전월세는 국토교통부 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p>
