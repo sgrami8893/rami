@@ -569,15 +569,15 @@ body:has([data-bottom-bar]) .v-pill:not(.mv-back) { bottom: calc(92px + env(safe
 html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(-50%, calc(100% + 28px)); opacity: 0; visibility: hidden; transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s; }
 @media (prefers-reduced-motion: reduce) { .v-pill:not(.mv-back) { transition: none !important; } }
 
-/* 지도 로딩(브랜드 B): 0.5초 안에 뜨면 아무것도 안 보이고, 넘으면 콕 핀이 내려앉는다 */
+/* 지도 로딩: 0.5초 안에 뜨면 아무것도 안 보이고, 넘으면 글자 로고(동네/콕콕 판, 2026-12-02 사용자 '우리 로고 이거 아니였어?')가 내려앉는다 */
 .map-loading{position:absolute;inset:0;z-index:450;pointer-events:none;background:rgb(242 244 246/.55);opacity:0;animation:ml-in .2s ease-out .5s forwards}
 .map-loading.is-err{opacity:1;animation:none}
-.map-loading .ml-pin{filter:drop-shadow(0 4px 8px rgb(59 115 102/.22));animation:ml-drop .45s cubic-bezier(.3,1.4,.5,1) .5s both}
-.map-loading .ml-dot{transform-origin:12px 10.7px;animation:ml-dot .3s ease-out .9s both}
+.map-loading .ml-pin{box-shadow:0 4px 12px rgb(59 115 102/.24);animation:ml-drop .45s cubic-bezier(.3,1.4,.5,1) .5s both}
+.map-loading .ml-pin b.d::before{animation:ml-dot .3s ease-out .9s both}
 @keyframes ml-in{to{opacity:1}}
 @keyframes ml-drop{from{transform:translateY(-8px)}to{transform:none}}
-@keyframes ml-dot{from{transform:scale(0)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){.map-loading{animation:none;opacity:1}.map-loading .ml-pin,.map-loading .ml-dot{animation:none}}
+@keyframes ml-dot{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.map-loading{animation:none;opacity:1}.map-loading .ml-pin,.map-loading .ml-pin b.d::before{animation:none}}
 
 /* 주차장 시·군·구 목록: 동 바로가기 칩(가로로 넘겨 보기) */
 .v-dongjump{display:flex;gap:6px;margin:10px -20px 0;padding:2px 20px 4px;overflow-x:auto;scrollbar-width:none}

@@ -7,7 +7,7 @@ import KokFinder from '../../components/kok/KokFinder.astro';
 import { RENT_MAP, RENT_SOURCES } from '../../lib/rent.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }];
 ---
-<BaseLayout title="이사 갈 동네 찾기 | 출퇴근 시간과 집값으로 골라 보기" description="회사·학교까지 출퇴근 시간과 내 예산을 넣으면, 서울·경기·인천에서 예산 안 전월세 실거래가 있는 동네를 지도와 목록으로 보여 줘요. 담은 동네는 나란히 비교해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+<BaseLayout title="회사 근처 자취·신혼집 동네 찾기 | 출퇴근 시간과 월세 실거래로 골라 보기" description="자취방도 신혼집도, 어느 동네에 살지 모르겠다면 회사·학교까지 출퇴근 시간과 내 예산을 넣어 보세요. 서울·경기·인천에서 예산 안 전월세 실거래가 있는 동네를 지도와 목록으로 보여 줘요. 담은 동네는 나란히 비교해요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
   <KokFinder />
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" keepView title="동네 찾기 지도" />}

@@ -3,6 +3,7 @@
 // 조문 번호는 2026-11-27 기준. 법이 바뀌면 modified 날짜와 함께 고친다.
 import type { Guide, Source } from './guides.ts';
 import { ELEV_MEDIAN, FLAT_M } from './elev.ts';
+import { hubLinksHtml } from './commute-hub-list.ts';
 import { DATA_SOURCES } from '../config.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, depositToMonthlyWon } from '../../scripts/lib/rent-calc.ts';
 
@@ -93,8 +94,8 @@ export const LIFE_GUIDES: LifeGuide[] = [
   {
     tool: 'rent',
     slug: 'documents-before-lease',
-    title: '전월세 계약 전에 보는 서류와 떼는 곳',
-    description: '등기사항증명서, 건축물대장, 임대인 납세증명서가 각각 무엇을 보여 주는 서류인지와 어디서 발급·열람하는지 정리했어요.',
+    title: '전월세 계약 전 서류, 등기부등본·건축물대장 떼는 곳',
+    description: '등기사항증명서(등기부등본), 건축물대장, 임대인 납세증명서가 각각 무엇을 보여 주는 서류인지와 어디서 발급·열람하는지 정리했어요.',
     summary: '등기사항증명서는 인터넷등기소, 건축물대장은 정부24, 무인민원발급기에서도 뗄 수 있어요.',
     published: '2026-11-27', modified: '2026-11-27',
     blocks: () => [
@@ -148,14 +149,15 @@ export const LIFE_GUIDES: LifeGuide[] = [
   {
     tool: 'rent', topic: 'pick',
     slug: 'first-home-alone-5-numbers',
-    title: '첫 자취 동네 고를 때 보는 숫자 5가지',
-    description: '처음 혼자 살 동네를 고를 때 보는 출퇴근 시간, 월세 실거래 가운데값, 역에서 오르막, 막차, 걸어서 닿는 편의점·빨래방까지 다섯 숫자를 어디서 보고 어떻게 읽는지 정리했어요.',
+    title: '첫 자취 동네 고르는 법, 보는 숫자 5가지',
+    description: '사회초년생·대학생이 처음 혼자 살 자취방 동네를 고를 때 보는 출퇴근 시간, 월세 실거래 가운데값, 역에서 오르막, 막차, 걸어서 닿는 편의점·빨래방까지 다섯 숫자를 어디서 보고 어떻게 읽는지 정리했어요.',
     summary: '출퇴근 → 월세 → 오르막 → 막차 → 걸어서 닿는 생활. 이 다섯 숫자로 동네를 나란히 놓아 보세요.',
     published: '2026-12-02', modified: '2026-12-02',
     blocks: () => [
       { h2: '1. 출퇴근 몇 분', p: ['<a href="/kok/">동네 찾기</a>에 회사나 학교를 넣으면 동마다 시간이 나와요.'],
         ex: [{ k: '회사까지', v: '지하철 32분', s: '가까운 역에서 · 어림' }],
-        ul: ['걷기·기다림·갈아타기까지 더한 어림값이에요.', '차로 다니면 자차로 바꿔 볼 수 있어요. 버스는 아직 계산에 없어요.'] },
+        ul: ['걷기·기다림·갈아타기까지 더한 어림값이에요.', '지하철과 버스를 섞어 어림해요. 차로 다니면 자차로 바꿔 볼 수 있어요.',
+          `큰 회사 거리는 역마다 45분 안 동네를 미리 정리해 뒀어요: ${hubLinksHtml()}`] },
       { h2: '2. 월세 실거래 가운데값', p: ['실제로 계약한 금액을 줄 세워 가운데 온 값이에요.'],
         ex: [{ k: '빌라 월세', v: '55만', s: '보증금 1,000만' }],
         ul: ['앱에 올라온 값은 내놓은 값이라 달라요.', '월세는 보증금과 같이 보세요.'] },
@@ -181,13 +183,13 @@ export const LIFE_GUIDES: LifeGuide[] = [
   {
     tool: 'rent', topic: 'pick',
     slug: 'newlywed-two-commutes',
-    title: '신혼집 동네, 두 사람 출퇴근을 같이 놓고 고르는 법',
-    description: '회사가 다른 두 사람이 신혼집 동네를 고를 때, 각자의 출퇴근 시간과 둘이 살 넓이의 집값, 주차, 소아과까지 거리를 같은 기준으로 나란히 보는 순서를 정리했어요.',
+    title: '신혼집 동네 고르는 법, 맞벌이 두 사람 출퇴근 같이 보기',
+    description: '회사가 다른 맞벌이 두 사람이 신혼집 위치를 고를 때, 각자의 출퇴근 시간과 둘이 살 넓이의 집값, 주차, 소아과까지 거리를 같은 기준으로 나란히 보는 순서를 정리했어요.',
     summary: '한 사람씩 회사를 넣어 후보를 담고, 두 사람 시간을 나란히 적어 보세요.',
     published: '2026-12-02', modified: '2026-12-02',
     blocks: () => [
       { h2: '1. 한 사람 회사로 후보 담기', p: ['<a href="/kok/">동네 찾기</a>에 한 사람 회사를 넣고, 괜찮은 동네를 <strong>후보에 담아</strong> 두세요.'],
-        ul: ['담은 후보는 이 기기에 남아요. 회사를 바꿔도 그대로예요.'] },
+        ul: ['담은 후보는 이 기기에 남아요. 회사를 바꿔도 그대로예요.', `회사가 큰 회사 거리에 있으면 역마다 정리해 둔 동네 목록부터 봐도 돼요: ${hubLinksHtml()}`] },
       { h2: '2. 다른 사람 회사로 바꾸기', p: ['이번엔 다른 사람 회사를 넣고, 담아 둔 동네가 몇 분인지 봐요.'],
         ul: ['새로 괜찮은 곳이 보이면 그것도 담아요. 최대 3곳이에요.'] },
       { h2: '3. 두 시간을 같이 적기', p: ['합과 더 긴 쪽을 같이 적어 보면 이야기하기 쉬워요.'],
@@ -215,7 +217,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
   {
     tool: 'rent', topic: 'pick',
     slug: 'station-walk-slope-last-train',
-    title: '역에서 걸어서 몇 분? 오르막과 막차까지 같이 보는 법',
+    title: '자취방 역에서 걸어서 몇 분? 오르막과 막차까지 같이 보는 법',
     description: '"역에서 걸어서 몇 분"만으로는 알기 어려운 오르막 높이와 막차 시각을, 공공 자료로 만든 숫자로 어떻게 읽는지 정리했어요.',
     summary: '"걸어서 몇 분"은 거리만 알려 줘요. 오르막(m)과 막차 시각을 같이 보세요.',
     published: '2026-12-02', modified: '2026-12-02',
