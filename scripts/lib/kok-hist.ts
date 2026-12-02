@@ -48,7 +48,9 @@ export function countIn(h: KokHist | undefined, kind: 'j' | 'w', dep: number, mo
  *  전세 5천만~6억 5천만 간격 12칸, 월세 보증금 단추 5 × 월세 단추 5 = 25칸. 값은 예산 안 거래 넓이(평) 가운데값, 0은 거래 적음 */
 export const MORE_J = Array.from({ length: 12 }, (_, i) => (i + 1) * 5000);
 export const MORE_WD = [500, 1000, 2000, 3000, 5000], MORE_WM = [40, 50, 60, 80, 100];
-export type KokMore = { to: string; d: Record<string, { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number } }> };
+export type KokMore = { to: string; d: Record<string, { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number }; l?: KokLife }> };
+/** 동마다 [역까지 오르막 m(가까운 역 기준, 없으면 null), 편의점·마트·코인빨래방·소아과 걸어서 분(15분 안에 없으면 0), 가장 가까운 천·공원 이름, 걸어서 분(없으면 0)] */
+export type KokLife = [number | null, number, number, number, number, string, number];
 export function pyIn(m: KokMore | null, code: string, t: KokType, k: 'j' | 'w', dep: number, mon: number): { py: number; approx: boolean } | null {
   const a = m?.d[code]?.a[t]; if (!a) return null;
   if (k === 'j') {

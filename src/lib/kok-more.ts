@@ -8,12 +8,14 @@ import { buildingRows, buildingFiles } from './rent-buildings.ts';
 import { dongCode } from './move.ts';
 import { cmpRow } from './kok.ts';
 import { walkOf } from './tour.ts';
-import { KOK, MORE_J, MORE_WD, MORE_WM, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { elevOf } from './elev.ts';
+import { shopsNear } from './shops.ts';
+import { KOK, MORE_J, MORE_WD, MORE_WM, type KokType, type KokLife } from '../../scripts/lib/kok-hist.ts';
 import { monthIndex } from '../../scripts/lib/rent-buildings.ts';
 
 const T: KokType[] = ['v', 'o', 'a'];
 const PY = 3.3058;
-type More = { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number } };
+type More = { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number }; l?: KokLife };
 
 let cache: { from: string; to: string; d: Record<string, More> } | null = null;
 export function kokMore() {
@@ -59,6 +61,13 @@ export function kokMore() {
     const l = walkOf(ll);
     const mk = l.filter((r) => r.k === 'market'), pk = l.filter((r) => r.k === 'park' || (r.k === 'sight' && /공원$/.test(r.n.trim())));
     if (ll) m.w = { m: mk.slice(0, 2).map((r) => r.n), mn: mk.length, p: pk.slice(0, 2).map((r) => r.n), pn: pk.length };
+    // 동네 찾기 '중요한 것'(2026-12-02 사용자 A안): 역까지 오르막·생활 가게·천변·공원을 고른 순서대로 줄 세우려고 동마다 숫자 하나씩(동 화면과 같은 계산)
+    if (ll) {
+      const e = elevOf(c, ll);
+      const sh = new Map(shopsNear(ll).map((x) => [x.k, x.min ?? 0]));
+      const g = l.find((r) => r.k === 'water' || r.k === 'park' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())));
+      m.l = [e ? e.up : null, sh.get('conv') ?? 0, sh.get('mart') ?? 0, sh.get('laundry') ?? 0, sh.get('kids') ?? 0, g ? g.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '', g ? g.min : 0];
+    }
   }
   cache = { from: '', to, d };
   return cache;
