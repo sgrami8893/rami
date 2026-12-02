@@ -16,6 +16,7 @@ import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../.
 import { dongCode, parkingOf, kiosksOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { lifeOf, LIFE_MEDIAN, LIFE_BASIS } from '../../../../../lib/life.ts';
+import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
 import { pharmPath, toiletPath, PHARM, TOILET } from '../../../../../lib/life-places.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
 import { walkIntro, josa, festLink, festKind, shortFest } from '../../../../../../scripts/lib/tour.ts';
@@ -38,6 +39,8 @@ const life = lifeOf(code);
 // 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
 const center = (cmpRow(code)?.[9] ?? null) as [number, number] | null;
 const tour = walkView(code, center);
+// 역까지 오르막(2026-12-02): 동 가운데에서 가장 가까운 역 기준. 내 조건(출퇴근) 줄은 그 길에 타는 역 기준(kok-dong.ts, data-elev)
+const elev = elevOf(code, center);
 // 지도 핀(집값 ↔ 걸어서 둘러보기 전환, map/tour.ts): 근처 전부(가까운 순 20곳까지)
 const shops = shopsNear(center);
 // 지도 핀: 생활 가게(종류마다 가장 가까운 곳) 먼저, 그다음 천·공원·볼거리·축제
@@ -60,8 +63,8 @@ const year = Number((stats.to || '2026').slice(0, 4));
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={`${sgName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards)]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
-  <div id="kokd" data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
+<BaseLayout title={`${sgName} ${dongRo} 이사 가면 | 출퇴근·전월세·생활 숫자`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dongRo} 이사 가면? 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히), 옆 동네, 공영주차장·무인발급기를 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : [])]} ogTitle={share.title ? `${dongRo} 이사 가면? ${share.title.slice(dong.length + 1)}` : undefined} ogDescription={share.title ? `${share.desc.replace(' 건물마다 3년 거래 이력도 봐요.', '')} 출퇴근 어림 시간과 생활 시설도 함께 봐요.` : undefined}>
+  <div id="kokd" data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
     <h1 class="v-h1">{dong}</h1>
@@ -126,12 +129,13 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
         <li><Icon name="file-text" size={20} /><span>무인민원발급기</span><b>{ks.list.length ? `${ks.list.length}곳${k24 ? ` · 24시간 ${k24}` : ''}` : '없음'}</b>{ks.href && <a href={ks.href}>보기</a>}</li>
+        {elev && <li><Icon name="slope" size={20} /><span>역에서 오르막</span><b>{elev.up < FLAT_M ? '거의 없음' : `약 ${elev.up}m`}<small> · {elev.st}역에서{ELEV_MEDIAN != null && ` · 수도권 동 가운데 ${ELEV_MEDIAN}m`}</small></b></li>}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
         {life?.one != null && <li><Icon name="info" size={20} /><span>1인 세대</span><b>약 {life.one}%{LIFE_MEDIAN.one != null && <small> · 수도권 동 가운데 {LIFE_MEDIAN.one}%</small>}</b></li>}
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
         {life?.toilet != null && <li><Icon name="toilet" size={20} /><span>공중화장실</span><b>{life.toilet ? `${life.toilet}곳` : '없음'}</b>{wcHref && <a href={wcHref}>보기</a>}</li>}
       </ul>
-      {life && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료'].filter(Boolean).join(', ')}이에요.</p>}
+      {(life || elev) && <p class="kok-note mt-2">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.hh && `1인 세대는 행정동 자료(${ym(LIFE_BASIS.hh)} 말)를 넓이 비율로 이 동에 나눈 어림값`, '약국은 국립중앙의료원, 공중화장실은 행정안전부 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)'].filter(Boolean).join(', ')}이에요.</p>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
