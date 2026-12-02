@@ -12,6 +12,7 @@ import { rentMode, setRentType } from './v2-rent-mode.ts';
 import { areaOk as inBand, priceRange, priceOk } from './rent-filter.ts';
 import { starBtn, cmpBtn, tipsBlock, type HomeCand } from './home-cand.ts';
 import { seenBox } from './home-seen.ts';
+import { loanTop } from './loan-ui.ts';
 import { m2py, py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
@@ -301,12 +302,25 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const drawSale = () => { if (b.sales.length) saleCard(saleBox, f, b, area, units.get(area)!); };
   // 본 집 값 넣어 보기(2026-12-02 C안): 고른 넓이·전세/월세의 3년 계약과 나란히
   const seen = opts.star ? seenBox(opts.star, f.from) : null;
+  // 전세대출 이자 맨 위 한 줄(2026-12-02 1 A안): 고른 넓이의 가장 최근 전세로. 값 넣기 전에도 보임
+  const loanSlot = h('div', 'loan-top-slot');
+  const sidoOf = (opts.star?.file ?? '').split('__')[0] || 'seoul';
+  const drawLoan = () => {
+    const all = units.get(area)!;
+    const lastJ = all.filter((d) => d.mon === 0).sort((a, c) => c.m - a.m || c.dep - a.dep)[0];
+    const lastW = all.filter((d) => d.mon > 0).sort((a, c) => c.m - a.m || c.mon - a.mon)[0];
+    const el = lastJ ? loanTop({ dep: lastJ.dep, sido: sidoOf, ym: ymText(f.from, lastJ.m), rent: lastW ? { dep: lastW.dep, mon: lastW.mon, ym: ymText(f.from, lastW.m) } : null }) : null;
+    loanSlot.replaceChildren(...(el ? [el] : []));
+    loanSlot.hidden = !el;
+  };
+  document.addEventListener('loan:change', () => { if (loanSlot.isConnected) drawLoan(); });
   const draw = () => {
     drawSale();
+    drawLoan();
     kb.forEach((x, i) => x.setAttribute('aria-pressed', String((i === 0 ? 'j' : 'w') === kind)));
     sel.value = String(area);
     const kd = (ds: Unit['deals']) => ds.filter((d) => (kind === 'j' ? d.mon === 0 : d.mon > 0));
-    seen?.update(area, kind, kd(units.get(area)!), units.get(area)!.deals);
+    seen?.update(area, kind, kd(units.get(area)!), units.get(area)!);
     let y = yrs;
     if (!picked && kd(units.get(area)!).filter((d) => d.m > f.span - 12 * y).length < 3) y = 3;
     per.value = String(y);
@@ -375,8 +389,8 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
     const more = h('h4', 'bld-more-h', '이 건물 더 보기');
     const hasMore = !!(facts || renew || b.sales.length);
-    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, tipsBlock(), note);
-  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), tipsBlock(), note);
+    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, loanSlot, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, tipsBlock(), note);
+  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, loanSlot, ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), tipsBlock(), note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
