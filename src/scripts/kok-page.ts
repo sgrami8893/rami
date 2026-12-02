@@ -8,6 +8,7 @@ import { countIn, pyIn, type KokHist, type KokType, type KokMore } from '../../s
 import { ICONS } from '../lib/icons.ts';
 import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
+import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { PRI, PRI_MAX, parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
@@ -81,7 +82,7 @@ function mount(root: HTMLElement) {
   try { cand = (P.get('d') ?? '').split(',').filter((c) => /^\d{8}$/.test(c)); if (!cand.length) cand = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); } catch { cand = []; }
   cand = cand.slice(0, MAX);
   let more: KokMore | null = null;
-  let rows: Row[] = [], byCode = new Map<string, Row>(), hist: Hist | null = null, sub: Subway | null = null;
+  let rows: Row[] = [], byCode = new Map<string, Row>(), hist: Hist | null = null, sub: Subway | null = null, bus: Bus | null = null;
   let places: Place[] = [];
   let place: Place | null = null;
   let commuteOf: ((r: Row) => Commute | null) = () => null;
@@ -237,7 +238,7 @@ function mount(root: HTMLElement) {
   const showKeep = () => {
     const b = $<HTMLButtonElement>('[data-keep]');
     b.hidden = !place;
-    if (place) b.innerHTML = `<span><b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '지하철'}</span><span class="kok-cur-go">이대로 다음</span>`;
+    if (place) b.innerHTML = `<span><b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '대중교통'}</span><span class="kok-cur-go">이대로 다음</span>`;
   };
   $('[data-keep]').addEventListener('click', () => { if (place) choose(place); });
   root.addEventListener('click', (e) => {
@@ -255,9 +256,24 @@ function mount(root: HTMLElement) {
       commuteOf = (r) => { if (!r[9]) return null; const [a, b] = carMin(r[9], to); return { txt: `자차 ${a}~${b}분`, sort: a, aria: `자차로 약 ${a}분에서 ${b}분` }; };
       return;
     }
-    if (!sub) { commuteOf = () => ({ txt: '지하철 계산 중', sort: 1e9, aria: '' }); return; }
-    const f = fromPlace(sub, to);
+    if (!sub) { commuteOf = () => ({ txt: '대중교통 계산 중', sort: 1e9, aria: '' }); return; }
     const memo = new Map<string, Commute | null>();
+    // 버스 자료가 오면 버스+지하철(kok-transit.ts), 못 오면 지하철만(kok-commute.ts)
+    if (bus) {
+      const f = fromPlaceTransit(sub, bus, to);
+      commuteOf = (r) => {
+        if (!r[9]) return null;
+        if (memo.has(r[0])) return memo.get(r[0])!;
+        const x = f(r[9]);
+        const c: Commute = x.min === null
+          ? { txt: `가까운 정류장 ${x.near}km`, sort: 1e8 + x.near, aria: `가장 가까운 정류장까지 ${x.near}킬로미터` }
+          : { txt: `${modeLabel(x.mode)} ${x.min}분`, sort: x.min, aria: `${modeLabel(x.mode)}로 약 ${x.min}분${x.legs.length ? `, ${legText(x.legs)}` : ''}` };
+        memo.set(r[0], c);
+        return c;
+      };
+      return;
+    }
+    const f = fromPlace(sub, to);
     commuteOf = (r) => {
       if (!r[9]) return null;
       if (memo.has(r[0])) return memo.get(r[0])!;
@@ -407,7 +423,7 @@ function mount(root: HTMLElement) {
   const renderList = () => {
     if (!rows.length || !hist) return;
     factMemo = new Map();
-    $('.kok-sum-to').innerHTML = place ? `<b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '지하철'}` : '<b>넣지 않음</b>';
+    $('.kok-sum-to').innerHTML = place ? `<b>${esc(place.n)}</b> ${st.by === 'c' ? '자차' : '대중교통'}` : '<b>넣지 않음</b>';
     $('.kok-sum-pr').innerHTML = `<b>${esc(budgetTxt())}</b> ${TN[st.t]}`;
     $('.kok-sum-pri').innerHTML = st.pr.length ? st.pr.map((k, i) => `<b>${'①②③'[i]} ${esc(PRI.find((p) => p.k === k)!.short)}</b>`).join('') : '<b>고르지 않음</b> · 누르면 골라요';
     $('.kok-top-h').textContent = priOn().length ? '고른 순서대로 본 동네' : '조건에 맞는 동네 3곳';
@@ -439,7 +455,7 @@ function mount(root: HTMLElement) {
     $('.kok-rest-h').hidden = !ok.length;
     // 지도: 3곳에 번호, 동 카드엔 출퇴근 시간(출퇴근 곳이 없으면 그대로 가격), 출퇴근 곳 핀
     const lab: Record<string, string> = {};
-    if (place) for (const r of okAll) { const c = commuteOf(r); if (c) lab[r[0]] = c.txt.replace(/^지하철 /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''); }
+    if (place) for (const r of okAll) { const c = commuteOf(r); if (c) lab[r[0]] = c.txt.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''); }
     last().info = { lab: place ? lab : null, top: top.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null, pts: Object.fromEntries(top.filter((r) => r[9]).map((r) => [r[0], [r[9]![0], r[9]![1], r[1]]])) };
     document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
     const cb = $<HTMLButtonElement>('.kok-cand-btn');
@@ -493,10 +509,10 @@ function mount(root: HTMLElement) {
   const renderCand = () => {
     const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
     $('.kok-cand-top-s').textContent = picked.map((r) => r[1]).join(' · ') || '담은 동네 없음';
-    $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 ${st.by === 'c' ? '자차' : '지하철'} · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요.` : '';
+    $('.kok-cand-sub').textContent = picked.length ? `${place ? `${place.n}까지 ${st.by === 'c' ? '자차' : '대중교통'} · ` : ''}${budgetTxt()} · ${TN[st.t]} 기준이에요.` : '';
     const box = $('.kok-cand');
     const lab: Record<string, string> = {};
-    for (const r of picked) { const c = commuteOf(r), p = pyOf(r); lab[r[0]] = [c ? c.txt.replace(/^지하철 /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, '') : '', p ? `${p.py}평` : ''].filter(Boolean).join(' · ') || '–'; }
+    for (const r of picked) { const c = commuteOf(r), p = pyOf(r); lab[r[0]] = [c ? c.txt.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, '') : '', p ? `${p.py}평` : ''].filter(Boolean).join(' · ') || '–'; }
     if (hist) paintMap();
     last().info = { lab, top: picked.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null, only: Object.fromEntries(picked.filter((r) => r[9]).map((r) => [r[0], [r[9]![0], r[9]![1], r[1]]])) };
     document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
@@ -577,6 +593,13 @@ function mount(root: HTMLElement) {
         seen.push({ n: `${s[0]}역`, sub: s[1], ll: [s[2], s[3]], id: `s${s[0]}@${s[2].toFixed(3)}` });
       });
       places = [...seen, ...places];
+      // 버스(2026-12-02): 지하철 뒤에 따로 받는다(크다). 오면 출퇴근을 다시 계산해 화면을 새로 그린다
+      void loadBus().then((b) => {
+        bus = b;
+        if (document.getElementById('kok') !== root || !place || st.by === 'c') return;
+        setCommute();
+        if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand();
+      }).catch(() => { /* 버스 자료가 없으면 지하철만 */ });
     }).catch(() => { toast('지하철 자료를 불러오지 못했어요. 자차로 보거나 잠시 뒤 다시 시도해 주세요.'); });
   }).then(() => {
     if (document.getElementById('kok') !== root) return;
