@@ -11,6 +11,7 @@ import { priceRange } from './rent-filter.ts';
 import { py } from '../lib/pyeong.ts';
 import { announce } from './copy.ts';
 import { netFail } from './ui/toast.ts';
+import { placeOf, commuteFn, commuteText, outLinks } from './home-near.ts';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const HOUSE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20v-9l6-5 6 5v9"/><path d="M10 20v-4h4v4"/></svg>';
@@ -64,7 +65,10 @@ export async function openCompare(from?: HTMLElement) {
     if (!open) return;
     if (ones.every((o) => !o.f)) netFail();
     const k = rentMode().k, kn = k === 'j' ? '전세' : '월세';
-    const info = ones.map((o) => ({ ...o, x: o.b && o.f ? fitInfo(o.b, k, o.f.span) : null, yr: o.b ? builtYear(o.b) : null }));
+    // 출퇴근(동네 찾기 ?to=가 있을 때, 이 브라우저 안에서만)·걸어서 역(건물 이력 12번째 칸)
+    const place = await placeOf(), fn = place ? await commuteFn(place) : null;
+    if (!open) return;
+    const info = ones.map((o) => { const c: [number, number] | null = o.b && o.b.lat != null && o.b.lng != null ? [o.b.lat, o.b.lng] : null; const m = c && fn ? fn(c) : null; return { ...o, x: o.b && o.f ? fitInfo(o.b, k, o.f.span) : null, yr: o.b ? builtYear(o.b) : null, com: m, comT: c && place ? commuteText(place, c, m) : null, st: o.b?.near?.[0] || null }; });
     const pr = priceRange(k);
     const sub = h('p', 'home-cmp-sub', `${kn}${pr ? ' · 지금 고른 값 안에서' : ''} 실제 계약 기준이에요.`);
     const parts: HTMLElement[] = [sub];
@@ -77,6 +81,10 @@ export async function openCompare(from?: HTMLElement) {
       if (wide[0].x!.area !== wide[wide.length - 1].x!.area) add('가장 넓은 집', `${wide[0].c.name || '이름 없는 건물'} · ${py(wide[0].x!.area)}평쯤`);
       const yrs = ok.filter((i) => i.yr).sort((a, b) => b.yr! - a.yr!);
       if (yrs.length >= 2 && yrs[0].yr !== yrs[yrs.length - 1].yr) add('가장 새 집', `${yrs[0].c.name || '이름 없는 건물'} · ${yrs[0].yr}년`);
+      const cm = ok.filter((i) => i.com != null).sort((a, b) => a.com! - b.com!);
+      if (place && cm.length >= 2 && cm[0].com !== cm[cm.length - 1].com) add('출퇴근 가장 짧은 집', `${cm[0].c.name || '이름 없는 건물'} · ${place.n}까지 ${cm[0].comT}`);
+      const sn = ok.filter((i) => i.st).sort((a, b) => a.st! - b.st!);
+      if (sn.length >= 2 && sn[0].st !== sn[sn.length - 1].st) add('역에서 가장 가까운 집', `${sn[0].c.name || '이름 없는 건물'} · 걸어서 ${sn[0].st}분`);
       const rc = [...ok].sort((a, b) => b.x!.last.m - a.x!.last.m)[0];
       add('가장 최근 계약', `${rc.c.name || '이름 없는 건물'} · ${ymKo(rc.f!.from, rc.x!.last.m)} ${k === 'j' ? easy(rc.x!.last.dep) : `${easy(rc.x!.last.dep)}/${rc.x!.last.mon}만`}`);
       parts.push(hl);
@@ -92,7 +100,12 @@ export async function openCompare(from?: HTMLElement) {
       x.addEventListener('click', () => { removeHome(i.c.id); announce(`${i.c.name || '건물'}을(를) 뺐어요.`); void draw().then(() => title.focus()); });
       const sn = (i.c as HomeCand & { seen?: Seen }).seen;
       const seenP = sn ? h('p', 'home-card-s', `본 값 ${sn.k === 'j' ? `전세 ${easy(sn.dep)}` : `${easy(sn.dep)} / 월 ${sn.mon}만`}`) : null;
-      li.append(th, a, meta, val, ...(seenP ? [seenP] : []), x);
+      const nr = [i.comT && place ? `${place.n}까지 ${i.comT}` : '', i.st ? `역 ${i.st}분` : '', i.b?.near?.[3] ? `빨래방 ${i.b.near[3]}분` : ''].filter(Boolean).join(' · ');
+      const nearP = nr ? h('p', 'home-card-s', nr) : null;
+      const go = i.b ? outLinks(i.b) : [];
+      const goP = go.length ? h('p', 'home-card-go') : null;
+      go.forEach((l) => { const g = h('a', '', `${l.n} ↗`); g.href = l.href; g.target = '_blank'; g.rel = 'noopener'; g.setAttribute('aria-label', `${i.c.name || '이 집'} 근처 ${l.n}에서 보기(새 창)`); goP!.append(g); });
+      li.append(th, a, meta, val, ...(nearP ? [nearP] : []), ...(seenP ? [seenP] : []), ...(goP ? [goP] : []), x);
       cards.append(li);
     }
     parts.push(cards, tipsBlock(), h('p', 'home-note', '최근 3년 국토교통부 실거래예요. 층·호수는 보여 주지 않아요. 지금 나와 있는 집은 부동산 앱에서 찾아봐요.'));

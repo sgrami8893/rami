@@ -2373,6 +2373,37 @@ html.home-on .home-sr { position: absolute; width: 1px; height: 1px; overflow: h
 .home-tabs a { padding: 8px 0 7px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #6B7684; text-decoration: none; white-space: nowrap; border-bottom: 2.5px solid transparent; }
 .home-tabs a[aria-current] { color: var(--color-ink); font-weight: 800; border-color: var(--color-brand); }
 .home-all { display: inline-block; margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
+/* 집 구경 집 종류 칩(2026-12-03): 빌라·오피스텔·아파트만, 누른 것은 유칼립투스 옅은 바탕 */
+.home-types { display: flex; gap: 6px; margin-top: 10px; }
+.home-types button { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-line); background: #fff; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.home-types button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand-weak); color: var(--color-brand); font-weight: 700; }
+/* 집 한 줄 '여의도역까지 25분 · 걸어서 역 3분 · 편의점 1분'(2026-12-03 B안). 고른 순서 첫째만 유칼립투스 */
+.v-row.has-near { flex-wrap: wrap; row-gap: 0; }
+.v-row.has-near .home-near-l { flex-basis: 100%; margin-top: -2px; }
+.home-near-l { display: block; margin-top: 3px; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-2); }
+.home-near-l b { font-weight: 700; color: var(--color-ink); }
+.home-near-l .on, .home-near-l .on b { color: var(--color-brand); font-weight: 800; }
+/* 건물 화면 '이 집에서' */
+.home-nb { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+.home-nb-h { font-size: calc(16px * var(--fs, 1)); font-weight: 800; margin-bottom: 4px; }
+.home-nb-h small { margin-left: 6px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.home-nb-r { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; font-size: calc(14px * var(--fs, 1)); }
+.home-nb-r span { width: 96px; flex: none; color: var(--color-ink-2); }
+.home-nb-r b { min-width: 44px; color: var(--color-brand); font-weight: 800; }
+.home-nb-r small { color: var(--color-ink-3); font-size: calc(12.5px * var(--fs, 1)); }
+.home-nb-r.big { padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--color-line); }
+.home-nb-r.big b { font-size: calc(19px * var(--fs, 1)); }
+.home-nb-x { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+/* 부동산 앱으로 넘기기: 두 곳 똑같은 모양 */
+.home-go { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #F5F7F6; }
+.home-go-h { font-size: calc(15px * var(--fs, 1)); font-weight: 800; }
+.home-go-p { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.home-go-b { display: flex; gap: 8px; margin-top: 10px; }
+.home-go-b a { flex: 1; min-height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--color-line); background: #fff; font-weight: 700; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink); text-decoration: none; text-align: center; padding: 0 6px; }
+.home-go-b a:hover { border-color: var(--color-brand); color: var(--color-brand); }
+.home-card-go { display: flex; gap: 6px; margin-top: 8px; }
+.home-card-go a { flex: 1; min-height: 34px; display: grid; place-items: center; border: 1px solid var(--color-line); border-radius: 9px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); text-decoration: none; }
+.home-go-s { margin-top: 8px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
 html.home-on #rent-bld .bld-list > label.v-input { display: none; }
 .home-star { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #8B95A1; --st-f: none; position: relative; z-index: 1; }
 .home-star:hover { background: var(--color-bg); }
