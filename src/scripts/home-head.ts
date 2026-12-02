@@ -37,7 +37,9 @@ function mount(box: HTMLElement) {
     const ye = t === 'o' ? '이에요' : '예요';
     box.querySelector('.home-hello')!.innerHTML = `<b>${esc(dong)}</b>에서 ${b ? `<b>${esc(b)}</b>에 ` : ''}계약됐던 ${esc(tn)}${ye} <a class="home-chg" href="/kok/${kq.toString() ? `?${kq}` : ''}">바꾸기</a>`;
   };
-  box.innerHTML = '<p class="home-hello"></p><nav class="home-tabs" aria-label="담은 동네" hidden></nav>';
+  // 집 종류는 여기서 바로 바꾼다(2026-12-03 사용자 '건물 정보만 자유롭게'). 전세·월세는 예산과 한 묶음이라 '바꾸기'(동네 찾기)에서. 원룸·다가구는 건물별 자료가 없어 뺀다
+  // 버튼은 v2-rent-mode.ts가 문서 위임으로 받고(data-rm-t), 누른 상태도 거기서 칠한다
+  box.innerHTML = '<p class="home-hello"></p><div class="home-types" role="group" aria-label="집 종류">' + (['v', 'o', 'a'] as const).map((t) => `<button type="button" data-rm-t="${t}" aria-pressed="${rentMode().t === t}">${T_NAME[t]}</button>`).join('') + '</div><nav class="home-tabs" aria-label="담은 동네" hidden></nav>';
   paint();
   const onMode = () => { if (!box.isConnected) { document.removeEventListener('rent:mode', onMode); return; } paint(); };
   document.addEventListener('rent:mode', onMode);
