@@ -85,8 +85,12 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
       // 지도 칸은 옮겨 와서 다시 쓴다(배경 타일·확대 버튼이 그대로라 흰 화면으로 깜빡이지 않음, 2026-12-01 사용자 '메뉴 전환할 때 무조건 깜빡여야 하나')
       const nc = fresh.querySelector<HTMLElement>('.map-canvas');
       if (cv && nc && (cv as unknown as { __kk?: unknown }).__kk) {
+        // 바탕 지도 상태(data-base: 네이버·브이월드 예비 등)는 이 칸에 붙은 지도의 것이라 남긴다. 지우면 네이버 판이 Leaflet을 따라가지 않아
+        // 동 화면으로 넘어가도 바탕이 첫 화면 자리에 멈춰 있었다(2026-12-02 실사이트 점검)
+        const base = cv.dataset.base;
         for (const k of Object.keys(cv.dataset)) delete cv.dataset[k];
         Object.assign(cv.dataset, nc.dataset);
+        if (base) cv.dataset.base = base;
         nc.replaceWith(cv);
       }
       pane.replaceWith(fresh);
