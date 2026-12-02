@@ -196,6 +196,13 @@ export const SOURCES: Source[] = [
     mode: 'pc', how: '공공데이터포털에서 두 파일을 받아 scripts/geo/subway-src 에 넣고 python3 scripts/geo/build-subway.py', maxAgeDays: 200,
   },
   {
+    id: 'elev', name: '역까지 오르막(땅 높이)',
+    files: ['src/data/elev.json'],
+    origin: 'Copernicus DEM GLO-30(30m 땅 높이, 무료·출처 표시) + subway.json 역 + rent-buildings 건물 좌표', cycle: '땅 높이는 거의 안 바뀜. 역·건물이 바뀔 때 다시 계산',
+    mode: 'pc', how: 'pip install numpy tifffile imagecodecs → python3 scripts/geo/build-elev.py (지하철 자료를 새로 만든 뒤, 또는 반년에 한 번)', maxAgeDays: 200,
+    asOf: (c) => d10(c.json('src/data/elev.json')?.at),
+  },
+  {
     id: 'outlines', name: '건물 외곽선·아파트 단지 경계',
     files: ['src/data/rent-outlines/', 'src/data/rent-outlines.report.json'],
     origin: '행정안전부 도로명주소 건물 도형(juso.go.kr SHP, 해외 접속 불가)', cycle: '매월',
