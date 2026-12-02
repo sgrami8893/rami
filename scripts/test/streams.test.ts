@@ -33,3 +33,9 @@ test('가까운 점과 지도용 조각', () => {
   assert.equal(clip.length, 1);
   assert.ok(meters(clip[0][0], clip[0][1]) > 2000); // 한 선분이라 양 끝을 그대로(끊기지 않게)
 });
+
+import { MART } from '../lib/shops.ts';
+test('마트: 대형마트·체인 슈퍼 이름만(이마트24·케이마트는 아님)', () => {
+  for (const n of ['이마트에브리데이망원점', '홈플러스익스프레스합정점', '롯데쇼핑(주)롯데슈퍼', 'GS더프레시망원', '노브랜드합정점']) assert.ok(MART.test(n), n);
+  for (const n of ['이마트24망원점', '케이마트', '롯데쇼핑롯데하이마트', '오케이마트']) assert.ok(!MART.test(n), n);
+});

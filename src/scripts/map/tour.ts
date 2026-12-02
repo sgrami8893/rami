@@ -11,7 +11,7 @@ export { FEST_IC };
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
 export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
-export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][] };
+export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number };
 
 let cur: TourView | null = null;
 export const tourNow = () => cur;
@@ -71,7 +71,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     if (v.center) ll.push(L.latLng(v.center[0], v.center[1]));
     // 지도 칸은 시트 위까지라 시트 높이는 빼지 않는다. 폰 위는 검색칸 자리, 오른쪽은 이름표가 뻗는 자리
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 40 : 84], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: 16, animate: !reduced() });
+    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 40 : 84], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
     requestAnimationFrame(place);
   };
   map.on('zoomend moveend', () => requestAnimationFrame(place));

@@ -130,7 +130,7 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
-    id: 'shops', name: '생활 가게(편의점·다이소·마트·코인빨래방·헬스장·카페·소아과)',
+    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과)',
     files: ['src/data/life/shops.json'],
     origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',
     mode: 'auto', how: 'shop-data.yml 매달 5일 06:13', maxAgeDays: 40,

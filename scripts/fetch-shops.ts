@@ -103,7 +103,7 @@ for (const [, sido] of SIDO) {
 }
 
 console.log(`전체 ${rows.length}: ${JSON.stringify(count)}`);
-for (const k of ['conv', 'cafe', 'laundry', 'gym', 'daiso', 'mart', 'kids']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
+for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
 mkdirSync('src/data/life', { recursive: true });
 const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 writeFileSync('src/data/life/shops.json', JSON.stringify({ at, rows }));

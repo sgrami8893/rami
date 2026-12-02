@@ -43,7 +43,7 @@ const shops = shopsNear(center);
 // 지도 핀: 생활 가게(종류마다 가장 가까운 곳) 먼저, 그다음 천·공원·볼거리·축제
 const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
 const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
-const tourPts = [...shopPts, ...placePts];
+const tourPts = placePts;
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);
@@ -74,10 +74,11 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         {near.park && <li>공원까지 걸어서 약 {near.park.min}분</li>}
       </ul>
     )}
-    {tourPts.length > 0 && (
-      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
+    {(tourPts.length > 0 || shopPts.length > 0) && (
+      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-shop-pts={JSON.stringify(shopPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
         <button type="button" aria-pressed="true" data-seg="price">집값</button>
-        <button type="button" aria-pressed="false" data-seg="tour">걸어서 둘러보기</button>
+        {shopPts.length > 0 && <button type="button" aria-pressed="false" data-seg="life">생활 가게</button>}
+        {tourPts.length > 0 && <button type="button" aria-pressed="false" data-seg="tour">천·공원·볼거리</button>}
       </div>
     )}
 
