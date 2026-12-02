@@ -11,32 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: 철도 시간표 API(KRIC) 접속
-        env: { KK: "${{ secrets.KRIC_KEY }}" }
+      - name: 역 코드 자료 받기
         run: |
-          echo "키 길이: ${#KK}, 특수문자: $(printf %s "$KK" | tr -d "A-Za-z0-9" | fold -w1 | sort -u | tr -d "\n")"
-          B="https://openapi.kric.go.kr/openapi/trainUseInfo/subwayTimetable"
-          for q in "railOprIsttCd=S1&lnCd=2&stinCd=222" "railOprIsttCd=S1&lnCd=2&stinCd=0222" "railOprIsttCd=S1&lnCd=1&stinCd=150" "railOprIsttCd=KR&lnCd=K1&stinCd=K210"; do
-            echo "== $q"
-            echo "-- 그대로"; curl -s -m 40 -w '\nHTTP %{http_code} %{time_total}s\n' "$B?serviceKey=$KK&format=json&dayCd=8&$q" | head -c 1500 || true; echo
-            echo "-- 인코딩"; curl -s -m 40 -G -w '\nHTTP %{http_code} %{time_total}s\n' --data-urlencode "serviceKey=$KK" "$B?format=json&dayCd=8&$q" | head -c 1500 || true; echo
-          done
-      - name: 역 코드 자료 페이지
-        run: |
-          curl -s -m 40 -w '\nHTTP %{http_code}\n' "https://data.kric.go.kr/rips/M_04_02/detail.do?id=18" -o d.html; tail -c 200 d.html; echo
-          grep -o '[^"'"'"' ]*\(download\|fileDown\|atchFile\)[^"'"'"' ]*' d.html | sort -u | head -20
-          grep -o '[^>]*역사_코드[^<]*' d.html | head
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version-file: .node-version, cache: npm }
-      - run: npm ci
-      - name: 또래 인구 받아 보기
-        continue-on-error: true
-        env: { DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}" }
-        run: npm run fetch-life -- --only age
+          curl -s -m 60 -o codes.xlsx -w 'HTTP %{http_code} %{size_download}B\n' "https://data.kric.go.kr/rips/download.file?type=L&id=18&answerId=18&fileId=1"
+          file codes.xlsx
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: age, path: "src/data/life/age.json", if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: kric-page, path: "d.html", if-no-files-found: ignore }
+        with: { name: kric-codes, path: codes.xlsx }
