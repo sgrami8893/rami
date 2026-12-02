@@ -8,9 +8,16 @@ export const PROD_URL = 'https://dongnekokkok.kr';
  */
 // 2026-11-27: Cloudflare 환경변수 SITE_URL이 옛 프로젝트 주소(dongnenow.pages.dev)로 남아 있어 공유 이미지·canonical이 옛 주소로 나갔다.
 // 옛 주소가 들어오면 지금 주소로 바꾼다(환경변수를 고친 뒤에도 그대로 두어도 무해).
-const OLD_HOSTS: Record<string, string> = { 'dongnenow.pages.dev': 'https://dongnekokkok.pages.dev' };
-const rawSite = (globalThis.process?.env?.SITE_URL || PROD_URL).trim().replace(/\/$/, '');
-export const SITE_URL = OLD_HOSTS[new URL(rawSite).hostname] ?? rawSite;
+// 2026-12-02: 정식 도메인 dongnekokkok.kr 구매·연결. 본 배포(main)는 환경변수에 임시 주소가 남아 있어도 정식 도메인으로 만든다.
+// 미리보기 배포(CF_PAGES_BRANCH가 main이 아님)는 그 미리보기 주소로 만들어 계속 검색 차단(noindex)한다.
+const OLD_HOSTS: Record<string, string> = { 'dongnenow.pages.dev': PROD_URL, 'dongnekokkok.pages.dev': PROD_URL, 'www.dongnekokkok.kr': PROD_URL };
+const cfBranch = globalThis.process?.env?.CF_PAGES_BRANCH || '';
+const isPreview = !!cfBranch && cfBranch !== 'main';
+const trimUrl = (u: string) => u.trim().replace(/\/$/, '');
+const rawSite = trimUrl(globalThis.process?.env?.SITE_URL || PROD_URL);
+export const SITE_URL = isPreview
+  ? trimUrl(globalThis.process?.env?.CF_PAGES_URL || 'https://preview.dongnekokkok.pages.dev')
+  : OLD_HOSTS[new URL(rawSite).hostname] ?? rawSite;
 /** 정식 도메인이 아닌 주소(*.pages.dev 등)로 빌드하면 검색엔진 수집을 막는다(임시 주소 색인·중복 방지). */
 export const NOINDEX_ALL = new URL(SITE_URL).hostname !== new URL(PROD_URL).hostname;
 export const SITE_DESC = '세입자 편에서 보는 동네 지도. 혼자 살 첫 집도, 둘이 살 신혼집도 서울·경기·인천 동네를 출퇴근 시간과 실제 계약된 전월세 값으로 고르고, 걸어서 갈 공원·이번 달 축제 같은 그 동네의 좋은 점까지 알아 가요.';
@@ -90,7 +97,7 @@ export const MAP_PROVIDERS = {
   ngii: { name: '바로e맵(국토지리정보원)', url: '', attribution: '배경지도: 국토지리정보원', maxZoom: 19, policyUrl: 'https://map.ngii.go.kr' }, // url 확인 필요
 } as const;
 type MapProviderKey = keyof typeof MAP_PROVIDERS;
-// 기본값: VWorld 개발키(2026-11-26 발급, 2027-05-26 만료, 서비스 URL https://dongnekokkok.pages.dev 에 묶임).
+// 기본값: VWorld 개발키(2026-11-26 발급, 2027-05-26 만료, 서비스 URL https://dongnekokkok.pages.dev 에 묶임, 2026-12-02 정식 도메인 dongnekokkok.kr 추가 필요).
 // 브라우저에 그대로 보이는 공개 키라 저장소에 둔다(도메인 제한). 만료 전에 운영키로 바꾸고, 정식 도메인을 사면 키에 도메인을 추가한다.
 // 환경변수 MAP_PROVIDER·PUBLIC_MAP_KEY가 있으면 그 값이 우선. MAP_PROVIDER=none 이면 지도를 끈다.
 const DEFAULT_MAP = { provider: 'vworld', key: '382E903F-B63C-43C4-AC23-5811EBF70B19' } as const;
@@ -126,11 +133,13 @@ export const SALE_PREVIEW = env('SALE_PREVIEW') === '1';
 export const CHECKLIST_VERIFIED = false;
 
 /**
- * 검색 엔진 소유 확인 메타 태그(구글 서치 콘솔·네이버 서치어드바이저). Cloudflare Pages 환경변수로만 넣는다.
+ * 검색 엔진 소유 확인 메타 태그(구글 서치 콘솔·네이버 서치어드바이저). 아래 VERIFY_CODES나 Cloudflare Pages 환경변수로 넣는다.
  * 값은 영문·숫자·-_ 만 허용(다른 문자가 섞이면 출력하지 않음). 비어 있으면 태그를 출력하지 않는다. 홈(/)에만 출력.
  */
-const verification = (k: string) => { const v = env(k); return /^[A-Za-z0-9_-]{8,128}$/.test(v) ? v : ''; };
-export const SITE_VERIFICATION = { google: verification('GOOGLE_SITE_VERIFICATION'), naver: verification('NAVER_SITE_VERIFICATION') };
+// 2026-12-02: 확인 코드는 공개 값(누구나 홈 소스에서 봄)이라 여기 적어도 된다. 환경변수가 있으면 그 값이 우선.
+const VERIFY_CODES = { google: '', naver: '' };
+const verification = (k: string, d: string) => { const v = env(k) || d; return /^[A-Za-z0-9_-]{8,128}$/.test(v) ? v : ''; };
+export const SITE_VERIFICATION = { google: verification('GOOGLE_SITE_VERIFICATION', VERIFY_CODES.google), naver: verification('NAVER_SITE_VERIFICATION', VERIFY_CODES.naver) };
 
 /**
  * 주소 검색(행정안전부 도로명주소 검색 API, business.juso.go.kr). 2026-11-27 틀만 만들어 둠.

@@ -1,5 +1,5 @@
 // 사이트 지킴이(2026-12-01). 배포된 사이트를 밖에서 열어 보고 문제를 찾는다(매주 GitHub Actions: .github/workflows/site-health.yml).
-//   npm run site-health -- --site https://dongnekokkok.pages.dev [--prev prev.json] [--state next.json] [--out report.md] [--summary all.md] [--json result.json]
+//   npm run site-health -- --site https://dongnekokkok.kr [--prev prev.json] [--state next.json] [--out report.md] [--summary all.md] [--json result.json]
 //   로컬 빌드 점검: npm run preview 뒤 --site http://localhost:4321 --no-canonical
 // 1) 사이트맵: 색인·하위 사이트맵이 제대로 열리는지, 주소가 겹치거나 다른 사이트를 가리키지 않는지, 주소 수가 확 줄지 않았는지
 // 2) 사이트맵 속 모든 주소: 200으로 열리는지(HEAD 요청이라 가볍다)
@@ -15,7 +15,7 @@ import {
 
 const args = process.argv.slice(2);
 const arg = (k: string, d = '') => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const START = (arg('--site') || process.env.SITE_URL || 'https://dongnekokkok.pages.dev').trim().replace(/\/$/, '');
+const START = (arg('--site') || process.env.SITE_URL || 'https://dongnekokkok.kr').trim().replace(/\/$/, '');
 const SAMPLE = Number(arg('--sample', '2000'));
 const CONC = Number(arg('--concurrency', '6'));
 const UA = 'dongnekokkok-site-health (+GitHub Actions weekly check)';

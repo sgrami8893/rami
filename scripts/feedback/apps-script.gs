@@ -13,7 +13,7 @@
 var SHEET_NAME = '의견';
 var KEEP_DAYS = 365;
 var KIND_LABEL = { wrong: '정보가 틀려요', hard: '쓰기 불편해요', wish: '이런 게 있으면 좋겠어요', etc: '기타' };
-var SITE = 'https://dongnekokkok.pages.dev';
+var SITE = 'https://dongnekokkok.kr';
 
 function setup() {
   var props = PropertiesService.getScriptProperties();
