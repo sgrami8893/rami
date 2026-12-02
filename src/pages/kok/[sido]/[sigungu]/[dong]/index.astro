@@ -76,6 +76,10 @@ const ti = main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0;
 const nbRows = nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[ti]; const v = m?.[0] ?? null; const intro = walkIntro(walkOf(r[9] as [number, number] | null));
   return { nm: String(r[1]), sub: `${d.toFixed(1)}km`, v, txt: amt(v), href, attr: 'data-keep-q', after: intro ?? undefined, tip: { t: `${r[1]}${main ? ` ${main.name} 전세 시세` : ' 전세 시세'}`, v: amt(v), r: [['', '최근 12개월 가운데값', ''], ['t', `${dong}에서`, `${d.toFixed(1)}km`]] as [('' | 't'), string, string][] } }; });
 const nbBars = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.j ?? null, txt: amt(main?.j ?? null), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 전세 시세`, v: amt(main?.j ?? null), r: [['', '최근 12개월 가운데값', '']] } }, ...nbRows], { lw: 92, label: '옆 동네 전세 시세' }) : '';
+// 월세 판(2026-12-03 기본값 월세): 같은 동들을 월세 가운데값으로. html[data-rk]에 따라 하나만 보인다(.rk-j/.rk-w)
+const nbRowsW = nb.map(({ r, d }, i) => { const m = (r[5] as (number | null)[][])[ti]; const v = m?.[3] ?? null; const base = nbRows[i];
+  return { ...base, v, txt: v == null ? '–' : `${v}만`, tip: { t: `${r[1]}${main ? ` ${main.name}` : ''} 월세 시세`, v: v == null ? '–' : `${amt(m?.[2] ?? null)} / ${v}만`, r: base.tip.r } }; });
+const nbBarsW = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.wm ?? null, txt: main?.wm == null ? '–' : `${main.wm}만`, me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 월세 시세`, v: main?.wm == null ? '–' : `${amt(main.wd)} / ${main.wm}만`, r: [['', '최근 12개월 가운데값', '']] } }, ...nbRowsW], { lw: 92, label: '옆 동네 월세 시세' }) : '';
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);
@@ -176,8 +180,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
     {nb.length > 0 && (
       <section class="mt-5" aria-labelledby="kokd-nb">
-        <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? ` · ${main.name} 전세 시세` : ''}</small></h2>
-        <div set:html={nbBars} />
+        <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? <> · {main.name} <span class="rk-j">전세</span><span class="rk-w">월세</span> 시세</> : ''}</small></h2>
+        <div class="rk-j" set:html={nbBars} />
+        <div class="rk-w" set:html={nbBarsW} />
       </section>
     )}
     <section class="kokd-end mt-5" aria-label="다 본 뒤">
