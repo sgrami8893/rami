@@ -70,14 +70,14 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <button type="button" data-t="a" aria-pressed="false">아파트</button>
       </div>
       <div class="kok-seg mt-2" role="group" aria-label="전세·월세">
-        <button type="button" data-k="j" aria-pressed="true">전세</button>
-        <button type="button" data-k="w" aria-pressed="false">월세</button>
+        <button type="button" data-k="j" aria-pressed="false">전세</button>
+        <button type="button" data-k="w" aria-pressed="true">월세</button>
       </div>
-      <div class="kok-j mt-3">
+      <div class="kok-j mt-3" hidden>
         <p class="kok-lab">보증금</p>
         <div class="kok-grid">{J.map((v) => <button type="button" class="kok-big" data-dep={v}>{won(v)}</button>)}<button type="button" class="kok-big kok-more" data-dep-more>직접</button></div>
       </div>
-      <div class="kok-w mt-3" hidden>
+      <div class="kok-w mt-3">
         <p class="kok-lab">보증금</p>
         <div class="kok-grid">{WD.map((v) => <button type="button" class="kok-big" data-wdep={v}>{won(v)}</button>)}</div>
         <p class="kok-lab mt-3">월세</p>

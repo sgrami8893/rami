@@ -45,7 +45,7 @@ function mount(root: HTMLElement) {
   homeLink(root, P);
 
   const to = P.get('to') ?? '', by = P.get('by') === 'c' ? 'c' : 's';
-  const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
+  const k = P.get('k') === 'j' ? 'j' : 'w', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
   const t = (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : 'v') as KokType;
   if (!to && !dep) return;
   const me = root.querySelector<HTMLElement>('.kokd-me')!;
@@ -116,7 +116,7 @@ function homeLink(root: HTMLElement, P: URLSearchParams) {
   if (!a) return;
   const ht = (['v', 'o', 'a', 'h'].includes(P.get('ht') ?? '') ? P.get('ht') : a.dataset.ht || 'v') as KokType;
   if (ht === 'h') { a.hidden = true; return; }
-  const k = P.get('k') === 'w' ? 'w' : 'j', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
+  const k = P.get('k') === 'j' ? 'j' : 'w', dep = Number(P.get('dep')) || 0, mon = Number(P.get('mon')) || 0;
   const q = new URLSearchParams(P);
   q.set('home', '1');
   if (ht === 'a') q.delete('t'); else q.set('t', ({ v: 'villa', o: 'officetel' } as const)[ht]);
