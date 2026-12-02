@@ -20,13 +20,6 @@ jobs:
           echo "== 이름 칸"; grep -o '"name" *: *"[a-zA-Z]*"' p.html | sort -u | tr '\n' ' '; echo
           echo "== description 칸"; grep -o '"description" *: *"[^"]\{0,80\}"' p.html | sort -u | head -40
           for u in $(grep -o '/tcs/dss/[A-Za-z]*\.do[^"'"'"' ]*' p.html | sort -u | head -5); do echo "-- $u"; done
-      - name: 브이월드 접속·데이터 API
-        run: |
-          VK=382E903F-B63C-43C4-AC23-5811EBF70B19
-          for u in "https://www.vworld.kr/dev/v4dv_2ddataguide2_s001.do" "https://www.vworld.kr/dev/v4api.do"; do echo "== $u"; curl -s -m 40 -o v.html -w 'HTTP %{http_code} %{time_total}s\n' "$u"; sed 's/<[^>]*>/ /g' v.html | tr -s ' \n\t' ' ' | head -c 3000; echo; done
-          echo "== 페이지 안 레이어 코드"; curl -s -m 40 "https://www.vworld.kr/dev/v4dv_2ddataguide2_s001.do" | grep -o 'LT_[CLP]_[A-Z0-9_]*' | sort -u | tr '\n' ' '; echo
-          for d in dongnekokkok.pages.dev localhost; do echo "== 용도지역 망원 ($d)"; curl -s -m 40 "https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&key=$VK&domain=$d&geomFilter=POINT(126.905%2037.556)&format=json&size=1&geometry=false&attribute=true&crs=EPSG:4326" | head -c 800; echo; done
-          echo "== 개별공시지가 속성"; curl -s -m 40 "https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=$VK&domain=dongnekokkok.pages.dev&pnu=1144012300100010000&stdrYear=2025&format=json&numOfRows=1" | head -c 600; echo
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version, cache: npm }
