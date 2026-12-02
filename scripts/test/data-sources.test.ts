@@ -37,8 +37,9 @@ test('전월세 기간이 뒤처지거나 좌표 없는 건물이 많으면 알�
 });
 
 test('PC 자료는 보고서가 없으면 마지막 커밋 날짜로 잰다', () => {
-  const c = ctx('2027-04-01', {}, { 'src/data/kiosks.json': '2026-11-25' });
-  const f = judge(c, []).findings.find((x) => x.id === 'kiosks');
+  // 무인발급기는 2026-12-03 멈춤(maxAgeDays 없음) → 지하철 자료(PC, 200일)로 잰다
+  const c = ctx('2027-07-01', {}, { 'src/data/subway.json': '2026-11-25' });
+  const f = judge(c, []).findings.find((x) => x.id === 'subway');
   assert.ok(f && f.mode === 'pc');
   assert.equal(daysBetween('2026-11-25', '2027-04-01'), 127);
 });

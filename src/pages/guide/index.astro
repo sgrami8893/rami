@@ -2,7 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/first.css';
 import { LIFE_GUIDES, lifePath, LIFE_BASE } from '../../lib/guides-life.ts';
-import { GUIDES, guidePath } from '../../lib/guides.ts';
 import { FIRST_BASE, FIRST_TITLE } from '../../lib/first-steps.ts';
 import { breadcrumb, itemList } from '../../lib/jsonld.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }];
@@ -11,7 +10,6 @@ const groups = [
   { t: '동네 고르기', items: LIFE_GUIDES.filter((g) => g.topic === 'pick').map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
   { t: '전월세 계약', items: LIFE_GUIDES.filter((g) => g.tool === 'rent' && !g.topic).map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
   { t: '주차', items: LIFE_GUIDES.filter((g) => g.tool === 'parking').map((g) => ({ title: g.title, d: g.summary, href: lifePath(g) })) },
-  { t: '무인민원발급기', items: GUIDES.slice(0, 4).map((g) => ({ title: g.title, d: g.summary, href: guidePath(g) })).concat([{ title: '무인민원발급기 가이드 전체 보기', d: '', href: '/muin/guide/' }]) },
 ];
 ---
 <BaseLayout title="생활 가이드 | 자취·신혼집 동네 고르기, 전입신고·확정일자, 계약 서류" description="자취·신혼집 동네를 고를 때 보는 숫자와 전월세 계약, 이사, 공영주차장, 무인민원발급기를 쓸 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요." crumbs={crumbs}
