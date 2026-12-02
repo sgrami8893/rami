@@ -141,3 +141,10 @@
 .fp-dot { position: absolute; left: -28px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #CBD5D1; }
 .fp-line li.on .fp-dot { background: var(--color-brand); border-color: var(--color-brand); }
 .fp-dot.o { border-color: var(--color-brand); }
+
+/* 도장 지우기(2026-12-02): 작고 옅게, 누르기 영역은 44px */
+.fs-board .fs-reset { margin-top: 4px; padding: 0; background: none; border: 0; border-radius: 0; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.fs-reset[hidden], .fs-reset-q[hidden], .fs-reset button[hidden] { display: none; }
+.fs-reset button, .fs-undo { min-height: 44px; padding: 0 4px; background: none; border: 0; font: inherit; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fs-reset [data-yes] { color: var(--color-ink); font-weight: 700; margin-left: 4px; }
+.fs-stamp .fs-undo { margin-top: 2px; }

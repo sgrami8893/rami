@@ -15,21 +15,39 @@ const q = <T extends Element = HTMLElement>(root: ParentNode, s: string) => root
 export function initFirstBoard() {
   const root = document.querySelector<HTMLElement>('[data-first-board]');
   if (!root) return;
-  const done = new Set(read(KEY));
   const links = [...root.querySelectorAll<HTMLAnchorElement>('a[data-slug]')];
-  links.forEach((a) => { if (done.has(a.dataset.slug!)) { a.classList.add('is-done'); a.querySelector('.fs-done')!.classList.remove('sr-only'); a.querySelector('.fs-done')!.textContent = '콕'; a.querySelector('.fs-done')!.setAttribute('aria-label', '다 했어요'); } });
-  const n = links.filter((a) => done.has(a.dataset.slug!)).length;
-  q(root, '.fs-bar i').style.width = `${(n / links.length) * 100}%`;
-  q(root, '.fs-cnt').textContent = `${n} / ${links.length}칸 콕`;
-  const nx = links.find((a) => !done.has(a.dataset.slug!));
   const card = q<HTMLAnchorElement>(root, '.fs-next');
-  if (nx) {
-    card.href = nx.href; card.hidden = false;
-    q(card, '.fs-next-n').textContent = String(links.indexOf(nx) + 1);
-    q(card, '.fs-next-t').textContent = nx.querySelector('.fs-t')!.textContent!;
-    q(card, 'em').textContent = n ? '이어서' : '시작';
-    nx.classList.add('is-now');
-  }
+  const rs = root.querySelector<HTMLElement>('.fs-reset');
+  const paint = () => {
+    const done = new Set(read(KEY));
+    links.forEach((a) => {
+      const on = done.has(a.dataset.slug!), m = a.querySelector('.fs-done')!;
+      a.classList.toggle('is-done', on); a.classList.remove('is-now');
+      m.classList.toggle('sr-only', !on); m.textContent = on ? '콕' : '다 했어요'; on ? m.setAttribute('aria-label', '다 했어요') : m.removeAttribute('aria-label');
+    });
+    const n = links.filter((a) => done.has(a.dataset.slug!)).length;
+    q(root, '.fs-bar i').style.width = `${(n / links.length) * 100}%`;
+    q(root, '.fs-cnt').textContent = `${n} / ${links.length}칸 콕`;
+    const nx = links.find((a) => !done.has(a.dataset.slug!));
+    card.hidden = !nx;
+    if (nx) {
+      card.href = nx.href;
+      q(card, '.fs-next-n').textContent = String(links.indexOf(nx) + 1);
+      q(card, '.fs-next-t').textContent = nx.querySelector('.fs-t')!.textContent!;
+      q(card, 'em').textContent = n ? '이어서' : '시작';
+      nx.classList.add('is-now');
+    }
+    if (rs) { rs.hidden = !n; q(rs, '.fs-reset-q').hidden = true; q(rs, '[data-reset]').hidden = false; }
+  };
+  paint();
+  // 도장 모두 지우기(2026-12-02 사용자 '초기화 있나?'): 작게, 한 번 더 묻고 지운다. 이 기기 저장만 지움
+  rs?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.matches('[data-reset]')) { b.hidden = true; q(rs, '.fs-reset-q').hidden = false; q<HTMLButtonElement>(rs, '[data-no]').focus(); }
+    else if (b.matches('[data-no]')) { paint(); q<HTMLButtonElement>(rs, '[data-reset]').focus(); }
+    else if (b.matches('[data-yes]')) { write(KEY, []); write(CK, []); paint(); q(root, '.fs-cnt').focus?.(); }
+  });
 }
 
 function stamp(slug: string) {
@@ -189,5 +207,12 @@ export function initFirstStep() {
   const el = root.querySelector<HTMLElement>('.fp');
   if (el) plays[el.dataset.play!]?.(el);
   ox(root, root.dataset.firstStep!);
-  if (read(KEY).includes(root.dataset.firstStep!)) q(root, '.fs-stamp').hidden = false;
+  const slug = root.dataset.firstStep!;
+  if (read(KEY).includes(slug)) q(root, '.fs-stamp').hidden = false;
+  // 이 칸만 도장 지우기(2026-12-02): 도장이 보일 때만, 다시 풀면 또 찍힌다
+  root.querySelector('.fs-undo')?.addEventListener('click', () => {
+    write(KEY, read(KEY).filter((x) => x !== slug));
+    if (slug === 'check6') { write(CK, []); root.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((b) => { if (b.checked) b.click(); }); }
+    q(root, '.fs-stamp').hidden = true;
+  });
 }
