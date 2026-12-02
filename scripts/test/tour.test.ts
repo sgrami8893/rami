@@ -50,6 +50,8 @@ test('walkIntro: 시장 하나 + 공원(넓은 순), 묘지는 소개에서 뺌,
   assert.equal(walkIntro([r('market', '망원시장', 4), r('sight', '서울함공원', 10), r('park', '외국인묘지공원', 5, '9999')]), '망원시장과 서울함공원이 걸어서 15분 안에 있는 동네예요.');
   assert.equal(walkIntro([r('park', '작은공원', 3, '100'), r('park', '큰공원', 9, '5000')]), '큰공원이 걸어서 15분 안에 있는 동네예요.');
   assert.equal(walkIntro([r('water', '홍제천', 13), r('park', '궁동', 12, '9000')]), '홍제천과 궁동공원이 걸어서 15분 안에 있는 동네예요.');
+  // 기념비·가게 이름은 소개 첫 줄에서 뺌(2026-12-02 점검), '…거리'는 둠
+  assert.equal(walkIntro([r('sight', '해병대 104고지 전적비', 2), r('sight', '4233마음센터 연남점', 3), r('sight', '도자기카페 줄', 4), r('sight', '연남동 공방거리', 6)]), '연남동 공방거리가 걸어서 15분 안에 있는 동네예요.');
   assert.equal(walkIntro([]), null);
   assert.equal(walkMin(500), 10);
 });

@@ -48,7 +48,8 @@ type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
 /** 첫 화면 범위에서 뺄 먼 섬 지역 */
-const FAR = new Set(['incheon__ongjin-gun']);
+// 강화군도 서쪽 섬(교동·볼음도)까지 범위가 125.96°라 넣으면 가운데가 서쪽으로 밀려 왼쪽 절반이 바다였다(2026-12-02 점검)
+const FAR = new Set(['incheon__ongjin-gun', 'incheon__ganghwa-gun']);
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
 const fmt = (v: number, k: 'j' | 'w') => (chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
 
