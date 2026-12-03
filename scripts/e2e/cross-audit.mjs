@@ -97,13 +97,17 @@ async function kindSwap(browser, size) {
     await page.waitForTimeout(1600);
     await tapPin(page, '.mv-bpin-wrap');
     await page.waitForTimeout(1800);
+    // 폰은 핀을 누르면 작은 카드가 먼저 나온다(2026-12-03) → 카드의 첫 버튼(이력 보기·건물)으로 연다
+    if (size.mobile) { await page.evaluate(() => { const b = [...document.querySelectorAll('[data-pc-act]')].find((x) => x.offsetParent !== null); b?.click(); }); await page.waitForTimeout(1800); }
     if (!(await page.evaluate(() => document.documentElement.classList.contains('bld-on')))) { add(size.name, seq, '건물 상세 안 열림', ''); return; }
     await page.evaluate(() => { window.kkMap.panBy([160, 90], { animate: false }); });
     await page.waitForTimeout(800);
     const before = await page.evaluate(() => { const c = window.kkMap.getCenter(); return [c.lat, c.lng, window.kkMap.getZoom()]; });
     for (const k of ['j', 'w']) {
-      const chip = page.locator(`[data-rm-k="${k}"]`).filter({ visible: true }).first();
-      if (!(await chip.count())) { add(size.name, seq, '전세·월세 칩 안 보임', k); break; }
+      // PC는 위 전세·월세 칩, 폰은 전체 화면 상세라 상세 안의 전세·월세 버튼
+      let chip = page.locator(`[data-rm-k="${k}"]`).filter({ visible: true }).first();
+      if (!(await chip.count())) chip = page.locator('.bld-hist .v-seg button').filter({ hasText: k === 'j' ? '전세' : '월세' }).filter({ visible: true }).first();
+      if (!(await chip.count())) { add(size.name, seq, '전세·월세 버튼 안 보임', k); break; }
       await chip.click({ timeout: 4000 });
       await page.waitForTimeout(1500);
       const after = await page.evaluate(() => { const c = window.kkMap.getCenter(); return [c.lat, c.lng, window.kkMap.getZoom()]; });
