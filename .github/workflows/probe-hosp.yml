@@ -3,7 +3,7 @@ name: 병원 자료 받기(임시)
 on:
   push:
     branches: ['claude/project-thread-bhj60w']
-    paths: ['.github/workflows/probe-hosp.yml', 'scripts/fetch-life.ts']
+    paths: ['scripts/probe-hosp-trigger']
 permissions:
   contents: write
 jobs:
@@ -22,4 +22,4 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data/life/clinic.json src/data/life.report.json
-          git commit -m "밤·주말 병원 자료 받음(임시 워크플로)" && git push
+          git commit -m "밤·주말 병원 자료 받음(임시 워크플로) [CF-Pages-Skip]" && git push
