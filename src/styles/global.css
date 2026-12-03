@@ -3132,10 +3132,14 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .kok-first { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
 .kok-first:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* 첫 화면 이름표 두 줄(2026-12-03 사용자 "여기도 두 줄로 할까?" · "전월세 쪽 디자인 있지 않아?"): 전월세 지도 흰 카드와 같은 모양.
-   윗줄 동 이름(작은 회색), 아랫줄 두드러진 점(굵게). 올리거나 고르면 유칼립투스 초록. */
-html body .ex-wrap .ex-lbl:not(.is-plain) { flex-direction: column; align-items: center; gap: 1px; padding: 4px 9px 5px; border-radius: 10px; background: rgb(255 255 255 / .96); box-shadow: 0 1px 2px rgb(16 18 22 / .14), 0 4px 14px rgb(16 18 22 / .10); }
-html body .ex-wrap .ex-lbl:not(.is-plain) b { order: 0; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; letter-spacing: -.01em; color: #6E7480; }
-html body .ex-wrap .ex-lbl:not(.is-plain) s { order: 1; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; line-height: 1.2; letter-spacing: -.03em; color: #17191E; opacity: 1; }
-html body .ex-wrap:hover .ex-lbl:not(.is-plain), html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) { background: #3B7366; }
-html body .ex-wrap:hover .ex-lbl:not(.is-plain) b, html body .ex-wrap:hover .ex-lbl:not(.is-plain) s, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) b, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) s { color: #fff; }
+/* 첫 화면 이름표 두 줄(2026-12-03 사용자 "여기도 두 줄로 할까?" · "이런 두 줄 말한 건데" · "우리 공통이잖아"):
+   사이트 공통 잎 핀(.kk-lf 건물 잎 핀)과 같은 모양. 윗줄 유칼립투스 띠에 동 이름(흰 글씨), 아랫줄 연초록 속에 두드러진 점(숲 초록 굵게).
+   잎 모서리(왼쪽 위·오른쪽 아래만 크게 둥긂), 그림자는 drop-shadow 한 겹. 올리거나 고르면 띠만 진해짐. */
+html body .ex-wrap .ex-lbl:not(.is-plain) { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: 22px 3px 22px 3px / 26px 3px 26px 3px; background: #E6F1EC; box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px rgb(20 40 34 / .2)) drop-shadow(0 3px 6px rgb(20 40 34 / .13)); letter-spacing: 0; }
+html body .ex-wrap .ex-lbl:not(.is-plain) b { order: 0; display: block; padding: 3px 12px 2px 18px; background: #3B7366; color: #fff; text-align: left; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; letter-spacing: 0; transition: background-color .16s ease; }
+html body .ex-wrap .ex-lbl:not(.is-plain) s { order: 1; display: block; margin: 0; padding: 4px 14px 5px 16px; text-align: center; font-size: calc(13.5px * var(--fs, 1)); font-weight: 800; line-height: 1.25; letter-spacing: 0; color: #1F3D36; opacity: 1; }
+html body .ex-wrap .ex-lbl:not(.is-plain):not(:has(s)) b { padding: 4px 14px 5px 18px; }
+html body .ex-wrap:hover .ex-lbl:not(.is-plain), html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) { background: #E6F1EC; filter: drop-shadow(0 2px 3px rgb(20 40 34 / .24)) drop-shadow(0 6px 14px rgb(20 40 34 / .2)); }
+html body .ex-wrap:hover .ex-lbl:not(.is-plain) b, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) b { background: #2E5C51; color: #fff; }
+html body .ex-wrap:hover .ex-lbl:not(.is-plain) s, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) s { color: #1F3D36; }
