@@ -25,7 +25,13 @@ export function lastOf(center: [number, number] | null) {
   const rows = far.length ? far : all;
   if (!rows.length) return null;
   const top = rows.reduce((a, b) => (b.r[2] > a.r[2] ? b : a));
-  return { st: nm, line: top.line, term: S[top.r[1]][0], wk: top.r[2], hol: top.r[3] >= 0 ? top.r[3] : null };
+  // 반대 방향(같은 노선, 다음 역이 다른 쪽) 막차도: 집에 오는 막차와 나가는 막차가 다르다(개선 3, 2026-12-03)
+  const opp = rows.filter((x) => x.line === top.line && x.r[0] !== top.r[0] && S[x.r[0]][0] !== S[top.r[0]][0]);
+  const o = opp.length ? opp.reduce((a, b) => (b.r[2] > a.r[2] ? b : a)) : null;
+  return {
+    st: nm, line: top.line, term: S[top.r[1]][0], wk: top.r[2], hol: top.r[3] >= 0 ? top.r[3] : null,
+    back: o ? { term: S[o.r[1]][0], wk: o.r[2], hol: o.r[3] >= 0 ? o.r[3] : null } : null,
+  };
 }
 
 export const LAST_SOURCE = { ...DATA_SOURCES.kric, label: '시각표', date: T.at };
