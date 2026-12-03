@@ -3292,3 +3292,10 @@ html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 /* 집값 막대 값: 글자를 크게 하면 '보증금 …'이 잘리던 것(2026-12-03 버그 53) → 보증금은 통째로 아랫줄로 */
 .kc-bar .v { min-width: 0; white-space: normal; line-height: 1.25; }
 .kc-bar .v small { display: inline-block; white-space: nowrap; }
+/* 눈에 띄는 값이 없는 동(2026-12-03 개선 21, 사용자 A안 '회색 잎 두 줄'): 같은 잎 모양에 회색 띠, 둘째 줄은 걸어서 가는 천·공원 이름. 없으면 회색 잎 한 줄 */
+html body .ex-wrap .ex-lbl.is-soft { background: #F1F4F3; }
+html body .ex-wrap .ex-lbl.is-soft b { background: #8A9792; }
+html body .ex-wrap .ex-lbl.is-soft s { color: #4E5A56; font-weight: 600; font-size: calc(12.5px * var(--fs, 1)); }
+html body .ex-wrap:hover .ex-lbl.is-soft { background: #F1F4F3; }
+html body .ex-wrap:hover .ex-lbl.is-soft b { background: #6F7C77; }
+html body .ex-wrap:hover .ex-lbl.is-soft s { color: #3A4542; }

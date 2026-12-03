@@ -330,9 +330,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         return { d, on, k: (d === sel || (mine && d[6] === mine.code) ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
       }).sort((a, b) => a.k - b.k);
       for (const { d, on } of list) {
+        // 눈에 띄는 값이 없는 동(2026-12-03 개선 21, 사용자 A안): 작은 흰 글자 대신 회색 잎. 둘째 줄은 걸어서 가는 천·공원 이름(없으면 이름만)
         const tg = on ? shown(d) : [];
-        const line = tg.length ? tg.join(' · ') : null;
-        push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : 'is-plain', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
+        const line = tg.length ? tg.join(' · ') : on ? null : d[3];
+        push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : line ? 'is-soft' : 'is-soft is-one', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
     }
     const sz = todo.map(([el]) => [el.offsetWidth, el.offsetHeight] as const); // 읽기만 한꺼번에(레이아웃 한 번), 숨기기(쓰기)는 그 뒤에
