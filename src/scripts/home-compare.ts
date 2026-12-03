@@ -118,7 +118,7 @@ export async function openCompare(from?: HTMLElement) {
       li.append(th, a, meta, val, ...(nearP ? [nearP] : []), ...(seenP ? [seenP] : []), visitP, ...(goP ? [goP] : []), x);
       cards.append(li);
     }
-    parts.push(cards, tipsBlock(), h('p', 'home-note', '최근 3년 국토교통부 실거래예요. 층·호수는 보여 주지 않아요. 지금 나와 있는 집은 부동산 앱에서 찾아봐요.'));
+    parts.push(cards, tipsBlock(), h('p', 'home-note', '최근 3년 실거래예요. 층·호수는 보여 주지 않아요. 지금 나와 있는 집은 부동산 앱에서 찾아봐요.'));
     body.replaceChildren(...parts);
   };
   await draw();
