@@ -39,7 +39,7 @@ function ensure() {
 function lift() {
   const vh = innerHeight;
   let top = vh;
-  const sel = ['html.msheet #main', '#v-bottom [data-bottom-bar]', '.v-tab', '.v-pill:not([hidden])', '.mv-card:not([hidden])'];
+  const sel = ['html.msheet #main', '#v-bottom [data-bottom-bar]', '.v-tab', '.v-pill:not([hidden])', '.mv-card:not([hidden])', 'html.has-nt #kk-nt'];
   for (const s of sel) {
     for (const el of document.querySelectorAll<HTMLElement>(s)) {
       const r = el.getBoundingClientRect();
