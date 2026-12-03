@@ -44,6 +44,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <p class="kok-lab">바로 고르기</p>
         <div class="kok-chips mt-1">{QUICK.map((n) => <button type="button" data-quick={n}>{n}</button>)}</div>
       </div>
+      <a class="kok-skip kok-hubx mt-1" href="/kok/to/">회사 거리·대학가별로 정리한 동네 보기</a>
       <p class="kok-note mt-2">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p>
       <!-- 회사·학교가 없으면 관심 지역(2026-12-02 사용자 '출퇴근 아니면 그래도 처음 지역 정도는 골라 줘야… 관심 지역?') -->
       <button type="button" class="kok-skip mt-3" data-area-open aria-expanded="false" aria-controls="kok-area">회사·학교 없이 관심 지역으로 찾기</button>

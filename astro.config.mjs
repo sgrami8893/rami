@@ -23,6 +23,7 @@ const rentFile = new URL('./src/data/rent-stats.json', import.meta.url);
 if (existsSync(rentFile)) rentNoindexPaths(JSON.parse(readFileSync(rentFile, 'utf8'))).forEach((p) => noindex.add(p));
 // 페이지에 noindex를 직접 단 화면도 사이트맵에서 뺀다(동네 비교는 주소마다 내용이 달라 색인하지 않음)
 noindex.add('/rent/compare/');
+noindex.add('/my/'); // 담은 곳: 이 브라우저에만 있는 화면(noindex)
 
 // 사이트맵 lastmod: 실제로 내용이 바뀐 날만 적는다(빌드 날짜를 일괄로 적으면 검색엔진이 lastmod를 무시하게 된다).
 // 가이드는 글 수정일, 도구 화면은 그 도구 자료를 받은 날. 홈·소개 등 나머지는 적지 않는다.

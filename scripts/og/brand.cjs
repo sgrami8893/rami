@@ -17,12 +17,14 @@ const pill = (x, y, a, b, on) => `<div class="pl${on ? ' on' : ''}" style="left:
 const PK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 16V8h2.667C13.403 8 14 8.895 14 10s-.597 2-1.333 2H10"/></svg>';
 const chip = (x, y, b, cls = '', ic = PK) => `<div class="pc ${cls}" style="left:${x}px;top:${y}px">${ic ? `<i>${ic}</i>` : ''}<b>${b}</b></div>`;
 const SC = {
+  home: pill(40, 70, '', '천변 5분') + pill(250, 46, '', '역까지 평지') + pill(150, 190, '', '도서관 8분', 1) + pill(36, 330, '', '막차 0:49') + pill(270, 300, '', '약국 3분'),
   rent: pill(40, 70, '59㎡', '2.3<small>억</small>') + pill(250, 46, '33㎡', '1.6<small>억</small>') + pill(150, 190, '46㎡', '2.0<small>억</small>', 1) + pill(36, 330, '26㎡', '1.2<small>억</small>') + pill(270, 300, '84㎡', '5.1<small>억</small>'),
   parking: chip(46, 80, '무료', 'free') + chip(236, 54, '150<small>원/5분</small>', 'k') + chip(110, 206, '100<small>원/5분</small>', 'k') + chip(56, 350, '무료', 'free') + chip(250, 310, '300<small>원/5분</small>', 'k'),
   muin: chip(46, 80, '24시간', '', '') + chip(250, 54, '~22시', '', '') + chip(140, 206, '24시간', '', '') + chip(50, 350, '~18시', '', '') + chip(270, 310, '24시간', '', ''),
 };
 const PAGES = [
-  ['og', '세입자 편에서 보는<br><span class="hl">동네 지도</span>', '출퇴근 시간 · 실제 전월세 값 · 동네의 좋은 점', ['동네 찾기', '전월세', '생활 지도'], 'rent'],
+  // 2026-12-03 사이트 정체성 다시 정함(사용자 '이미 사는 사람도 이사를 준비하는 사람도'): 공통 이미지는 전월세 값 대신 동네 생활 핀
+  ['og', '우리 동네도, 이사 갈 동네도<br><span class="hl">한 지도에서</span>', '걸어서 닿는 생활 · 막차 · 출퇴근 · 전월세 값', ['동네 지도', '생활 지도', '전월세'], 'home'],
   ['og-rent', '빌라·오피스텔 전월세,<br><span class="hl">건물마다 실거래</span>', '수도권 동별 시세와 건물별 3년 이력', ['전세', '월세', '동네 비교'], 'rent'],
   ['og-parking', '공영주차장,<br><span class="hl">요금 비교</span>', '수도권 위치 · 운영시간 · 2시간 요금', ['무료', '24시간', '2시간 요금'], 'parking'],
   ['og-muin', '무인민원발급기,<br><span class="hl">가까운 곳</span>', '수도권 위치 · 운영시간 · 발급 서류', ['24시간', '주말', '등기부'], 'muin'],

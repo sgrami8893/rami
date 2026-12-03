@@ -1,0 +1,67 @@
+---
+// 출퇴근지·대학가 모음(2026-12-03 검색 글 늘리기: 출퇴근지 15곳·대학가 31곳이 사이트 안 들어오는 링크 없이 떠 있던 것 → 한 곳에 모음).
+// 줄에 올리거나(PC) 누르면(폰 지도 화면) 지도가 그곳 기준 45분 안 동네 분 이름표로 바뀐다. 사실 숫자만, 순서는 목록 순서 그대로(추천·순위 없음).
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import MapView from '../../../components/v2/MapView.astro';
+import MapPill from '../../../components/v2/MapPill.astro';
+import { RENT_MAP, RENT_SOURCES } from '../../../lib/rent.ts';
+import { HUBS, MAX_MIN, hubRows, hubLL, type Hub } from '../../../lib/commute-hubs.ts';
+import { UNIS } from '../../../lib/uni-list.ts';
+// 지도 이름표는 '동 코드 8자리 + 분 2자리'를 이어 붙인 한 줄(46곳 × 동 1만 2천 줄이라 JSON이면 페이지가 800KB를 넘었다)
+type Row = { href: string; name: string; about: string; n: number; n30: number; map: { hub: string; ll: [number, number]; lab: string } };
+const row = (h: Hub, href: string, name: string, about: string, pin: string): Row => {
+  const rows = hubRows(h);
+  return { href, name, about, n: rows.length, n30: rows.filter((r) => r.min <= 30).length, map: { hub: pin, ll: hubLL(h)!, lab: rows.filter((r) => /^\d{8}$/.test(r.code)).map((r) => r.code + String(r.min).padStart(2, '0')).join('') } };
+};
+const work = HUBS.filter((h) => hubLL(h)).map((h) => row(h, `/kok/to/${h.slug}/`, h.name, h.about, h.name));
+const uni = UNIS.filter((h) => hubLL(h)).map((h) => row(h, `/kok/uni/${h.slug}/`, h.short, `${h.st}역 · ${h.about}`, `${h.st}역`));
+const groups = [{ id: 'work', t: '회사 거리', items: work }, { id: 'uni', t: '대학가', items: uni }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: '출퇴근지·대학가', href: '/kok/to/' }];
+const title = `회사·대학 가까운 자취·신혼집 동네 정리 | 출퇴근지 ${work.length}곳·대학가 ${uni.length}곳`;
+const description = `강남역·여의도·판교 같은 회사 거리 ${work.length}곳과 수도권 대학 ${uni.length}곳마다, 지하철·버스로 ${MAX_MIN}분 안 동네와 월세 실거래 가운데값을 정리했어요. 가는 곳을 골라 보세요.`;
+---
+<BaseLayout title={title} description={description} crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+  <div id="hubx" data-sheet-start="half">
+    <p class="hub-crumb"><a href="/kok/">동네 찾기</a> › 출퇴근지·대학가</p>
+    <h1 class="v-h1">회사·학교 가까운<br class="hub-br" /> 동네 정리</h1>
+    <p class="hub-sub">가는 곳마다 대중교통 {MAX_MIN}분 안 동네와 월세 실거래</p>
+    {groups.map((g) => (
+      <section class="hubx-g" id={g.id}>
+        <h2>{g.t} <small>{g.items.length}곳</small></h2>
+        <ul>
+          {g.items.map((x, i) => (
+            <li data-map={JSON.stringify(x.map)} class:list={[{ on: g.id === 'work' && i === 0 }]}>
+              <a href={x.href}>
+                <span><b>{x.name}</b><small>{x.about}</small></span>
+                <em><b>{x.n.toLocaleString('ko-KR')}곳</b><small>30분 안 {x.n30}곳</small></em>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p class="hub-note">곳 수는 동 가운데에서 그 역까지 지하철·버스를 섞어 어림한 {MAX_MIN}분 안 동 개수예요. 목록 순서는 지역 순서일 뿐 순위가 아니에요.</p>
+  </div>
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="출퇴근지·대학가 지도" />}
+</BaseLayout>
+<style is:global>
+  .hubx-g { margin-top: 18px; }
+  .hubx-g h2 { font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+  .hubx-g h2 small { margin-left: 4px; font-weight: 600; color: var(--color-ink-3); }
+  .hubx-g ul { margin-top: 4px; }
+  .hubx-g li { box-shadow: inset 0 -1px 0 var(--color-line); }
+  .hubx-g a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 10px; border-radius: 12px; }
+  .hubx-g a > span { min-width: 0; }
+  .hubx-g a > span b { display: block; font-size: calc(16.5px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+  .hubx-g a > span small { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+  .hubx-g em { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-style: normal; font-variant-numeric: tabular-nums; }
+  .hubx-g em b { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+  .hubx-g em small { font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+  .hubx-g li.on a { background: var(--color-brand-weak); }
+  .hubx-g li.on a > span b { color: #24584C; }
+</style>
+<script>
+  import { initHubIndex } from '../../../scripts/hub-index.ts';
+  initHubIndex();
+</script>
