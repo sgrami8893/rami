@@ -16,9 +16,9 @@ function show(li: HTMLElement) {
   li.classList.add('on');
   const hit = Object.fromEntries(Object.keys(lab).map((c) => [c, 1]));
   const info = { lab, top: [], dest: { ll: m.ll, n: m.hub } };
-  html.kok = '1'; html.kokPick = ''; html.kokHub = '1'; html.kokAt = `${m.ll[0]},${m.ll[1]},12`;
+  html.kok = '1'; html.kokPick = ''; html.kokHub = '1'; html.kokAt = `${m.ll[0]},${m.ll[1]},13`;
   win.__kok = { hit, info };
-  fire('kok:counts', hit); fire('kok:info', info); fire('kok:go', { ll: m.ll, z: 12 });
+  fire('kok:counts', hit); fire('kok:info', info); fire('kok:go', { ll: m.ll, z: 13 });
 }
 
 function mount(root: HTMLElement) {
