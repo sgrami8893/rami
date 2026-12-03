@@ -1,4 +1,4 @@
-# 천(하천) 물길 받기(2026-12-01). OpenStreetMap(Geofabrik 한국 파일)에서 수도권 '…천' 물길을 받아 src/data/life/streams.json에 커밋한다.
+# 천(하천) 물길 받기(2026-12-01). 공원 경계(2026-12-03, src/data/life/parks.json)도 같은 OSM 파일에서. OpenStreetMap(Geofabrik 한국 파일)에서 수도권 '…천' 물길을 받아 src/data/life/streams.json에 커밋한다.
 # 물길은 거의 바뀌지 않아 매달 1일 06:41(한국 시각) 한 번. PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게).
 name: 천 물길 자료 받기
 on:
@@ -6,7 +6,7 @@ on:
     - cron: '41 21 28-31 * *' # 매달 마지막 날 21:41 UTC = 다음 날(1일) 06:41 한국 시각, 아래에서 마지막 날만 통과
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/fetch-streams.ts', 'scripts/lib/streams.ts', '.github/workflows/stream-data.yml']
+    paths: ['scripts/fetch-streams.ts', 'scripts/lib/streams.ts', 'scripts/fetch-parks.ts', 'scripts/lib/parks.ts', '.github/workflows/stream-data.yml']
 permissions:
   contents: write
 concurrency:
@@ -41,17 +41,22 @@ jobs:
           osmium tags-filter metro.osm.pbf w/waterway=river,stream,canal -o ways.osm.pbf
           osmium export ways.osm.pbf -f geojsonseq -o ways.geojsonseq --geometry-types=linestring
           wc -l ways.geojsonseq
+          osmium tags-filter metro.osm.pbf a/leisure=park -o parks.osm.pbf
+          osmium export parks.osm.pbf -f geojsonseq -o parks.geojsonseq --geometry-types=polygon
+          wc -l parks.geojsonseq
       - name: 받기
         if: steps.day.outputs.go
-        run: npm run fetch-streams -- --file ways.geojsonseq 2>&1 | tee streams.log; exit ${PIPESTATUS[0]}
+        run: |
+          npm run fetch-streams -- --file ways.geojsonseq 2>&1 | tee streams.log; test ${PIPESTATUS[0]} = 0
+          npm run fetch-parks -- --file parks.geojsonseq 2>&1 | tee -a streams.log; test ${PIPESTATUS[0]} = 0
       - name: 커밋
         if: steps.day.outputs.go && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           git config user.name "dongnekokkok-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/life/streams.json
+          git add src/data/life/streams.json src/data/life/parks.json
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
-          git commit -q -m "천 물길 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git commit -q -m "천 물길·공원 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
           for i in 1 2 3; do
             git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
@@ -61,5 +66,5 @@ jobs:
       - name: 요약
         if: always() && steps.day.outputs.go
         run: |
-          echo '### 천 물길' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 6 streams.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '### 천 물길·공원' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 10 streams.log >> "$GITHUB_STEP_SUMMARY" || true

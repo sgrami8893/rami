@@ -3299,3 +3299,52 @@ html body .ex-wrap .ex-lbl.is-soft s { color: #4E5A56; font-weight: 600; font-si
 html body .ex-wrap:hover .ex-lbl.is-soft { background: #F1F4F3; }
 html body .ex-wrap:hover .ex-lbl.is-soft b { background: #6F7C77; }
 html body .ex-wrap:hover .ex-lbl.is-soft s { color: #3A4542; }
+
+/* 동네 구경 칸(2026-12-03 사용자 '우리 동네 지도 발전', '다른 동네 구경도 같은 기능으로'): 어느 동 화면에서나. 흰 판 + 줄 셋 + 옆 동 알약 */
+.kn { margin: 18px 0 4px; padding: 16px 16px 10px; border-radius: 16px; background: #fff; border: 1.5px solid #D5E3DD; }
+.kn-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
+.kn-h small { font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; color: #6B7684; }
+.kn-l { margin-top: 6px; }
+.kn-l > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #EEF1F3; }
+.kn-l > li:first-child { border-top: 0; }
+.kn-l .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #EEF4F1; color: #3B7366; }
+.kn-l .x { flex: 1; min-width: 0; }
+.kn-l .l { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: #6B7684; }
+.kn-l .v { margin-top: 1px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; line-height: 1.45; color: #1B1F26; }
+.kn-l .v s { text-decoration: none; font-weight: 500; color: #4E5968; }
+.kn-l .s { margin-top: 3px; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: #4E5968; }
+.kn-l .s[hidden] { display: none; }
+.kn .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.kn-l > li.kn-pickrow { padding: 0 0 6px 44px; border-top: 0; }
+.kn-form { margin: 2px 0 10px; padding: 12px; border-radius: 12px; background: #F6F8F7; }
+.kn-form[hidden] { display: none; }
+.kn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.kn-row:first-child { margin-top: 0; }
+.kn-row .k { width: 52px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #4E5968; }
+.kn-c { min-height: 36px; padding: 0 11px; border-radius: 999px; border: 1px solid #D9DEE3; background: #fff; font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; color: #333D4B; cursor: pointer; }
+.kn-c[aria-pressed="true"] { background: #3B7366; border-color: #3B7366; color: #fff; }
+.kn-in { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #C9D1D9; background: #fff; }
+.kn-in input { width: 5.5em; border: 0; outline: 0; background: none; font-size: 16px; font-weight: 700; color: #1B1F26; }
+.kn-in:focus-within { border-color: #3B7366; box-shadow: 0 0 0 2px rgb(59 115 102 / .2); }
+.kn-in small { font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; white-space: nowrap; }
+.kn-row label.k + .kn-in + label.k { margin-left: 6px; width: auto; }
+.kn-act { display: flex; gap: 8px; margin-top: 12px; }
+.kn-ok { flex: 1; min-height: 44px; border-radius: 12px; border: 0; background: #3B7366; color: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 800; cursor: pointer; }
+.kn-del { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D9DEE3; background: #fff; color: #4E5968; font-weight: 700; cursor: pointer; }
+.kn-del[hidden] { display: none; }
+.kn-pv { display: flex; gap: 5px; align-items: center; margin-top: 8px; font-size: calc(12.5px * var(--fs, 1)); color: #6B7684; }
+.kn-nx { margin-top: 4px; padding-top: 10px; border-top: 1px solid #EEF1F3; }
+.kn-nx p { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #4E5968; margin-bottom: 7px; }
+.kn-nx p small { font-weight: 600; color: #8B95A1; }
+.kn-nx .r { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.kn-nx a { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 13px; border-radius: 999px; border: 1px solid #D5E3DD; background: #F7FAF8; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: #1B1F26; text-decoration: none; white-space: nowrap; }
+.kn-nx a b { font-weight: 800; color: #2E5C51; }
+.kn-nx a:hover { border-color: #3B7366; }
+.kn-nx a.home { background: #3B7366; border-color: #3B7366; color: #fff; }
+.kn-nx a.home b { color: #DDEDE6; }
+/* 지도: 걸어서 10분 원 글자·가운데 핀·공원 경계 */
+.tp-rt { position: absolute; transform: translate(-50%, -50%); padding: 5px 9px; border-radius: 999px; border: 1.5px solid #3B7366; background: #fff; color: #2E5C51; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.tp-home { position: absolute; transform: translate(-50%, calc(-100% - 6px)); padding: 6px 10px; border-radius: 999px; background: #1B1F26; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 6px rgb(16 18 22 / .25); }
+.tp-home::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 2px; height: 6px; margin-left: -1px; background: #1B1F26; }
+html[data-spot="1"] .map-canvas, html[data-spot="1"] .leaflet-container { cursor: crosshair; }
+html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { content: none; } /* 내 월세 기준 이름표엔 '월세' 머리말 없이 '한 달 +5만' */

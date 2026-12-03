@@ -1,0 +1,66 @@
+---
+// 동네 구경 칸(2026-12-03 사용자 '우리 동네 지도를 많이 발전시켜 보자' + '다른 동네 구경도 같은 기능으로'): 어느 동 화면에서나 같은 세 줄 + 옆 동 넘기기.
+// ① 내 월세와 견주기(넣은 값은 이 기기에만, 지도 이름표가 내 한 달 값과의 차이로) ② 걸어서 10분 원(동 가운데 기본, 자리 옮기기) ③ 산책길(천 + 공원 경계).
+// 계산·지도는 dong-near.ts. 판정 말(싸다·비싸다·추천) 없이 사실 숫자만, 색칠 없음.
+import Icon from '../Icon.astro';
+import { walk10, parksNear, parkShapes, mrOf, WALK10_M, RATE } from '../../lib/near-life.ts';
+import { streamsNear, streamLines } from '../../lib/tour.ts';
+import type { RentArea } from '../../../scripts/lib/rent.ts';
+interface Props { a: RentArea; code: string | null; center: [number, number] | null; nb: { c: string; n: string; href: string }[] }
+const { a, code, center, nb } = Astro.props;
+const dong = a.dong!;
+const w = walk10(center);
+const mr = mrOf(a as never);
+const hasMr = mr.some(Boolean);
+// 산책길: 걸어서 15분 안 천(가까운 2곳) + 공원(넓은 곳 먼저 2곳)
+const st = center ? streamsNear(center).slice(0, 2) : [];
+const pk15 = center ? parksNear(center, 15) : [];
+const bigPk = [...pk15].sort((x, y) => (y[4] >= 30000 ? 1 : 0) - (x[4] >= 30000 ? 1 : 0) || x[3] - y[3]).slice(0, 2);
+const walkRows = [...st.map((s) => ({ n: `${s.n} 천변`, m: s.min, lat: s.lat, lng: s.lng, k: 'water' as const })), ...bigPk.map((p) => ({ n: p[0], m: p[3], lat: p[1], lng: p[2], k: 'park' as const }))].sort((x, y) => x.m - y.m);
+const walkData = center ? { lines: st.length ? streamLines(center, st) : [], polys: parkShapes(center).map((s) => s.ring), pts: walkRows } : null;
+const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
+---
+{(w || hasMr) && (
+  <section class="kn" aria-labelledby="kn-h" data-near data-code={code ?? ''} data-name={dong} data-mr={JSON.stringify(mr)} data-w10={w ? JSON.stringify(w) : undefined} data-walk={walkData ? JSON.stringify(walkData) : undefined} data-nb={JSON.stringify(nb)} data-r={WALK10_M} data-rate={RATE}>
+    <h2 id="kn-h" class="kn-h">{dong} 구경<small data-kn-sub></small></h2>
+    <ul class="kn-l">
+      {hasMr && (
+        <li data-kn-rent>
+          <span class="i"><Icon name="wallet" size={18} /></span>
+          <div class="x"><p class="l" data-kn-rl>내 월세와 견주기</p><p class="v" data-kn-rv>내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요</p><p class="s" data-kn-rs hidden></p></div>
+          <button type="button" class="go" data-kn-rent-go aria-expanded="false" aria-controls="kn-form">넣기</button>
+        </li>
+      )}
+      {w && (
+        <li data-kn-w10>
+          <span class="i"><Icon name="navigation" size={18} /></span>
+          <div class="x"><p class="l" data-kn-wl>동 가운데에서 걸어서 10분</p><p class="v" data-kn-wv>약국 {w.ph.length}곳 · 마트 {w.mt.length}곳 · 공원 {w.pk.length}곳</p></div>
+          <button type="button" class="go" data-kn-w10-go>지도에 원 ›</button>
+        </li>
+      )}
+      {walkRows.length > 0 && (
+        <li data-kn-walk>
+          <span class="i"><Icon name="map-pin" size={18} /></span>
+          <div class="x"><p class="l">산책길 · 걸어서 15분 안</p><p class="v">{walkRows.slice(0, 3).map((r, i) => <>{i > 0 && <s> · </s>}{r.n} <s>{mins(r.m)}</s></>)}</p></div>
+          <button type="button" class="go" data-kn-walk-go>지도에 길 ›</button>
+        </li>
+      )}
+    </ul>
+    {hasMr && (
+      <div class="kn-form" id="kn-form" data-kn-form hidden>
+        <div class="kn-row" role="group" aria-label="집 종류"><span class="k">집 종류</span>{[['v', '빌라'], ['o', '오피스텔'], ['a', '아파트'], ['h', '원룸·다가구']].map(([k, t]) => <button type="button" class="kn-c" data-t={k} aria-pressed="false">{t}</button>)}</div>
+        <div class="kn-row" role="group" aria-label="넓이(전용)"><span class="k">넓이</span>{['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'].map((t, i) => <button type="button" class="kn-c" data-b={i} aria-pressed="false">{t}</button>)}</div>
+        <div class="kn-row"><label class="k" for="kn-dep">보증금</label><span class="kn-in"><input id="kn-dep" inputmode="numeric" autocomplete="off" data-dep placeholder="1000" /><small>만 원</small></span><label class="k" for="kn-mon">월세</label><span class="kn-in"><input id="kn-mon" inputmode="numeric" autocomplete="off" data-mon placeholder="50" /><small>만 원</small></span></div>
+        <div class="kn-act"><button type="button" class="kn-ok" data-kn-ok>지도에 보기</button><button type="button" class="kn-del" data-kn-del hidden>지우기</button></div>
+        <p class="kn-pv"><Icon name="home" size={14} />이 기기에만 둬요. 어디로도 보내지 않아요. 전세면 월세에 0을 넣어요.</p>
+      </div>
+    )}
+    {nb.length > 0 && (
+      <nav class="kn-nx" aria-label="옆 동 구경">
+        <p>옆 동 구경<small data-kn-nxs></small></p>
+        <div class="r" data-kn-nb>{nb.map((x) => <a href={x.href} data-c={x.c} data-keep-q>{x.n}<b data-d></b></a>)}</div>
+      </nav>
+    )}
+    <details class="kok-fold mt-2"><summary>이렇게 셌어요</summary><p class="kok-note">한 달 값은 최근 12개월 같은 종류·넓이 집의 보통 월세에 보통 보증금 × 연 {RATE}% ÷ 12(법정 전환율 상한)를 더한 값이에요. 걸어서 10분은 직선 약 {WALK10_M}m(길을 돌아가는 것까지 어림), 공원은 경계까지 잰 거리예요. 지금 여는 곳은 공개된 운영시간으로 셌고, 병원은 밤·휴일에도 여는 곳만 자료에 있어요. 공원 경계·천 물길은 OpenStreetMap(© OpenStreetMap 기여자)과 전국도시공원정보표준데이터예요.</p></details>
+  </section>
+)}

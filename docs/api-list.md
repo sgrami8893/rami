@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|
 | `DATA_GO_KR_KEY` | 공공데이터포털 일반 인증키. 포털 API는 이 키 하나로 다 써요(API마다 활용신청만 따로) | [data.go.kr](https://www.data.go.kr) 마이페이지 | GitHub 비밀값, 집 PC `.env` | API별 활용기간(개발계정은 보통 승인일부터 2년, 마이페이지에서 연장) | 승인 |
 | `SEOUL_KEY` | 서울 열린데이터광장 인증키(따릉이·밤 소아과 등) | [data.seoul.go.kr](https://data.seoul.go.kr) 인증키 신청 | GitHub 비밀값(2026-12-03) | 마이페이지 확인 | 승인 |
-| `KRIC_KEY` | 철도산업정보센터 열차별 운행시각표(지하철 막차) | [openapi.kric.go.kr](https://openapi.kric.go.kr) 마이페이지 | GitHub 비밀값 | **2026-12-02 ~ 2027-12-02**(11월에 연장, 수요일 점검이 알려 줌) | 승인 |
+| `KRIC_KEY` | 철도산업정보센터 열차별 운행시각표(지하철 막차) | [openapi.kric.go.kr](https://openapi.kric.go.kr) 마이페이지 | GitHub 비밀값 | **2026-12-02 ~ 2027-12-02**(11월에 연장, 월요일 점검이 알려 줌) | 승인 |
 | `YOUTH_KEY` | 온통청년 청년정책 API(시군구 청년 주거 지원) | [온통청년 오픈API](https://www.youthcenter.go.kr) (포털 소개 15143273) | 받으면 GitHub 비밀값 | - | **대기** |
 | `PUBLIC_NAVER_MAP_KEY` | 네이버 지도(NCP Maps) Client ID, 앱 이름 'dongnekokkok' | [NAVER Cloud 콘솔](https://console.ncloud.com) → Maps → Application | Cloudflare Pages 변수, 집 PC `.env` | 만료 없음. Dynamic Map 월 600만 건 무료, **초과 허용 안 함** | 승인 |
 | `PUBLIC_MAP_KEY` | 브이월드 지도 키(네이버가 안 될 때 예비 바탕, 주소 검색 좌표) | [vworld.kr](https://www.vworld.kr) 인증키 | Cloudflare Pages 변수 | 개발키 **2027-05-26** → 2027-04에 운영키 신청(dongnekokkok.kr) | 승인 |
@@ -43,7 +43,7 @@
 | 상가(상권)정보 | 소상공인시장진흥공단 | [15012005](https://www.data.go.kr/data/15012005/openapi.do) | 승인 | 매달 5일 자동 | 편의점·마트·코인빨래방·헬스장·동물병원(동 화면·동네 찾기) | 제한 없음 |
 | 전국도서관 표준데이터 | 문화체육관광부 | [15013109](https://www.data.go.kr/data/15013109/standard.do) | 승인 | 매달 5일 자동 | 동 화면 '걸어서 닿는 도서관·밤 N시까지' | 신청 페이지 확인 |
 | 대학 기숙사 수용 현황 | 한국사학진흥재단 | [15161344](https://www.data.go.kr/data/15161344/openapi.do) | 승인 | 매달 7일 자동 | 대학 통학 페이지 /kok/uni/ | 제한 없음 |
-| 특일 정보(공휴일) | 한국천문연구원 | [15012690](https://www.data.go.kr/data/15012690/openapi.do) | 승인 | 매주 수 자동 | '지금 영업 중' 계산 | 제한 없음 |
+| 특일 정보(공휴일) | 한국천문연구원 | [15012690](https://www.data.go.kr/data/15012690/openapi.do) | 승인 | 매주 월 자동 | '지금 영업 중' 계산 | 제한 없음 |
 | 전국도시공원정보 표준데이터 | 지자체(행안부 표준) | [15012890](https://www.data.go.kr/data/15012890/standard.do) | 승인 | 매주 월 자동 | 동네 둘러보기·첫 화면 좋은 점 | **저작자표시** |
 | 국문 관광정보(TourAPI) | 한국관광공사 | [15101578](https://www.data.go.kr/data/15101578/openapi.do) | 승인 | 매주 월 자동 | 둘러보기(공원·산책할 곳만) | 사진은 **공공누리 제1유형(출처 표시)**만 |
 | 버스노선정보(TAGO) | 국토교통부 | [15098529](https://www.data.go.kr/data/15098529/openapi.do) | 승인 | 매달 9일 자동 | 출퇴근 버스(경기·인천) | 신청 페이지 확인 |
@@ -117,6 +117,6 @@
 ## 새로 신청하면
 
 1. 이 문서 표에 한 줄(상태 '대기'나 '확인 중').
-2. 키가 새로 생기면 1번 표에 키 **이름**과 만료일. 만료가 있으면 `scripts/lib/data-sources.ts`에 `key-…` 항목을 더해 수요일 점검이 미리 알리게 해요.
+2. 키가 새로 생기면 1번 표에 키 **이름**과 만료일. 만료가 있으면 `scripts/lib/data-sources.ts`에 `key-…` 항목을 더해 월요일 점검이 미리 알리게 해요.
 3. 승인되면 `.github/workflows/data-api-keycheck.yml`에 한 줄 더하고 '지금 실행'으로 열렸는지 봐요.
 4. 화면에 붙이면 [data-sources.md](data-sources.md) 갱신 표에도 한 줄.

@@ -130,6 +130,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
+    id: 'parks', name: '공원 경계(동 화면 걸어서 10분·산책길)',
+    files: ['src/data/life/parks.json'],
+    origin: 'OpenStreetMap(© OpenStreetMap 기여자, ODbL) — Geofabrik 한국 파일 leisure=park', cycle: '수시(공원은 거의 안 바뀜)',
+    mode: 'auto', how: 'stream-data.yml 매달 1일 06:41', maxAgeDays: 45,
+    asOf: (c) => d10(c.json('src/data/life/parks.json')?.at),
+  },
+  {
     id: 'night', name: '건물 창밖·밤길(지상 철길·큰 도로 거리, 200m 안 유흥·단란주점 수)',
     files: ['src/data/life/night.json'],
     origin: 'OpenStreetMap(© OpenStreetMap 기여자, ODbL) — Geofabrik 한국 파일, 행정안전부 식품 유흥주점영업(15154890)·단란주점영업(15154883) 조회서비스', cycle: '수시(철길·도로), 매일(인허가)',

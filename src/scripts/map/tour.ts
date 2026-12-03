@@ -11,13 +11,20 @@ export { FEST_IC };
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
 export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
-export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number };
+/** circle: 걸어서 10분 원(2026-12-03) · dots: 지금 닫힌 곳(이름 없이 회색 점) · polys: 공원 경계(옅은 초록) · home: 원 가운데 '여기' 핀 글자 */
+export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number;
+  circle?: { c: [number, number]; r: number; t: string }; dots?: [number, number][]; polys?: [number, number][][]; home?: string; fit?: 'circle' };
 
 let cur: TourView | null = null;
+// 걸어서 10분 원의 약국·병원 아이콘(2026-12-03)
+const EXTRA_IC: Record<string, string> = {
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  clinic: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+};
 export const tourNow = () => cur;
 /** 둘러보기 핀 켜기(null이면 끄기). 지도가 아직 없으면 붙을 때 그린다 */
 export function setTour(v: TourView | null) {
-  cur = v && v.pts.length ? v : null;
+  cur = v && (v.pts.length || v.circle || v.lines?.length) ? v : null;
   const h = document.documentElement;
   if (cur) h.dataset.tour = '1'; else delete h.dataset.tour;
   document.dispatchEvent(new CustomEvent('map:tour'));
@@ -61,20 +68,32 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     group.clearLayers();
     if (!v) return;
     // 천 물길: 핀 아래 부드러운 띠(유칼립투스 옅게). 누를 수 없음
+    for (const pg of v.polys ?? []) L.polygon(pg, { className: 'tp-park', interactive: false, color: '#7FA36B', weight: 1.5, opacity: 0.8, fillColor: '#9BC28A', fillOpacity: 0.22 }).addTo(group);
+    if (v.circle) {
+      L.circle(v.circle.c, { radius: v.circle.r, className: 'tp-ring', interactive: false, color: '#3B7366', weight: 2, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.06 }).addTo(group);
+      L.marker([v.circle.c[0] + v.circle.r / 111_320, v.circle.c[1]], { interactive: false, keyboard: false, zIndexOffset: 3500, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-rt">${esc(v.circle.t)}</span>` }) }).addTo(group);
+    }
+    for (const d of v.dots ?? []) L.circleMarker(d, { radius: 4.5, interactive: false, stroke: false, fillColor: '#9AA3AD', fillOpacity: 0.9 }).addTo(group);
+    if (v.home && v.circle) L.marker(v.circle.c, { interactive: false, keyboard: false, zIndexOffset: 4000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
     for (const ln of v.lines ?? []) L.polyline(ln, { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
-      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
+      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] ?? EXTRA_IC[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
       const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap tp-new', iconSize: [0, 0], html }) }).addTo(group);
       const el = m.getElement(); if (el) L.DomEvent.disableClickPropagation(el);
     });
-    const ll = v.pts.map((p) => L.latLng(p.lat, p.lng));
+    const ll = v.fit === 'circle' && v.circle ? [] : v.pts.map((p) => L.latLng(p.lat, p.lng));
     if (v.center) ll.push(L.latLng(v.center[0], v.center[1]));
+    if (v.circle) { const dy = v.circle.r / 111_320, dx = dy / Math.cos((v.circle.c[0] * Math.PI) / 180); ll.push(L.latLng(v.circle.c[0] - dy, v.circle.c[1] - dx), L.latLng(v.circle.c[0] + dy, v.circle.c[1] + dx)); }
+    for (const ln of v.fit || v.pts.length ? [] : v.lines ?? []) for (const q of ln) ll.push(L.latLng(q[0], q[1]));
+    if (!ll.length) { requestAnimationFrame(place); return; }
     // 지도 칸은 시트 위까지라 시트 높이는 빼지 않는다. 폰 위는 검색칸 자리, 오른쪽은 이름표가 뻗는 자리
     map.invalidateSize();
     map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 40 : 84], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
     requestAnimationFrame(place);
   };
   map.on('zoomend moveend', () => requestAnimationFrame(place));
+  // 걸어서 10분 원 자리 옮기기(2026-12-03): html[data-spot="1"]일 때 지도를 누른 자리를 알린다(dong-near.ts). 좌표는 이 기기 밖으로 나가지 않는다
+  map.on('click', (e: Leaflet.LeafletMouseEvent) => { if (document.documentElement.dataset.spot === '1') document.dispatchEvent(new CustomEvent('map:spot', { detail: [e.latlng.lat, e.latlng.lng] })); });
   document.addEventListener('map:tour', draw, { signal });
   draw();
   return () => group.remove();

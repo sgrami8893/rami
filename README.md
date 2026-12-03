@@ -31,7 +31,7 @@ npm test              # 데이터 파이프라인 테스트
 - 위치정보(Geolocation)는 쓰지 않는다.
 
 ## 자료 갱신 계획 전체
-모든 자료의 출처·주기·자동/PC 구분은 [docs/data-sources.md](docs/data-sources.md). 매주 수요일 '자료 신선도 점검'이 오래된 자료를 이슈로 알리고, PC 할 일은 `npm run pc-refresh` 하나로 해요.
+모든 자료의 출처·주기·자동/PC 구분은 [docs/data-sources.md](docs/data-sources.md). 매주 월요일 새벽 '자료 신선도 점검'이 오래된 자료를 이슈로 알리고, PC 할 일은 `npm run pc-refresh` 하나로 해요.
 
 ## 데이터 갱신 (월 1~2회, 국내 PC)
 원천 사이트가 해외 IP를 막아 서버 자동화가 안 된다.
