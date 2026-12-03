@@ -158,6 +158,20 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/dorm.json')?.at),
   },
   {
+    id: 'schools', name: '초·중학교 위치·학급당 학생 수(동 화면 아이 학교, 개선 32)',
+    files: ['src/data/life/schools.json'],
+    origin: '학교알리미 공시 Open API(학교기본정보·학년별 학급별 학생수, 키 SCHOOLINFO_KEY)', cycle: '매년(5월쯤 공시)',
+    mode: 'auto', how: 'school-data.yml 매달 5일 06:11', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/life/schools.json')?.at),
+  },
+  {
+    id: 'er', name: '응급실(동 화면 아플 때, 개선 10)',
+    files: ['src/data/life/er.json'],
+    origin: '국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털 15000736, 응급실 운영 여부)', cycle: '수시(지정 변경)',
+    mode: 'auto', how: 'er-data.yml 매달 6일 05:51', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/life/er.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',

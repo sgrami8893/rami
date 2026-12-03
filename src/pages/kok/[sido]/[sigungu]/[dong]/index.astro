@@ -107,7 +107,7 @@ const ageMax = main?.by ? Math.max(40, year - main.by, main.cap.by ? year - main
 const ageM = main?.by ? kcMeter({ label: `건물 나이 · ${main.name}`, v: year - main.by, max: ageMax, txt: `${year - main.by}년`, sub: `${main.by}년쯤 지은 집이 가운데`, ref: main.cap.by ? year - main.cap.by : null, refL: main.cap.by ? `수도권 ${year - main.cap.by}년` : undefined, ends: ['새 건물', `${ageMax}년`] }) : null;
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 // 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택): '하루' 카드가 그려지는 동은 그 숫자로, 아니면 원래 글
-const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, park: near.park }), dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`);
+const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, park: near.park, homes }), dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`);
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
 <BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
@@ -119,7 +119,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
-    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} />
+    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
     {(life?.pop != null || tour.walk) && (
       <ul class="kokd-facts" aria-label="이 동네에서 가까운 것">
         {life?.pop != null && <li>{nf0(life.pop)}명이 살아요</li>}

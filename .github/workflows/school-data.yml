@@ -1,0 +1,48 @@
+# 초·중학교 위치·학급당 학생 수 받기(2026-12-03 개선 32). 학교알리미 Open API(키 SCHOOLINFO_KEY) → src/data/life/schools.json.
+# 학교 공시는 해마다 5월쯤 새로 나와서 매달 5일 06:11(한국 시각)이면 충분하다. PR에서는 받아서 그 PR 브랜치에 커밋한다(시안에 실제 자료를 쓰게).
+name: 학교 자료 받기
+on:
+  schedule:
+    - cron: '11 21 4 * *' # 매달 4일 21:11 UTC = 5일 06:11 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-schools.ts', '.github/workflows/school-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('school-pr-{0}', github.ref) || 'school-data' }}
+  cancel-in-progress: false
+jobs:
+  schools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 받기
+        env:
+          SCHOOLINFO_KEY: ${{ secrets.SCHOOLINFO_KEY }}
+        run: node scripts/fetch-schools.ts 2>&1 | tee school.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/schools.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 학교 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 학교 자료' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 10 school.log >> "$GITHUB_STEP_SUMMARY" || true
