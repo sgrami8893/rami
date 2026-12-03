@@ -14,7 +14,8 @@ test('인허가 좌표(EPSG:5174) → WGS84는 proj4와 같다', () => {
 test('땅 밑 철길·도로와 차량기지 옆선은 뺀다', () => {
   assert.equal(keepRail({ railway: 'subway' }), true);
   assert.equal(keepRail({ railway: 'subway', tunnel: 'yes' }), false);
-  assert.equal(keepRail({ railway: 'rail', layer: '-1' }), false);
+  assert.equal(keepRail({ railway: 'rail', layer: '-1' }), true); // 굴착 구간 지상 철길(안양~명학 경부선)
+  assert.equal(keepRail({ railway: 'subway', layer: '-1' }), false);
   assert.equal(keepRail({ railway: 'rail', service: 'yard' }), false);
   assert.equal(keepRail({ railway: 'abandoned' }), false);
   assert.equal(keepRoad({ highway: 'trunk' }), true);

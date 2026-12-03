@@ -40,8 +40,10 @@ export function tm5174(x: number, y: number): LL {
 }
 
 // ===== OSM 선 고르기 =====
-/** 땅 밑(터널·덮개·지하)은 창밖 소리와 상관없어 뺀다 */
-export const underground = (t: Record<string, string | undefined>) => (!!t.tunnel && t.tunnel !== 'no') || (!!t.covered && t.covered !== 'no') || t.location === 'underground' || Number(t.layer || 0) < 0;
+/** 땅 밑(터널·덮개·지하)은 창밖 소리와 상관없어 뺀다.
+ *  layer가 음수인 것만으로는 빼지 않는다: 땅을 파낸 길(굴착)·고가 아래를 지나는 지상 철길도 layer=-1로 그린다
+ *  (2026-12-03 사용자 확인: 안양역~명학역 1호선(경부선)이 layer=-1이라 빠져서 '500m 밖'으로 나왔다). 지하철만 layer 음수를 땅 밑으로 본다 */
+export const underground = (t: Record<string, string | undefined>) => (!!t.tunnel && t.tunnel !== 'no') || (!!t.covered && t.covered !== 'no') || t.location === 'underground' || (t.railway === 'subway' && Number(t.layer || 0) < 0);
 /** 지상 철길: 일반 철도·지하철 지상 구간·경전철. 차량기지 옆선(service)·폐선은 뺀다 */
 export const keepRail = (t: Record<string, string | undefined>) => /^(rail|subway|light_rail)$/.test(t.railway || '') && !t.service && !underground(t);
 /** 큰 도로: 고속도로·자동차 전용도로(motorway·trunk, 연결로 제외) */

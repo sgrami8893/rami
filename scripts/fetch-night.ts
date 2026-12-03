@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { keepRail, keepRoad, lineLabel, tm5174 } from './lib/night.ts';
 import { simplify, type LL } from './lib/streams.ts';
+import { resolveRegion } from './lib/regions.ts';
 
 const arg = (k: string, d = '') => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = 'src/data/life/night.json';
@@ -59,8 +60,30 @@ async function getJ(u: string): Promise<any> {
     } catch (e) { if (i === 5) throw e; await new Promise((ok) => setTimeout(ok, 5000 * (i + 1))); }
   }
 }
+// 지번 → 자리: 전월세 건물 목록(시군구·동·지번 + 좌표). 같은 지번이 없으면 같은 동 같은 본번 건물들의 가운데
+const lotIx = new Map<string, [number, number, number]>();
+for (const f of ['seoul-1', 'seoul-2', 'gyeonggi-1', 'gyeonggi-2', 'incheon']) {
+  const fp = `src/data/rent-buildings/${f}.json`; if (!existsSync(fp)) continue;
+  for (const r of JSON.parse(readFileSync(fp, 'utf8')).b as [string, string, string, string, number, number, number, number][]) {
+    if (!(r[6] && r[7])) continue;
+    for (const k of [`${r[0]}|${r[1]}|${r[2]}`, `${r[0]}|${r[1]}|${r[2].split('-')[0]}~`]) {
+      const v = lotIx.get(k) ?? [0, 0, 0]; v[0] += r[6]; v[1] += r[7]; v[2]++; lotIx.set(k, v);
+    }
+  }
+}
+/** '경기도 안양시 만안구 안양동 512-2 2층' → 같은 번지 건물 자리. 못 찾으면 null */
+export function byLot(ad: string): [number, number] | null {
+  const reg = resolveRegion(ad); if (!reg) return null;
+  const t = ad.replace(/번지/g, ' ').split(/\s+/), i = t.findIndex((w, j) => j > 1 && /^(산)?\d+(-\d+)?$/.test(w));
+  if (i < 2) return null;
+  const jb = t[i], dongs = [t[i - 1], `${t[i - 2]} ${t[i - 1]}`];
+  for (const k of [...dongs.map((d) => `${reg.sigungu}|${d}|${jb}`), ...dongs.map((d) => `${reg.sigungu}|${d}|${jb.split('-')[0]}~`)]) {
+    const v = lotIx.get(k); if (v) return [r5(v[0] / v[2]), r5(v[1] / v[2])];
+  }
+  return null;
+}
 async function bars(path: string): Promise<number[]> {
-  const out: number[] = []; let page = 1, total = 0;
+  const out: number[] = []; let page = 1, total = 0, lot = 0, miss = 0;
   for (;;) {
     const j = await getJ(`https://apis.data.go.kr/1741000/${path}/info?serviceKey=${K}&pageNo=${page}&numOfRows=100&returnType=json&cond%5BSALS_STTS_CD::EQ%5D=01`);
     const body = j?.response?.body ?? j?.body; if (!body) throw new Error(`${path} ${page}쪽 응답이 이상해요: ${JSON.stringify(j).slice(0, 200)}`);
@@ -70,14 +93,17 @@ async function bars(path: string): Promise<number[]> {
       if (o.SALS_STTS_CD !== '01') continue;
       const ad = `${o.ROAD_NM_ADDR || ''} ${o.LOTNO_ADDR || ''}`.trim();
       if (!/^(서울|경기|인천)/.test(ad)) continue;
-      const x = Number(o.CRD_INFO_X), y = Number(o.CRD_INFO_Y); if (!(x > 100000 && y > 100000)) continue;
-      const [la, lo] = tm5174(x, y); if (!inBox(la, lo)) continue;
-      out.push(r5(la), r5(lo));
+      const x = Number(o.CRD_INFO_X), y = Number(o.CRD_INFO_Y);
+      if (x > 100000 && y > 100000) {
+        const [la, lo] = tm5174(x, y); if (inBox(la, lo)) { out.push(r5(la), r5(lo)); continue; }
+      }
+      // 좌표가 빈 곳(안양 만안구는 영업 중 154곳 중 152곳)은 지번 주소로 같은 번지 건물 자리에 둔다
+      const p = byLot(o.LOTNO_ADDR || ''); if (p) { out.push(p[0], p[1]); lot++; } else miss++;
     }
     if (page * 100 >= total || !it.length) break;
     page++;
   }
-  console.log(`${path}: 영업 중 ${total}곳 중 수도권 좌표 ${out.length / 2}곳`);
+  console.log(`${path}: 영업 중 ${total}곳 중 수도권 ${out.length / 2}곳(좌표 없어 지번으로 둔 곳 ${lot}, 못 둔 곳 ${miss})`);
   return out;
 }
 let barsP: number[] = old?.bars || [], barsAt: string = old?.barsAt || '';
