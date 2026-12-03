@@ -1,0 +1,44 @@
+# 지금 신청할 수 있는 무료 프로그램(서울 공공서비스예약) 받기(2026-12-03). 매주 월요일 05:43(한국 시각)에 받아 main에 커밋한다.
+# 비밀값 SEOUL_KEY(서울 열린데이터광장). 받기 실패·30개 미만이면 예전 파일을 그대로 둔다.
+name: 무료 프로그램 자료 받기
+on:
+  schedule:
+    - cron: '43 20 * * 0' # 매주 월 05:43(한국 시각)
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-7mz3vx'] # 임시: 첫 자료를 이 브랜치에 넣기, 병합 전에 지운다
+permissions:
+  contents: write
+concurrency:
+  group: programs-data
+  cancel-in-progress: false
+jobs:
+  programs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: 받기
+        run: npm run fetch-programs
+      - name: 검사
+        run: node --test scripts/test/programs.test.ts
+      - name: 커밋
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A src/data/life/programs.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          B="${GITHUB_REF_NAME}"
+          git commit -q -m "무료 프로그램 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)$([ "$B" != main ] && echo ' [CF-Pages-Skip]')"
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$B" && git push -q origin HEAD:"$B" && exit 0
+            sleep 10
+          done
+          exit 1

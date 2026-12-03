@@ -2993,3 +2993,22 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .kokd-today .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; }
 .kokd-today-m { margin: 2px 0 10px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
 .kokd-today-m a { color: #3B7366; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* 지금 신청할 수 있는 무료 프로그램(2026-12-03): PC는 줄 아래 펼침, 폰은 전체 화면 목록 */
+.kokd-today button.go { background: none; border: 0; padding: 0; cursor: pointer; }
+.kokd-prog { margin: 0 0 8px 44px; }
+.kokd-prog[hidden] { display: none; }
+.kokd-prog li a, .kokd-prog-full li a { display: block; padding: 9px 0; color: inherit; text-decoration: none; }
+.kokd-prog li { border-top: 1px solid rgb(59 115 102 / .12); }
+.kokd-prog .n, .kokd-prog-full .n { display: block; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; line-height: 1.4; color: #1B1F26; }
+.kokd-prog li a:hover .n { text-decoration: underline; text-underline-offset: 3px; }
+.kokd-prog .m, .kokd-prog-full .m { display: block; margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.kokd-prog .m b, .kokd-prog-full .m b { color: #3B7366; font-weight: 700; }
+.kokd-prog .src, .kokd-prog-full .src { margin-top: 6px; font-size: calc(12px * var(--fs, 1)); color: #8B95A1; }
+.kokd-prog-full { position: fixed; inset: 0; z-index: 2000; overflow: auto; background: #fff; padding: 14px 20px calc(40px + env(safe-area-inset-bottom)); }
+.kokd-prog-full .bk { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; border: 0; background: none; font-size: calc(16px * var(--fs, 1)); font-weight: 600; color: #1B1F26; }
+.kokd-prog-full h2 { font-size: calc(21px * var(--fs, 1)); font-weight: 800; line-height: 1.35; color: #1B1F26; }
+.kokd-prog-full .sub { margin-top: 4px; font-size: calc(13.5px * var(--fs, 1)); color: #6B7684; }
+.kokd-prog-full ul { margin-top: 10px; }
+.kokd-prog-full li { border-top: 1px solid #EEF1F3; }
+.kokd-prog-full li a { padding: 13px 0; }
+.kokd-prog-full .n { font-size: calc(16px * var(--fs, 1)); }

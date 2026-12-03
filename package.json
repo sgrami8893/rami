@@ -24,6 +24,7 @@
     "fetch-life": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-life.ts",
     "fetch-shops": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-shops.ts",
     "fetch-streams": "node --max-old-space-size=4096 scripts/fetch-streams.ts",
+    "fetch-programs": "node --env-file-if-exists=.env scripts/fetch-programs.ts",
     "fetch-tour": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-tour.ts",
     "build-toilet": "node scripts/build-toilet.ts",
     "build-cctv": "node scripts/build-cctv.ts",
