@@ -8,21 +8,23 @@ import MapPill from '../v2/MapPill.astro';
 import Icon from '../Icon.astro';
 import PlaceWay from '../PlaceWay.astro';
 import { MAP as MAP_CFG } from '../../config.ts';
-import { PHARM, CLINIC, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, clinicPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Clinic, type Toilet } from '../../lib/life-places.ts';
+import { PHARM, CLINIC, SPORT, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, clinicPath, sportPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Clinic, type Sport, type Toilet } from '../../lib/life-places.ts';
 import { LIFE_BASIS } from '../../lib/life.ts';
 import { SIDO, type SidoSlug } from '../../../scripts/lib/regions.ts';
 import PlaceCheck from './PlaceCheck.astro';
 import Near from '../v2/Near.astro';
 import PlaceChips from '../v2/PlaceChips.astro';
 import RegionChips from '../v2/RegionChips.astro';
-interface Props { tool: 'pharmacy' | 'clinic' | 'toilet'; sido?: SidoSlug; sg?: string }
+interface Props { tool: 'pharmacy' | 'clinic' | 'sports' | 'toilet'; sido?: SidoSlug; sg?: string }
 const { tool, sido, sg } = Astro.props;
 // 병원(2026-12-03)은 약국과 같은 틀: 요일별 시간·전화. 밤·주말에 여는 의원·병원만 있어서 제목도 '밤·주말 병원'
 const C = tool === 'clinic';
+// 체육관·수영장(2026-12-03): 운영시간 자료가 없어 종류·전화만. 핀 글자도 종류
+const S = tool === 'sports';
 const P = tool === 'pharmacy' || C;
-const NOUN = C ? '밤·주말 병원' : P ? '약국' : '공중화장실';
-const path = C ? clinicPath : P ? pharmPath : toiletPath;
-const all = (C ? CLINIC : P ? PHARM : TOILET) as (Pharmacy | Toilet)[];
+const NOUN = S ? '체육관·수영장' : C ? '밤·주말 병원' : P ? '약국' : '공중화장실';
+const path = S ? sportPath : C ? clinicPath : P ? pharmPath : toiletPath;
+const all = (S ? SPORT : C ? CLINIC : P ? PHARM : TOILET) as (Pharmacy | Toilet)[];
 const inSido = sido ? all.filter((x) => x.sido === sido) : all;
 const list = sg ? inSido.filter((x) => x.sg === sg) : inSido;
 const n = (x: number) => x.toLocaleString('ko-KR');
@@ -32,33 +34,40 @@ const levels: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '수도권 전�
 if (sido) levels.push({ label: sg ? sggName(sido, sg) : '시·군·구', items: regions(all, sido).map((r) => ({ label: r.name, href: path(sido, r.sg) })), all: { label: `${sidoShort(sido)} 전체`, href: path(sido) } });
 // 한 줄 답(사실 숫자만)
 const ph = list as Pharmacy[], wc = list as Toilet[];
-const facts = P
+const facts = S
+  ? [['전체', list.length], ['체육관', (list as unknown as Sport[]).filter((x) => x.kind === '체육관').length], ['수영장', (list as unknown as Sport[]).filter((x) => x.kind === '수영장').length]]
+  : P
   ? [['전체', ph.length], ['일요일 여는 곳', ph.filter((p) => pharmFacts(p).sun).length], ['평일 밤 9시 넘어', ph.filter((p) => pharmFacts(p).late).length]]
   : [['전체', wc.length], ['24시간 개방', wc.filter((t) => t.open === '24시간').length], ['기저귀 교환대', wc.filter((t) => t.flags.includes('d')).length]];
 // 시·군·구 화면: 동별 목록 + 핀
 const groups = sg ? [...list.reduce((m, x) => m.set(x.dong, [...(m.get(x.dong) ?? []), x]), new Map<string, (Pharmacy | Toilet)[]>())].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ko')) : [];
 const here = path(sido, sg);
-const pts = sg ? list.filter((x) => x.lat != null && x.lng != null).map((x) => P
+const pts = sg ? list.filter((x) => x.lat != null && x.lng != null).map((x) => S
+  ? { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: (x as unknown as Sport).kind, tag: (x as unknown as Sport).kind, tone: 'info' }
+  : P
   ? { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: pharmHoursText(x as Pharmacy), tag: pharmTag(x as Pharmacy), tone: 'info' }
   : { id: x.id, name: x.name, lat: x.lat!, lng: x.lng!, href: `${here}#p-${x.id}`, addr: x.addr, meta: [(x as Toilet).kind, (x as Toilet).open].filter(Boolean).join(' · '), tag: toiletTag((x as Toilet).open), tone: 'info' }) : [];
 const noXY = sg && !pts.length;
 const rs = sido && !sg ? regions(all, sido) : [];
 const crumbs = [{ name: '홈', href: '/' }, { name: NOUN, href: path() }, ...(sido ? [{ name: sidoShort(sido), href: path(sido) }] : []), ...(sido && sg ? [{ name: sggName(sido, sg), href: here }] : [])];
-const sources = C
+const sources = S
+  ? [{ name: '서울올림픽기념국민체육진흥공단 전국체육시설 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15113986/openapi.do', label: '수집일', date: LIFE_BASIS.sports ?? '미상' }]
+  : C
   ? [{ name: '국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털)', url: 'https://www.data.go.kr/data/15000736/openapi.do', label: '수집일', date: LIFE_BASIS.clinic ?? '미상' }]
   : P
   ? [{ name: '국립중앙의료원 전국 약국 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15000576/openapi.do', label: '수집일', date: LIFE_BASIS.pharm ?? '미상' }]
   : [{ name: '행정안전부 공중화장실 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15012892/standard.do', label: '기준일', date: LIFE_BASIS.toilet ?? '미상' }];
-const title = C ? `${place} 밤·주말 병원 ${n(list.length)}곳 | 일요일·공휴일·야간 진료 의원` : P ? `${place} 약국 ${n(list.length)}곳 | 운영시간·일요일·밤늦게 여는 약국` : `${place} 공중화장실 ${n(list.length)}곳 | 개방시간·위치`;
-const desc = C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공휴일에 진료하는 의원·병원 ${n(list.length)}곳의 위치와 요일별 진료 시간을 지도와 목록으로 확인하세요.` : P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 운영시간. 일요일·공휴일에 여는 약국, 평일 밤 9시 넘어서까지 여는 약국을 지도와 목록으로 찾아보세요.`
+const title = S ? `${place} 체육관·수영장 ${n(list.length)}곳 | 구민 체육센터·공공 수영장 위치` : C ? `${place} 밤·주말 병원 ${n(list.length)}곳 | 일요일·공휴일·야간 진료 의원` : P ? `${place} 약국 ${n(list.length)}곳 | 운영시간·일요일·밤늦게 여는 약국` : `${place} 공중화장실 ${n(list.length)}곳 | 개방시간·위치`;
+const desc = S ? `${place}의 공공 체육관·수영장 ${n(list.length)}곳(지자체·공공기관이 운영하는 곳)의 위치와 전화번호를 지도와 목록으로 확인하세요.` : C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공휴일에 진료하는 의원·병원 ${n(list.length)}곳의 위치와 요일별 진료 시간을 지도와 목록으로 확인하세요.` : P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 운영시간. 일요일·공휴일에 여는 약국, 평일 밤 9시 넘어서까지 여는 약국을 지도와 목록으로 찾아보세요.`
   : `${place} 공중화장실·개방화장실 ${n(list.length)}곳의 위치와 개방시간, 비상벨·기저귀 교환대 여부를 확인하세요.`;
 ---
 <BaseLayout tool={tool} title={title} description={desc} crumbs={crumbs} sources={sources} ogImage="/og.png?v=10">
   <PlaceBar levels={levels} />
-  <h1 class="v-h1">{sido ? `${place} ${NOUN}` : C ? '밤·주말에 여는 병원' : P ? '지금 여는 약국' : '가까운 공중화장실'}</h1>
+  <h1 class="v-h1">{sido ? `${place} ${NOUN}` : S ? '동네 체육관·수영장' : C ? '밤·주말에 여는 병원' : P ? '지금 여는 약국' : '가까운 공중화장실'}</h1>
   <Near class="mt-2" tool={tool} />
   {/* 2026-12-01 사용자 '몇 곳 몇 곳, 이게 궁금하냐': '전체·일요일·밤 9시 ○곳' 개수 칸 → 그 조건을 누르는 칩(지도 핀이 걸러짐) */}
   {MAP_CFG.enabled && <PlaceChips tool={tool} />}
+  {S && <p class="mt-2 text-cap text-ink-3">지자체·공공기관이 운영하는 체육관(구민체육센터 등)과 수영장만 모았어요. 운영시간·강습·요금은 시설마다 달라서 전화로 확인해 주세요.</p>}
   {P && <p class="mt-2 text-cap text-ink-3">{C ? '평일 밤 9시 넘어서까지, 일요일, 공휴일 중 하루라도 진료하는 의원·병원만 모았어요. 진료 시간은 병원이 신고한 정보라 접수 마감이 더 이를 수 있어요. 가기 전에 전화로 확인해 주세요.' : '운영시간은 약국이 신고한 정보예요. 가기 전에 전화로 한 번 확인해 주세요.'}</p>}
   {sg && pts.length > 0 && <MapPill />}
   {rs.length > 0 && <RegionChips label="시·군·구" items={rs.map((r) => ({ label: r.name, href: path(sido, r.sg) }))} />}
@@ -66,7 +75,11 @@ const desc = C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공
   {groups.map(([d, g]) => (
     <section class="lot-group scroll-mt-20 mt-5" id={d}>
       <h2 class="v-cap !m-0">{d}</h2>
-      <div>{g.map((x) => P ? (
+      <div>{g.map((x) => S ? (
+        <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
+          <div class="t"><span class="n">{x.name}</span><span class="s">{(x as unknown as Sport).kind}</span><span class="s">{x.addr}</span>
+            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as unknown as Sport).tel} /></div>
+        </article>) : P ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
           <div class="t"><span class="n">{x.name}</span>{C && <span class="s">{(x as Clinic).dept.split(',').join(' · ')}</span>}<span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
             <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
@@ -80,5 +93,5 @@ const desc = C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공
   {/* 지도 상세 카드에서도 쓰므로 첫 화면에도 둔다 */}
   <PlaceCheck kind={tool} />
   {MAP_CFG.enabled && <MapView slot="map" kind="pins" points={pts} all={!sg} emptyNote={noXY ? (P ? '이 지역은 좌표가 없어 지도에 없어요.' : '공중화장실 위치는 준비 중이에요. 목록의 주소로 확인해 주세요.') : undefined}
-    note={C ? '위치: 국립중앙의료원 병·의원 정보 좌표' : P ? '위치: 국립중앙의료원 약국 정보 좌표' : '위치: 주소로 찾은 건물 가운데(행정안전부 주소정보)'} title={`${place} ${NOUN} 지도`} area={sido ? { sido, slug: sg } : undefined} />}
+    note={S ? '위치: 국민체육진흥공단 전국체육시설 정보 좌표' : C ? '위치: 국립중앙의료원 병·의원 정보 좌표' : P ? '위치: 국립중앙의료원 약국 정보 좌표' : '위치: 주소로 찾은 건물 가운데(행정안전부 주소정보)'} title={`${place} ${NOUN} 지도`} area={sido ? { sido, slug: sg } : undefined} />}
 </BaseLayout>
