@@ -158,14 +158,14 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <!-- ② 집값 -->
     {main && (
       <section class="mt-5" aria-labelledby="kokd-pr">
-        <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 가운데 값</small></h2>
+        <h2 id="kokd-pr" class="kokd-h">집값 <small>최근 12개월 실거래 시세</small></h2>
         {/* 그래프(2026-12-02 사용자 '글보다 그래프'): 종류별 막대 + 수도권 동 가운데 눈금. 마우스 올리면·누르면 실제 값. 표는 '숫자로 보기'에 그대로 */}
         <div class="kk-seg kc-tg" role="group" aria-label="전세·월세 고르기" data-kc-tg>
           <button type="button" aria-pressed="false" data-k="j">전세</button>
           <button type="button" aria-pressed="true" data-k="w">월세</button>
         </div>
-        <div data-kc-k="j" hidden set:html={kcBars(jRows, { refL: '수도권', label: '집 종류별 전세 가운데 값' })} />
-        <div data-kc-k="w" set:html={kcBars(wRows, { refL: '수도권', label: '집 종류별 월세 가운데 값' })} />
+        <div data-kc-k="j" hidden set:html={kcBars(jRows, { refL: '수도권', label: '집 종류별 전세 시세' })} />
+        <div data-kc-k="w" set:html={kcBars(wRows, { refL: '수도권', label: '집 종류별 월세 시세' })} />
         <div class="kc-key" aria-hidden="true"><span><i></i>{dong}</span><span><i class="ref"></i>수도권 동 가운데</span></div>
         {ageM && <div class="mt-4" set:html={ageM} />}
         <details class="kokd-more mt-3">
@@ -229,7 +229,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <a class="kokd-first" href="/guide/first/">계약이 처음이라면 · 처음 집 구하는 10걸음<Icon name="chevron-right" size={16} /></a>
       </div>
     </section>
-    <details class="kok-fold mt-4"><summary>집값은 최근 실거래 가운데 값이에요</summary><p class="kok-note">전월세는 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데 값을 다시 가운데로 모은 값이에요.</p></details>
+    <details class="kok-fold mt-4"><summary>집값 시세는 이렇게 셌어요</summary><p class="kok-note">시세는 실제 계약({periodText()})을 금액순으로 줄 세웠을 때 한가운데 오는 값이에요. '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동마다 낸 시세를 다시 줄 세운 한가운데 값이에요.</p></details>
   </div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 지도`} />}

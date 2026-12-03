@@ -12,7 +12,7 @@ const { code } = Astro.props;
     {VOTE_QS.map((x) => (
       <li class="dv-q" data-q={x.k}>
         <p class="dv-t" id={`dv-${x.k}`}>{x.q}</p>
-        <div class="dv-btns" role="group" aria-labelledby={`dv-${x.k}`}><button type="button" data-a="y">그래요</button><button type="button" data-a="n">아니에요</button></div>
+        <div class="dv-btns" role="group" aria-labelledby={`dv-${x.k}`}><button type="button" data-a="y">맞아요</button><button type="button" data-a="n">아니에요</button></div>
         <div class="dv-res" hidden>
           <div class="dv-bar" aria-hidden="true"><span></span></div>
           <p class="dv-num"><b data-y></b><span data-n></span><em data-c></em></p>
