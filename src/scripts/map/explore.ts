@@ -85,7 +85,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const go = (href: string) => void import('../soft-nav.ts').then((m) => m.navigate(new URL(href, location.href)));
   // 이름표는 혼자·둘이 구분 없이 두드러진 점 두 개(2026-12-03 사용자 '혼자/둘이는 동네 찾기로' → 메인 '지도 하나 + 갈림길 하나').
   // 카드 문장은 동네 찾기에서 고른 보기(MODE_KEY, 처음은 혼자)를 따른다
-  const tags = (d: Dg) => { if (!d[7]) return []; const [, a, b] = d[7]; return [...new Set([a[0], b[0], a[1], b[1]].filter(Boolean))].slice(0, 2); };
+  // 이름표도 고른 보기(혼자/둘이) 것 먼저: 섞어 쓰면 이름표엔 '소아과 3분'인데 혼자 카드엔 없었다(2026-12-03 버그 찾기 3번). 모자라면 다른 보기 것으로 채움(카드 문장과 같은 순서)
+  const tags = (d: Dg) => { if (!d[7]) return []; const [, a, b] = d[7]; const [p, q] = mode === 'solo' ? [a, b] : [b, a]; return [...new Set([...p, ...q].filter(Boolean))].slice(0, 2); };
   const match = (d: Dg) => !!d[7] && !!query?.conds.length && query.conds.every((c) => c.tag(d[7]![0]) != null);
   /** 말로 찾기 중이면 맞은 조건의 사실을, 아니면 보기(혼자·둘이)의 두드러진 점 */
   const shown = (d: Dg) => (query?.conds.length && d[7] ? [...new Set(query.conds.map((c) => c.tag(d[7]![0])!))].slice(0, 2) : tags(d));
