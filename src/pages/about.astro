@@ -3,6 +3,9 @@ import { TOUR_AT } from '../lib/tour.ts';
 import { NIGHT_AT } from '../lib/bld-night.ts';
 import { PARTICIPATE } from '../lib/participate.ts';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Logo from '../components/Logo.astro';
+import Wordmark from '../components/Wordmark.astro';
+import Icon from '../components/Icon.astro';
 import { SITE_NAME, DATA_SOURCES, REPORT_FORM, TOOLS, MAP, NAVER_MAP } from '../config.ts';
 const parkingLive = TOOLS.find((t) => t.slug === 'parking')?.status === 'live';
 import { HAS_BUILDINGS as rentBuildings } from '../lib/rent-buildings.ts';
@@ -16,7 +19,8 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
   <article class="space-y-5 text-body text-ink-2">
     {/* 소개 첫머리(2026-12-03 사용자 '우리 취지·목적을 낭만·감수성 있게'): 이야기 → 새싹 → 만든 사람 → 지키는 것 → 볼 수 있는 것. 과장·판정 말 없이 */}
     <header class="ab-hero">
-      <h1 class="text-title font-bold text-ink">{SITE_NAME} 소개</h1>
+      {/* 2026-12-03 사용자 '동네콕콕 소개를 우리 로고와 글꼴로': 글자 제목 대신 주아 글자 로고만 유칼립투스색으로 크게(B안, 머리말에 판+글자가 있어 겹치지 않게). 읽는 기기용 제목은 숨김 글자로 */}
+      <h1 class="ab-logo"><span class="ab-wm"><Wordmark height={46} /></span><span class="sr-only">{SITE_NAME} 소개</span></h1>
       <p class="ab-big">집은 방 한 칸이지만,<br />사는 건 동네 전체예요.</p>
     </header>
     <section class="ab-story">
@@ -24,15 +28,15 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
       <p>{SITE_NAME}은 그 동네를 공공자료의 사실 숫자로, 하지만 다정하게 보여 주는 지도예요. 이미 사는 분은 몰랐던 우리 동네의 좋은 점을 하나씩 알아 가고, 이사를 준비하는 분은 낯선 동네에서 살아갈 하루를 미리 그려 볼 수 있게요.</p>
     </section>
     <section class="ab-note">
-      <h2 class="font-bold text-ink">새싹 이야기</h2>
+      <h2 class="ab-h"><Logo size={26} />새싹 이야기</h2>
       <p>로고는 언덕에서 막 돋은 새싹이에요. 새 동네에 처음 뿌리내리는 마음, 오래 산 동네에서 다시 새로운 걸 발견하는 마음을 담았어요.</p>
     </section>
     <section class="ab-note">
-      <h2 class="font-bold text-ink">만든 사람</h2>
+      <h2 class="ab-h"><span class="ab-ic"><Icon name="home" size={16} /></span>만든 사람</h2>
       <p>만든 사람도 지금 월세집에 살며 다음 동네를 고민하는 세입자예요.</p>
     </section>
     <section>
-      <h2 class="font-bold text-ink">지키는 것</h2>
+      <h2 class="ab-h ab-h2"><span class="ab-ic"><Icon name="flag" size={16} /></span>지키는 것</h2>
       <ul class="ab-keep">
         <li>좋다·나쁘다 판정 없이, 사실만 보여 줘요.</li>
         <li>모든 동네를 같은 방식으로 보여 주고, 돈을 받고 순서를 바꾸지 않아요.</li>
@@ -40,12 +44,12 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
     </section>
     <section>
       <h2 class="font-bold text-ink">무엇을 볼 수 있나요</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li><a href="/" class="underline">동네 지도</a>(첫 화면): 동네마다 평균보다 두드러진 점(가까운 역·평지·천변·생활 가게·또래 비율 같은 것)을 이름표로 보여 줘요. 동 이름을 누르면 그 동네 화면으로 가요.</li>
-        <li>동네 화면: 걸어서 닿는 편의점·코인빨래방·소아과·동물병원·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 사는 분들이 누른 '동네 한 표'를 한 화면에 모았어요.</li>
-        {rentLive && !rentMock && <li><a href="/kok/" class="underline">동네 찾기</a>: 회사나 학교까지 걸리는 시간과 예산으로 이사 갈 동네를 찾고, 마음에 둔 동네를 나란히 견줘요. 동네 화면에서 시세·출퇴근·생활 시설·동네 이야기를 한 번에 봐요.</li>}
-        {rentLive && !rentMock && <li><a href="/rent/" class="underline">전월세</a>: 아파트·빌라·오피스텔 전월세 실거래를 동네와 건물별로 보여 주고(건물마다 최근 3년), 중개보수·전월세 전환 계산기를 함께 둬요.</li>}
-        <li><a href="/pharmacy/" class="underline">생활 지도</a>: 지금 여는 약국, 밤·주말에 여는 병원{parkingLive && ', 공영주차장 요금'}, 공중화장실을 지도에서 보여 줘요.</li>
+      <ul class="ab-see">
+        <li><span class="ab-ic"><Icon name="map" size={16} /></span><span><a href="/" class="underline">동네 지도</a>(첫 화면): 동네마다 평균보다 두드러진 점(가까운 역·평지·천변·생활 가게·또래 비율 같은 것)을 이름표로 보여 줘요. 동 이름을 누르면 그 동네 화면으로 가요.</span></li>
+        <li><span class="ab-ic"><Icon name="map-pin" size={16} /></span><span>동네 화면: 걸어서 닿는 편의점·코인빨래방·소아과·동물병원·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 사는 분들이 누른 '동네 한 표'를 한 화면에 모았어요.</span></li>
+        {rentLive && !rentMock && <li><span class="ab-ic"><Icon name="search" size={16} /></span><span><a href="/kok/" class="underline">동네 찾기</a>: 회사나 학교까지 걸리는 시간과 예산으로 이사 갈 동네를 찾고, 마음에 둔 동네를 나란히 견줘요. 동네 화면에서 시세·출퇴근·생활 시설·동네 이야기를 한 번에 봐요.</span></li>}
+        {rentLive && !rentMock && <li><span class="ab-ic"><Icon name="building" size={16} /></span><span><a href="/rent/" class="underline">전월세</a>: 아파트·빌라·오피스텔 전월세 실거래를 동네와 건물별로 보여 주고(건물마다 최근 3년), 중개보수·전월세 전환 계산기를 함께 둬요.</span></li>}
+        <li><span class="ab-ic"><Icon name="map-life" size={16} /></span><span><a href="/pharmacy/" class="underline">생활 지도</a>: 지금 여는 약국, 밤·주말에 여는 병원{parkingLive && ', 공영주차장 요금'}, 공중화장실을 지도에서 보여 줘요.</span></li>
       </ul>
       <p class="mt-3 text-cap text-ink-3">본 사이트는 정부·지자체 공식 사이트가 아닌 민간 정보 제공 서비스이며, 공공기관과 제휴하거나 승인을 받은 곳이 아니에요. 민원 서류를 직접 발급하거나 부동산 거래를 중개하지 않아요.</p>
     </section>
@@ -62,7 +66,10 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
       {NIGHT_AT && <p class="mt-2">건물 화면 '창밖·밤길'의 지상 철길·고속도로·자동차 전용도로까지 거리는 <a href="https://www.openstreetmap.org/copyright" class="underline" rel="noopener noreferrer" target="_blank">© OpenStreetMap 기여자</a>(ODbL) 자료로, 200m 안 유흥·단란주점 수는 행정안전부 인허가 정보(공공데이터포털, 영업 중인 곳만)로 건물 가운데에서 직선으로 계산해요. 업소 이름·자리는 보여 주지 않아요. 매달 새로 받아요({(NIGHT_AT.barsAt || NIGHT_AT.at)} 기준).</p>}
       {TOUR_AT && <p class="mt-2">첫 화면 지도의 좋은 점 한 줄, 동네 화면의 '동네 둘러보기'와 이름 아래 소개 한 줄은 전국도시공원정보표준데이터(공공데이터포털, 이용허락 저작자표시), 천은 © OpenStreetMap 기여자(ODbL)와 <a href="https://www.data.go.kr/data/15101578/openapi.do" class="underline" rel="noopener noreferrer" target="_blank">한국관광공사 국문 관광정보 서비스</a>로 만들어요. 소개 문장은 이 자료의 이름을 엮어 사이트가 직접 쓴 것이고, 사진은 한국관광공사가 공공누리 제1유형(출처 표시)으로 연 것만 써요. 매주 월요일에 새로 받아요({TOUR_AT} 기준).</p>}
       {rentLive && !rentMock && <p class="mt-2"><a href="/kok/" class="underline">동네 찾기</a>의 대중교통 출퇴근 시간은 서울교통공사 역간거리·소요시간과 전국도시철도역사정보표준데이터(공공데이터포털)의 역 위치, 서울특별시 버스 노선정보조회 서비스(공공누리 제1유형)와 국토교통부 버스노선정보(TAGO)의 정류장 순서·배차 간격으로 계산한 어림값이에요. 버스는 공개된 시각표가 없어 정류장 사이 거리로 달리는 시간을 어림했고, 갈아타기·기다리는 시간은 평균으로 넣어서 실제와 다를 수 있어요. 넣은 출퇴근 곳은 화면 주소에만 남고 어디에도 저장하거나 보내지 않아요.</p>}
-      <p class="mt-2">생활 지도의 약국은 국립중앙의료원 전국 약국 정보(공공데이터포털{LIFE_BASIS.pharm && `, ${LIFE_BASIS.pharm} 수집`}), 병원은 국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털{LIFE_BASIS.clinic && `, ${LIFE_BASIS.clinic} 수집`}), 공중화장실은 행정안전부 공중화장실 정보(공공데이터포털{LIFE_BASIS.toilet && `, ${LIFE_BASIS.toilet} 기준`})로 만들어요. 동네 화면의 인구·세대는 행정안전부 주민등록 인구 통계예요. 약국 여는 시간은 원천 자료의 요일별 시간을 그대로 보여 주며, 공휴일이나 임시 휴무는 반영되지 않을 수 있어요.</p>
+      <p class="mt-2">생활 지도의 약국은 국립중앙의료원 전국 약국 정보(공공데이터포털{LIFE_BASIS.pharm && `, ${LIFE_BASIS.pharm} 수집`}), 병원은 국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털{LIFE_BASIS.clinic && `, ${LIFE_BASIS.clinic} 수집`}), 체육관·수영장은 서울올림픽기념국민체육진흥공단 전국체육시설 정보(공공데이터포털{LIFE_BASIS.sports && `, ${LIFE_BASIS.sports} 수집`}, 공공 시설 중 운영 중인 곳), 공중화장실은 행정안전부 공중화장실 정보(공공데이터포털{LIFE_BASIS.toilet && `, ${LIFE_BASIS.toilet} 기준`})로 만들어요. 동네 화면의 인구·세대는 행정안전부 주민등록 인구 통계예요. 약국 여는 시간은 원천 자료의 요일별 시간을 그대로 보여 주며, 공휴일이나 임시 휴무는 반영되지 않을 수 있어요.</p>
+      {/* 2026-12-03 사용자 '면책 위험 아니면 모든 곳 다 옮겨': 카드·칸 본문에 붙어 있던 출처 줄을 여기로 모음 */}
+      <p class="mt-2">동네 화면의 편의점·코인빨래방·마트·소아과·동물병원 같은 생활 가게는 <a href="https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=%EC%83%81%EA%B0%80(%EC%83%81%EA%B6%8C)%EC%A0%95%EB%B3%B4" class="underline" rel="noopener noreferrer" target="_blank">소상공인시장진흥공단 상가(상권)정보</a>와 건강보험심사평가원 병원정보서비스(공공데이터포털), 밤·휴일 아이 진료는 국립중앙의료원 전국 병·의원 찾기 서비스, 도서관은 문화체육관광부 전국도서관표준데이터(공공데이터포털)로 만들어요. 20~30대·아이 비율은 행정안전부 성·연령별 주민등록 인구 통계예요. 전통시장·축제는 전국전통시장표준데이터·전국문화축제표준데이터(공공데이터포털, 이용허락 저작자표시)예요.</p>
+      <p class="mt-2">역 막차는 <a href={DATA_SOURCES.kric.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.kric.name}</a>, 출근길 붐빔은 <a href={DATA_SOURCES.crowd.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.crowd.name}</a>(분기마다 새로 나와요), 역까지 오르막은 <a href={DATA_SOURCES.elev.url} class="underline" rel="noopener noreferrer" target="_blank">{DATA_SOURCES.elev.name}</a>로 계산해요. 서울 동에만 보이는 따릉이는 서울시 공공자전거 대여소 정보, 무료 프로그램은 서울시 공공서비스예약(서울 열린데이터광장) 자료예요. 전세대출 이자 계산의 금리는 주택도시기금(국토교통부)이 공개한 전세자금대출 금리표예요.</p>
       {PARTICIPATE.enabled && <p class="mt-2">'동네 한 표'는 살아 봤거나 사는 분들이 누른 느낌을 그대로 모은 숫자예요. 10명이 넘어야 결과를 보여 주고, 사실 확인 자료나 동네 평가가 아니에요. '정보 확인'에서 다르다는 답이 모이면 원천 자료와 견주어 고쳐요.</p>}
       {MAP.enabled && NAVER_MAP.key && <p class="mt-2">모든 지도의 배경지도는 <a href={NAVER_MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">네이버 지도(NAVER Cloud Platform Maps)</a>를 네이버가 제공하는 공식 지도 프로그램으로 보여 주고, 지도 왼쪽 아래에 네이버 로고와 저작권 표시가 있어요. 그 위의 동네 이름·카드·건물 모양은 사이트가 공공데이터로 그린 거예요. 네이버 지도가 응답하지 않을 때는 <a href={MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">브이월드(국토교통부 공간정보 오픈플랫폼)</a>, 그것도 안 되면 <a href="https://openfreemap.org" class="underline" rel="noopener noreferrer" target="_blank">OpenFreeMap</a>(© OpenMapTiles, 자료 © OpenStreetMap 기여자, ODbL)으로 바뀌고, 그때는 출처 글씨도 그에 맞게 바뀌어요.</p>}
       {MAP.enabled && MAP.policyUrl && !NAVER_MAP.key && <p class="mt-2">모든 지도의 배경지도는 <a href={MAP.policyUrl} class="underline" rel="noopener noreferrer" target="_blank">© 브이월드(국토교통부 공간정보 오픈플랫폼)</a> 오픈 API로 보여 줘요. 공공누리 제1유형(출처 표시) 조건에 따라 이용하고, 지도 오른쪽 아래에 출처를 적어 두었어요. 브이월드가 점검 등으로 응답하지 않을 때만 예비 배경지도로 <a href="https://openfreemap.org" class="underline" rel="noopener noreferrer" target="_blank">OpenFreeMap</a>(© OpenMapTiles, 자료 © OpenStreetMap 기여자, ODbL)을 보여 주고, 그때는 출처 글씨도 그에 맞게 바뀌어요.</p>}
@@ -94,6 +101,14 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
 </BaseLayout>
 <style>
   .ab-hero { padding: 8px 0 4px; }
+  .ab-logo { display: flex; margin: 0; }
+  .ab-wm { display: inline-flex; color: #3B7366; }
+  .ab-h { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--color-ink); }
+  .ab-h2 { margin-bottom: 2px; }
+  .ab-ic { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 10px 10px 10px 3px; background: #E6F1EC; color: #2F5F54; }
+  .ab-see { margin-top: 10px; display: grid; gap: 12px; }
+  .ab-see li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.7; }
+  .ab-see li .ab-ic { margin-top: 1px; }
   .ab-big { margin-top: 20px; font-size: calc(26px * var(--fs, 1)); line-height: 1.45; font-weight: 800; color: var(--color-ink); letter-spacing: -0.02em; }
   .ab-story p { line-height: 1.85; }
   .ab-story p + p { margin-top: 14px; }

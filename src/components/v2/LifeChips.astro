@@ -6,7 +6,7 @@ import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolTables, type ToolKey } from '../.
 interface Props { tool: string }
 const { tool } = Astro.props;
 const [, , sido, sg] = Astro.url.pathname.split('/');
-const ICON: Record<string, string> = { parking: 'square-parking', muin: 'file-text', pharmacy: 'pill', clinic: 'clinic', toilet: 'toilet' };
+const ICON: Record<string, string> = { parking: 'square-parking', muin: 'file-text', pharmacy: 'pill', clinic: 'clinic', sports: 'sports', toilet: 'toilet' };
 // 발급기는 칩에서 뺐다(2026-12-01 사용자: 전입신고·등본은 정부24로 폰에서 해서). 페이지는 검색으로 오는 사람을 위해 남기고, 발급기 페이지에서만 칩이 보인다
 const tabs = LIFE_TOOLS.filter((k) => toolTables()[k] && (k !== 'muin' || tool === 'muin')).map((k) => ({ k, href: toolHref(k as ToolKey, sido || null, sg || null)! }));
 ---

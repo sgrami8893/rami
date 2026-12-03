@@ -26,6 +26,10 @@ SEOUL_MAX = int(os.environ.get('SEOUL_MAX', '950'))
 # 7·8(인천·경기 버스)은 TAGO에서 받으니 뺀다(하루 1,000번 아끼기). 9 폐지도 뺀다.
 SEOUL_SKIP_TP = {'7', '8', '9'}
 STALE_DAYS = int(os.environ.get('STALE_DAYS', '25'))
+# 한 번 실행에 쓰는 시간(분). 넘으면 받던 것을 멈추고 저장 → 남은 노선은 다음 실행에서 오래된 것부터(2026-12-03: 전부 다시 받다 2시간 넘김)
+BUDGET = int(os.environ.get('BUDGET_MIN', '75')) * 60
+T_START = time.time()
+over = lambda: time.time() - T_START > BUDGET
 TODAY = datetime.date.today().isoformat()
 STALE_BEFORE = (datetime.date.today() - datetime.timedelta(days=STALE_DAYS)).isoformat()
 fresh = lambda v: bool(v and v.get('s')) and (v.get('d') or '') >= STALE_BEFORE
@@ -143,6 +147,9 @@ if __name__ == '__main__':
         print(f'서울 받을 노선 {len(todo)}곳 (이번엔 {min(len(todo), SEOUL_MAX)}곳)', flush=True)
         bad = 0
         for n, (k, rid, meta) in enumerate(todo[:SEOUL_MAX], 1):
+            if over():
+                print('  시간 다 씀 → 서울 나머지는 다음에', flush=True)
+                break
             try:
                 st = seoul_route(rid)
                 if st or not (R.get(k) or {}).get('s'):  # 빈 응답으로 예전 정류장을 덮지 않기
@@ -195,6 +202,8 @@ if __name__ == '__main__':
 
         def one(t):
             rid, c, no, tp = t
+            if over():
+                return rid, None
             try:
                 hw, s = tago_route(c, rid)
                 return rid, {'no': no, 'tp': tp, 'hw': hw, 'd': TODAY, 's': s}
@@ -205,7 +214,7 @@ if __name__ == '__main__':
             for n, (rid, v) in enumerate(ex.map(one, todo), 1):
                 if v and (v['s'] or not (R.get(rid) or {}).get('s')):  # 빈 응답으로 예전 정류장을 덮지 않기
                     R[rid] = v
-                if n % 200 == 0:
+                if n % 200 == 0 or (over() and n == len(todo)):
                     print(f'  TAGO {n}/{len(todo)} ({time.time() - t0:.0f}s)', flush=True)
                 if n % 1000 == 0:
                     save()

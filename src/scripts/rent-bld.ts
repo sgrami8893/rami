@@ -225,7 +225,7 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
 }
 
 /** 건물 정보 줄(건축물대장, 2026-12-01): 사용승인 · 세대 · 주차 · 승강기(있을 때만). 아래 작은 글씨로 구조·연면적·출처. 판정어 없음 */
-function regFacts(b: Bld, updated: string): HTMLElement | null {
+function regFacts(b: Bld, _updated: string): HTMLElement | null {
   const r = b.reg;
   if (!r) return null;
   const [ym, purp, strct, hh, fm, ho, elev, park, nb, area] = r;
@@ -241,8 +241,7 @@ function regFacts(b: Bld, updated: string): HTMLElement | null {
   const grid = h('dl', 'bld-reg-g');
   for (const [k, v] of cells) { const d = h('div'); d.append(h('dt', '', k), h('dd', '', v)); grid.append(d); }
   const sub = [purp, strct, area ? `연면적 ${area.toLocaleString('ko-KR')}㎡` : ''].filter(Boolean).join(' · ');
-  const up = updated ? `${updated.slice(0, 4)}.${updated.slice(5, 7)}` : '';
-  box.append(grid, h('p', 'bld-reg-s', `${sub}${sub ? ' · ' : ''}건축물대장(국토교통부)${up ? ` ${up} 기준` : ''}`));
+  if (sub) box.append(grid, h('p', 'bld-reg-s', sub)); else box.append(grid);
   return box;
 }
 
@@ -385,7 +384,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   draw();
   // 전세 재계약(2026-12-01): 같은 건물 갱신 계약이 종전 계약보다 얼마나 달라졌는지. 사실 숫자만
   const renew = b.rn ? renewBox(b.rn) : null;
-  const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
+  const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
   // 폰은 건물 화면이 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 맨 위 고정 머리 [‹] + 건물 이름
   const top = h('div', 'bld-top');
   const tb = h('button', 'bld-top-b'); tb.type = 'button'; tb.setAttribute('aria-label', backLabel.replace(/^← /, '') + '로 돌아가기');

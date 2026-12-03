@@ -4,7 +4,7 @@
 //   병원: 약국과 같은 칸 + 진료과목('내과,소아청소년과', 2026-12-03)
 //   화장실: { id: [주소, 전화, 구분(공중·개방), 개방시간 글자, 시설 글자] }
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { PHARM, CLINIC, TOILET } from '../../../../lib/life-places.ts';
+import { PHARM, CLINIC, SPORT, TOILET } from '../../../../lib/life-places.ts';
 
 const group = <T extends { sido: string; sg: string }>(xs: T[]) => {
   const m = new Map<string, T[]>();
@@ -13,6 +13,7 @@ const group = <T extends { sido: string; sg: string }>(xs: T[]) => {
 };
 export const getStaticPaths: GetStaticPaths = () => [
   ...[...group(PHARM)].map(([area, xs]) => ({ params: { tool: 'pharmacy', area }, props: { body: Object.fromEntries(xs.map((p) => [p.id, [p.addr, p.tel, p.days.map((d) => (d ? d.join('-') : '')).join('|')]])) } })),
+  ...[...group(SPORT)].map(([area, xs]) => ({ params: { tool: 'sports', area }, props: { body: Object.fromEntries(xs.map((p) => [p.id, [p.addr, p.tel, '', p.kind]])) } })),
   ...[...group(CLINIC)].map(([area, xs]) => ({ params: { tool: 'clinic', area }, props: { body: Object.fromEntries(xs.map((p) => [p.id, [p.addr, p.tel, p.days.map((d) => (d ? d.join('-') : '')).join('|'), p.dept]])) } })),
   ...[...group(TOILET)].map(([area, xs]) => ({ params: { tool: 'toilet', area }, props: { body: Object.fromEntries(xs.map((t) => [t.id, [t.addr, t.tel, t.kind, t.open, t.flags]])) } })),
 ];

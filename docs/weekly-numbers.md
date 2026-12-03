@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 하루 평균 방문, 페이지 본 수 | Cloudflare Web Analytics | `CF_ANALYTICS_TOKEN`(또는 배포용 `CLOUDFLARE_API_TOKEN`에 권한 추가) + `CLOUDFLARE_ACCOUNT_ID` | 대시보드 링크 |
 | 구글 검색 노출·클릭 | 서치 콘솔 검색 실적 | `GSC_SA_JSON` | 서치 콘솔 링크 |
-| 구글 색인 비율 | 사이트맵 주소 200개를 골라 URL 검사 | `GSC_SA_JSON` | 서치 콘솔 링크 |
+| 구글 색인 비율 | 사이트맵 주소 100개를 골라 URL 검사 | `GSC_SA_JSON` | 서치 콘솔 링크 |
 | 네이버 검색 노출·클릭 | 서치어드바이저 | 자동으로 가져올 API가 없음 | 늘 링크 |
 | 동네 찾기 시작·끝까지 | 사이트 `/api/ev` | `CHECK_ADMIN_KEY`(Cloudflare에 넣은 것과 같은 값) | 통계 화면 링크 |
 
