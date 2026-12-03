@@ -295,7 +295,7 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
   const D = document.documentElement, rt = (D.dataset.rt ?? 'a') as KokType;
   const legend = document.createElement('p');
   legend.className = 'leaflet-control kd-mlegend';
-  legend.innerHTML = `<b>지도 숫자</b> ${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년 실거래 가운데 값`;
+  legend.innerHTML = `<b>지도 숫자</b> ${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년 실거래 시세`;
   const paint = () => {
     mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
     legend.hidden = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg !== 'price';

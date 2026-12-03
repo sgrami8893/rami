@@ -12,7 +12,7 @@ const h = a.byType.house;
 const show = !!h && h.n >= 10;
 const w = h?.wolse, j = h?.jeonse;
 const yoy = show ? trendOf(a.sido, a.sigungu, a.dong)?.yoy.h ?? null : null;
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : v === 0 ? '변화 없음' : `${v > 0 ? '+' : ''}${v}%`);
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? null : v === 0 ? '그대로' : `${v > 0 ? '+' : ''}${v}%`);
 const parts = [
   w?.deposit && w.monthly ? `월세 시세 보증금 ${manwon(w.deposit.median)}에 월 ${manwon(w.monthly.median)}` : null,
   j?.median ? `전세 시세 ${manwon(j.median)}` : null,
@@ -38,7 +38,7 @@ const chgW = pct(yoy?.w), chgJ = pct(yoy?.j);
 {/* 2026-12-01 '조금 정신없어' → 옅은 한 줄, 2026-12-03 '글보다 그래프' → 막대 2줄(상자 하나). 자료 한계는 title과 화면 읽기 글로 */}
 {blocks.length > 0 && (
   <div class="rh-box" title="번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요.">
-    <p class="rh-t"><b>원룸·다가구도 볼까요?</b><small class="rk-j">{chgJ ? `원룸 전세 1년 전보다 ${chgJ}` : '같은 동 전세 시세'}</small><small class="rk-w">{chgW ? `원룸 월세 1년 전보다 ${chgW}` : '같은 동 월세 시세'}</small></p>
+    <p class="rh-t"><b>원룸·다가구도 볼까요?</b><small class="rk-j">{chgJ ? (yoy?.j === 0 ? '원룸 전세는 1년 전과 그대로예요' : `원룸 전세 1년 전보다 ${chgJ}`) : '같은 동 전세 시세'}</small><small class="rk-w">{chgW ? (yoy?.w === 0 ? '원룸 월세는 1년 전과 그대로예요' : `원룸 월세 1년 전보다 ${chgW}`) : '같은 동 월세 시세'}</small></p>
     {blocks.map((b) => <div class={b.cls} set:html={b.html} />)}
     <span class="sr-only">번지 일부가 가려진 자료라 대략의 값이에요.</span>
   </div>
