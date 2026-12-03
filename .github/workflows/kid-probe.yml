@@ -1,0 +1,22 @@
+# 개선 11(어린이집·유치원) 자료 확인용 임시 작업. 키 값은 찍지 않는다.
+name: 어린이집 자료 확인(임시)
+on:
+  pull_request:
+    paths: ['.github/workflows/kid-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env:
+          K: ${{ secrets.DATA_GO_KR_KEY }}
+          S: ${{ secrets.SCHOOLINFO_KEY }}
+        run: |
+          k=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['K'],safe=''))")
+          for p in tn_pubr_public_child_house_api tn_pubr_public_chld_house_api tn_pubr_public_daycare_api tn_pubr_public_child_care_api tn_pubr_public_kndrgr_api tn_pubr_public_kindergarten_api; do
+            echo "== $p"; curl -s -m 30 "https://api.data.go.kr/openapi/$p?serviceKey=$k&type=json&numOfRows=1&pageNo=1" | head -c 900; echo
+          done
+          curl -sL -m 30 "https://www.data.go.kr/data/15013108/standard.do" | grep -oE "tn_pubr_[a-z_]+" | sort -u
+          echo "== 학교알리미 01"; curl -s -m 30 "https://www.schoolinfo.go.kr/openApi.do?apiKey=$S&apiType=0&sidoCode=11&sggCode=11440&schulKndCode=01" | head -c 400; echo
