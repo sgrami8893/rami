@@ -19,7 +19,7 @@
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile(의견 보내기 스팸 막기) | Cloudflare 대시보드 → Turnstile | Cloudflare Pages 변수(비밀은 암호화) | 만료 없음 | 승인 |
 | `FEEDBACK_WEBHOOK_URL`, `FEEDBACK_SECRET` | 의견 보내기를 받는 구글 Apps Script 주소·맞춤 비밀값 | 구글 Apps Script 웹 앱 | Cloudflare Pages 함수 변수 | 만료 없음 | 승인 |
 | `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | 받으면 GitHub 비밀값 | 만료 없음(토큰에 기간을 걸면 그때까지) | **대기**(2026-12-03, docs/weekly-numbers.md) |
-| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 200번 | **대기**(2026-12-03) |
+| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | **대기**(2026-12-03) |
 | `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용, 대기) | 만료 없음 | 승인 |
 
 ## 2. 공공데이터포털 API(키 `DATA_GO_KR_KEY`)
