@@ -10,7 +10,9 @@ import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, 
 import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { clock } from '../lib/clock.ts';
 import { kcSeg, esc as kesc } from '../lib/kc.ts';
-import { getMyDong, setMyDong } from './my-dong.ts';
+import { getMyDong, setMyDong, isMyDongPage } from './my-dong.ts';
+import { closesAt, isOpenNow, hoursFromCol, todayKey } from './open-now.ts';
+import { kstNow } from '../../scripts/lib/hours.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -45,6 +47,7 @@ function mount(root: HTMLElement) {
     paintAdd();
   }));
   mineBtn(root, code, name);
+  todayMine(root);
   tourSeg(root);
   kcToggle(root);
   homeLink(root, P);
@@ -116,6 +119,88 @@ function mount(root: HTMLElement) {
 
 /** '이 동네 집 구경하기'(2026-12-02 B안): 동네 찾기 조건(ht·k·dep·mon)을 전월세 화면의 유형(t)·가격 범위(pj 또는 pd·pm)로 바꿔 넘긴다.
  *  동네 찾기 조건(to·by·pr…)도 그대로 붙여 그 화면의 '바꾸기'가 동네 찾기로 돌아오게. 원룸·다가구는 건물별 자료가 없어 카드를 숨긴다 */
+/** 오늘 우리 동네(2026-12-03 사용자 시안 A): 이 동이 우리 동네인 기기에서만 맨 위 블록을 보이고, 출퇴근·집값·집 구경은 둘러보기 아래로 내린다.
+ *  우리 동네에서 빼면 원래 순서로 되돌린다. 약국은 공개 운영시간으로 지금 여는 곳(동 가운데 1km 안) */
+let pharmP: Promise<[number, number, string, string, string, string, string, number][]> | null = null;
+function todayMine(root: HTMLElement) {
+  const box = root.querySelector<HTMLElement>('[data-today]'), below = root.querySelector<HTMLElement>('[data-mine-below]');
+  if (!box || !below) return;
+  const moved = [root.querySelector<HTMLElement>('[data-ask]'), root.querySelector<HTMLElement>('#kokd-pr')?.closest('section') ?? null, root.querySelector<HTMLElement>('[data-home]')].filter((x): x is HTMLElement => !!x);
+  const marks = moved.map((el) => { const m = document.createComment('mine-spot'); el.before(m); return m; });
+  let filled = false;
+  const fill = () => {
+    if (filled) return; filled = true;
+    const now = kstNow(), day = todayKey(now);
+    const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
+    const last = box.querySelector<HTMLElement>('[data-today-last]');
+    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; last.querySelector('.l')!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
+    progLine(box);
+    const ph = box.querySelector<HTMLElement>('[data-today-ph]');
+    const c = JSON.parse(box.dataset.center || 'null') as [number, number] | null;
+    if (!ph || !c) return;
+    const m = (lat: number, lng: number) => Math.hypot((lat - c[0]) * 111_000, (lng - c[1]) * 111_000 * Math.cos((c[0] * Math.PI) / 180));
+    pharmP ??= get('/geo/pharmacy.json');
+    pharmP.then((rows) => {
+      const open = rows.map((r) => ({ r, d: m(r[0], r[1]) })).filter(({ r, d }) => d <= 1000 && (r[7] === 1 || isOpenNow(hoursFromCol(r[6]), now) === true)).sort((a, b) => a.d - b.d);
+      const l = ph.querySelector('.l')!, v = ph.querySelector('.v')!;
+      ph.hidden = false;
+      if (!open.length) { l.textContent = '지금 여는 약국'; v.textContent = '동 가운데 1km 안에는 지금 여는 곳이 없어요'; return; }
+      const f = open[0], until = f.r[7] === 1 ? '24시간' : closesAt(hoursFromCol(f.r[6]), now);
+      l.textContent = `지금 여는 약국 · 1km 안 ${open.length}곳`;
+      v.innerHTML = `${esc(f.r[2])}<s> · 걸어서 약 ${Math.max(1, Math.round(f.d / 67))}분${until ? ` · ${esc(until)}` : ''}</s>`;
+    }).catch(() => { pharmP = null; });
+  };
+  const paint = () => {
+    const on = isMyDongPage();
+    box.hidden = !on;
+    if (on) { fill(); for (const el of moved) below.before(el); }
+    else moved.forEach((el, i) => marks[i].after(el));
+  };
+  paint();
+  const ac = new AbortController();
+  document.addEventListener('dnkk:mydong', () => { if (!root.isConnected) { ac.abort(); return; } paint(); }, { signal: ac.signal });
+}
+
+/** 지금 신청할 수 있는 무료 프로그램(2026-12-03 사용자 'ㅇㅇ'): 서울 구 단위, 마감 지난 줄은 여기서 한 번 더 거른다.
+ *  한 줄 = 마감이 가장 가까운 것. '모두 보기': PC는 그 자리에서 펼치고, 폰은 전체 화면 목록(뒤로 가기로 닫힘) */
+function progLine(box: HTMLElement) {
+  const li = box.querySelector<HTMLElement>('[data-today-prog]'), list = box.querySelector<HTMLElement>('[data-today-prog-list]');
+  if (!li || !list) return;
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const far = new Date(Date.now() + (9 * 3600e3) + 180 * 86400e3).toISOString().slice(0, 10);
+  const rows = (JSON.parse(li.dataset.rows || '[]') as [string, string, string, string, string][]).filter((r) => r[2] >= today);
+  if (!rows.length) { li.hidden = true; list.hidden = true; return; }
+  const gu = li.dataset.gu ?? '';
+  const when = (d: string) => (d > far ? '상시 신청' : `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일까지 신청`);
+  li.querySelector('.l')!.textContent = `${gu}에서 지금 신청할 수 있는 무료 프로그램 · ${rows.length}개`;
+  li.querySelector('.v')!.innerHTML = `${esc(rows[0][0])}<s> · ${esc(when(rows[0][2]))}</s>`;
+  li.hidden = false;
+  const items = rows.map(([n, pl, d, who, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener"><span class="n">${esc(n)}</span><span class="m">${esc(pl)}${pl ? ' · ' : ''}<b>${esc(when(d))}</b>${who ? ` · ${esc(who)}` : ''}</span><span class="sr-only">(서울시 예약, 새 창)</span></a></li>`).join('');
+  const src = `<p class="src">자료: ${esc(li.dataset.src ?? '')} · 매주 새로 받아요. 신청은 서울시 예약 화면에서 해요.</p>`;
+  const btn = li.querySelector<HTMLButtonElement>('button')!;
+  const pc = matchMedia('(min-width: 1024px)');
+  let sheet: HTMLElement | null = null;
+  const closeSheet = () => { sheet?.remove(); sheet = null; btn.setAttribute('aria-expanded', 'false'); btn.focus(); };
+  btn.onclick = () => {
+    if (pc.matches) {
+      const open = list.hidden; list.hidden = !open;
+      if (open) list.innerHTML = `<ul>${items}</ul>${src}`;
+      btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? '접기 ⌃' : '모두 보기 ›';
+      return;
+    }
+    sheet = document.createElement('div');
+    sheet.className = 'kokd-prog-full'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'kokd-prog-h');
+    const dn = document.querySelector('h1')?.textContent?.trim() || '뒤로';
+    sheet.innerHTML = `<button type="button" class="bk">‹ ${esc(dn)}</button><h2 id="kokd-prog-h">${esc(gu)}에서 지금 신청할 수 있는<br>무료 프로그램 ${rows.length}개</h2><p class="sub">신청 마감이 가까운 순서예요</p><ul>${items}</ul>${src}`;
+    document.body.appendChild(sheet); btn.setAttribute('aria-expanded', 'true');
+    history.pushState({ kkProg: 1 }, '');
+    sheet.querySelector<HTMLButtonElement>('.bk')!.onclick = () => history.back();
+    sheet.querySelector<HTMLButtonElement>('.bk')!.focus();
+    sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') history.back(); });
+    addEventListener('popstate', closeSheet, { once: true });
+  };
+}
+
 /** '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에. 다시 누르면 풀린다. 다른 동이 우리 동네였으면 이 동으로 바뀐다 */
 function mineBtn(root: HTMLElement, code: string, name: string) {
   const b = root.querySelector<HTMLButtonElement>('[data-mine]');

@@ -1,4 +1,4 @@
-# 동네 생활 자료(인구·1인 세대·약국) 받기(2026-12-01). 매달 15일 03:47(한국 시각)에 받아 main에 커밋한다.
+# 동네 생활 자료(인구·1인 세대·약국·밤·주말 병원) 받기(2026-12-01). 매달 15일 03:47(한국 시각)에 받아 main에 커밋한다.
 # 인구·세대는 매월 말 기준으로 다음 달 초에 나와서 15일에 받는다. 약국은 같은 날 같이(문 연 곳·시간 변화).
 # PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다. 공중화장실은 API가 없어 CSV(scripts/build-toilet.ts).
 name: 생활 자료 받기
@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 받을 자료(pop,age,hh,pharm 중 쉼표로)
-        default: 'pop,age,hh,pharm'
+        description: 받을 자료(pop,age,hh,pharm,clinic 중 쉼표로)
+        default: 'pop,age,hh,pharm,clinic'
   pull_request:
     paths: ['scripts/fetch-life.ts', 'scripts/lib/life.ts', '.github/workflows/life-data.yml']
 permissions:
@@ -37,7 +37,7 @@ jobs:
 
       - name: 받기
         if: github.event_name != 'pull_request'
-        run: npm run fetch-life -- --only "${{ inputs.only || 'pop,age,hh,pharm' }}" 2>&1 | tee life.log; exit ${PIPESTATUS[0]}
+        run: npm run fetch-life -- --only "${{ inputs.only || 'pop,age,hh,pharm,clinic' }}" 2>&1 | tee life.log; exit ${PIPESTATUS[0]}
 
       - name: 검사
         if: github.event_name != 'pull_request'

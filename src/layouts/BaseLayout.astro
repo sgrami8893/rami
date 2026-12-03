@@ -31,7 +31,7 @@ interface Props {
   jsonld?: object[];
   crumbs?: { name: string; href: string }[];
   /** 도구 페이지면 머리말에서 그 도구를 표시하고 바닥글 출처를 그 도구 것으로 */
-  tool?: ToolSlug | 'pharmacy' | 'toilet';
+  tool?: ToolSlug | 'pharmacy' | 'clinic' | 'toilet';
   /** 바닥글 출처를 직접 지정(출처가 여러 개인 도구) */
   sources?: { name: string; url: string; label: string; date: string }[];
   /** 지도 없는 화면에서 본문 폭을 넓게(표가 있는 소개 등) */
@@ -52,7 +52,7 @@ const isHome = Astro.url.pathname === '/';
 // 생활 지도(약국·주차장·화장실·발급기) 첫 진입(2026-12-03 사용자 '생활 지도 첫 진입 느린 거 같아'): 핀 목록은 Leaflet·묶음 코드를 다 받은 뒤에야
 // 받기 시작해 느린 4G 폰에서 3.1초에 출발했다 → HTML을 읽자마자 받기 시작. 맨 위 화면(/약국/ 등)은 멀리서 보는 시·군·구 이름 카드 자료도
 const lifeSeg = Astro.url.pathname.split('/')[1] ?? '';
-const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
+const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
 const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
 const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
@@ -69,7 +69,7 @@ const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장',
 // 전월세는 건물 아이콘(2026-12-03 사용자 추천안: 집(home) 모양이라 PC에서 첫 화면처럼 보였음)
 const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'building', life: 'map-life' };
 // 메뉴 묶음(2026-12-01 사용자 '메뉴가 너무 많아질 수 있으니 묶을 수 있는 건 묶으면서'): 주차장·발급기·약국·화장실은 '생활 지도' 한 칸, 안에서 칩(LifeChips)
-const LIFE = ['parking', 'muin', 'pharmacy', 'toilet'];
+const LIFE = ['parking', 'muin', 'pharmacy', 'clinic', 'toilet'];
 const isLife = LIFE.includes(tool ?? '');
 const liveTools = [
   ...TOOLS.filter((t) => t.status === 'live' && !LIFE.includes(t.slug)).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)),
@@ -93,7 +93,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음.
          폰 지도 화면은 시트 모양(msheet)도 여기서 먼저 켠다: 스크립트가 켤 때까지 목록 화면으로 그렸다가 통째로 바뀌면 화면이 크게 밀린다(2026-12-01 점검, CLS 0.7~1.2) -->
-    <script is:inline>try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a';if(!D.dataset.rk)D.dataset.rk='w';if(D.dataset.map&&!matchMedia('(min-width: 1024px)').matches){D.classList.add('msheet','sh-pre');D.dataset.sheet='peek'}</script>
+    <script is:inline>try{if(localStorage.getItem('dnkk:mydong:v1'))document.documentElement.classList.add('has-mine')}catch(e){}try{var d=document.documentElement,f=localStorage.getItem('dnkk:fs:v1');if(f==='l'||f==='xl')d.dataset.fs=f;var r=localStorage.getItem('dnkk:rm:v1');if(r&&/^[voah][jw]$/.test(r)){d.dataset.rt=r[0];d.dataset.rk=r[1]}}catch(e){}var q=/[?&]t=(apt|villa|officetel|house)(&|$)/.exec(location.search),D=document.documentElement;if(q)D.dataset.rt=q[1]==='apt'?'a':q[1]==='villa'?'v':q[1]==='house'?'h':'o';if(!D.dataset.rt||(D.dataset.rt==='h'&&!D.dataset.hh))D.dataset.rt='a';if(!D.dataset.rk)D.dataset.rk='w';if(D.dataset.map&&!matchMedia('(min-width: 1024px)').matches){D.classList.add('msheet','sh-pre');D.dataset.sheet='peek'}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {/* 2026-12-02 정식 도메인 연결: www·dongnekokkok.pages.dev로 들어오면 같은 경로의 https://dongnekokkok.kr 로 옮긴다.
          정식 도메인이 열리는지 먼저 확인하고 옮겨서, 도메인 연결이 덜 됐을 때 사이트가 멈추지 않는다. 미리보기(<브랜치>.dongnekokkok.pages.dev)는 그대로 */}
@@ -144,6 +144,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
         {/* PC 맨 위 '동네' 칸(2026-12-03 사용자 추천안): 폰 아래 메뉴 첫 칸과 같게 첫 화면·동 화면에서 켜짐. 사이트 정체성 '동네라는 범주가 큰 사이트' */}
         <a href="/" aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={24} /><span>동네</span></a>
+        {/* 우리 동네(2026-12-03 사용자 ㅇㅇ): 이 기기에 둔 사람만 보임. 주소·켜짐은 my-dong.ts initMineNav가 채운다 */}
+        <a href="/" data-mine-nav hidden><Icon name="home" size={24} /><span>우리 동네</span></a>
         <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
         {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
@@ -190,12 +192,15 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     <nav class="v-tab" aria-label="메뉴">
       {/* 첫 칸 '동네'(2026-12-02 사용자 '모바일은 메인 따로 없어' → A안): 누르면 첫 화면 '동네 알아 가기 지도'. 동네 찾기(/kok/)는 첫 화면 버튼으로 들어가고, 거기서도 이 칸이 켜진다 */}
       <a href="/" aria-current={isKok || Astro.url.pathname === '/' ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
+      <a href="/" data-mine-nav hidden><Icon name="home" size={22} /><span>우리 동네</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>
     </nav>
     <SearchSheet tool={tool} />
     {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
     <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();
+      // 메뉴 '우리 동네' 칸(2026-12-03): 이 기기에 우리 동네를 둔 사람만
+      import { initMineNav } from '../scripts/my-dong.ts'; initMineNav();
       // 콕 그래프 말풍선(2026-12-02): 막대·점에 마우스를 올리거나 누르면 실제 값(src/scripts/ui/kc-tip.ts)
       import { initKc } from '../scripts/ui/kc-tip.ts'; initKc();
       // 마우스·손가락으로 누른 뒤엔 지도 둘레 초점 선을 숨긴다(2026-12-01 사용자 '지도 주변 검정 포커스 선 없애줘'). 키보드(Tab 등)를 쓰면 다시 보인다

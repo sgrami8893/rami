@@ -22,6 +22,7 @@ import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
 import { lastOf, clock, LAST_SOURCE } from '../../../../../lib/lasttrain.ts';
 import { pharmPath, PHARM } from '../../../../../lib/life-places.ts';
+import { progsOf, PROG_SOURCE } from '../../../../../lib/programs.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
 import { walkIntro, josa, festLink, festKind, shortFest } from '../../../../../../scripts/lib/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
@@ -45,6 +46,7 @@ const homeOk = HAS_BUILDINGS && buildingSplit(fileOf(sido, a.sigungu), dong).man
 const homeT = main && main.t !== 'house' ? main.k : 'v';
 const nb = neighbors(code);
 const pk = parkingOf(sido, a.sigungu, dong);
+const progs = progsOf(sido, a.sigunguName); // 서울만, 구 단위(2026-12-03)
 // 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 약국 수. 1인 세대 어림값·공중화장실 수·무인발급기는 2026-12-03 사용자 '빈약한 데이터는 과감히 버리자'로 뺌
 const life = lifeOf(code);
 // 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
@@ -114,6 +116,22 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         {near.park && <li>공원까지 걸어서 약 {near.park.min}분</li>}
       </ul>
     )}
+    {/* 오늘 우리 동네(2026-12-03 사용자 시안 A 'ㅇㅇ'): 이 동을 우리 동네로 둔 기기에서만 보인다(kok-dong.ts todayMine).
+        사는 사람이 오늘 쓰는 것만: 지금 여는 약국(공개 운영시간으로 계산)·오늘 막차·밤·휴일 아이 진료·공영주차장. 집값·출퇴근은 아래로 내린다 */}
+    {code && (
+      <section class="kokd-today" aria-labelledby="kokd-today-h" data-today hidden data-center={JSON.stringify(center)} data-ph={phHref ?? ''}>
+        <h2 id="kokd-today-h">오늘 우리 동네<small data-today-t></small></h2>
+        <ul>
+          <li data-today-ph hidden><span class="i"><Icon name="pill" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div>{phHref && <a class="go" href={phHref}>보기 ›</a>}</li>
+          {last && <li data-today-last data-wk={clock(last.wk)} data-hol={last.hol != null ? clock(last.hol) : ''}><span class="i"><Icon name="moon" size={18} /></span><div class="x"><p class="l">오늘 막차</p><p class="v"><b></b><s> · {last.st}역 {last.line} {last.term}행</s></p></div></li>}
+          {night && <li><span class="i"><Icon name="clock" size={18} /></span><div class="x"><p class="l">밤·휴일 아이 진료 · 약 {night.km}km</p><p class="v">{night.n}{night.hours && <s> · {night.hours}</s>}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}`} target="_blank" rel="noopener">지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+          {pk.lots.length > 0 && <li><span class="i"><Icon name="square-parking" size={18} /></span><div class="x"><p class="l">공영주차장</p><p class="v">{pk.lots.length}곳 · {pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면</p></div>{pk.href && <a class="go" href={pk.href}>보기 ›</a>}</li>}
+          {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-src={PROG_SOURCE} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
+        </ul>
+        {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}
+        <p class="kokd-today-m">이사 생각이 있다면 <a href="#kokd-pr">집값·출퇴근은 아래에 있어요 ↓</a></p>
+      </section>
+    )}
     {(tourPts.length > 0 || shopPts.length > 0) && (
       <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-shop-pts={JSON.stringify(shopPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
         <button type="button" aria-pressed="true" data-seg="price">집값</button>
@@ -177,6 +195,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
+    {/* 우리 동네 화면이면 출퇴근·집값·집 구경을 여기로 내린다(kok-dong.ts todayMine) */}
+    <div data-mine-below hidden></div>
     <DongVote code={code} />
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
     {nb.length > 0 && (

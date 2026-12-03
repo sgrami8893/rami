@@ -104,3 +104,9 @@ export function todayKey(now: KstNow = kstNow()): keyof Hours {
 
 /** 지금(KST) 운영시간 안인지: true/false, 정보가 없으면 null */
 export const isOpenNow = (h: Hours, now: KstNow = kstNow()) => isOpenAt(h, now, holidays);
+
+/** 지도 자료 운영시간 칸 '평일|토요일|공휴일|일요일'(HHMM-HHMM, 빈칸 = 모름) → Hours. 일요일 칸이 없으면 공휴일 값(map/pins.ts와 같은 읽기) */
+export function hoursFromCol(s: string): Hours {
+  const [wd, sat, hol, sun] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
+  return { weekday: wd, sat, sun: (s || '').split('|').length >= 4 ? sun : hol, holiday: hol };
+}
