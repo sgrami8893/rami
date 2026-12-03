@@ -16,10 +16,13 @@ test('걸려야 하는 글자', () => {
   assert.ok(hit('empty-paren', '시세()'));
   assert.ok(hit('dot-dot', '역 5분 · · 빨래방'));
   assert.ok(hit('no-man', '보증금 3,000 / 월세 60'));
+  assert.ok(hit('fact-judge', '알고 보면\n살기 좋은 동네예요\n수도권 동 3곳만 그래요'));
+  assert.ok(hit('fact-judge', '알고 보면\n걸어서 5분 안에 카페가 88곳 있어요\n수도권 동 3곳만 그래요 옆 동 북수동 월세 50만 ›'));
+  assert.ok(hit('rank-one', '수도권 1,281개 동 가운데 1번째로 많아요'));
 });
 
 test('멀쩡한 글자는 안 걸림', () => {
-  for (const [id, s] of [['zero-min', '걸어서 10분 · 30분'], ['same-range', '자차 20~30분'], ['bad-clock', '09:00~18:30 · 2025.12'], ['bad-clock', '새벽 1:02'], ['zero-hour', '밤 12:42'], ['js-word', 'nullable 아님 annul'], ['no-man', '월세 60만 · 보증금 1억 · 월세 10% · 월세 3건'], ['dot-dot', '역 5분 · 빨래방 3분']] as const) assert.equal(hit(id, s), false, `${id}: ${s}`);
+  for (const [id, s] of [['zero-min', '걸어서 10분 · 30분'], ['same-range', '자차 20~30분'], ['bad-clock', '09:00~18:30 · 2025.12'], ['bad-clock', '새벽 1:02'], ['zero-hour', '밤 12:42'], ['js-word', 'nullable 아님 annul'], ['no-man', '월세 60만 · 보증금 1억 · 월세 10% · 월세 3건'], ['dot-dot', '역 5분 · 빨래방 3분'], ['fact-judge', '알고 보면\n걸어서 5분 안에 카페가 88곳 있어요\n수도권 동 3곳만 그래요 옆 동 북수동 걸어서 5분 안에 카페가 47곳 있어요 ›\n망원동 구경\n내 월세와 견주기'], ['rank-one', '11번째로 많아요 · 21번째로']] as const) assert.equal(hit(id, s), false, `${id}: ${s}`);
 });
 
 test('보이는 글자만 뽑음', () => {

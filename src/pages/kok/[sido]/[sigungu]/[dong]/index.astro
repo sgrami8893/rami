@@ -12,6 +12,7 @@ import DongShops from '../../../../../components/kok/DongShops.astro';
 import { shopsNear, shopsCover, shopSources, kidsNight, bikeNear } from '../../../../../lib/shops.ts';
 import DongDay from '../../../../../components/kok/DongDay.astro';
 import DongNear from '../../../../../components/kok/DongNear.astro';
+import DongFact from '../../../../../components/kok/DongFact.astro';
 import { dayRows, daySeo } from '../../../../../lib/dong-day.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
@@ -48,6 +49,7 @@ const wRows = rows.filter((r) => r.wm != null).map((r) => ({ nm: r.name, v: r.wm
 const homeOk = HAS_BUILDINGS && buildingSplit(fileOf(sido, a.sigungu), dong).many > 0;
 const homeT = main && main.t !== 'house' ? main.k : 'v';
 const nb = neighbors(code);
+const nbLinks = nb.map(({ r }) => { const p = String(r[4]).split('/').filter(Boolean); return { c: String(r[0]), n: String(r[1]), href: p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]) }; });
 const pk = parkingOf(sido, a.sigungu, dong);
 const progs = progsOf(sido, a.sigunguName); // 서울만, 구 단위(2026-12-03)
 
@@ -121,7 +123,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
-    <DongNear a={a} code={code} center={center} nb={nb.map(({ r }) => { const p = String(r[4]).split('/').filter(Boolean); return { c: String(r[0]), n: String(r[1]), href: p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]) }; })} />
+    <DongFact code={code} nb={nbLinks} />
+    <DongNear a={a} code={code} center={center} nb={nbLinks} />
     <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
     {(life?.pop != null || tour.walk) && (
       <ul class="kokd-facts" aria-label="이 동네에서 가까운 것">
