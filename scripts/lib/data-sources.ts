@@ -198,6 +198,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/toilet.json')?.base),
   },
   {
+    id: 'cctv', name: '밤길 CCTV(전월세 지도 생활 편의)',
+    files: ['src/data/cctv.json'],
+    origin: '행정안전부 전국CCTV표준데이터(공공데이터포털 15013094, 시·도별 CSV, 생활방범·다목적만)', cycle: '수시(지자체 갱신)',
+    mode: 'pc', how: `공공데이터포털에서 서울·경기·인천 CCTV CSV를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh (또는 채팅에 올리면 npm run build-cctv)`, maxAgeDays: 400,
+    asOf: (c) => d10(c.json('src/data/cctv.json')?.base),
+  },
+  {
     id: 'toilet-geo', name: '공중화장실 좌표',
     files: ['src/data/life/toilet-geo.json'],
     origin: '주소정보 내비게이션용DB로 주소 → 좌표', cycle: '화장실 자료를 새로 받을 때',

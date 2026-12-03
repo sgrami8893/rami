@@ -5,6 +5,7 @@
 //   1) .cache/inbox/ 에 넣어 둔 내려받은 파일 처리
 //        무인민원발급기 CSV 2개(파일 이름에 '설치정보'·'발급제증명') → npm run update-data
 //        공중화장실 CSV(파일 이름에 '화장실', 시·도별 여러 개)        → npm run build-toilet
+//        전국CCTV표준데이터 CSV(파일 이름에 'CCTV', 시·도별 여러 개)   → npm run build-cctv
 //      처리한 파일은 .cache/inbox/done/ 으로 옮긴다.
 //   2) .cache/juso/ 에 주소정보 내비게이션용DB가 있으면 좌표 채우기: 무인발급기·주차장(geo-kiosks), 공중화장실(geo-toilets)
 //   3) 전세대출 금리표를 주택도시기금 공식 페이지와 맞춰 보기(npm run fetch-loan)
@@ -44,6 +45,14 @@ if (toilets.length) {
   step('공중화장실 목록', ok);
   if (ok) moveDone(toilets);
 } else skipped.push(`공중화장실: ${INBOX} 에 '…화장실….csv'가 없어요(새로 받을 때만 필요)`);
+
+// 밤길 CCTV(2026-12-03): 전국CCTV표준데이터 시·도별 CSV(파일 이름에 'CCTV')
+const cctv = inbox.filter((n) => /cctv/i.test(n));
+if (cctv.length) {
+  const ok = run('build-cctv', cctv.map((n) => join(INBOX, n)));
+  step('밤길 CCTV', ok);
+  if (ok) moveDone(cctv);
+} else skipped.push(`밤길 CCTV: ${INBOX} 에 '…CCTV….csv'가 없어요(새로 받을 때만 필요)`);
 
 // 2) 좌표
 const hasJuso = existsSync(JUSO) && (readdirSync(JUSO, { recursive: true }) as string[]).some((n) => /\.txt$/i.test(n));

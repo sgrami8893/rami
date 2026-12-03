@@ -10,11 +10,13 @@ import { SYNC_Z } from './base.ts';
 import { toast, josa } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 
-type Tool = 'pharmacy' | 'parking' | 'toilet';
+type Tool = 'pharmacy' | 'parking' | 'toilet' | 'cctv';
 const TOOLS: { k: Tool; label: string; icon: keyof typeof ICONS }[] = [
   { k: 'pharmacy', label: '약국', icon: 'pill' },
   { k: 'parking', label: '주차장', icon: 'square-parking' },
   { k: 'toilet', label: '화장실', icon: 'toilet' },
+  // 밤길 CCTV(2026-12-03): 생활방범·다목적 CCTV 자리만 작은 점으로(개수 세기·점수 없음). 누르는 카드 없음. 자료 /geo/cctv/{칸}.json
+  { k: 'cctv', label: 'CCTV', icon: 'cctv' },
 ];
 type Row = [number, number, string, string, string, string, ...unknown[]];
 type Pt = { lat: number; lng: number; name: string; href: string; tag: string };
@@ -29,6 +31,15 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   const data = new Map<Tool, Promise<Pt[]>>();
   const on = new Set<Tool>();
   let hinted = false;
+  // CCTV는 8만 곳이라 보이는 0.05도 칸만 받는다(칸마다 한 번)
+  const cctvCells = new Map<string, Promise<[number, number, number][]>>();
+  const cctvIn = (bb: Leaflet.LatLngBounds) => {
+    const ks: string[] = [];
+    for (let a = Math.floor(bb.getSouth() * 20); a <= Math.floor(bb.getNorth() * 20); a++) for (let o = Math.floor(bb.getWest() * 20); o <= Math.floor(bb.getEast() * 20); o++) ks.push(`${a}_${o}`);
+    if (ks.length > 16) return Promise.resolve([] as [number, number, number][]);
+    return Promise.all(ks.map((k) => { if (!cctvCells.has(k)) cctvCells.set(k, fetch(dv(`/geo/cctv/${k}.json`)).then((r) => (r.ok ? r.json() : [])).catch(() => { cctvCells.delete(k); return []; })); return cctvCells.get(k)!; })).then((xs) => xs.flat());
+  };
+  const dots = L.canvas({ pane: 'lifePane', padding: 0.2 });
   const load = (t: Tool) => {
     if (!data.has(t)) data.set(t, fetch(dv(`/geo/${t}.json`)).then((r) => (r.ok ? (r.json() as Promise<Row[]>) : [])).then((rows) => rows.map(([lat, lng, name, href, tag]) => ({ lat, lng, name, href, tag }))).catch(() => { data.delete(t); return []; }));
     return data.get(t)!;
@@ -60,10 +71,13 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
       if (!hinted) { hinted = true; { const w = ts.length > 1 ? '생활 편의 시설' : TOOLS.find((x) => x.k === ts[0])!.label; toast(`조금 더 크게 확대하면 ${w}${josa(w, '이', '가')} 보여요`, { key: 'lo-zoom' }); } }
       return;
     }
-    const lists = await Promise.all(ts.map(load));
-    if (my !== seq) return;
     const b = map.getBounds().pad(0.1);
+    const lists = await Promise.all(ts.map((t) => (t === 'cctv' ? Promise.resolve([] as Pt[]) : load(t))));
+    const cams = on.has('cctv') ? await cctvIn(b) : [];
+    if (my !== seq) return;
+    for (const c of cams) if (b.contains([c[0], c[1]])) L.circleMarker([c[0], c[1]], { renderer: dots, pane: 'lifePane', radius: 3.5, weight: 1, color: '#fff', fillColor: '#3B7366', fillOpacity: 0.85, interactive: false }).addTo(layer);
     ts.forEach((t, i) => {
+    if (t === 'cctv') return;
     let n = 0;
     for (const p of lists[i]) {
       if (!b.contains([p.lat, p.lng])) continue;
@@ -82,7 +96,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
       }
       body.innerHTML = '<p class="pd-load">불러오고 있어요</p>';
       void import('./place-card.ts').then(async (pc) => {
-        const r = await pc.placeCardHtml(t, p);
+        const r = await pc.placeCardHtml(t as 'pharmacy' | 'toilet', p);
         if (!body.isConnected || body.closest('.mv-card')?.hasAttribute('hidden')) return;
         body.innerHTML = r.html;
       });
@@ -93,7 +107,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     if (!b) return;
     const t = b.dataset.lo as Tool | 'all';
     if (t === 'all') { const full = on.size === TOOLS.length; on.clear(); if (!full) TOOLS.forEach((x) => on.add(x.k)); }
-    else if (on.has(t)) on.delete(t); else on.add(t);
+    else if (on.has(t)) on.delete(t); else { on.add(t); if (t === 'cctv') toast('생활방범 CCTV가 달린 자리예요. 찍는 방향과 켜져 있는지는 자료에 없어요', { key: 'lo-cctv' }); }
     bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.lo === 'all' ? on.size === TOOLS.length : on.has(x.dataset.lo as Tool))));
     hinted = false;
     void draw();

@@ -35,6 +35,7 @@
 | 무인발급기 좌표 | `kiosk-geo.json` | 내비게이션용DB | 발급기 새로 받을 때 | **PC** `npm run pc-refresh` | 좌표 없는 주소 60곳 넘음 |
 | 주차장 좌표(원천에 없는 곳) | `parking-geo.json` | 내비게이션용DB | 좌표 없는 곳 생길 때 | **PC** `npm run pc-refresh` | 지도에 안 보이는 주차장 10곳 이상 |
 | 공중화장실 | `life/toilet.json` | 행안부 공중화장실 정보 CSV(15012892) | 연 1회쯤 | **PC** CSV → `.cache\inbox` → `npm run pc-refresh` | 200일 |
+| 밤길 CCTV(전월세 지도 오른쪽 '생활 편의'의 CCTV 점) | `cctv.json` | 행정안전부 전국CCTV표준데이터(15013094, API 없음 → 시·도별 CSV), 설치 목적 생활방범·다목적만, 위도·경도·카메라 대수. 위치만(개수·점수 없음) | 수시 | **PC** CSV를 `.cache\inbox`에 넣고 `npm run pc-refresh`(또는 `npm run build-cctv -- 파일들`) | 400일 |
 | 공중화장실 좌표 | `life/toilet-geo.json` | 내비게이션용DB | 화장실 새로 받을 때 | **PC** `npm run pc-refresh` | 파일 없음 |
 | 지하철 노선·역(출퇴근) | `subway.json` | 서울교통공사 역간거리(15057802) + 도시철도역사정보 표준데이터(15013205) | 반기, 개통 때 | **PC** `scripts/geo/subway-src`에 넣고 `python3 scripts/geo/build-subway.py` | 200일 |
 | 행정구역 경계 | `geo/`(시도·시군구·법정동·행정동 연결) | juso.go.kr 구역의 도형 | 매월(개편은 1월·7월) | **PC** `scripts/geo/build-boundaries.py` → `build-hdong.py` | 365일, 지역 못 알아본 거래 |
