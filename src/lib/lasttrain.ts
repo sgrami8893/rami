@@ -19,7 +19,10 @@ export function lastOf(center: [number, number] | null) {
   S.forEach((s, i) => { const d = km(center, [s[2], s[3]]); if (d < bd && T.d[i]) { bd = d; best = i; } });
   if (best < 0) return null;
   const nm = S[best][0];
-  const rows = S.flatMap((s, i) => (s[0] === nm ? (T.d[i] ?? []).map((r) => ({ line: s[1], r })) : []));
+  const all = S.flatMap((s, i) => (s[0] === nm ? (T.d[i] ?? []).map((r) => ({ line: s[1], r, at: [s[2], s[3]] as [number, number] })) : []));
+  // 바로 옆 역에서 끝나는 짧은 열차(충정로 → 애오개행, 서원 → 관악산행)는 집에 가는 막차로 읽히므로 뺀다(2026-12-03 버그 87). 그런 것만 있으면 그대로
+  const far = all.filter((x) => x.r[1] !== x.r[0] && km(x.at, [S[x.r[1]][2], S[x.r[1]][3]]) >= 3);
+  const rows = far.length ? far : all;
   if (!rows.length) return null;
   const top = rows.reduce((a, b) => (b.r[2] > a.r[2] ? b : a));
   return { st: nm, line: top.line, term: S[top.r[1]][0], wk: top.r[2], hol: top.r[3] >= 0 ? top.r[3] : null };

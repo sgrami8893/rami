@@ -88,7 +88,7 @@ export function openVisit(id: string, name: string, from?: HTMLElement, onClose?
         });
         return b;
       };
-      const ok = mk('o', '괜찮아요'), no = mk('x', '걸려요');
+      const ok = mk('o', '괜찮아요'), no = mk('x', '마음에 걸려요');
       const paint = () => { ok.setAttribute('aria-pressed', String(v.a[it.id] === 'o')); no.setAttribute('aria-pressed', String(v.a[it.id] === 'x')); };
       paint(); rows.push(paint);
       bs.append(ok, no);

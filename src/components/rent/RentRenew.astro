@@ -42,7 +42,7 @@ const mini = (d: ChangeDist) => { let x = 2; const ps = parts(d).map(([, v], i) 
               {r.jeonse && (
                 <>
                   <div class="bs-grid">
-                    <div class="bs-c"><span class="l">전세 재계약 보증금</span><b class="v num">보통 {sg(r.jeonse.median)}</b><span class="s"><span class="nw">최근 1년 {n(r.jeonse.n)}건</span><br /><span class="nw">절반이 {sg(r.jeonse.p25)}~{sg(r.jeonse.p75)}</span></span></div>
+                    <div class="bs-c"><span class="l">전세 재계약 보증금</span><b class="v num">보통 {sg(r.jeonse.median)}</b><span class="s"><span class="nw">최근 1년 {n(r.jeonse.n)}건</span><br /><span class="nw">{r.jeonse.p25 === 0 && r.jeonse.p75 === 0 ? '대부분 그대로 재계약했어요' : `절반이 ${sg(r.jeonse.p25)}~${sg(r.jeonse.p75)}`}</span></span></div>
                     {r.market2y ? (
                       <div class="bs-c"><span class="l">새 전세 계약</span><b class="v num">2년 새 {sg(r.market2y.pct)}</b><span class="s">같은 넓이 새 계약끼리<br />견준 값(같은 집 아님)</span></div>
                     ) : (

@@ -582,10 +582,10 @@ function mountTab() {
     if (b) { kk('건물 이력 열기', { 건물: b.name, id }); show(b); return; }
     // 페이지가 없는 옆 동(아파트만 있는 동 등)·옆 시군구 건물: 그 파일을 읽어 여기서 이력을 연다(2026-11-30 사용자 '옆 동 안 눌림')
     const other = typeof d === 'string' ? undefined : d.file;
-    kk(other ? '다른 시·군·구 파일에서 찾는 중' : '이 화면 자료에 없는 건물', { id, 파일: other ?? '' });
+    kk(other ? '옆 지역 자료에서 찾고 있어요' : '이 화면 자료에 없는 건물', { id, 파일: other ?? '' });
     const miss = () => toast('이 건물의 거래 이력을 이 화면에서 찾지 못했어요. 지도를 조금 더 확대해 다시 눌러 주세요.');
     if (!other) { miss(); return; }
-    void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else { kk('그 파일에도 없음', { id }); if (x) miss(); } });
+    void loadBld(src, other).then((x) => { const ob = x?.list.find((y) => y.id === id); if (x && ob) { kk('건물 이력 열기', { 건물: ob.name, id }); show(ob, x); } else { kk('옆 지역 자료에도 없어요', { id }); if (x) miss(); } });
   };
   document.addEventListener('rent:bld-open', onOpen);
   const onGroup = (e: Event) => {

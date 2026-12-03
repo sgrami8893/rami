@@ -59,8 +59,11 @@ function weekRows(days: ([string, string] | null)[]) {
 /** 화장실 개방시간 글자 → 8칸(매일 같은 시간일 때만) */
 const toiletDays = (open: string): ([string, string] | null)[] | null => {
   if (open === '24시간') return Array(8).fill(['0000', '2400']);
-  const m = /^(\d{2}):(\d{2})~(\d{2}):(\d{2})$/.exec(open);
-  return m ? Array(8).fill([`${m[1]}${m[2]}`, `${m[3]}${m[4]}`]) : null;
+  // 밤늦게 닫는 곳은 '~새벽 01:00'·'~밤 12:30'으로 온다(normOpen)
+  const m = /^(\d{2}):(\d{2})~(?:(?:새벽|밤) )?(\d{2}):(\d{2})$/.exec(open);
+  if (!m) return null;
+  const h = /밤 12/.test(open) ? '00' : m[3];
+  return Array(8).fill([`${m[1]}${m[2]}`, `${h}${m[4]}`]);
 };
 
 export type PlacePt = { name: string; href: string; lat: number; lng: number };

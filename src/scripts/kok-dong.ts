@@ -71,7 +71,7 @@ function mount(root: HTMLElement) {
       const b = k === 'j' ? `전세 ${won(dep)}까지` : `월세 ${won(dep)} / ${mon}만까지`;
       // 예산 안 거래(2026-12-02 '글보다 그래프'): 최근 12개월 전체를 막대 하나로 나눠 안쪽/넘음. 마우스 올리면·누르면 N건 · N%
       const pcT = (x: number) => (all ? Math.round((x / all) * 100) : 0);
-      const bar = all ? kcSeg([{ l: '예산 안쪽', n: h, c: 0, tip: { t: `${b} ${TN[t]}`, v: `${h.toLocaleString('ko-KR')}건 · 약 ${pcT(h)}%`, r: [['', '최근 12개월 거래', `${all.toLocaleString('ko-KR')}건`]] } }, { l: '예산 넘음', n: all - h, c: 4, tip: { t: '예산을 넘은 거래', v: `${(all - h).toLocaleString('ko-KR')}건 · 약 ${pcT(all - h)}%` } }], { label: `최근 12개월 ${TN[t]} 거래 ${all}건 중 예산 안쪽` }) : '';
+      const bar = all ? kcSeg([{ l: '예산 안쪽', n: h, c: 0, tip: { t: `${b} ${TN[t]}`, v: `${h.toLocaleString('ko-KR')}건 · 약 ${pcT(h)}%`, r: [['', '최근 12개월 거래', `${all.toLocaleString('ko-KR')}건`]] } }, { l: '예산 넘음', n: all - h, c: 4, tip: { t: '예산을 넘은 거래', v: `${(all - h).toLocaleString('ko-KR')}건 · 약 ${pcT(all - h)}%` } }], { label: `최근 12개월 ${TN[t]} 거래 ${all}건 중 예산 안쪽`, named: true }) /* 칸 안에 이름을 같이(버그 74: 회색 칸 '90%'가 예산 안으로 읽혔다) */ : '';
       lines.push(`<div class="kokd-me-i kokd-bg"><span>${esc(b)} ${TN[t]}</span><b>${h.toLocaleString('ko-KR')}건</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중</small>${bar}</div>`);
     }
     if (to && self?.[9]) {
@@ -85,12 +85,12 @@ function mount(root: HTMLElement) {
       if (place) {
         let txt = '', crowdHtml = '', bus: Bus | null = null;
         // 버스+지하철(2026-12-02): 버스를 타는 길이 가장 짧으면 그 길을 쓰고, 지하철만 타거나 걷는 길이면 아래 지하철 칸(오르막·막차·붐빔)을 그대로
-        let tx: { min: number; mode: 'walk' | 'bus' | 'sub' | 'mix'; legs: Parameters<typeof legText>[0] } | null = null;
-        if (by !== 'c' && g && (bus = await loadBus().catch(() => null))) { const x = fromPlaceTransit(g, bus, place.ll)(self[9]); if (x.min !== null && !x.walk && x.mode !== 'sub') tx = x; }
+        let tx: { min: number; mode: 'walk' | 'bus' | 'sub' | 'mix'; legs: Parameters<typeof legText>[0] } | null = null, txMin: number | null = null;
+        if (by !== 'c' && g && (bus = await loadBus().catch(() => null))) { const x = fromPlaceTransit(g, bus, place.ll)(self[9]); if (x.min !== null && !x.walk) txMin = x.min; if (x.min !== null && !x.walk && x.mode !== 'sub') tx = x; }
         if (to === `d${code}`) txt = '이 동네 안'; // 출퇴근 곳이 이 동이면 '걸어서 0분' 대신(2026-12-03 버그 29)
-        else if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
+        else if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = a === b ? `자차 약 ${a}분` : `자차 ${a}~${b}분`; }
         else if (tx) txt = `${modeLabel(tx.mode)} ${tx.min}분<small>${esc(legText(tx.legs))} · 어림</small>`;
-        else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${Math.max(1, x.min)}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
+        else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${Math.max(1, x.min)}분` : `지하철 ${txMin ?? x.min}분`; /* 분은 동네 찾기 목록과 같은 계산(버스 자료 포함)으로(버그 84) */ if (x.min !== null && !x.walk) {
             // 역까지 오르막(2026-12-02): 그 길에 타는 역에서 이 동 집들까지(src/data/elev.json, 5m 안쪽은 적지 않음)
             const up = (JSON.parse(root.dataset.elev || '[]') as [number, number][]).find((e) => e[0] === x.si)?.[1];
             // 막차(2026-12-02): 도착지 쪽 역에서 이 길에 타는 역(x.si)까지 열차로 오는 가장 늦은 평일 출발(시각표, /geo/late.json)
@@ -122,7 +122,7 @@ function mount(root: HTMLElement) {
         if (p2) {
           let t2 = '';
           if (to2 === `d${code}`) t2 = '이 동네 안';
-          else if (by === 'c') { const [a, b] = carMin(self[9], p2.ll); t2 = `자차 ${a}~${b}분`; }
+          else if (by === 'c') { const [a, b] = carMin(self[9], p2.ll); t2 = a === b ? `자차 약 ${a}분` : `자차 ${a}~${b}분`; }
           else if (g) { const x = bus ? fromPlaceTransit(g, bus, p2.ll)(self[9]) : null; const y = x && x.min !== null ? x : null; if (y) t2 = y.walk ? `걸어서 ${Math.max(1, y.min)}분` : `${modeLabel(y.mode)} ${y.min}분`; else { const z = fromPlace(g, p2.ll)(self[9]); t2 = z.min === null ? `가까운 역 ${z.near}km` : z.walk ? `걸어서 ${Math.max(1, z.min)}분` : `지하철 ${z.min}분`; } }
           if (t2) lines.splice(1, 0, `<div class="kokd-me-i"><span>${esc(p2.n)}까지 <small>함께 사는 사람</small></span><b>${t2}<small>어림</small></b></div>`);
         }

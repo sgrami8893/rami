@@ -10,7 +10,7 @@ interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: 
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---
 <div class={`v-rentmode flex flex-wrap gap-2 ${cls}`} hidden>
-  <div class="v-seg" role="group" aria-label="주택 유형">
+  <div class="v-seg" role="group" aria-label="집 종류">
     <button type="button" data-rm-t="a" aria-pressed="true">아파트</button>
     <button type="button" data-rm-t="v" aria-pressed="false">빌라</button>
     <button type="button" data-rm-t="o" aria-pressed="false">오피스텔</button>

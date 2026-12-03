@@ -5,8 +5,8 @@
 interface Props { tool: 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'muin' }
 const { tool } = Astro.props;
 const CH: Record<Props['tool'], [string, string][]> = {
-  pharmacy: [['open', '지금 여는 곳'], ['sun', '일요일'], ['late', '밤 9시 넘어']],
-  clinic: [['open', '지금 여는 곳'], ['late', '밤 9시 넘어'], ['sun', '일요일'], ['hol', '공휴일']],
+  pharmacy: [['open', '지금 여는 곳'], ['sun', '일요일'], ['late', '밤 9시 넘어서도']],
+  clinic: [['open', '지금 여는 곳'], ['late', '밤 9시 넘어서도'], ['sun', '일요일'], ['hol', '공휴일']],
   sports: [['f-g', '체육관'], ['f-p', '수영장']],
   toilet: [['24h', '24시간'], ['f-d', '기저귀 교환대'], ['f-a', '장애인용 칸']],
   muin: [['open', '지금 되는 곳'], ['24h', '24시간'], ['wkend', '주말']],
