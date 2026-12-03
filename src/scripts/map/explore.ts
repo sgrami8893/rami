@@ -89,11 +89,22 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       <button type="button" data-mode="solo">혼자 살아요</button><button type="button" data-mode="duo">둘이 살아요</button></div>
     <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
     <a class="ex-go" href="/kok/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>출퇴근으로 찾기</a>
-    <div class="ex-got" hidden></div>`;
+    <div class="ex-got" hidden></div>
+    <a class="ex-me" hidden></a>`;
   const card = document.createElement('div');
   card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
   for (const el of [ctl, card]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   const input = ctl.querySelector<HTMLInputElement>('input')!, got = ctl.querySelector<HTMLElement>('.ex-got')!;
+  // '내 위치'를 누른 사람에게만 우리 동네 바로 가기 한 줄(2026-12-03 사용자 추천안: 이미 사는 사람이 다시 올 이유). 묻지 않고, 누르기 전엔 안 보임.
+  // 동 가운데가 가장 가까운 동(경계 판정이 아니라서 '가까운 동네'라고 씀). 좌표는 저장·전송하지 않음
+  const meLink = ctl.querySelector<HTMLAnchorElement>('.ex-me')!;
+  const showMe = (lat: number, lng: number) => {
+    const at = L.latLng(lat, lng);
+    const d = idx?.dong.filter((x) => x[4]).reduce<Dg | null>((m, x) => (!m || at.distanceTo([x[0], x[1]]) < at.distanceTo([m[0], m[1]]) ? x : m), null);
+    if (!d || at.distanceTo([d[0], d[1]]) > 3000) { meLink.hidden = true; return; }
+    meLink.href = d[4]!; meLink.innerHTML = `<span>내 위치에서 가까운 동네</span><b>${esc(d[2])} 화면 보기 ›</b>`; meLink.hidden = false;
+  };
+  wrap.addEventListener('kk:me', (e) => { const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail; showMe(lat, lng); }, { signal });
   const pc = () => matchMedia('(min-width: 1024px)').matches;
   const place = () => {
     const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
@@ -234,7 +245,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     focus(_f: Focus) {},
     hover() {},
     resize() { place(); map.invalidateSize(); void draw(); },
-    me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
+    me(pt) { showMe(pt.lat, pt.lng); me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
     destroy() { ac.abort(); ctl.remove(); card.remove(); wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
   };
 }

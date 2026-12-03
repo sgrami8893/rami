@@ -2420,6 +2420,9 @@ html.home-cmp-on { overflow: hidden; }
 .ex-in:focus-within { box-shadow: inset 0 0 0 2px #3B7366; background: #fff; }
 .ex-got { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: calc(13px * var(--fs, 1)); color: #4E5968; }
 .ex-got[hidden] { display: none; }
+.ex-me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 0 2px; font-size: calc(14px * var(--fs, 1)); color: #4E5968; }
+.ex-me[hidden] { display: none; }
+.ex-me b { color: var(--kk-act); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ex-chip { padding: 3px 8px; border-radius: 8px 8px 8px 2px; background: #E4EEEA; color: #2E5C51; font-weight: 800; }
 .ex-got button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: #6B7684; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ex-card { margin-top: 16px; padding: 16px 16px 14px; border-radius: 16px; background: #F6F8F7; }
@@ -2454,6 +2457,8 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #3B7366; font-weight: 700; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); text-decoration: none; white-space: nowrap; }
 .ex-on-map .ex-q:focus-within, .ex-on-map .ex-q:has(input:not(:placeholder-shown)) { flex-basis: 100%; order: 2; }
 .ex-on-map .ex-got { order: 3; flex-basis: 100%; }
+.ex-on-map .ex-me { order: 4; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(20 40 34 / .16); }
+.ex-on-map .ex-me span { display: none; }
 .ex-on-map.ex-carding .leaflet-bottom.leaflet-right .leaflet-control:not(.leaflet-control-attribution) { visibility: hidden; }
 .ex-on-map .ex-seg { gap: 6px; }
 .ex-on-map .ex-seg button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
