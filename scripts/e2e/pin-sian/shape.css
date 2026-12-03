@@ -17,19 +17,16 @@ html[data-shape="E1"] .mv-bpin-wrap .kk-pin.kk-b2::before { left: -3px !importan
 html[data-shape="E1"] .mv-bpin-wrap .kk-pin.kk-b2 > .kk-x { left: 0; transform: none; }
 html[data-shape="E1"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover) { border-radius: 16px 2px 16px 1px !important; }
 
-/* ── E2 열쇠 꼬리표 ── */
-html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2 { padding-bottom: 7px !important; border-radius: 0 !important; background: #fff !important;
-  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 7px), calc(50% + 7px) calc(100% - 7px), 50% 100%, calc(50% - 7px) calc(100% - 7px), 0 calc(100% - 7px), 0 9px);
-  transform: translate(-50%, -100%) !important; transform-origin: 50% 100% !important; }
+/* ── E2 열쇠 꼬리표: 모양은 뒤판(::after)에만 잘라 그려서 위에 뜨는 이름 카드가 잘리지 않게 ── */
+html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2 { padding-bottom: 7px !important; border-radius: 0 !important; background: transparent !important; isolation: isolate;
+  transform: translate(-50%, -100%) !important; transform-origin: 50% 100% !important; --e2-top: #3B7366; --e2-body: #fff; }
 html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2::before { display: none !important; }
-html[data-shape="E2"] .kk-b2 > s, html[data-shape="E2"] .kk-b2 > .kk-more { border-radius: 0 !important; padding-top: 5px !important; }
+html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--e2-top) 0 20px, var(--e2-body) 20px);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 7px), calc(50% + 7px) calc(100% - 7px), 50% 100%, calc(50% - 7px) calc(100% - 7px), 0 calc(100% - 7px), 0 9px); }
+html[data-shape="E2"] .kk-b2 > s, html[data-shape="E2"] .kk-b2 > .kk-more { background: transparent !important; border-radius: 0 !important; padding-top: 5px !important; height: 20px; box-sizing: border-box; }
 html[data-shape="E2"] .kk-b2 > s { padding-left: 17px !important; position: relative; }
-/* 고리 구멍(꼬리표의 둥근 구멍) */
-html[data-shape="E2"] .kk-b2 > s::before { content: ''; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px; margin-top: -1.5px; border-radius: 50%; background: #fff; box-shadow: inset 0 1px 1px rgb(0 0 0 / .25); }
-html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover) { transform: translate(-50%, -100%) !important; background: #3B7366 !important; }
-html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2 > .kk-x { clip-path: none; }
-/* 이름 카드가 clip-path에 잘리지 않게: 고름·올림 때는 이름 카드를 핀 밖(겉 칸)에 그린 것처럼 위로 */
-html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover), html[data-shape="E3"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover) { overflow: visible; }
+html[data-shape="E2"] .kk-b2 > s::before { content: ''; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px; margin-top: -1px; border-radius: 50%; background: #fff; box-shadow: inset 0 1px 1px rgb(0 0 0 / .3); }
+html[data-shape="E2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover) { transform: translate(-50%, -100%) !important; background: transparent !important; --e2-top: #24493F; --e2-body: #3B7366; }
 
 /* ── E3 압정 콕 ── */
 html[data-shape="E3"] .mv-bpin-wrap .kk-pin.kk-b2 { padding-bottom: 12px !important; border-radius: 14px 14px 0 0 !important; background: transparent !important;
