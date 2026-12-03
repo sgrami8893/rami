@@ -112,7 +112,7 @@ function block(k: Key, onChange: () => void) {
     lo.value = String(a); hi.value = String(b);
     const n = steps.length - 1;
     fillEl.style.left = `${(a / n) * 100}%`; fillEl.style.right = `${100 - (b / n) * 100}%`;
-    const vt = (i: number) => { const v = steps[i]; return v === null ? '끝없음' : k === 'ar' ? `${v}제곱미터, 약 ${py(v)}평` : k === 'pm' ? `월 ${v}만 원` : v === 0 ? '0원' : `${short(v)} 원`; };
+    const vt = (i: number) => { const v = steps[i]; return v === null ? '제한 없음' : k === 'ar' ? `${v}제곱미터, 약 ${py(v)}평` : k === 'pm' ? `월 ${v}만 원` : v === 0 ? '0원' : `${short(v)} 원`; };
     lo.setAttribute('aria-valuetext', vt(a)); hi.setAttribute('aria-valuetext', vt(b));
     const r: Rng = [steps[a] as number, steps[b]];
     val.textContent = isAll(r) ? '전체' : rngText(k, r);

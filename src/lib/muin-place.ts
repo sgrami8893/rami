@@ -10,7 +10,7 @@ const SIDOS = (['seoul', 'gyeonggi', 'incheon'] as SidoSlug[]).filter((s) => sta
 const n = (x: number) => x.toLocaleString('ko-KR');
 
 export function muinPlace(sido?: SidoSlug, sg?: string | null, dong?: string | null): PlaceLevel[] {
-  const out: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '수도권 전체', items: SIDOS.map((s) => ({ label: sidoShort(s), href: regionPath(s) })), all: { label: '발급기 처음', href: '/muin/' } }];
+  const out: PlaceLevel[] = [{ label: sido ? sidoShort(sido) : '수도권 전체', items: SIDOS.map((s) => ({ label: sidoShort(s), href: regionPath(s) })), all: { label: '발급기 전체', href: '/muin/' } }];
   if (!sido) return out;
   const sggs = stats.filter((x) => x.sido === sido).sort((a, b) => a.sigunguName.localeCompare(b.sigunguName, 'ko'));
   const cur = sg ? sggs.find((x) => x.sigungu === sg) : undefined;

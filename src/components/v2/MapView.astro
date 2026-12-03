@@ -31,7 +31,7 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
       <div class="map-canvas absolute inset-0" data-kind={kind} data-tool={Astro.url.pathname.split('/')[1] || undefined} data-src="/geo/rent/" data-bsrc={kind === 'rent' && HAS_BUILDINGS ? '/geo/rent-b/' : undefined} data-osrc={kind === 'rent' && HAS_BUILDINGS && HAS_OUTLINES ? '/geo/rent-o/' : undefined}
         data-cfg={JSON.stringify(cfg)} data-nv={NAVER_MAP.key || undefined} data-focus={kind === 'rent' && !keepView ? JSON.stringify(cleanFocus) : undefined}
         data-points={kind === 'pins' ? JSON.stringify(points) : undefined} data-focus-id={focusId} data-area={kind === 'pins' && area ? JSON.stringify(area) : undefined}>
-        <p class="map-loading flex h-full flex-col items-center justify-center gap-2 text-cap text-ink-3" role="status"><Logo size={40} class="ml-pin" /><span class="ml-t">지도를 펼치고 있어요</span></p>
+        <p class="map-loading flex h-full flex-col items-center justify-center gap-2 text-cap text-ink-3" role="status"><Logo size={40} class="ml-pin" /><span class="ml-t">지도를 불러오고 있어요</span></p>
       </div>
       {kind === 'pins' && Astro.url.pathname.startsWith('/parking/') && (
         <div class="mv-legend mv-legend-pins" aria-hidden="true">
