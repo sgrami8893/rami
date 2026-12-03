@@ -37,7 +37,7 @@ import { hdongOf } from './hdong.ts';
 /** 전월세 위치 줄: 시·도 › 시·군·구 › 동 */
 export function rentPlace(sido?: SidoSlug, sg?: string, dong?: string | null): PlaceLevel[] {
   const out: PlaceLevel[] = [];
-  out.push({ label: sido ? sidoShort(sido) : '수도권 전체', items: SIDOS.map((s) => ({ label: sidoShort(s), href: rentPath(s) })), all: { label: '전월세 처음', href: '/rent/' } });
+  out.push({ label: sido ? sidoShort(sido) : '수도권 전체', items: SIDOS.map((s) => ({ label: sidoShort(s), href: rentPath(s) })), all: { label: '전월세 전체', href: '/rent/' } });
   if (!sido) return out;
   const sgs = sigunguOf(sido);
   out.push({ label: sg ? sgs.find((x) => x.sigungu === sg)?.sigunguName ?? sg : '시·군·구', items: sgs.map((x) => ({ label: x.sigunguName, href: rentPath(sido, x.sigungu) })), all: { label: `${sidoShort(sido)} 전체`, href: rentPath(sido) } });
