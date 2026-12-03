@@ -69,7 +69,7 @@ const amt = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; ret
 const short = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
 export const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
 const lastDeal = (b: Bld) => b.units.flatMap((u) => u.deals).filter((d) => d.m === b.last).sort((a, c) => c.dep - a.dep)[0];
-const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${short(d.dep)}/${d.mon}` : `전세 ${amt(d.dep)}`);
+const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${d.dep >= 10000 ? short(d.dep) : d.dep.toLocaleString('ko-KR')}/${d.mon}만` : `전세 ${amt(d.dep)}`);
 
 // ---- 지도 알약·미니 카드용 요약(2026-11-27 제미나이 14:06 합의: 'N건' 대신 대표 가격, 누르기 전 스캔) ----
 const med = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : Math.round((a[n / 2 - 1] + a[n / 2]) / 2)) : 0; };
@@ -487,8 +487,10 @@ function mountTab() {
         v.append(document.createTextNode(x.text));
       } else {
         t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`));
-        const d = lastDeal(b);
-        v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, b.last)} 계약`));
+        // 고른 종류(월세/전세)의 가장 최근 계약을 먼저(2026-12-03 버그 찾기: 월세를 골라도 전세가 보였다). 그 종류가 없을 때만 다른 종류
+        const kNow = rentMode().k, mine = kindDeals(b.units.flatMap((u) => u.deals), kNow);
+        const d = mine.length ? mine.reduce((a, c) => (c.m > a.m || (c.m === a.m && c.dep > a.dep) ? c : a)) : lastDeal(b);
+        v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, d.m)} 계약${mine.length ? '' : ` · ${kNow === 'j' ? '전세' : '월세'} 없음`}`));
       }
       row.append(t, v, starBtn(homeOf(b)));
       if (nl) { row.classList.add('has-near'); row.append(nl); } // 출퇴근·걸어서 한 줄은 줄 전체 폭으로(폰에서 값 칸과 다투지 않게)
@@ -602,7 +604,7 @@ function mountTab() {
     // 건물 이력을 보던 중 전세↔월세처럼 같은 건물 종류 안에서 바꾸면: 이력은 그대로 두고 값만 새로, 지도는 보던 자리 그대로(2026-12-03 사용자 '위치가 바껴')
     if (!hist.hidden && opened && opened.b.t === bldType()) { const o = opened; group = null; shown = STEP; pick(); draw(); open(o.b, o.from, o.area, true); return; }
     // 종류가 바뀌어 그 건물이 목록에 없으면 목록으로 — 이때도 지도는 옮기지 않는다
-    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; bldOn(false); opened = null; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: null, lat: null, lng: null, keep: true } })); }
+    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; bldOn(false); opened = null; if (/^#bldg?=/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); /* 닫힌 건물이 주소에 남지 않게(버그 찾기 11번) */ document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: null, lat: null, lng: null, keep: true } })); }
     group = null; shown = STEP; pick(); draw();
   };
   document.addEventListener('rent:mode', onMode);

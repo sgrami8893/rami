@@ -20,7 +20,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const won = (v: number | null) => {
   if (v === null) return '–';
   const e = Math.floor(v / 10000), r = v % 10000;
-  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : r.toLocaleString('ko-KR');
+  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; // '만' 빠지면 '3억 380원'으로 읽힘(2026-12-03 버그 찾기)
 };
 const pct = (v: number | null) => (v === null ? '<span class="cmp-na">거래 적음</span>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`);
 const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
@@ -121,7 +121,7 @@ function mount(root: HTMLElement) {
         ${row('1년 변화', (r) => pct(r[6][ti * 2]))}
         ${row('거래', (r) => `${m(r)[1].toLocaleString('ko-KR')}건`)}
         ${grp(`${TN[t]} 월세`)}
-        ${row('보증금 / 월', (r) => (m(r)[2] === null ? '–' : `${won(m(r)[2])} / ${m(r)[3]}`))}
+        ${row('보증금 / 월', (r) => (m(r)[2] === null ? '–' : `${won(m(r)[2])} / ${m(r)[3]}만`))}
         ${row('1년 변화', (r) => pct(r[6][ti * 2 + 1]))}
         ${row('거래', (r) => `${m(r)[4].toLocaleString('ko-KR')}건`)}
         ${grp('생활')}
