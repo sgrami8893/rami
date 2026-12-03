@@ -10,7 +10,9 @@ import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, 
 import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { clock } from '../lib/clock.ts';
 import { kcSeg, esc as kesc } from '../lib/kc.ts';
-import { getMyDong, setMyDong } from './my-dong.ts';
+import { getMyDong, setMyDong, isMyDongPage } from './my-dong.ts';
+import { closesAt, isOpenNow, hoursFromCol, todayKey } from './open-now.ts';
+import { kstNow } from '../../scripts/lib/hours.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -45,6 +47,7 @@ function mount(root: HTMLElement) {
     paintAdd();
   }));
   mineBtn(root, code, name);
+  todayMine(root);
   tourSeg(root);
   kcToggle(root);
   homeLink(root, P);
@@ -116,6 +119,47 @@ function mount(root: HTMLElement) {
 
 /** '이 동네 집 구경하기'(2026-12-02 B안): 동네 찾기 조건(ht·k·dep·mon)을 전월세 화면의 유형(t)·가격 범위(pj 또는 pd·pm)로 바꿔 넘긴다.
  *  동네 찾기 조건(to·by·pr…)도 그대로 붙여 그 화면의 '바꾸기'가 동네 찾기로 돌아오게. 원룸·다가구는 건물별 자료가 없어 카드를 숨긴다 */
+/** 오늘 우리 동네(2026-12-03 사용자 시안 A): 이 동이 우리 동네인 기기에서만 맨 위 블록을 보이고, 출퇴근·집값·집 구경은 둘러보기 아래로 내린다.
+ *  우리 동네에서 빼면 원래 순서로 되돌린다. 약국은 공개 운영시간으로 지금 여는 곳(동 가운데 1km 안) */
+let pharmP: Promise<[number, number, string, string, string, string, string, number][]> | null = null;
+function todayMine(root: HTMLElement) {
+  const box = root.querySelector<HTMLElement>('[data-today]'), below = root.querySelector<HTMLElement>('[data-mine-below]');
+  if (!box || !below) return;
+  const moved = [root.querySelector<HTMLElement>('[data-ask]'), root.querySelector<HTMLElement>('#kokd-pr')?.closest('section') ?? null, root.querySelector<HTMLElement>('[data-home]')].filter((x): x is HTMLElement => !!x);
+  const marks = moved.map((el) => { const m = document.createComment('mine-spot'); el.before(m); return m; });
+  let filled = false;
+  const fill = () => {
+    if (filled) return; filled = true;
+    const now = kstNow(), day = todayKey(now);
+    const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
+    const last = box.querySelector<HTMLElement>('[data-today-last]');
+    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; last.querySelector('.l')!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
+    const ph = box.querySelector<HTMLElement>('[data-today-ph]');
+    const c = JSON.parse(box.dataset.center || 'null') as [number, number] | null;
+    if (!ph || !c) return;
+    const m = (lat: number, lng: number) => Math.hypot((lat - c[0]) * 111_000, (lng - c[1]) * 111_000 * Math.cos((c[0] * Math.PI) / 180));
+    pharmP ??= get('/geo/pharmacy.json');
+    pharmP.then((rows) => {
+      const open = rows.map((r) => ({ r, d: m(r[0], r[1]) })).filter(({ r, d }) => d <= 1000 && (r[7] === 1 || isOpenNow(hoursFromCol(r[6]), now) === true)).sort((a, b) => a.d - b.d);
+      const l = ph.querySelector('.l')!, v = ph.querySelector('.v')!;
+      ph.hidden = false;
+      if (!open.length) { l.textContent = '지금 여는 약국'; v.textContent = '동 가운데 1km 안에는 지금 여는 곳이 없어요'; return; }
+      const f = open[0], until = f.r[7] === 1 ? '24시간' : closesAt(hoursFromCol(f.r[6]), now);
+      l.textContent = `지금 여는 약국 · 1km 안 ${open.length}곳`;
+      v.innerHTML = `${esc(f.r[2])}<s> · 걸어서 약 ${Math.max(1, Math.round(f.d / 67))}분${until ? ` · ${esc(until)}` : ''}</s>`;
+    }).catch(() => { pharmP = null; });
+  };
+  const paint = () => {
+    const on = isMyDongPage();
+    box.hidden = !on;
+    if (on) { fill(); for (const el of moved) below.before(el); }
+    else moved.forEach((el, i) => marks[i].after(el));
+  };
+  paint();
+  const ac = new AbortController();
+  document.addEventListener('dnkk:mydong', () => { if (!root.isConnected) { ac.abort(); return; } paint(); }, { signal: ac.signal });
+}
+
 /** '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에. 다시 누르면 풀린다. 다른 동이 우리 동네였으면 이 동으로 바뀐다 */
 function mineBtn(root: HTMLElement, code: string, name: string) {
   const b = root.querySelector<HTMLButtonElement>('[data-mine]');
