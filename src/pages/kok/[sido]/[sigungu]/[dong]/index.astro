@@ -84,9 +84,11 @@ const nbRows = nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(B
   return { nm: String(r[1]), sub: `${d.toFixed(1)}km`, v, txt: amt(v), href, attr: 'data-keep-q', after: intro ?? undefined, tip: { t: `${r[1]}${main ? ` ${main.name} 전세 시세` : ' 전세 시세'}`, v: amt(v), r: [['', '최근 12개월 가운데값', ''], ['t', `${dong}에서`, `${d.toFixed(1)}km`]] as [('' | 't'), string, string][] } }; });
 const nbBars = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.j ?? null, txt: amt(main?.j ?? null), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 전세 시세`, v: amt(main?.j ?? null), r: [['', '최근 12개월 가운데값', '']] } }, ...nbRows], { lw: 92, label: '옆 동네 전세 시세' }) : '';
 // 월세 판(2026-12-03 기본값 월세): 같은 동들을 월세 가운데값으로. html[data-rk]에 따라 하나만 보인다(.rk-j/.rk-w)
+// 월세는 보증금과 같이(2026-12-03 사용자 '월세는 보증금 빼고 볼 수 없다'): '1억/55만'
+const dwm = (d: number | null | undefined, v: number) => `${d == null ? '' : d >= 10000 ? `${Math.round(d / 1000) / 10}억/` : `${d.toLocaleString('ko-KR')}/`}${v}만`;
 const nbRowsW = nb.map(({ r, d }, i) => { const m = (r[5] as (number | null)[][])[ti]; const v = m?.[3] ?? null; const base = nbRows[i];
-  return { ...base, v, txt: v == null ? '–' : `${v}만`, tip: { t: `${r[1]}${main ? ` ${main.name}` : ''} 월세 시세`, v: v == null ? '–' : `${amt(m?.[2] ?? null)} / ${v}만`, r: base.tip.r } }; });
-const nbBarsW = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.wm ?? null, txt: main?.wm == null ? '–' : `${main.wm}만`, me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 월세 시세`, v: main?.wm == null ? '–' : `${amt(main.wd)} / ${main.wm}만`, r: [['', '최근 12개월 가운데값', '']] } }, ...nbRowsW], { lw: 92, label: '옆 동네 월세 시세' }) : '';
+  return { ...base, v, txt: v == null ? '–' : dwm(m?.[2], v), tip: { t: `${r[1]}${main ? ` ${main.name}` : ''} 월세 시세`, v: v == null ? '–' : `${amt(m?.[2] ?? null)} / ${v}만`, r: base.tip.r } }; });
+const nbBarsW = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.wm ?? null, txt: main?.wm == null ? '–' : dwm(main.wd, main.wm), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 월세 시세`, v: main?.wm == null ? '–' : `${amt(main.wd)} / ${main.wm}만`, r: [['', '최근 12개월 가운데값', '']] } }, ...nbRowsW], { lw: 92, label: '옆 동네 월세 시세(보증금/월세)' }) : '';
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);

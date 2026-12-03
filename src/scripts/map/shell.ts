@@ -50,6 +50,12 @@ export function initMapView() {
   initSoftNav();
 }
 
+const MENU_VIEW = 'dnkk:menu-view';
+// 메뉴(PC 왼쪽 세로 메뉴·폰 아래 메뉴)를 누르는 순간의 지도 자리를 적어 둔다. 새 화면 지도가 뜨면 위에서 이어 붙인다
+if (!(window as unknown as { __kkMenuView?: 1 }).__kkMenuView) { (window as unknown as { __kkMenuView?: 1 }).__kkMenuView = 1;
+  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href]'); const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
+    if (!a || !m || !m.getContainer().isConnected) return; const c = m.getCenter();
+    try { sessionStorage.setItem(MENU_VIEW, JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: new URL(a.href, location.href).pathname })); } catch { /* 없음 */ } }, true); }
 const rowsOf = () => [...document.querySelectorAll<HTMLElement>('#main [data-key], #main [data-map-id]')];
 const keyOf = (r: HTMLElement) => r.dataset.key ?? r.dataset.mapId ?? '';
 
@@ -125,6 +131,13 @@ function setup() {
     const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : await import('./pins.ts');
     const l = await mod.mount(ctx);
     layer = l;
+    // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.
+    // 담은 곳(담은 것을 한눈에)·동네 찾기(수도권에서 고르는 화면)는 그 화면이 정한 자리를 쓴다
+    try { const v = JSON.parse(sessionStorage.getItem(MENU_VIEW) ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string } | null;
+      sessionStorage.removeItem(MENU_VIEW);
+      const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void } }).kkMap;
+      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const go = () => m.setView([v.lat, v.lng], v.z, { animate: false }); requestAnimationFrame(go); setTimeout(go, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
+    } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }
     canvas.querySelector('.map-loading')?.remove(); // 경계·핀까지 다 그린 뒤에 치운다
     if (pendingFilter !== undefined) l.filter?.(pendingFilter);
     if (pendingMe) { l.focus(pendingMe.focus); l.me?.(pendingMe.pt); pendingMe = null; }
