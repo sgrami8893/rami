@@ -1,7 +1,7 @@
 // 지도 위 '둘러보기 핀'(2026-12-01 사용자 '지도로 보여 줄 수 있으면 지도로, 읽는 것보다 눈이 빠르니').
 // 동 페이지 '걸어서 둘러보기'(시장·공원·볼거리·축제 + 걸어서 약 N분)와 첫 화면 '이번 달 축제'가 같이 쓴다.
 // 켜면 html[data-tour="1"]: 가격 카드는 숨기고(CSS), 지도를 움직여도 다른 동 화면으로 따라가지 않는다(rent.ts sync).
-// 핀은 링크(<a>)라 키보드·화면 읽기로도 누를 수 있다. 바깥 요청 없음(자료는 페이지에 실려 옴).
+// 핀은 버튼이라 키보드·화면 읽기로도 누를 수 있고, 누르면 카드(이름·종류·N분)가 뜬다. 길찾기·홈페이지는 카드 안 작은 링크(2026-12-03). 바깥 요청 없음(자료는 페이지에 실려 옴).
 import type Leaflet from 'leaflet';
 import { esc, LG, reduced } from './base.ts';
 import { FEST_IC } from '../../../scripts/lib/tour.ts';
@@ -9,7 +9,9 @@ import { SHOP_IC } from '../../../scripts/lib/shops.ts';
 export { FEST_IC };
 
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
-export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string };
+/** kind: 종류 이름(카드 둘째 줄, 없으면 k로) · d: 카드에 더 쓸 한 줄(닫는 시각 등) · noName: 종류만 알면 되는 핀(이름 숨김, 화면 읽기엔 남김) */
+export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string; kind?: string; d?: string; noName?: boolean };
+const KIND: Record<TourPt['k'], string> = { market: '시장', park: '공원', sight: '볼거리', fest: '축제', water: '물길', shop: '가게' };
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
 /** circle: 걸어서 10분 원(2026-12-03) · dots: 지금 닫힌 곳(이름 없이 회색 점) · polys: 공원 경계(옅은 초록) · home: 원 가운데 '여기' 핀 글자 */
 export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number;
@@ -50,7 +52,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     const box = map.getContainer().getBoundingClientRect();
     group.eachLayer((l) => {
       const el = (l as Leaflet.Marker).getElement()?.firstElementChild as HTMLElement | null;
-      if (!el) return;
+      if (!el || !el.classList.contains('tp')) return; // 원 이름표·'가운데' 글자는 겹침 셈에서 뺀다(핀을 가리던 문제, 폰)
       el.style.visibility = '';
       // 오른쪽 끝에 걸리면 이름표를 핀 왼쪽으로 뒤집는다(잘리지 않게)
       el.classList.remove('tp-l');
@@ -66,20 +68,24 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     if (v === shown) return;
     shown = v;
     group.clearLayers();
+    map.closePopup();
     if (!v) return;
     // 천 물길: 핀 아래 부드러운 띠(유칼립투스 옅게). 누를 수 없음
     for (const pg of v.polys ?? []) L.polygon(pg, { className: 'tp-park', interactive: false, color: '#7FA36B', weight: 1.5, opacity: 0.8, fillColor: '#9BC28A', fillOpacity: 0.22 }).addTo(group);
     if (v.circle) {
       L.circle(v.circle.c, { radius: v.circle.r, className: 'tp-ring', interactive: false, color: '#3B7366', weight: 2, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.06 }).addTo(group);
-      L.marker([v.circle.c[0] + v.circle.r / 111_320, v.circle.c[1]], { interactive: false, keyboard: false, zIndexOffset: 3500, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-rt">${esc(v.circle.t)}</span>` }) }).addTo(group);
+      L.marker([v.circle.c[0] + v.circle.r / 111_320, v.circle.c[1]], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-rt">${esc(v.circle.t)}</span>` }) }).addTo(group);
     }
     for (const d of v.dots ?? []) L.circleMarker(d, { radius: 4.5, interactive: false, stroke: false, fillColor: '#9AA3AD', fillOpacity: 0.9 }).addTo(group);
-    if (v.home && v.circle) L.marker(v.circle.c, { interactive: false, keyboard: false, zIndexOffset: 4000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
+    if (v.home && v.circle) L.marker(v.circle.c, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
     for (const ln of v.lines ?? []) L.polyline(ln, { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
-      const html = `<a class="tp tp-${p.k}" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] ?? EXTRA_IC[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s>${p.ext ? `<span class="sr-only">(${p.k === 'fest' ? '축제 홈페이지나 검색' : '카카오맵'}, 새 창)</span>` : ''}</a>`;
+      // 핀을 누르면 바로 바깥(카카오맵)으로 나가지 않고 우리 카드부터(2026-12-03 사용자). 길찾기는 카드 안 작은 링크
+      const kind = p.kind ?? KIND[p.k];
+      const html = `<button type="button" class="tp tp-${p.k}${p.noName ? ' tp-nn' : ''}" aria-haspopup="dialog" aria-label="${esc(`${p.n}, ${kind}, ${p.t}`)}"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] ?? EXTRA_IC[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s></button>`;
       const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap tp-new', iconSize: [0, 0], html }) }).addTo(group);
-      const el = m.getElement(); if (el) L.DomEvent.disableClickPropagation(el);
+      const el = m.getElement();
+      if (el) { L.DomEvent.disableClickPropagation(el); el.querySelector('button')?.addEventListener('click', () => card(p, kind, el.querySelector('button')!)); }
     });
     const ll = v.fit === 'circle' && v.circle ? [] : v.pts.map((p) => L.latLng(p.lat, p.lng));
     if (v.center) ll.push(L.latLng(v.center[0], v.center[1]));
@@ -88,8 +94,19 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     if (!ll.length) { requestAnimationFrame(place); return; }
     // 지도 칸은 시트 위까지라 시트 높이는 빼지 않는다. 폰 위는 검색칸 자리, 오른쪽은 이름표가 뻗는 자리
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 40 : 84], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
+    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 84 : 132], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
     requestAnimationFrame(place);
+  };
+  // 핀 카드: 이름·종류·걸어서 N분·더 쓸 한 줄 + 작은 링크(바깥이면 '카카오맵 길찾기 ↗', 안이면 '자세히 ›')
+  const card = (p: TourPt, kind: string, from: HTMLElement) => {
+    const out = p.k === 'fest' ? '홈페이지 ↗' : '카카오맵에서 길찾기 ↗';
+    const html = `<div class="tpc" role="dialog" aria-label="${esc(p.n)}"><b class="tpc-n">${esc(p.n)}</b><span class="tpc-k">${esc(kind)} · ${esc(p.t)}</span>${p.d ? `<span class="tpc-d">${esc(p.d)}</span>` : ''}`
+      + `<a class="tpc-a" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}>${p.ext ? `${out}<span class="sr-only">(새 창)</span>` : '자세히 ›'}</a></div>`;
+    const pop = L.popup({ className: 'tp-pop', offset: [14, -30], maxWidth: 260, minWidth: 150, autoPanPaddingTopLeft: [16, LG.matches ? 96 : 140], autoPanPaddingBottomRight: [16, 16] }).setLatLng([p.lat, p.lng]).setContent(html).openOn(map);
+    const pe = pop.getElement();
+    pe?.querySelector<HTMLElement>('.tpc-a')?.focus({ preventScroll: true });
+    pe?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); map.closePopup(pop); from.focus({ preventScroll: true }); } });
+    pop.once('remove', () => { if (document.activeElement === document.body || !document.activeElement) from.focus({ preventScroll: true }); });
   };
   map.on('zoomend moveend', () => requestAnimationFrame(place));
   // 걸어서 10분 원 자리 옮기기(2026-12-03): html[data-spot="1"]일 때 지도를 누른 자리를 알린다(dong-near.ts). 좌표는 이 기기 밖으로 나가지 않는다
