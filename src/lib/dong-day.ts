@@ -6,6 +6,7 @@ import { clock } from './lasttrain.ts';
 import { shopsNear, type ShopCover } from './shops.ts';
 import type { RentArea } from './rent.ts';
 import { kidSchools, schoolShort } from './schools.ts';
+import { erNear } from './er.ts';
 
 export type DayProps = {
   a: RentArea; code: string | null; center: [number, number] | null; cover: ShopCover[];
@@ -13,7 +14,7 @@ export type DayProps = {
   water?: { n: string; min: number } | null; park?: { n: string; min: number } | null;
   homes?: [number, number][];
 };
-export type DayRow = { k: string; t: string; v: string; s: string };
+export type DayRow = { k: string; t: string; v: string; s: string; s2?: string };
 
 export function dayRows({ a, code, center, cover, last, water, park, homes = [] }: DayProps) {
 
@@ -46,10 +47,13 @@ const near = shopsNear(center).filter((x) => ['mart', 'daiso', 'cafe', 'laundry'
 // 아이 학교(개선 32): 가장 가까운 공립 초·중학교까지 걸어서(집들 가운데 값), 초등 학급당 학생 수
 const kids = kidSchools(homes, center);
 const ke = kids.find((x) => x.k === 'e');
+// 응급실(개선 10): 집들 가운데(없으면 동 가운데)에서 가장 가까운 곳, 곧은 거리
+const hc: [number, number] | null = homes.length >= 10 ? [homes.reduce((x, h) => x + h[0], 0) / homes.length, homes.reduce((x, h) => x + h[1], 0) / homes.length] : center;
+const er = erNear(hc);
 const rows: DayRow[] = [
   hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
   conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
-  { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}` },
+  { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
   last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역 ${last.line} ${last.term}행` } : null,
   walk ? { k: 'wkd', t: '주말', v: `${walk.n.replace(/\s*\([^)]*\)/g, '')}까지 걸어서 ${walk.min}분`, s: water && park ? `공원까지 ${park.min}분` : '' } : null,
   wol ? { k: 'mon', t: '한 달 집값', v: `${wol.nm} 월세 ${amt(wol.dep)}/${wol.mon}만`, s: `최근 12개월 ${nf(wol.n)}건의 가운데 값` } : null,
@@ -57,7 +61,7 @@ const rows: DayRow[] = [
 ].filter((x): x is DayRow => !!x);
 // 아이 학교는 띠 밖 접힌 줄(2026-12-03 사용자: 혼자·둘이와 상관없이 아이가 있을 수도 없을 수도 → 모두에게 '아이가 있다면 ▸')
 const kid: DayRow | null = kids.length ? { k: 'kid', t: '아이 학교', v: kids.map((x) => `${schoolShort(x.name)} 걸어서 ${x.min}분`).join(' · '), s: [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명(수도권 초등 가운데 ${Math.round(ke.mid ?? 0)}명)` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') } : null;
-return { rows, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+return { rows, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
