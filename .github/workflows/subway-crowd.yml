@@ -1,5 +1,5 @@
 # 출근길 붐빔(2026-12-02): 서울교통공사 지하철 혼잡도(공공데이터포털 15071311)가 분기마다 새 파일로 올라오면
-# 가장 최근 파일을 받아 역·방향별로 맞추고(scripts/geo/build-crowd.py) main에 커밋한다. 키: 비밀값 DATA_GO_KR_KEY.
+# 가장 최근 파일을 받아 역·방향별로 맞추고(scripts/geo/build-crowd.py) dev에 커밋한다. 키: 비밀값 DATA_GO_KR_KEY.
 name: 지하철 혼잡도 받기
 on:
   schedule:
@@ -26,7 +26,7 @@ jobs:
         run: python3 scripts/geo/build-crowd.py
       - name: 검사
         run: npm test
-      - name: main에 커밋
+      - name: dev에 커밋(다음 묶음 배포 때 사이트에 반영)
         run: |
           git config user.name "dongnekokkok-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -34,7 +34,7 @@ jobs:
           if git diff --cached --quiet; then echo "바뀐 혼잡도가 없어요"; exit 0; fi
           git commit -q -m "지하철 혼잡도 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1

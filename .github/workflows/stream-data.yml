@@ -52,7 +52,7 @@ jobs:
           git add src/data/life/streams.json
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "천 물길 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
           for i in 1 2 3; do
             git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
             sleep 10
