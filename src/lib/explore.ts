@@ -1,7 +1,7 @@
 // 첫 화면 '동네 알아 가기 지도'(2026-12-02 사용자 D안: '메인만의 얼굴', 동마다 좋은 점 한 줄, 가격 없음).
 // 시·군·구: 이름 + 이번 달 축제가 있으면 'N월 축제'. 동: 걸어서 15분 안 이번 달 축제, 없으면 공원·볼거리 하나.
 // 전통시장은 쓰지 않는다(2026-12-02 사용자 '시장은 빼자'). 모든 동네 같은 방식, 순위·판정 없음.
-import type { TourRow } from '../../scripts/lib/tour.ts';
+import { tidyRow, type TourRow } from '../../scripts/lib/tour.ts';
 import { walkOf } from './tour.ts';
 import { KOK_PAGES, kokPath } from './kok.ts';
 import { DONG_PAGES, rentPath, stats } from './rent.ts';
@@ -12,7 +12,7 @@ type Geo = { features: { properties: Record<string, unknown> }[] };
 const emd = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
 const sgg = import.meta.glob<Geo>('../data/geo/sgg.json', { eager: true, import: 'default' });
 const tour = import.meta.glob<{ default: { rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
-const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market' && r.k !== 'fest'); // 축제도 뺌(2026-12-03 사용자)
+const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market' && r.k !== 'fest').map(tidyRow); // 축제도 뺌(2026-12-03 사용자)
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const monthEnd = `${kst.slice(0, 8)}31`;
 const MON = Number(kst.slice(5, 7));

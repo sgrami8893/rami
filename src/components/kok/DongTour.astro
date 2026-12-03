@@ -16,7 +16,8 @@ const ICON: Record<string, string> = {
   water: '<path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2.5-2 4.5-2S19 9 21 9"/><path d="M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/><path d="M6 20h12"/>',
 };
 const label = (r: TourRow) => (r.k === 'water' ? '천 · 산책·러닝' : r.k === 'market' ? '전통시장' : r.k === 'park' || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())) ? '공원' : r.k === 'fest' ? `축제 · ${festDays(r.s, r.e)}` : r.sub);
-const sub = (r: TourRow) => (r.k === 'water' || r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
+// 이름이 이미 '…근린공원'이면 구분(근린공원)을 또 쓰지 않는다(2026-12-03 버그 찾기 36번 '랜드마크시티 17 근린공원 / 근린공원')
+const sub = (r: TourRow) => (r.k === 'park' && r.sub && r.n.replace(/\s+/g, '').endsWith(r.sub.replace(/\s+/g, '')) ? '' : r.k === 'water' || r.k === 'market' || r.k === 'park' || r.k === 'fest' ? r.sub : '');
 // 축제는 공식 홈페이지(없으면 이름 검색), 나머지는 카카오맵 그 자리
 const map = (r: TourRow) => (r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`);
 const where = (r: TourRow) => (r.k === 'fest' ? `축제 ${festLink(r).label}` : '카카오맵');

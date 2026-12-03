@@ -349,7 +349,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const ft = fc?.features.find((x) => x.properties.k === focus.dong);
       const d = ft ? (L.geoJSON(ft as unknown as GeoJSON.GeoJsonObject) as unknown as Leaflet.Polygon) : null;
       if (d) {
-        const bb = (d as unknown as Leaflet.Polygon).getBounds(), fz = map.getBoundsZoom(bb, false, L.point(64, 64));
+        let bb = (d as unknown as Leaflet.Polygon).getBounds();
+        // 법정동 경계에 강·산이 넓게 들어간 동(망원동: 절반이 한강)은 경계 상자 가운데가 물이었다(2026-12-03 버그 찾기 13번).
+        // 이 동 건물 자리(가운데 80%)로 맞춘다. 건물 파일은 어차피 알약에 쓰므로 먼저 받아 두고, 1.5초 안에 안 오면 경계로
+        if (bsrc && mode().t !== 'h') {
+          const f = fileOf()!;
+          const got = await Promise.race([import('../rent-bld.ts').then((m) => { fns ??= m; return m.loadBld(bsrc, f); }).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+          const pts = got?.list.filter((x) => x.dong === focus.dong && x.lat !== null && x.lng !== null) ?? [];
+          if (pts.length >= 5) {
+            const q = (xs: number[], p: number) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
+            const la = pts.map((x) => x.lat!), ln = pts.map((x) => x.lng!);
+            const pb = L.latLngBounds([q(la, 0.1), q(ln, 0.1)], [q(la, 0.9), q(ln, 0.9)]);
+            if (bb.contains(pb.getCenter())) bb = pb;
+          }
+        }
+        const fz = map.getBoundsZoom(bb, false, L.point(64, 64));
         // 원룸·다가구는 건물 알약이 없으니 동 전체와 옆 동 가격이 함께 보이는 거리(건물 단계 바로 앞, H_DONG~)에서 멈춘다
         map.setView(bb.getCenter(), mode().t === 'h' ? Math.max(H_DONG, Math.min(Z_BLD - 1, fz)) : Math.max(Z_BLD, Math.min(16, fz)), { animate }); return;
       }

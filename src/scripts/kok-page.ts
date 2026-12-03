@@ -27,7 +27,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const won = (v: number | null) => {
   if (v === null) return '–';
   const e = Math.floor(v / 10000), r = v % 10000;
-  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`;
+  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; // '만' 빠지면 '1억 500원'으로 읽힘(2026-12-03 버그 찾기 32번)
 };
 const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };

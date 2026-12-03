@@ -26,7 +26,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
 <BaseLayout title={`${sidoName(sido)} ${KINDS} 전월세 실거래 시세 | 시·군·구별`} description={`${sidoName(sido)} ${list.length}개 시·군·구의 ${KINDS} 전월세 실거래 ${list.reduce((s, x) => s + allN(x), 0).toLocaleString('ko-KR')}건(${periodText()})을 시·군·구별 전세·월세 중위값으로 비교해요.`} crumbs={crumbs} noindex={IS_MOCK} tool="rent" sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido)} />
-  <h1 class="v-h1">{sidoName(sido)} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
+  <h1 class="v-h1">{sidoName(sido)} <span class="rt-v">빌라 </span><span class="rt-o">오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
   <p class="mt-1 text-cap text-ink-3">{periodText()} 실제 계약된 값</p>
   <RentMode class="mt-3" />

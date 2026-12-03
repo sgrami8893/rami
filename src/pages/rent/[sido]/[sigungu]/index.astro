@@ -35,7 +35,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
 <BaseLayout title={`${a.sigunguName} ${KINDS} 전월세 실거래 시세 ${allN(a).toLocaleString('ko-KR')}건 | 동별 전세·월세`} description={rentDescription(a.sigunguName, a)} crumbs={crumbs} noindex={IS_MOCK || !sigunguIndexable(a)} tool="rent" ogImage={rentOg(a.sido, a.sigungu)} sources={RENT_SOURCES}>
   {IS_MOCK && <MockBanner />}
   <PlaceBar levels={rentPlace(sido, a.sigungu)} />
-  <h1 class="v-h1">{a.sigunguName}{subGuText(sido, a.sigungu)} <span class="rt-va">빌라·오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
+  <h1 class="v-h1">{a.sigunguName}{subGuText(sido, a.sigungu)} <span class="rt-v">빌라 </span><span class="rt-o">오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
   <RentAnswer a={a} />

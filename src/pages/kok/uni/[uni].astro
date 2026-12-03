@@ -14,7 +14,8 @@ const { h } = Astro.props as { h: Uni };
 const dorm = dormOf(h);
 const rows = hubRows(h);
 const SHOW = 30;
-const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : v.toLocaleString('ko-KR'));
+// 보증금/월세 한 줄은 지도와 같게 '1.2억/60만'·'6,000/57만'(2026-12-03 버그 찾기 32번: '1억 2,000/60만'은 '만'이 빠져 보였다)
+const amt = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : v.toLocaleString('ko-KR'));
 // 가운데값 보증금은 끝자리를 덜어 읽기 쉽게(2026-12-02 실사이트 점검 '6,025/57만'): 1억 아래 100만, 1억부터 1,000만 단위
 const tidy = (v: number) => (v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100);
 const w = (x: { dep: number | null; mon: number } | null) => (x ? `${x.dep != null ? `${amt(tidy(x.dep))}/` : ''}${x.mon}만` : null);
