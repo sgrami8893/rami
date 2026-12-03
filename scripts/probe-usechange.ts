@@ -35,35 +35,35 @@ async function get(base: string, op: string, q: Record<string, string>) {
 }
 const itemsOf = (t: string): any[] => { try { const j = JSON.parse(t); const it = j?.response?.body?.items?.item; return it ? (Array.isArray(it) ? it : [it]) : []; } catch { return []; } };
 
-// 1) 어떤 기능이 열려 있나
+
+// 1) 건축인허가 기능별 필드
 const t0 = pick[0].q;
-const OPS: [string, string][] = [];
-for (const op of ['getApBasisOulnInfo', 'getApDongOulnInfo', 'getApFlrOulnInfo', 'getApHoOulnInfo', 'getApImprprInfo', 'getApHdcrMgmRgstInfo', 'getApPlatPlcInfo', 'getApJijiguInfo', 'getApRoadRgstInfo', 'getApTmpBldInfo', 'getApDemolExtngMgmRgstInfo', 'getApWclfInfo', 'getApPklotInfo', 'getApAtchPklotInfo', 'getApExposPubuseAreaInfo', 'getApHoExposPubuseAreaInfo', 'getApArchPmsActInfo', 'getApActOulnInfo', 'getApMvInfo']) OPS.push(['ArchPmsHubService', op]);
-for (const op of ['getHpBasisOulnInfo', 'getHpActOulnInfo', 'getHsActOulnInfo', 'getHpActnOulnInfo']) OPS.push(['HsPmsHubService', op]);
-for (const op of ['getBrBasisOulnInfo', 'getBrTitleInfo', 'getBrFlrOulnInfo', 'getBrChgInfo', 'getBrHistInfo']) OPS.push(['BldRgstHubService', op]);
-const open: [string, string][] = [];
-for (const [b, op] of OPS) {
-  const { status, t } = await get(b, op, t0);
+for (const op of ['getApBasisOulnInfo', 'getApDongOulnInfo', 'getApFlrOulnInfo', 'getApHoOulnInfo', 'getApImprprInfo', 'getApHoExposPubuseAreaInfo', 'getApExposPubuseAreaInfo']) {
+  const { status, t } = await get('ArchPmsHubService', op, t0);
   const its = itemsOf(t);
-  console.log(`${b}/${op} → HTTP ${status} ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
-  if (status === 200 && /"resultCode"\s*:\s*"0+"|<resultCode>0+</.test(t)) { open.push([b, op]); if (its[0]) console.log('   필드:', Object.keys(its[0]).join(',')); }
+  console.log(`${op} → HTTP ${status} ${its.length ? '' : t.replace(/\s+/g, ' ').slice(0, 200)}`);
+  if (its[0]) console.log('   필드:', JSON.stringify(its[0]).slice(0, 1500));
   await sleep(200);
 }
-// 2) 열린 기능으로 표본 돌며 '용도변경' 흔적 세기
-const fields = /archGbCdNm|actGbCdNm|befPurps|aftPurps|Bef|Aft|chg|Chg/;
-for (const [b, op] of open.filter(([b, op]) => /Basis|Act|Chg|Hist|Flr/.test(op) && b !== 'BldRgstHubService' || op === 'getBrBasisOulnInfo')) {
-  const tally: Record<string, number> = {}; const hits: string[] = []; let withAny = 0, n = 0;
-  for (const s of pick) {
-    const { t } = await get(b, op, s.q); n++;
-    const its = itemsOf(t); if (its.length) withAny++;
-    for (const it of its) {
-      for (const [kk, vv] of Object.entries(it)) if (fields.test(kk) && vv) { const key = `${kk}=${vv}`; tally[key] = (tally[key] ?? 0) + 1; }
-      const txt = JSON.stringify(it);
-      if (/용도변경|숙박|호텔|관광/.test(txt) && hits.length < 40) hits.push(`${s.name} [${s.use}, ${s.year}] ${txt.slice(0, 400)}`);
-    }
-    await sleep(120);
+// 2) 기본개요로 표본 돌기: 건축구분 세기, 용도변경 기록 모으기
+const tally: Record<string, Record<string, number>> = { 업무시설: {}, 숙박시설: {}, 공동주택: {} };
+const bldWith: Record<string, number> = {}; const per: Record<string, number> = {};
+const hits: string[] = []; let blocked = '';
+for (const s of pick) {
+  const { status, t } = await get('ArchPmsHubService', 'getApBasisOulnInfo', s.q);
+  if (status !== 200) { blocked = t.slice(0, 200); break; }
+  const its = itemsOf(t); per[s.use] = (per[s.use] ?? 0) + 1;
+  const kinds = new Set<string>();
+  for (const it of its) {
+    const g = String(it.archGbCdNm ?? it.archGbCd ?? '?'); kinds.add(g);
+    tally[s.use] ??= {}; tally[s.use][g] = (tally[s.use][g] ?? 0) + 1;
+    if (/용도/.test(g) && hits.length < 60) hits.push(`${s.name} [지금 ${s.use}, 승인 ${s.year}] ${JSON.stringify(Object.fromEntries(Object.entries(it).filter(([k, v]) => v && !/naRoad|naBjdong|naUgrnd|naMain|naSub|rnum|sigungu|bjdong|platGb|^bun$|^ji$|splot|block|lot/.test(k))))}`.slice(0, 900));
   }
-  console.log(`\n=== ${b}/${op}: 표본 ${n}곳 중 기록 있는 곳 ${withAny}`);
-  console.log(Object.entries(tally).sort((a, c) => c[1] - a[1]).slice(0, 40).map(([a, c]) => `  ${c}  ${a}`).join('\n'));
-  console.log('  숙박·용도변경 흔적:\n' + hits.map((h) => '   - ' + h).join('\n'));
+  for (const g of kinds) { const key = `${s.use}|${g}`; bldWith[key] = (bldWith[key] ?? 0) + 1; }
+  await sleep(120);
 }
+if (blocked) console.log('막힘:', blocked);
+console.log('\n표본 수:', JSON.stringify(per));
+console.log('건축구분별 기록 수:', JSON.stringify(tally, null, 1));
+console.log('건축구분이 있는 건물 수:', JSON.stringify(bldWith, null, 1));
+console.log('\n용도변경 기록 예:\n' + hits.join('\n'));
