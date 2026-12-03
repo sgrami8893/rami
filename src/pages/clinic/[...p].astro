@@ -1,0 +1,12 @@
+---
+import PlacePage from '../../components/life/PlacePage.astro';
+import { CLINIC, LIFE_SIDOS, regions } from '../../lib/life-places.ts';
+import type { SidoSlug } from '../../../scripts/lib/regions.ts';
+export function getStaticPaths() {
+  const all = CLINIC;
+  if (!all.length) return [];
+  return [{ params: { p: undefined } }, ...LIFE_SIDOS.flatMap((s) => { const rs = regions(all, s); return rs.length ? [{ params: { p: s } }, ...rs.map((r) => ({ params: { p: `${s}/${r.sg}` } }))] : []; })];
+}
+const [sido, sg] = (Astro.params.p ?? '').split('/').filter(Boolean) as [SidoSlug?, string?];
+---
+<PlacePage tool="clinic" sido={sido} sg={sg} />

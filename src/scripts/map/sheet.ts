@@ -12,7 +12,7 @@ import { LG, reduced } from './base.ts';
 export type SheetState = 'peek' | 'half' | 'full' | 'card';
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
-export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || location.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
+export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || location.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'clinic', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
 
 type Opts = { signal: AbortSignal; settle: (s: SheetState) => void; initial: () => SheetState };
 
