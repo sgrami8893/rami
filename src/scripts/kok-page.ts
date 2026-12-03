@@ -113,6 +113,11 @@ function mount(root: HTMLElement) {
     if (st.step !== 'cand' && (u.hash === '#cand' || u.hash === '#cand-m')) u.hash = '';
     history.replaceState(history.state, '', u.href.replace(/%2C/gi, ','));
     noteUrl();
+    // 고른 집 종류·전세/월세를 전월세 화면이 이어 받는다(2026-12-03 버그 찾기 98번: '아파트 전세'로 찾고 전월세 탭을 누르면 '빌라 월세'로 열렸다)
+    if (st.dep) {
+      const d = document.documentElement.dataset; d.rt = st.t; d.rk = st.k;
+      try { localStorage.setItem('dnkk:rm:v1', st.t + st.k); } catch { /* 이번 화면만 */ }
+    }
   };
 
   // ── 단계 바꾸기 ──

@@ -21,7 +21,8 @@ export function parseWon(s: string): number | null {
   return Math.round(Number(m[1] ?? 0) * 10000 + Number(m[2] ?? 0) * 1000 + Number(m[3] ?? 0));
 }
 const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
-const gap = (v: number, unit = '') => (v > 0 ? `${easyGap(v)}${unit} 많아요` : v < 0 ? `${easyGap(-v)}${unit} 적어요` : '같아요');
+/** 차이 글자: '1억 원 적어요' / 이어 쓸 땐 '1억 원 적고'(93번: 쉼표로 두 '요'를 잇지 않는다) */
+const gap = (v: number, and = false) => (v > 0 ? `${easyGap(v)} 원 ${and ? '많고' : '많아요'}` : v < 0 ? `${easyGap(-v)} 원 ${and ? '적고' : '적어요'}` : and ? '같고' : '같아요');
 /** 정확한 금액 '1억 7,088만'(가장 최근 계약은 차이 숫자와 맞게 정확히) */
 const exact = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
 const easyGap = (v: number) => exact(v);
@@ -73,7 +74,7 @@ export function seenBox(home: HomeCand, from: string) {
       const ml = Math.min(...ds.map((x) => x.mon)), mh = Math.max(...ds.map((x) => x.mon));
       p1.append(document.createTextNode(`같은 넓이(${m2py(cur.area)}) 최근 3년 월세 ${ds.length}건은 `), h('b', '', ml === mh ? `월 ${ml}만` : `월 ${ml}~${mh}만`), document.createTextNode('이에요.'));
       const p2 = h('p', 'home-seen-r');
-      p2.append(document.createTextNode(`가장 최근 계약은 ${ymText(from, last.m)} 보증금 ${exact(last.dep)} · 월 ${last.mon}만이에요. 넣은 값과 견주면 보증금 `), h('b', '', gap(d - last.dep)), document.createTextNode(', 월세 '), h('b', '', gap(m! - last.mon)), document.createTextNode('.'));
+      p2.append(document.createTextNode(`가장 최근 계약은 ${ymText(from, last.m)} 보증금 ${exact(last.dep)} · 월 ${last.mon}만이에요. 넣은 값은 보증금이 `), h('b', '', gap(d - last.dep, true)), document.createTextNode(', 월세가 '), h('b', '', gap(m! - last.mon)), document.createTextNode('.'));
       out.append(p1, strip(ds.map((x) => x.mon), m!), p2);
     }
     out.append(h('p', 'home-seen-n', '층·방향·수리 상태에 따라 같은 넓이도 값이 달라요. 판단이 아니라 기록이에요.'));
