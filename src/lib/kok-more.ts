@@ -7,7 +7,7 @@
 import { buildingRows, buildingFiles } from './rent-buildings.ts';
 import { dongCode } from './move.ts';
 import { cmpRow } from './kok.ts';
-import { walkOf } from './tour.ts';
+import { walkOf, type WalkRow } from './tour.ts';
 import { elevOf } from './elev.ts';
 import { shopsNear } from './shops.ts';
 import { KOK, MORE_J, MORE_WD, MORE_WM, type KokType, type KokLife } from '../../scripts/lib/kok-hist.ts';
@@ -16,6 +16,16 @@ import { monthIndex } from '../../scripts/lib/rent-buildings.ts';
 const T: KokType[] = ['v', 'o', 'a'];
 const PY = 3.3058;
 type More = { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number }; l?: KokLife };
+
+/** 가장 가까운 천·공원(산책할 곳). 아주 작은 쉼터(1,000㎡ 안, 마을마당 등)·공공공지는 산책 길로 보지 않는다. 이름에 '공원'이 빠진 공원 자료('신도')는 종류를 붙인다.
+ *  볼거리로 들어온 큰 공원·숲(서울숲처럼 이름이 '숲'으로 끝나는 곳)도 넣는다(2026-12-03: 성수동1가가 '15분 안에 없음'으로 나오던 것) */
+export function greenOf(l: WalkRow[]) {
+  const clean = (n: string) => n.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  const g = l.find((r) => r.k === 'water' || (r.k === 'park' && !(Number(r.s) > 0 && Number(r.s) < 1000) && !/공지$/.test(r.n.trim())) || (r.k === 'sight' && /(공원|숲)$/.test(clean(r.n).replace(/\s+/g, ''))));
+  if (!g) return null;
+  const n = clean(g.n);
+  return { n: g.k === 'park' && !/(공원|마당|숲|광장|동산|정원|길|천)$/.test(n) ? `${n.replace(/\s+/g, '')} ${g.sub && /공원$/.test(g.sub) ? g.sub : '공원'}` : n, lat: g.lat, lng: g.lng, min: g.min };
+}
 
 let cache: { from: string; to: string; d: Record<string, More> } | null = null;
 export function kokMore() {
@@ -65,10 +75,8 @@ export function kokMore() {
     if (ll) {
       const e = elevOf(c, ll);
       const sh = new Map(shopsNear(ll).map((x) => [x.k, x.min ?? 0]));
-      // 아주 작은 쉼터(1,000㎡ 안, 마을마당 등)·공공공지는 산책 길로 보지 않는다. 이름에 '공원'이 빠진 공원 자료('신도')는 종류를 붙인다
-      const g = l.find((r) => r.k === 'water' || (r.k === 'park' && !(Number(r.s) > 0 && Number(r.s) < 1000) && !/공지$/.test(r.n.trim())) || (r.k === 'sight' && /공원$/.test(r.n.replace(/\s*\([^)]*\)\s*/g, '').trim())));
-      const gName = (r: NonNullable<typeof g>) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return r.k === 'park' && !/(공원|마당|숲|광장|동산|정원|길|천)$/.test(n) ? `${n.replace(/\s+/g, '')} ${r.sub && /공원$/.test(r.sub) ? r.sub : '공원'}` : n; };
-      m.l = [e ? e.up : null, sh.get('conv') ?? 0, sh.get('mart') ?? 0, sh.get('laundry') ?? 0, sh.get('kids') ?? 0, g ? gName(g) : '', g ? g.min : 0];
+      const g = greenOf(l);
+      m.l = [e ? e.up : null, sh.get('conv') ?? 0, sh.get('mart') ?? 0, sh.get('laundry') ?? 0, sh.get('kids') ?? 0, g ? g.n : '', g ? g.min : 0];
     }
   }
   cache = { from: '', to, d };

@@ -39,7 +39,7 @@ const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
 // 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
-type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]> };
+type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]>; links?: { from: [number, number]; to: [number, number]; n: string; t: string; i: number }[] };
 let kokInfo: KokInfo | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
@@ -723,6 +723,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
       L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
+    // 담은 동네 나란히(2026-12-03 A2안): 고른 줄의 갈 곳(역·밤 소아과·천·공원·출퇴근 곳)까지 점선 + 끝 점 + 이름표
+    for (const x of kokInfo?.links ?? []) {
+      L.polyline([x.from, x.to], { interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9, dashArray: '5 7', lineCap: 'round' }).addTo(candL);
+      L.circleMarker(x.from, { interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(candL);
+      if (!x.n) continue; // 출퇴근 곳은 목적지 핀 하나로
+      L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
+      L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+    }
     if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
   }, sig);
@@ -730,7 +738,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; flashAt = ll; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.9, easeLinearity: 0.2 }); }, sig); // 동네 찾기로 찾은 동: 부드럽게 날아가 한 번 번쩍(2026-12-01 사용자)
   document.addEventListener('kok:ask', tellBounds, sig);
   // 담은 동네 나란히: 담은 동네·출퇴근 곳이 한 화면에 다 보이게
-  document.addEventListener('kok:fit', (e) => { const pts = (e as CustomEvent<[number, number][]>).detail; if (!pts.length) return; touched = true; map.flyToBounds(L.latLngBounds(pts.map((p) => L.latLng(p[0], p[1]))), { paddingTopLeft: [40, 90], paddingBottomRight: [150, 40], maxZoom: Z_DONG + 1, animate: !reduced(), duration: 0.8 }); }, sig);
+  document.addEventListener('kok:fit', (e) => { const pts = (e as CustomEvent<[number, number][]>).detail; if (!pts.length) return; touched = true; const cm = !!document.documentElement.dataset.kokCmap; /* 폰 나란히 지도 카드가 아래를 가린다 */ map.flyToBounds(L.latLngBounds(pts.map((p) => L.latLng(p[0], p[1]))), { paddingTopLeft: cm ? [24, 110] : [40, 90], paddingBottomRight: cm ? [130, (document.getElementById('kok-cmap')?.offsetHeight ?? 220) + 20] : [150, 40], maxZoom: Z_DONG + 1, animate: !reduced(), duration: 0.8 }); }, sig);
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도 카드를 예산 안 동네 수로 바꿨어요.'); });

@@ -1613,34 +1613,6 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 /* 담은 동네 나란히(2026-12-01 '넓은 집 vs 가까운 집' 고민): 막대는 모두 같은 색, 순위·강조 없음 */
 .kok-py { font-weight: 700; color: var(--color-ink); }
 #kok .kok-seg.sm button { padding: 0 4px; font-size: calc(13.5px * var(--fs, 1)); }
-.kok-cand-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.kok-cand-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--color-bg); }
-.kok-cand-chips small { font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
-.kok-cand-chips .kok-x { margin: 0; background: #fff; }
-.kok-bn { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--color-ink); white-space: nowrap; }
-.kok-bn i { font-style: normal; color: var(--kk-act); }
-.kok-diff { margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--color-brand-weak); }
-.kok-diff-hd { display: flex; flex-direction: column; gap: 8px; }
-.kok-diff-hd h3, .kok-ax h3 { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
-.kok-diff .kok-seg { background: rgb(255 255 255 / .6); }
-.kok-diff-i { margin-top: 12px; }
-.kok-diff-i p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
-.kok-diff-i p > span { display: inline-flex; gap: 4px; align-items: center; }
-.kok-diff-i ul { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
-.kok-diff-i li { position: relative; padding-left: 14px; font-size: calc(15px * var(--fs, 1)); line-height: 1.45; color: var(--color-ink-2); }
-.kok-diff-i li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--kk-act); }
-.kok-diff-i li b { color: var(--color-ink); font-weight: 800; }
-.kok-ax { margin-top: 18px; }
-.kok-ax h3 span { font-weight: 600; color: var(--color-ink-2); }
-.kok-ax h3 small { margin-left: 6px; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
-.kok-bar, .kok-txt { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; font-size: calc(14.5px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
-.kok-txt { grid-template-columns: 92px minmax(0, 1fr); color: var(--color-ink-2); line-height: 1.4; padding: 4px 0; }
-.kok-txt a { color: var(--kk-act); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.kok-bar .kok-bn, .kok-txt .kok-bn { overflow: hidden; text-overflow: ellipsis; font-size: calc(14px * var(--fs, 1)); }
-.kok-tr { height: 10px; border-radius: 5px; background: var(--color-bg); overflow: hidden; }
-.kok-tr i { display: block; height: 100%; border-radius: 5px; background: #7FA79C; }
-.kok-bar b { min-width: 64px; text-align: right; font-weight: 800; color: var(--color-ink); white-space: nowrap; }
-.kok-bar small, .kok-txt small { font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
 /* 폰 전체 화면(html.m-full, 공용 틀)에선 머리에 이름이 있으니 '목록으로'·큰 제목은 숨김(제목은 화면 읽기용으로 남김) */
 @media (max-width: 1023px) {
   html.msheet.m-full #kok .kok-cand-back { display: none; }
@@ -2616,13 +2588,70 @@ a.kc-row:hover .nm { text-decoration: underline; text-underline-offset: 3px; tex
 .kc-pt:focus-visible .md { stroke: var(--kk-act); }
 .bld-renew .kc-seg { margin-top: 8px; }
 .bs-bar[data-kc] { cursor: default; }
-/* 담은 동네 나란히 막대(2026-12-02 콕 그래프 모양으로) */
-.kok-bar { margin: 0 -6px; padding: 2px 6px; border-radius: 8px; cursor: default; outline-offset: -2px; }
-.kok-bar:hover, .kok-bar.kc-on { background: #F5F8F7; }
-.kok-tr { height: 14px; border-radius: 0 5px 5px 0; background: var(--kc-track); }
-.kok-tr i { border-radius: 0 5px 5px 0; background: var(--kc-t); transition: background .15s; }
-.kok-bar.me .kok-tr i { background: var(--kc-b); }
-.kok-bar:hover .kok-tr i, .kok-bar.kc-on .kok-tr i { background: var(--kc-b2); }
+/* 담은 동네 나란히 = 이사 준비 비교 표(2026-12-03 사용자 A2안 '줄 누르면 지도'). 상자 없이 옅은 줄만, 점 붙은 줄을 누르면 지도가 바뀐다 */
+.cx-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cx-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--color-bg); }
+.cx-seg button { min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+.cx-seg button[aria-pressed="true"] { background: #fff; color: var(--color-ink); font-weight: 800; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.cx-sel select { min-height: 38px; padding: 0 30px 0 14px; border-radius: 999px; background: var(--kk-act) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; color: #fff; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; appearance: none; -webkit-appearance: none; }
+.cx-chip { min-height: 38px; padding: 0 14px; border-radius: 999px; background: var(--color-bg); color: var(--color-ink-2); font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; }
+.cx-chip[aria-pressed="true"] { background: var(--kk-act); color: #fff; }
+.cx-hint { margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.cx-hint i, .cx-l i { display: inline-block; width: 8px; height: 8px; border-radius: var(--kk-corner, 8px 8px 8px 0); background: var(--kk-act); opacity: .6; margin-right: 5px; vertical-align: 1px; }
+.cx-l i { margin: 0 0 0 5px; }
+.cx-ask { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--color-brand-weak); color: #2F5D52; font-size: calc(14px * var(--fs, 1)); text-align: left; }
+.cx-ask small { margin-left: auto; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-2); }
+.cx-t { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.cx-t col.cx-c0 { width: 92px; }
+.cx-t thead th { padding: 12px 4px 8px; text-align: left; vertical-align: bottom; }
+.cx-n { display: inline-flex; align-items: center; gap: 3px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); word-break: keep-all; }
+.cx-n i { font-style: normal; color: var(--kk-act); }
+.cx-t thead small { display: block; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.cx-x { margin-top: 2px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); text-decoration: underline; text-underline-offset: 2px; }
+.cx-g th { padding: 20px 0 6px; text-align: left; font-size: calc(13px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); }
+.cx-t tbody tr:not(.cx-g) { border-top: 1px solid var(--color-line); }
+.cx-t tbody th[scope="row"] { padding: 9px 6px 9px 0; text-align: left; vertical-align: top; font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; line-height: 1.35; color: var(--color-ink-2); }
+.cx-t tbody td { padding: 9px 4px; vertical-align: top; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; line-height: 1.35; color: var(--color-ink); word-break: keep-all; }
+.cx-t tbody td small { display: block; margin-top: 1px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+.cx-t tbody td a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
+.cx-l { padding: 0; text-align: left; font: inherit; color: inherit; }
+.cx-t tr.cx-m { cursor: pointer; }
+.cx-t tr.cx-m:hover { background: var(--color-subtle); }
+.cx-t tr.is-sel { background: var(--color-brand-weak); }
+.cx-t tr.is-sel th[scope="row"] { box-shadow: inset 3px 0 0 var(--kk-act); padding-left: 9px; color: var(--kk-act); font-weight: 700; }
+.cx-go { display: flex; gap: 8px; margin-top: 14px; }
+.cx-go .v-btn { flex: 1; min-width: 0; padding: 0 6px; font-size: calc(14px * var(--fs, 1)); }
+@media (max-width: 600px) {
+  .cx-t, .cx-t thead, .cx-t tbody, .cx-t tr { display: block; }
+  .cx-t colgroup { display: none; }
+  .cx-t thead tr, .cx-t tbody tr:not(.cx-g) { display: grid; grid-template-columns: repeat(var(--cx-n, 3), minmax(0, 1fr)); gap: 4px; }
+  .cx-t thead td { display: none; }
+  .cx-t tbody tr:not(.cx-g) { padding: 8px 0; }
+  .cx-t tbody tr:not(.cx-g) th[scope="row"] { grid-column: 1 / -1; padding: 0 0 2px; }
+  .cx-t tbody td { padding: 0 4px 0 0; }
+  .cx-g { display: block; } .cx-g th { display: block; padding: 18px 0 4px; }
+  .cx-t tr.is-sel { box-shadow: inset 3px 0 0 var(--kk-act); padding-left: 8px !important; }
+  .cx-t tr.is-sel th[scope="row"] { box-shadow: none; padding-left: 0; }
+}
+/* 지도: 고른 줄의 갈 곳 이름표(모서리 콕) */
+.kok-to-wrap { width: 0; height: 0; }
+.kok-to { position: absolute; left: 6px; top: 6px; display: flex; flex-direction: column; padding: 5px 9px; border-radius: var(--kk-corner, 12px 12px 12px 0); background: #fff; color: var(--color-ink); font-size: 13px; line-height: 1.3; white-space: nowrap; box-shadow: 0 1px 2px rgb(16 18 22 / .14), 0 6px 16px rgb(16 18 22 / .12); }
+.kok-to b { font-weight: 800; }
+.kok-to small { font-size: 12px; font-weight: 700; color: var(--kk-act); }
+/* 폰: 줄을 누르면 지도 화면 + 아래 카드(메뉴 줄 위). '지도/목록' 버튼은 숨김 */
+.kok-cmap { display: none; }
+@media (max-width: 1023px) {
+  html[data-kok-cmap] .sh-toggle { display: none !important; }
+  html[data-kok-cmap] .kok-cmap:not([hidden]) { display: block; position: fixed; left: 0; right: 0; bottom: var(--bb, 64px); z-index: 80; padding: 12px 16px 16px; border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -4px 20px rgb(0 0 0 / .08); }
+  .kok-cmap-hd { display: flex; align-items: center; gap: 8px; }
+  .kok-cmap-hd h2 { flex: 1; text-align: center; font-size: calc(16px * var(--fs, 1)); font-weight: 800; }
+  .kok-cmap-hd h2 small { display: block; font-size: 12px; font-weight: 500; color: var(--color-ink-3); }
+  .kok-cmap-hd button { width: 44px; height: 44px; border-radius: 50%; background: var(--color-bg); font-size: 22px; color: var(--color-ink-2); }
+  .kok-cmap ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 14px; }
+  .kok-cmap li b { display: block; margin-top: 2px; font-size: calc(17px * var(--fs, 1)); font-weight: 800; }
+  .kok-cmap li small { display: block; font-size: 12px; color: var(--color-ink-3); }
+  .kok-cmap .cx-n { font-size: 13px; }
+}
 .kc-meter .tk .ref::after, .kc-bar .ref[data-l]::after { font-style: normal; }
 .kc-key i.band, .kc-key i.line { box-shadow: inset 0 0 0 1px #B5CEC6; }
 .kc-key i.line { height: 3px; }
