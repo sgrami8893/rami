@@ -118,7 +118,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   )}
   <section id="tab-calc" role="tabpanel" class="v-panel" hidden>
     <h2 class="sr-only">중개보수·전월세 전환 계산</h2>
-    <RentCalculator deposit={main?.jeonse?.median ?? 10000} officetel={main === o} wolse={main?.wolse?.deposit && main.wolse.monthly ? { deposit: main.wolse.deposit.median, monthly: main.wolse.monthly.median } : undefined} />
+    <RentCalculator by={Object.fromEntries((['villa', 'officetel', 'apt', 'house'] as const).map((t, i) => { const x = a.byType[t]; return [['v', 'o', 'a', 'h'][i], { j: x?.jeonse?.median ?? null, wd: x?.wolse?.deposit?.median ?? null, wm: x?.wolse?.monthly?.median ?? null }]; }))} deposit={main?.jeonse?.median ?? 10000} officetel={main === o} wolse={main?.wolse?.deposit && main.wolse.monthly ? { deposit: main.wolse.deposit.median, monthly: main.wolse.monthly.median } : undefined} />
   </section>
   {links.length > 0 && <>
     <h2 class="v-sec">이사할 때 함께 보기</h2>

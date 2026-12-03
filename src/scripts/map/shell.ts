@@ -36,6 +36,8 @@ export type Ctx = {
   pick(p: Pick, viaKeyboard?: boolean): void;
   /** 지도 칸에 마우스가 올라갔다(목록 줄 강조) */
   hovered(key: string | null): void;
+  /** 이 이름으로 시작하는 카드가 열려 있으면 닫는다(전월세 종류를 바꿔 그 건물이 지도에서 빠질 때) */
+  unpick?(prefix: string): void;
 };
 
 let inited = false;
@@ -124,6 +126,7 @@ function setup() {
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
     },
+    unpick(prefix) { if (cardKey?.startsWith(prefix) && !card?.hidden) closeCard(); },
     hovered(key) {
       hoverRow?.classList.remove('is-hover'); hoverRow = null;
       if (!key || !LG.matches) return;

@@ -159,7 +159,7 @@ function mount(root: HTMLElement) {
       else if (!place) {
         // 출퇴근 곳이 없으면(중요한 것만 고름) 결과 3곳이 한 화면에 다 보이게
         const pts = Object.values((last().info as { pts?: Record<string, [number, number, string]> } | null)?.pts ?? {}).map((x) => [x[0], x[1]] as [number, number]);
-        if (pts.length) { document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts })); }
+        if (pts.length) { (html.kokFit = JSON.stringify(pts), document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts }))); }
       }
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
@@ -639,7 +639,7 @@ function mount(root: HTMLElement) {
     const pts = picked.map((r) => r[9]).filter((x): x is [number, number] => !!x);
     for (const x of links) pts.push(x.to);
     if (place) pts.push(place.ll);
-    if (pts.length) document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts }));
+    if (pts.length) (html.kokFit = JSON.stringify(pts), document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts })));
   };
   const renderCand = () => {
     const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
