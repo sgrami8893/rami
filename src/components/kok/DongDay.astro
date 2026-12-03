@@ -9,7 +9,7 @@ type Props = DayProps;
 const { a } = Astro.props;
 const dong = a.dong!;
 const { rows } = dayRows(Astro.props);
-const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
+const clockOf: Record<string, string> = { am: '08:00', kid: '08:30', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
 {rows.length >= 4 && (
   <section class="dday" aria-labelledby="dday-h">
