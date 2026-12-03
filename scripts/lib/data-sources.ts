@@ -256,7 +256,7 @@ export const SOURCES: Source[] = [
     id: 'bus', name: '버스 노선·정류장(출퇴근 시간)',
     files: ['src/data/bus.json'],
     origin: '서울특별시 노선정보조회 서비스(15000193, 공공누리 1유형) + 국토교통부 TAGO 버스노선정보(15098529, 경기·인천)', cycle: '매월(노선 개편 수시)',
-    mode: 'auto', how: 'bus-data.yml 매달 9일 03:37(서울 하루 호출 한도 1,000이라 한 번에 서울 750곳쯤만)', maxAgeDays: 45,
+    mode: 'auto', how: 'bus-data.yml 매주 토 03:37(한 번에 75분, 받은 지 25일 넘은 노선을 오래된 것부터 다시 받음)', maxAgeDays: 45,
     asOf: (c) => d10(c.json('src/data/bus.json')?.at),
   },
   {
