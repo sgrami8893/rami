@@ -27,11 +27,12 @@ export const PHARM: Pharmacy[] = pharmacies().flatMap(([id, name, lat, lng, code
   const w = where.get(code); if (!w) return [];
   return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h) }];
 });
-/** 밤·주말 병원(2026-12-03): 약국과 같은 모양 + 종별. 시간 글자·핀 글자는 약국 함수를 같이 쓴다 */
-export interface Clinic extends Pharmacy { div: string }
-export const CLINIC: Clinic[] = clinics().flatMap(([id, name, lat, lng, code, addr, tel, h, div]) => {
+/** 밤·주말 병원(2026-12-03): 약국과 같은 모양 + 진료과목. 시간 글자·핀 글자는 약국 함수를 같이 쓴다 */
+/** dept: 진료과목 '내과,소아청소년과'(받은 4개 과 중 그 병원에 있는 것) */
+export interface Clinic extends Pharmacy { dept: string }
+export const CLINIC: Clinic[] = clinics().flatMap(([id, name, lat, lng, code, addr, tel, h, dept]) => {
   const w = where.get(code); if (!w) return [];
-  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h), div }];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h), dept }];
 });
 /** 평일(월~금) 가장 흔한 시간 */
 const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };

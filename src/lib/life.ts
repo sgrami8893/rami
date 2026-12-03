@@ -60,7 +60,7 @@ export const AGE_ALL = (() => {
 
 /** 지도용 약국: [id, 이름, 위도, 경도, 동코드, 주소, 전화, 요일별 시간(월…일, 공휴일 'HHMM-HHMM' '|' 8칸)] */
 export const pharmacies = () => (pharm?.rows ?? []) as [string, string, number, number, string, string, string, string][];
-/** 밤·주말 병원(2026-12-03): 약국과 같은 칸 + 9번째 종별(의원·병원·종합병원). 평일 밤 9시 넘어·일요일·공휴일 중 하나라도 여는 곳만(scripts/fetch-life.ts) */
+/** 밤·주말 병원(2026-12-03): 약국과 같은 칸 + 9번째 진료과목('내과,소아청소년과', 내과·소아청소년과·이비인후과·가정의학과 중). 평일 밤 9시 넘어·일요일·공휴일 중 하나라도 여는 곳만(scripts/fetch-life.ts) */
 export const clinics = () => (clinic?.rows ?? []) as [string, string, number, number, string, string, string, string, string][];
 /** 공중화장실: all = [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화], geo = { 주소: [위도, 경도] }(PC에서 geo-toilets) */
 export const toilets = { all: (toilet?.rows ?? []) as string[][], geo: toiletGeo };

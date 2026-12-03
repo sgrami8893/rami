@@ -191,6 +191,8 @@ async function fetchPharm() {
  *  평일 밤 9시 넘어서까지, 일요일, 공휴일 중 하나라도 여는 곳만. 과목을 안 거르면 밤·주말에 여는 피부·성형 의원이 강남에 몰려 급할 때 찾기 어렵다(첫 받기 3,552곳 중 강남구 351).
  *  치과·한의원·요양병원·보건소는 뺀다. 모든 병원 찾기·예약은 전문 앱 몫이라 하지 않는다 */
 const CLINIC_DIV = ['의원', '병원', '종합병원'];
+/** 이름이 피부·성형 같은 미용 의원은 진료과목에 내과가 적혀 있어도 뺀다(2026-12-03 받은 자료 30곳) */
+const CLINIC_SKIP = /성형|피부|에스테|모발|탈모|비만|다이어트/;
 const CLINIC_QD: [string, string][] = [['D001', '내과'], ['D002', '소아청소년과'], ['D013', '이비인후과'], ['D022', '가정의학과']];
 async function fetchClinic() {
   const by = new Map<string, (string | number)[]>();
@@ -204,7 +206,7 @@ async function fetchClinic() {
       const id = pick(it, 'hpid');
       const had = by.get(id);
       if (had) { if (!String(had[8]).split(',').includes(dept)) had[8] = `${had[8]},${dept}`; continue; }
-      if (!CLINIC_DIV.includes(pick(it, 'dutyDivNam'))) { otherDiv++; continue; }
+      if (!CLINIC_DIV.includes(pick(it, 'dutyDivNam')) || CLINIC_SKIP.test(pick(it, 'dutyName'))) { otherDiv++; continue; }
       const h = encodeWeekHours(it), d = h.split('|');
       const late = d.slice(0, 5).some((x) => Number(x.split('-')[1] ?? 0) >= 2100);
       if (!late && !d[6] && !d[7]) { dayOnly++; continue; }
@@ -215,7 +217,8 @@ async function fetchClinic() {
       by.set(id, [id, pick(it, 'dutyName'), r6(lat), r6(lng), dong?.c ?? '', pick(it, 'dutyAddr'), pick(it, 'dutyTel1'), h, dept]);
     }
   }
-  const rows = [...by.values()].sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  // 가정의학과만 있는 곳은 뺀다: 밤·주말에 여는 가정의학과 단독 의원은 미용 시술 의원이 많았다(2026-12-03 마포 목록 확인)
+  const rows = [...by.values()].filter((r) => r[8] !== '가정의학과').sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return { rows, count: rows.length, seen, per, otherDiv, dayOnly, noXY, noDong };
 }
 

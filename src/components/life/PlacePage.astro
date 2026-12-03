@@ -8,7 +8,7 @@ import MapPill from '../v2/MapPill.astro';
 import Icon from '../Icon.astro';
 import PlaceWay from '../PlaceWay.astro';
 import { MAP as MAP_CFG } from '../../config.ts';
-import { PHARM, CLINIC, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, clinicPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Toilet } from '../../lib/life-places.ts';
+import { PHARM, CLINIC, TOILET, LIFE_SIDOS, regions, sidoShort, sggName, pharmPath, clinicPath, toiletPath, pharmFacts, pharmHoursText, pharmTag, TOILET_FLAG, toiletTag, type Pharmacy, type Clinic, type Toilet } from '../../lib/life-places.ts';
 import { LIFE_BASIS } from '../../lib/life.ts';
 import { SIDO, type SidoSlug } from '../../../scripts/lib/regions.ts';
 import PlaceCheck from './PlaceCheck.astro';
@@ -68,7 +68,7 @@ const desc = C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공
       <h2 class="v-cap !m-0">{d}</h2>
       <div>{g.map((x) => P ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span><span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
+          <div class="t"><span class="n">{x.name}</span>{C && <span class="s">{(x as Clinic).dept.split(',').join(' · ')}</span>}<span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
             <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
         </article>) : (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>

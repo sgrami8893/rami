@@ -77,7 +77,8 @@ export async function placeCardHtml(tool: 'pharmacy' | 'clinic' | 'toilet', p: P
     while (days.length < 8) days.push(null);
     const s = statusLine(days);
     head = `<p class="pd-st${s.on ? ' on' : ''}"><i aria-hidden="true"></i>${esc(s.t)}</p>`;
-    if (days.some(Boolean)) body = `<details class="pd-wk"><summary>요일별 시간${ic('chevron-down', 16)}</summary><dl>${weekRows(days).map((r) => `<div${r.today ? ' class="td"' : ''}><dt>${r.k}${r.today ? '<small>오늘</small>' : ''}</dt><dd>${r.v}</dd></div>`).join('')}</dl></details>`;
+    if (tool === 'clinic' && row?.[3]) body += `<p class="pd-kind">${esc(String(row[3]).split(',').join(' · '))}</p>`;
+    if (days.some(Boolean)) body += `<details class="pd-wk"><summary>요일별 시간${ic('chevron-down', 16)}</summary><dl>${weekRows(days).map((r) => `<div${r.today ? ' class="td"' : ''}><dt>${r.k}${r.today ? '<small>오늘</small>' : ''}</dt><dd>${r.v}</dd></div>`).join('')}</dl></details>`;
   } else {
     const [, , kind = '', open = '', flags = ''] = row ?? [];
     const dd = toiletDays(open);
