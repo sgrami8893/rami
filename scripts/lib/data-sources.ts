@@ -130,7 +130,7 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
-    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원·도서관)',
+    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원·도서관·따릉이·밤 아이 진료)',
     files: ['src/data/life/shops.json'],
     origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',
     mode: 'auto', how: 'shop-data.yml 매달 5일 06:13', maxAgeDays: 40,
@@ -196,6 +196,13 @@ export const SOURCES: Source[] = [
     origin: '행정안전부 공중화장실 정보(공공데이터포털 15012892, 시·도별 CSV)', cycle: '연 1회쯤(지자체 갱신)',
     mode: 'pc', how: `공공데이터포털에서 서울·경기·인천 CSV를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh`, maxAgeDays: 200,
     asOf: (c) => d10(c.json('src/data/life/toilet.json')?.base),
+  },
+  {
+    id: 'cctv', name: '밤길 CCTV(전월세 지도 생활 편의)',
+    files: ['src/data/cctv.json'],
+    origin: '행정안전부 전국CCTV표준데이터(공공데이터포털 15013094, 시·도별 CSV, 생활방범·다목적만)', cycle: '수시(지자체 갱신)',
+    mode: 'pc', how: `공공데이터포털에서 서울·경기·인천 CCTV CSV를 받아 .cache\\inbox 에 넣고 ${PC_PULL}npm run pc-refresh (또는 채팅에 올리면 npm run build-cctv)`, maxAgeDays: 400,
+    asOf: (c) => d10(c.json('src/data/cctv.json')?.base),
   },
   {
     id: 'toilet-geo', name: '공중화장실 좌표',
