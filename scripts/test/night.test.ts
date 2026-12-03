@@ -1,0 +1,45 @@
+// 창밖·밤길 계산(scripts/lib/night.ts): 좌표 바꾸기, 땅 밑 빼기, 노선 이름, 거리·개수
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tm5174, keepRail, keepRoad, lineLabel, LineIndex, PointIndex, nightOf } from '../lib/night.ts';
+
+test('인허가 좌표(EPSG:5174) → WGS84는 proj4와 같다', () => {
+  // proj4 2.12.1로 구한 값
+  for (const [x, y, lng, lat] of [[198000, 451000, 126.97815190276108, 37.56127520915687], [180000, 440000, 126.77472650538017, 37.46195024406511], [212412.443938265, 369536.804192064, 127.1399271269572, 36.82717628632908]]) {
+    const [la, lo] = tm5174(x, y);
+    assert.ok(Math.abs(la - lat) < 1e-7 && Math.abs(lo - lng) < 1e-7, `${la},${lo}`);
+  }
+});
+
+test('땅 밑 철길·도로와 차량기지 옆선은 뺀다', () => {
+  assert.equal(keepRail({ railway: 'subway' }), true);
+  assert.equal(keepRail({ railway: 'subway', tunnel: 'yes' }), false);
+  assert.equal(keepRail({ railway: 'rail', layer: '-1' }), false);
+  assert.equal(keepRail({ railway: 'rail', service: 'yard' }), false);
+  assert.equal(keepRail({ railway: 'abandoned' }), false);
+  assert.equal(keepRoad({ highway: 'trunk' }), true);
+  assert.equal(keepRoad({ highway: 'motorway', tunnel: 'yes' }), false);
+  assert.equal(keepRoad({ highway: 'primary' }), false);
+});
+
+test('노선 이름은 쉬운 말로', () => {
+  assert.equal(lineLabel('경인선', ['수도권 전철 1호선: 인천 → 소요산', '수도권 전철 1호선 급행: 인천 → 동두천 급행']), '1호선(경인선)');
+  assert.equal(lineLabel('', ['서울 지하철 2호선']), '2호선');
+  assert.equal(lineLabel('경의선', ['경의·중앙선: 문산 → 지평']), '경의중앙선(경의선)');
+  assert.equal(lineLabel('경부고속선', ['경부선 KTX: 서울 → 부산']), '기차(경부고속선)');
+  assert.equal(lineLabel('경춘선', []), '경춘선');
+});
+
+test('가장 가까운 철길까지 m, 200m 안 업소 수', () => {
+  // 동서로 놓인 철길(위도 37.5), 건물은 북쪽으로 약 80m
+  const rail = new LineIndex([{ n: '1호선(경인선)', p: [37.5, 126.85, 37.5, 126.87] }]);
+  const road = new LineIndex([]);
+  const bars = new PointIndex([37.5008, 126.8601, 37.5012, 126.8605, 37.51, 126.86]);
+  const n = nightOf({ rail, road, bars }, 37.50072, 126.86);
+  assert.ok(Math.abs(n[0] - 80) <= 2, String(n[0]));
+  assert.equal(n[1], '1호선(경인선)');
+  assert.ok(Math.abs(n[2] - 37.5) < 1e-4 && Math.abs(n[3] - 126.86) < 1e-4);
+  assert.equal(n[4], 0); // 큰 도로 500m 밖
+  assert.equal(n[6], 2);
+  assert.equal(nightOf({ rail, road, bars: null }, 37.6, 126.86)[0], 0); // 철길 500m 밖
+});

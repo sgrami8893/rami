@@ -130,6 +130,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
+    id: 'night', name: '건물 창밖·밤길(지상 철길·큰 도로 거리, 200m 안 유흥·단란주점 수)',
+    files: ['src/data/life/night.json'],
+    origin: 'OpenStreetMap(© OpenStreetMap 기여자, ODbL) — Geofabrik 한국 파일, 행정안전부 식품 유흥주점영업(15154890)·단란주점영업(15154883) 조회서비스', cycle: '수시(철길·도로), 매일(인허가)',
+    mode: 'auto', how: 'night-data.yml 매달 3일 05:23', maxAgeDays: 45,
+    asOf: (c) => d10(c.json('src/data/life/night.json')?.barsAt || c.json('src/data/life/night.json')?.at),
+  },
+  {
     id: 'programs', name: '지금 신청할 수 있는 무료 프로그램(서울, 2026-12-03)',
     files: ['src/data/life/programs.json'],
     origin: '서울 열린데이터광장 공공서비스예약(문화체험·교육, SEOUL_KEY)', cycle: '수시(접수 시작·마감)',
