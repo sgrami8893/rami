@@ -20,6 +20,7 @@
 | `FEEDBACK_WEBHOOK_URL`, `FEEDBACK_SECRET` | 의견 보내기를 받는 구글 Apps Script 주소·맞춤 비밀값 | 구글 Apps Script 웹 앱 | Cloudflare Pages 함수 변수 | 만료 없음 | 승인 |
 | `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | 받으면 GitHub 비밀값 | 만료 없음(토큰에 기간을 걸면 그때까지) | **대기**(2026-12-03, docs/weekly-numbers.md) |
 | `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | **대기**(2026-12-03) |
+| `SCHOOLINFO_KEY` | 학교알리미 공시 Open API(학교기본정보·학년별 학급별 학생수) — 동 화면 아이 학교 | [schoolinfo.go.kr](https://www.schoolinfo.go.kr) 공시정보 Open API → 인증키 발급(개발계정) | GitHub 비밀값(2026-12-03) | 학교알리미 '나의 정보'에서 확인 | 승인·작업 중(개선 32) |
 | `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용, 대기) | 만료 없음 | 승인 |
 
 ## 2. 공공데이터포털 API(키 `DATA_GO_KR_KEY`)
@@ -37,6 +38,7 @@
 | 주민등록 성·연령별 인구 | 행정안전부 | [15108074](https://www.data.go.kr/data/15108074/openapi.do) | 승인 | 매달 15일 자동 | 동 화면 20~30대·아이 비율 | 제한 없음 |
 | 약국 정보 | 국립중앙의료원 | [15000576](https://www.data.go.kr/data/15000576/openapi.do) | 승인 | 매달 15일 자동 | 생활 지도 약국(첫 칸) | 제한 없음 |
 | 병·의원 찾기(밤·주말 진료) | 국립중앙의료원 | [15000736](https://www.data.go.kr/data/15000736/openapi.do) | **승인·작업 중**(2026-12-03 신청·승인, 수도권 41,711곳) | 정할 예정(매달 자동) | 지금 문 연 병원(시안 중). 예약·비대면은 안 하고 전화·앱 링크로 넘김 | 신청 페이지 이용허락 확인 |
+| 전국초중등학교위치표준데이터 | 한국교육시설안전원 | [15021148](https://www.data.go.kr/data/15021148/standard.do) | 승인(2026-12-03 신청) | 안 받음(학교알리미 기본정보에 위치가 있어 그쪽을 씀) | - | - |
 | 병원정보서비스 | 건강보험심사평가원 | [15001698](https://www.data.go.kr/data/15001698/openapi.do) | 승인 | 매달 5일 자동 | 동 화면 소아과 | 제한 없음 |
 | 상가(상권)정보 | 소상공인시장진흥공단 | [15012005](https://www.data.go.kr/data/15012005/openapi.do) | 승인 | 매달 5일 자동 | 편의점·마트·코인빨래방·헬스장·동물병원(동 화면·동네 찾기) | 제한 없음 |
 | 전국도서관 표준데이터 | 문화체육관광부 | [15013109](https://www.data.go.kr/data/15013109/standard.do) | 승인 | 매달 5일 자동 | 동 화면 '걸어서 닿는 도서관·밤 N시까지' | 신청 페이지 확인 |
