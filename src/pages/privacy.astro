@@ -64,9 +64,9 @@ const keepY = Math.round(FEEDBACK.retentionDays / 365);
     </section>)}
     {PARTICIPATE.enabled && (<section id="participate">
       <h2 class="font-bold text-ink">{nPart}. 동네 한 표와 정보 확인</h2>
-      <p>동네 페이지의 '동네 한 표'(예: 밤에 조용한 편이에요? 그래요/아니에요)와 약국·공중화장실 목록의 '정보 확인'(지금도 있어요/없어졌어요)은 버튼만 눌러 참여해요. 글을 쓰거나 로그인하지 않아요.</p>
+      <p>동네 페이지의 '동네 한 표'(예: 밤에 조용한 편이에요? 맞아요/아니에요)와 약국·공중화장실 목록의 '정보 확인'(지금도 있어요/없어졌어요)은 버튼만 눌러 참여해요. 글을 쓰거나 로그인하지 않아요.</p>
       <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li><b class="text-ink">저장하는 것</b>: 동·질문별 '그래요/아니에요' 개수, 장소·날짜별 답 개수뿐이에요. 누가 눌렀는지 알 수 있는 정보(IP 주소, 기기 정보, 쿠키, 계정)는 저장하지 않아요.</li>
+        <li><b class="text-ink">저장하는 것</b>: 동·질문별 '맞아요/아니에요' 개수, 장소·날짜별 답 개수뿐이에요. 누가 눌렀는지 알 수 있는 정보(IP 주소, 기기 정보, 쿠키, 계정)는 저장하지 않아요.</li>
         <li><b class="text-ink">다시 누르지 않게</b>: 이미 눌렀다는 표시는 이용자의 브라우저 저장소(localStorage)에만 남아요.</li>
         <li><b class="text-ink">자동 입력 방지</b>: 버튼을 누르면 브라우저가 Cloudflare Turnstile에 접속해 IP 주소·브라우저 정보 같은 접속 정보로 사람인지 확인해요. 이 결과는 확인에만 쓰고 사이트는 저장하지 않아요.</li>
         <li><b class="text-ink">보관</b>: 개수는 Cloudflare, Inc.(미국)의 데이터베이스(D1)에 보관해요. 개인을 알아볼 수 없는 숫자라 따로 지우는 기간을 두지 않아요.</li>
