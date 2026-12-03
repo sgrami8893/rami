@@ -44,10 +44,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
   initParkingChips();
   // 폰(2026-12-03 T1안): 약국·주차장·화장실 칩(.v-lchips)을 조건 칩 줄(.v-mapf) 맨 앞으로 옮겨 지도 위 한 줄로. PC는 왼쪽 판 그대로
-  { const lch = document.querySelector<HTMLElement>('#main .v-lchips'), mf = document.querySelector<HTMLElement>('#main .v-filters > .v-mapf');
-    if (lch && mf) { const home = lch.parentElement, next = lch.nextSibling; const mq = matchMedia('(max-width: 1023px)');
-      const seat = () => { if (mq.matches) { if (lch.parentElement !== mf) mf.prepend(lch); } else if (home && lch.parentElement !== home) home.insertBefore(lch, next); };
-      seat(); mq.addEventListener('change', seat); } }
+  // 같은 핀 지도끼리 옮겨 가면(약국→파주시 등) 본문만 바뀌고 이 함수는 다시 돌지 않아 새 칩 줄이 제자리에 남아 조건 칩과 겹쳤다(2026-12-03 사용자 캡처) → 바뀔 때마다 다시 앉힌다
+  { const mq = matchMedia('(max-width: 1023px)');
+    const seat = () => { const lch = document.querySelector<HTMLElement>('#main .v-lchips'), mf = document.querySelector<HTMLElement>('#main .v-filters > .v-mapf'); if (!lch || !mf) return;
+      const st = lch as HTMLElement & { __home?: [Node | null, Node | null] }; st.__home ??= [lch.parentElement, lch.nextSibling];
+      if (mq.matches) { if (lch.parentElement !== mf) mf.prepend(lch); } else { const [home, next] = st.__home; if (home && lch.parentElement !== home) home.insertBefore(lch, next && next.parentNode === home ? next : null); } };
+    seat(); mq.addEventListener('change', seat); document.addEventListener('dnkk:swap', seat);
+    document.addEventListener('dnkk:unmount', () => { mq.removeEventListener('change', seat); document.removeEventListener('dnkk:swap', seat); }, { once: true }); }
   // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
   const SVG = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
   const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), clinic: SVG('clinic'), sports: SVG('sports'), toilet: SVG('toilet') };

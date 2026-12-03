@@ -105,6 +105,8 @@ function setup() {
   const ctx: Ctx = {
     pane, canvas,
     pick(p, kb) {
+      // 2026-12-03 사용자: 마우스를 올릴 때는 목록을 움직이지 말고, 눌렀을 때만 그 줄로 스크롤
+      if (LG.matches) { const row = rowsOf().find((r) => keyOf(r) === p.key); if (row && row.offsetParent !== null) row.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }
       if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
@@ -115,7 +117,6 @@ function setup() {
       hoverRow = rowsOf().find((r) => keyOf(r) === key) ?? null;
       if (!hoverRow || hoverRow.offsetParent === null) { hoverRow = null; return; }
       hoverRow.classList.add('is-hover');
-      hoverRow.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
     },
   };
 
