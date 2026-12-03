@@ -7,6 +7,14 @@ import { HAS_PAGES, SIDOS as RENT_SIDOS, sigunguOf as rentSigunguOf, rentPath, D
 import { TOOLS } from '../config.ts';
 import { hdongOf } from '../lib/hdong.ts';
 import { guOf } from '../lib/gu.ts';
+import { exploreIndex } from '../lib/explore.ts';
+import subway from '../data/subway.json';
+
+// 역 별명(2026-12-03 사용자 '장소 찾기': 역·별명도 찾게). 역 이름 → 같이 찾힐 말
+const NICK: Record<string, string> = {
+  홍대입구: '홍대 연남', 건대입구: '건대', 서울대입구: '서울대 샤로수길', 안암: '고대 고려대', 한국외대앞: '외대', 혜화: '대학로', 삼성: '코엑스',
+  잠실: '롯데월드', 신사: '가로수길', 녹사평: '경리단길', 망원: '망리단길', 성수: '성수동 카페거리', 이대: '이화여대', 신촌: '연대 연세대', 회기: '경희대',
+};
 
 const ALIAS: Record<string, string> = {
   'gyeonggi/seongnam-si': '판교 위례 분당', 'gyeonggi/hwaseong-si': '동탄 봉담', 'gyeonggi/suwon-si': '광교', 'gyeonggi/anyang-si': '평촌', 'gyeonggi/gunpo-si': '산본',
@@ -27,7 +35,7 @@ export function GET() {
   if (live('rent') && HAS_PAGES) RENT_SIDOS.forEach((s) => rentSigunguOf(s).forEach((a) => put(s, a.sigungu, 'r', rentPath(s, a.sigungu))));
   if (live('parking')) PARKING_SIDOS.forEach((s) => parkingRegionsOf(s).forEach((r) => put(s, r.sigungu, 'p', parkingPath(s, r.sigungu))));
   if (live('muin')) (['seoul', 'gyeonggi', 'incheon'] as SidoSlug[]).forEach((s) => regionsIn(s).forEach((r) => put(s, r.sigungu, 'm', regionPath(s, r.sigungu))));
-  const rows: [string, string, string, H, 1?][] = [...sgg.values()].map((e) => [e.n, e.c, e.k, e.h]);
+  const rows: [string, string, string, H, 1?, [number, number]?][] = [...sgg.values()].map((e) => [e.n, e.c, e.k, e.h]);
   // 동 줄: 검색 키에 그 법정동으로 이어지는 행정동 이름(망원1동 등)을 넣고, 다섯째 칸 1 = '행정동 ○○' 안내를 붙일 줄(SearchSheet)
   if (live('rent')) {
     const has = new Set(DONG_PAGES.map((a) => `${a.sido}/${a.sigungu}/${a.dong}`));
@@ -35,6 +43,22 @@ export function GET() {
       const hd = hdongOf(a.sido, a.sigungu, a.dong!, (d) => has.has(`${a.sido}/${a.sigungu}/${d}`));
       const gu = guOf(a.sido, a.sigungu, a.dong); // 일반구 있는 시는 '경기 수원시 영통구'처럼 구까지(설명 칸도 검색되므로 '영통구'로도 찾힘)
       rows.push([a.dong!, `${SIDO[a.sido as SidoSlug].aliases[0]} ${a.sigunguName}${gu ? ` ${gu}` : ''}`, hd.join(' '), { r: rentPath(a.sido, a.sigungu, a.dong) }, hd.length ? 1 : undefined]);
+    }
+  }
+  // 동·역 줄 여섯째 칸 = [위도, 경도]: 지도가 있는 화면은 이동하지 않고 그 자리로 옮긴다(SearchSheet → window.kkFocus)
+  const ex = exploreIndex().dong;
+  const ll = new Map(ex.map((d) => [`${d[5]}|${d[2]}`, [d[0], d[1]] as [number, number]]));
+  for (const r of rows) if (r[1].includes(' ')) { const sg = r[1].split(' ').slice(1).join(' '); const at = ll.get(`${sg}|${r[0]}`) ?? ll.get(`${sg.split(' ')[0]}|${r[0]}`); if (at) { r[4] ??= undefined; r[5] = at; } }
+  // 역 줄: 같은 이름 역(노선 여러 개)은 하나로, 가장 가까운 동(동 화면이 있는 동)으로 잇는다. 가운데 거리 기준이라 설명은 '근처'
+  if (live('rent')) {
+    const st = new Map<string, { lat: number; lng: number; ln: Set<string> }>();
+    for (const [n, ln, lat, lng] of (subway as { s: [string, string, number, number][] }).s) { const e = st.get(n) ?? { lat, lng, ln: new Set<string>() }; e.ln.add(ln); st.set(n, e); }
+    const withHref = ex.filter((d) => d[4]);
+    for (const [n, e] of st) {
+      let best = withHref[0], bd = Infinity;
+      for (const d of withHref) { const k = (d[0] - e.lat) ** 2 + ((d[1] - e.lng) * 0.8) ** 2; if (k < bd) { bd = k; best = d; } }
+      if (!best || bd > 0.0004) continue; // 2km 넘게 떨어진 역(수도권 밖 등)은 뺀다
+      rows.push([`${n}역`, `${best[5]} ${best[2]} 근처`, `${NICK[n] ?? ''} ${[...e.ln].join(' ')}`.trim(), { r: best[4]! }, undefined, [e.lat, e.lng]]);
     }
   }
   return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
