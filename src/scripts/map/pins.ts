@@ -44,10 +44,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
   const SVG = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
   const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), toilet: SVG('toilet') };
+  // 장소 잎 핀(2026-12-03 사용자 '모든 지도 핀 잎으로 맞춰'): 건물 잎 핀과 같은 잎 모양(왼쪽 아래 끝 = 자리), 연초록 속 + 초록 동그라미 아이콘.
+  // 무료 주차장만 꽉 찬 유칼립투스(무료를 찾는 사람이 멀리서도 보게). 옛 .kk-pin/.kk-p 규칙과 섞이지 않게 새 이름 .kk-pl
   const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
-    const bdg = mu ? `<i class="kk-bdg" aria-hidden="true">${BADGE[T]}</i>` : t !== 'info' ? `<i class="kk-bdg" aria-hidden="true">${BADGE.parking}</i>` : '';
+    const ic = mu ? BADGE[T] : t !== 'info' ? BADGE.parking : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
-      html: `<span class="kk-pin kk-p kk-${esc(t)}${mu ? ` kk-muin kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${bdg}<span class="kk-t"><s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span><i class="kk-d"></i></span>` }); };
+      html: `<span class="kk-pl kk-${esc(t)}${mu ? ` kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${ic ? `<i class="kk-pi" aria-hidden="true">${ic}</i>` : ''}<s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span>` }); };
   // 묶음·멀리서 본 시·군·구 카드가 같이 쓰는 대표 값(2026-12-01: 시·군·구 카드의 'N곳' 개수 → 이 값. 사용자 '몇 곳 몇 곳, 이게 궁금하냐')
   const repOf = (kids: { tone?: string; tag?: string }[]) => {
     const n = kids.length;
@@ -74,7 +76,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const kids = c.getAllChildMarkers().map((m) => m.options as { tone?: string; tag?: string });
       const { rep, free } = repOf(kids);
       const repH = esc(rep).replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>');
-      return L.divIcon({ className: 'map-hit', html: `<span class="kk-grp kk-gp${HOURS_TOOL ? ` kk-gm kk-t-${T}` : ''} kk-grp-${sz}${rep === '무료' ? ' has-free' : ''}" aria-hidden="true"><i class="kk-bdg">${BADGE[T] ?? BADGE.parking}</i><b>${repH}</b><em class="kk-more">+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
+      return L.divIcon({ className: 'map-hit', html: `<span class="kk-pl kk-plg${HOURS_TOOL ? ` kk-t-${T}` : ''}${rep === '무료' ? ' kk-free' : ''}" aria-hidden="true"><i class="kk-pi">${BADGE[T] ?? BADGE.parking}</i><b>${repH}</b><em>+${n - 1}</em></span><span class="sr-only">${NOUN} ${n}곳${rep && !HOURS_TOOL ? `, 대표 요금 ${rep}` : ''}${HOURS_TOOL && rep.startsWith('~') ? `, 가장 늦게 ${rep.slice(1)}까지 운영` : HOURS_TOOL && rep === '24시간' ? ', 대부분 24시간' : ''}${free ? `, 무료 ${free}곳` : ''}, 눌러서 확대</span>`, iconSize: [hit, hit] }); },
   });
   cluster.on('clusterclick', (e) => kk('주차장 묶음 누름 → 확대', { 개수: (e as unknown as { layer: { getChildCount(): number } }).layer.getChildCount() }));
   // 확대 따라 접히고 펼쳐지는 지도(2026-11-30 사용자 '주차장도 똑같이', '다른 지역도 보이게'):

@@ -2794,3 +2794,57 @@ html body .ex-lbl.is-sel b { padding: 0; background: none; }
 html.vl-anim .kk-lf { animation: kk-in .16s ease-out both; }
 .leaflet-marker-icon.mv-bpin-wrap:focus-visible .kk-lfi { outline: 2.5px solid #191F28; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .kk-lf, .mv-bpin-wrap.kk-new .kk-lf, html.vl-anim .kk-lf { transition: none; animation: none; } }
+
+/* ── 모든 지도 핀을 잎 하나로(2026-12-03 사용자 '모든 지도 핀 검토' → 보드 44 '맞춰줘')
+   · 생활 지도 장소 핀·묶음(.kk-pl): 건물 잎 핀과 같은 잎(왼쪽 위·오른쪽 아래만 크게 둥긂, 왼쪽 아래 끝 = 자리), 연초록 속, 초록 동그라미 아이콘.
+     +N은 모서리에 떠 있는 흰 동그라미 대신 글자 옆. 어두운 회녹색 판·주황/파랑 아이콘 없앰. 무료 주차장만 꽉 찬 유칼립투스.
+   · 동 이름표·첫 화면 이름·생활 편의 겹침 점·출퇴근 목적지도 같은 잎 모양. 테두리 고리 없음 ── */
+.kk-pl { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; white-space: nowrap; cursor: pointer;
+  background: #E6F1EC; color: #1F3D36; border-radius: 16px 3px 16px 3px / 18px 3px 18px 3px; line-height: 1.25; font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 1px 1.5px rgb(20 40 34 / .2)) drop-shadow(0 3px 6px rgb(20 40 34 / .13));
+  transition: transform .16s cubic-bezier(.2,.8,.2,1), filter .16s ease; }
+.map-hit-tag .kk-pl { position: absolute; left: 0; top: 0; transform: translate(0, -100%); transform-origin: 0 100%; }
+.kk-pl .kk-pi { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #3B7366; color: #fff; font-style: normal; }
+.kk-pl .kk-pi svg { width: 14px; height: 14px; display: block; }
+.kk-pl .kk-pi .kd { fill: currentColor; stroke: none; }
+.kk-pl.kk-paid .kk-pi, .kk-pl.kk-mixed .kk-pi { background: #1F3D36; }
+.kk-pl.kk-unknown .kk-pi { background: #8AA39C; }
+.kk-pl b { font-size: calc(14.5px * var(--fs, 1)); font-weight: 800; letter-spacing: -.02em; color: #1F3D36; }
+.kk-pl b small { margin-left: 1px; font-size: .76em; font-weight: 700; color: #4F7A6E; }
+.kk-pl em { font-style: normal; font-size: calc(11.5px * var(--fs, 1)); font-weight: 700; color: #4F7A6E; }
+.kk-pl .nm { display: none; max-width: 168px; overflow: hidden; text-overflow: ellipsis; text-decoration: none; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: #4F6B63; }
+.kk-pl.kk-free { background: #3B7366; }
+.kk-pl.kk-free b, .kk-pl.kk-free em, .kk-pl.kk-free b small, .kk-pl.kk-free .nm { color: #fff; }
+.kk-pl.kk-free .kk-pi { background: #fff; color: #3B7366; }
+.kk-plg { position: relative; }
+.kk-plg::before { content: ''; position: absolute; inset: -6px -4px; }
+@media (hover: hover) {
+  .map-hit-tag:hover .kk-pl, .map-hit:hover .kk-plg { filter: drop-shadow(0 2px 3px rgb(20 40 34 / .24)) drop-shadow(0 8px 16px rgb(20 40 34 / .18)); }
+  .map-hit-tag:hover .kk-pl .nm { display: inline; }
+}
+.map-hit.is-hover .kk-pl .nm, .map-hit.is-active .kk-pl .nm { display: inline; }
+.map-hit.is-active .kk-pl { background: #2E5C51; filter: drop-shadow(0 2px 3px rgb(20 40 34 / .26)) drop-shadow(0 8px 18px rgb(20 40 34 / .2)); }
+.map-hit.is-active .kk-pl b, .map-hit.is-active .kk-pl em, .map-hit.is-active .kk-pl b small { color: #fff; }
+.map-hit.is-active .kk-pl .nm { color: rgb(255 255 255 / .85); }
+.map-hit.is-active .kk-pl .kk-pi { background: #fff; color: #2E5C51; }
+.map-hit:focus-visible > .kk-pl { outline: 2.5px solid #191F28; outline-offset: 3px; }
+html.vl-anim .kk-pl { animation: kk-in .16s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .kk-pl, html.vl-anim .kk-pl { transition: none; animation: none; } }
+/* 주차장 범례: 남색·청록·회색 → 무료(유칼립투스) · 유료(짙은 숲) · 요금 확인(흐린 초록) */
+.mv-legend-pins i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; }
+/* 동 이름표·첫 화면 이름: 알약 → 잎(작은 반지름). 자리 = 왼쪽 아래(.kk-tl) */
+html body .mv-lbl-wrap .kk-area.kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm), html body .mv-lbl-wrap .kk-area.kk-area.kk-tl:not(.kk-card), html body .ex-lbl:not(.is-plain), html body .ex-lbl.is-plain { border-radius: 13px 3px 13px 3px / 15px 3px 15px 3px; }
+html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) { padding: 3px 11px 4px; }
+html body .ex-lbl:not(.is-plain) { padding: 3px 11px 4px; }
+html body .ex-lbl.is-plain { padding: 2px 10px 3px; background: #E6F1EC; }
+html body .ex-lbl.is-plain b { color: #1F3D36; }
+/* 전월세 위 생활 편의 겹쳐 보기: 흰 물방울 → 작은 잎 점(왼쪽 아래 끝 = 자리) */
+.lo-pin { transform: translate(0, -100%); border-radius: 12px 2px 12px 2px; background: #3B7366; color: #fff; box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px rgb(20 40 34 / .25)) drop-shadow(0 2px 5px rgb(20 40 34 / .15)); }
+/* 출퇴근 목적지: 테두리 고리 + 점 → 초록 띠 잎 카드 */
+.kok-dest { transform: translate(0, -100%); align-items: stretch; padding: 0; overflow: hidden; border: 0; border-radius: 20px 3px 20px 3px / 24px 3px 24px 3px; background: #E6F1EC; color: #1F3D36; box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px rgb(20 40 34 / .2)) drop-shadow(0 3px 6px rgb(20 40 34 / .13)); white-space: nowrap; }
+.kok-dest i { display: block; padding: 3px 14px 2px 20px; background: #2E5C51; color: #fff; font-size: 11px; font-weight: 700; }
+.kok-dest::after { display: none; }
+.kok-dest { font-size: 14px; font-weight: 800; }
+.kok-dest b { display: block; padding: 4px 16px 6px 20px; font-weight: 800; }
