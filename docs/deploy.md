@@ -4,7 +4,7 @@ Cloudflare 무료 요금은 Git 빌드가 한 달 500번이고 한 번에 하나
 
 ## 규칙
 - **모든 작업 PR은 `dev`로 병합한다**(main 아님). 자료 자동 갱신 봇도 `dev`에 커밋한다.
-- **하루 세 번(12:00·18:30·23:00 한국 시각)** `.github/workflows/deploy.yml`이 dev를 main으로 한꺼번에 올리고 사이트에 배포한다(묶음 배포). dev에 새것이 없으면 아무것도 안 한다.
+- **하루 한 번 새벽 02:30(한국 시각, 2026-12-03 사용자 요청)** `.github/workflows/deploy.yml`이 dev를 main으로 한꺼번에 올리고 사이트에 배포한다(묶음 배포). dev에 새것이 없으면 아무것도 안 한다.
 - 급하면 바로 올리기: Actions → '배포' → Run workflow → 'dev를 사이트에 올리기(묶음 배포)'.
   `gh api -X POST repos/sgrami8893/rami/actions/workflows/deploy.yml/dispatches -f ref=main -f 'inputs[what]=dev를 사이트에 올리기(묶음 배포)'`
 - dev에 병합될 때마다 미리보기 https://dev.dongnekokkok.pages.dev 에 올라간다(검색 차단, 네이버 지도 키가 이 주소엔 안 묶여 있어 브이월드 지도로 보임, Functions의 D1 등은 미리보기 설정을 따름).
