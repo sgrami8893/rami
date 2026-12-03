@@ -17,8 +17,16 @@ export const IS_MOCK = !real?.length;
 const pgeo = (Object.values(import.meta.glob('../data/parking-geo.json', { eager: true, import: 'default' }))[0] ?? {}) as Record<string, [number, number]>;
 export const PARKING_GEO_N = Object.keys(pgeo).length;
 const withGeo = (l: ParkingLot): ParkingLot => { const ll = l.lat === null ? pgeo[l.roadAddress || l.jibunAddress || ''] : undefined; return ll ? { ...l, lat: ll[0], lng: ll[1] } : l; };
+// 관리번호만 다르고 이름·자리가 같은 중복(약 210쌍, 2026-12-03 버그 찾기 76번)은 하나만: 기준일이 새것, 같으면 칸이 더 채워진 것
+const sameSpot = (ls: ParkingLot[]) => {
+  const k = (l: ParkingLot) => (l.lat === null || l.lng === null ? `id:${l.id}` : `${l.name.replace(/\s/g, '')}|${l.lat.toFixed(5)}|${l.lng.toFixed(5)}`);
+  const n = (l: ParkingLot) => Object.values(l).filter((v) => v !== null && v !== '').length;
+  const best = new Map<string, ParkingLot>();
+  for (const l of ls) { const o = best.get(k(l)); if (!o || (l.baseDate ?? '') > (o.baseDate ?? '') || ((l.baseDate ?? '') === (o.baseDate ?? '') && n(l) > n(o))) best.set(k(l), l); }
+  return ls.filter((l) => best.get(k(l)) === l);
+};
 export const lots: ParkingLot[] = !IS_MOCK && (LIVE || PARKING_PREVIEW)
-  ? dedupeLots(real!.map(withGeo)).lots.map(withAmbiguousDays)
+  ? sameSpot(dedupeLots(real!.map(withGeo)).lots).map(withAmbiguousDays)
   : PARKING_PREVIEW ? (mock as unknown as ParkingLot[]) : [];
 const report = Object.values(import.meta.glob('../data/parking.report.json', { eager: true, import: 'default' }))[0] as { fetchedAt?: string } | undefined;
 /** 수집일(한국 시간, YYYY-MM-DD). 기관별 데이터 기준일은 상세 페이지에 따로 표시. 출처 표기에 쓴다 */
