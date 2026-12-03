@@ -16,6 +16,8 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { arm, growLine } from './motion.ts';
+import * as pin from './pin-card.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -449,6 +451,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const sub = !one ? '' : t ? (nm ? pl.area : '') : [pl.area, last].filter(Boolean).join(' · ');
     return `<span class="kk-lf kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${head}</span><span class="kk-h2">${hov}</span>${nMore ? `<em class="kk-more" aria-hidden="true">+${nMore}</em>` : ''}<i class="kk-ar" aria-hidden="true">›</i></span><b class="kk-v">${unit(label)}</b>${sub ? `<small class="kk-s">${sub}</small>` : ''}</span></span>`;
   };
+  const bldCard = (items: B[], one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string) => {
+    const k = mode().k === 'j' ? '전세' : '월세';
+    const last = Number.isFinite(b.last) && bldFrom ? fns?.ymText(bldFrom, b.last) ?? '' : '';
+    ctx.pick({ key: `bld:${items.map((x) => x.id).join(',')}`, title: one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${items.length}곳`, detail: (body) => {
+      body.innerHTML = one
+        ? `<p class="pc-v"><b>${unit(label)}</b><small>${pin.esc(pl.area ? `${pl.area} ${k}` : k)}</small></p><p class="pc-s">최근 3년 ${b.n}건${last ? ` · 최근 거래 ${pin.esc(last)}` : ''}</p>`
+          + pin.acts([{ label: '3년 이력 보기', icon: 'list', pri: true, act: 'hist' }, pin.wayAct(b.name || '건물', b.lat!, b.lng!)])
+        : `<ul class="pc-list">${items.map((x, i) => { const q = pillOf(x); return `<li><button type="button" data-pc-act="b${i}"><span>${pin.esc(x.name || '이름 없는 건물')}<small>${pin.esc(q.area)} · 3년 ${x.n}건</small></span><b>${unit(q.label)}</b>${pin.ic('chevron-right', 16)}</button></li>`; }).join('')}</ul>`;
+      const go = (x: B[], o: boolean) => () => { pin.closePinCard(); sendBld(x, o); };
+      pin.wire(body, Object.fromEntries([['hist', go([b], true)], ...items.map((x, i) => [`b${i}`, go([x], true)])]));
+    } });
+  };
   const layoutBld = () => {
     ol?.draw(bldList, activeBld);
     const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
@@ -511,6 +525,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (map.getZoom() >= map.getMaxZoom() - 0.5) { sendBld(all, false); return; }
           map.fitBounds(L.latLngBounds(all.map((x) => [x.lat!, x.lng!] as [number, number])), { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() }); return;
         }
+        // 폰(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 이력 화면으로 바로 넘기지 않고 작은 카드 먼저(값·넓이·3년 N건 + 이력 보기·길찾기)
+        if (!LG.matches) { bldCard(g.items, one, b, pl, label); return; }
         if (one) { sendBld([b], true); return; }
         sendBld(g.items, false);
       });
@@ -698,7 +714,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); }
+      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
@@ -732,6 +748,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:redraw', () => restyle(), sig);
   let destM: Leaflet.Marker | null = null;
   const candL = L.layerGroup().addTo(map);
+  let linkSeq = 0;
   document.addEventListener('kok:info', (e) => {
     kokInfo = (e as CustomEvent<KokInfo | null>).detail;
     if (destM) { destM.remove(); destM = null; }
@@ -742,12 +759,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
     // 담은 동네 나란히(2026-12-03 A2안): 고른 줄의 갈 곳(역·밤 소아과·천·공원·출퇴근 곳)까지 점선 + 끝 점 + 이름표
+    // 점선은 동네에서 갈 곳까지 그려지듯 이어지고(0.4초), 다 이어지면 끝 점·이름표가 톡(2026-12-03 핀 움직임)
+    const lk = ++linkSeq;
     for (const x of kokInfo?.links ?? []) {
-      L.polyline([x.from, x.to], { interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9, dashArray: '5 7', lineCap: 'round' }).addTo(candL);
+      const line = L.polyline([x.from, x.from], { interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9, dashArray: '5 7', lineCap: 'round' }).addTo(candL);
       L.circleMarker(x.from, { interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(candL);
-      if (!x.n) continue; // 출퇴근 곳은 목적지 핀 하나로
-      L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
-      L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+      growLine(line, x.from, x.to, L, () => {
+        if (lk !== linkSeq || !x.n) return; // 다른 줄을 골랐거나, 출퇴근 곳(목적지 핀 하나로)
+        arm(map);
+        L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
+        L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+      });
     }
     if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
