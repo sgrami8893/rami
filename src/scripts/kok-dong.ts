@@ -26,7 +26,10 @@ function mount(root: HTMLElement) {
   const P = new URLSearchParams(location.search);
   const qs = location.search;
   // 목록·옆 동네로 갈 때 조건을 그대로
-  root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-kok-back], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
+  root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
+  // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
+  const back = root.querySelector<HTMLAnchorElement>('[data-kok-back]');
+  if (back && P.toString()) { back.href = `/kok/${qs}`; const t = back.querySelector('span'); if (t) t.textContent = '동네 찾기'; }
   // 담기 버튼은 둘(내 조건 칸, 맨 아래 '끝까지 봤어요' 칸): 같은 상태로 함께 바뀐다
   const adds = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
   let cand: string[] = [];

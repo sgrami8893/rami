@@ -98,7 +98,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
 ---
 <BaseLayout title={`${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
   <div id="kokd" data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
-    <a href="/kok/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} />동네 찾기</a>
+    {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
+    <a href="/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} /><span>동네 지도</span></a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게 */}
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}</div>
@@ -167,7 +168,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
         {last && <li><Icon name="moon" size={20} /><span>역 막차</span><b>평일 {clock(last.wk)}<small> · {last.st}역 {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small></b></li>}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
-        {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span><b>{life.pharm ? `${life.pharm}곳` : '없음'}</b>{phHref && <a href={phHref}>보기</a>}</li>}
+        {/* 약국은 개수 대신 '지금 여는 곳'으로 이어 줌(2026-12-03 사용자 추천안, 그저 데이터 원칙). 한 곳도 없으면 '없음'만 */}
+        {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span>{life.pharm && phHref ? <a href={phHref}>지금 여는 약국 보기</a> : <b>{life.pharm ? '있음' : '없음'}</b>}</li>}
       </ul>
       {(life || elev || last) && <details class="kok-fold mt-2"><summary>생활 숫자의 자료와 기준</summary><p class="kok-note">{[LIFE_BASIS.pop && `인구·세대는 행정안전부 주민등록(${ym(LIFE_BASIS.pop)} 말)`, LIFE_BASIS.age && `20~30대·아이 비율은 행정안전부 성·연령별 주민등록(${ym(LIFE_BASIS.age)} 말)`, '약국은 국립중앙의료원 자료', elev && '오르막은 30m 땅 높이 자료(Copernicus)로 역에서 이 동 전월세 건물들까지 걸을 때 가장 높이 올라가는 높이의 가운데 값(어림)', last && '막차는 철도산업정보센터 열차 시각표로 그 역을 떠나는 가장 늦은 열차(개편·임시 운행은 다를 수 있음)'].filter(Boolean).join(', ')}이에요.</p></details>}
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
