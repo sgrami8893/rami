@@ -35,12 +35,13 @@ jobs:
         run: |
           echo "### 서울 열린데이터광장" >> "$GITHUB_STEP_SUMMARY"
           [ -n "$SKEY" ] || { echo "- SEOUL_KEY 없음" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          for id in OA-21235 OA-15493 OA-23002; do
+          for id in OA-23002 OA-23131; do
             echo "== $id 소개 페이지에서 서비스 이름 찾기"
-            curl -s -m 30 "https://data.seoul.go.kr/dataList/$id/S/1/datasetView.do" -o page.html || true
+            curl -s -m 30 "https://data.seoul.go.kr/dataList/$id/A/1/datasetView.do" -o page.html || true
             grep -oE '<title>[^<]*' page.html | head -1
             grep -oE '8088/[^"<> ]*' page.html | sed "s/$SKEY/KEY/g" | sort -u | head -5
-            grep -oE "(infSvcNm|serviceNm|svcNm|서비스명)[^<]{0,80}" page.html | head -5
+            grep -oE "(infSvcNm|serviceNm|svcNm|서비스명|xml/[A-Za-z]+|json/[A-Za-z]+)[^<]{0,60}" page.html | sort -u | head -10
+            grep -oE '<h[1-4][^>]*>[^<]{2,60}' page.html | head -5
           done
           for svc in bikeStationMaster tbCycleStationInfo bikeList; do
             curl -s -m 30 "http://openapi.seoul.go.kr:8088/$SKEY/json/$svc/1/2/" -o b.json || true
