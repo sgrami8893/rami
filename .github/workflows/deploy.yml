@@ -113,6 +113,8 @@ jobs:
           npm run build > build.log 2>&1 || { tail -80 build.log; exit 1; }
           tail -3 build.log
           echo "파일 $(find dist -type f | wc -l)개 (Cloudflare 한도 20,000)"
+          # 화면 글자 자동 검사(개선 30): NaN·0분·25:00·빈 칸 같은 글자가 하나라도 있으면 여기서 멈춘다(올리지 않음)
+          node scripts/check-built.ts --out built.md; s=$?; cat built.md >> "$GITHUB_STEP_SUMMARY"; exit $s
 
       - name: main으로 올리기(묶음 배포)
         if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.mode == ''release'''
