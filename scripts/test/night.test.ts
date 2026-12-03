@@ -59,3 +59,14 @@ test('철길 거리는 건물 외곽선에서, 업소 수는 가운데 점에서
   assert.equal(n[6], 1);
   assert.equal(nightOf({ rail, road, bars }, 37.50072, 126.86).length, 7); // 외곽선 없으면 가운데 점
 });
+
+test('큰 단지는 외곽선에서 200m 띄운 범위로 업소를 세고, 범위를 그릴 껍질을 넣는다', () => {
+  const rail = new LineIndex([]), road = new LineIndex([]);
+  // 동서 약 440m 단지(경도 126.8575~126.8625), 업소는 가운데에서 동쪽 약 320m(단지 끝에서 약 100m)
+  const bars = new PointIndex([37.5, 126.8636, 37.5, 126.866]);
+  const shape: [number, number][][] = [[[37.499, 126.8575], [37.499, 126.8625], [37.501, 126.8625], [37.501, 126.8575]]];
+  const n = nightOf({ rail, road, bars }, 37.5, 126.86, shape);
+  assert.equal(n[6], 1); // 가운데 점 원이면 0곳
+  assert.equal(nightOf({ rail, road, bars }, 37.5, 126.86)[6], 0);
+  assert.equal((n[9] as number[]).length, 8);
+});
