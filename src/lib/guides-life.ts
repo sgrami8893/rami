@@ -6,6 +6,7 @@ import { ELEV_MEDIAN, FLAT_M } from './elev.ts';
 import { hubLinksHtml } from './commute-hub-list.ts';
 import { DATA_SOURCES } from '../config.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, depositToMonthlyWon } from '../../scripts/lib/rent-calc.ts';
+import { LOAN, calcLoan, won as wonM } from './loan.ts';
 
 /** pick = 계약 전 동네 고르기(2026-12-02), 없으면 tool 묶음 */
 export type LifeGuide = Guide & { tool: 'rent' | 'parking'; topic?: 'pick' };
@@ -29,6 +30,8 @@ const S: Record<string, Source> = {
   hira: { name: '건강보험심사평가원 병원정보서비스', url: 'https://www.data.go.kr/data/15001698/openapi.do' }, // 같은 이유로 대조 못 함
   pop: { name: '행정안전부 주민등록 인구 및 세대현황', url: 'https://jumin.mois.go.kr' },
   nhuf: { name: '주택도시기금(신혼부부 전세·구입 자금 안내)', url: 'https://nhuf.molit.go.kr' },
+  nhufRate: { name: `주택도시기금 전세자금대출 금리표(${LOAN.checked ?? LOAN.asOf} 확인)`, url: LOAN.url },
+  nts: { name: '국세청(월세 세액공제 안내)', url: 'https://www.nts.go.kr' },
   parkingData: { name: '공공데이터포털 전국주차장정보표준데이터', url: 'https://www.data.go.kr/data/15012896/standard.do' },
 };
 const won = (x: number) => `${Math.round(x / 1000) * 1000 > 0 ? (Math.round(x / 1000) * 1000).toLocaleString('ko-KR') : x.toLocaleString('ko-KR')}원`;
@@ -241,6 +244,52 @@ export const LIFE_GUIDES: LifeGuide[] = [
     ],
     related: () => [],
     sources: [S.elev, S.kric],
+  },
+  {
+    // 2026-12-03 검색 글 늘리기 1번째(주 1편). 검색어: '전세 월세 비교', '전세 월세 뭐가 나을까'. 판정 없이 한 달 돈 계산 순서만.
+    // 대출 금리는 loan.ts(공식 표와 맞춘 rates.json)에서 빌드 때 계산 → 금리표가 바뀌면 글 숫자도 같이 바뀐다.
+    tool: 'rent', topic: 'pick',
+    slug: 'jeonse-vs-wolse-monthly-cost',
+    title: '전세 vs 월세, 한 달에 나가는 돈 나란히 계산하는 법',
+    description: '전세와 월세를 "한 달에 나가는 돈"으로 바꿔 나란히 놓는 계산 순서예요. 나라 전세대출(버팀목) 금리표, 내 돈이 묶이는 값, 월세를 같은 기준으로 더해 봐요.',
+    summary: '전세는 대출 이자 + 묶이는 내 돈, 월세는 월세 + 묶이는 보증금. 같은 기준으로 한 달 값을 더해 보세요.',
+    published: '2026-12-03', modified: '2026-12-03',
+    blocks: () => {
+      const r = BASE_RATE; // 묶인 돈 어림 이율. 예금 금리는 은행마다 달라 기준금리로 어림
+      const c = calcLoan(10000, 'y', 4000, [], '2026-12-03');
+      const loanM = c.ok ? c.loan : 8000, own = c.ok ? c.own : 2000, rate = c.ok ? c.rate : 0, intr = c.ok ? c.monthly : 0;
+      const tie = (manwon: number) => (manwon * r) / 100 / 12; // 만 원
+      const m = (x: number) => `${(Math.round(x * 10) / 10).toLocaleString('ko-KR')}만`;
+      const jeonseTotal = intr + tie(own), wDep = 1000, wMon = 45, wolseTotal = wMon + tie(wDep);
+      return [
+        { h2: '먼저 알아 두세요', p: ['어느 쪽이 낫다고 정해 드리지 않아요. 두 집을 <strong>한 달에 나가는 돈</strong>이라는 같은 자로 재는 방법만 적었어요. 아래 숫자는 계산 예시예요.'] },
+        { h2: '1. 전세: 대출 이자', p: ['보증금 중 빌린 돈에 금리를 곱하고 12로 나눠요.'],
+          exCap: '계산 예시', ex: [{ k: '보증금 1억 · 청년 버팀목', v: `빌림 ${wonM(loanM)}`, s: `연 ${rate}% (연소득 2천~4천 칸)` }, { k: '한 달 이자', v: `약 ${m(intr)} 원` }],
+          ul: ['금리는 주택도시기금 금리표 그대로예요. 실제 금리·한도·자격은 은행 심사에서 정해져요.', '은행 상품 금리는 다루지 않아요. 금융감독원 \'금융상품 한눈에\'에서 비교할 수 있어요.'] },
+        { h2: '2. 전세: 묶이는 내 돈', p: ['대출 말고 내가 넣는 돈도 2년 동안 쓸 수 없어요. 예금에 뒀으면 받았을 이자만큼을 더해요.'],
+          exCap: '계산 예시', ex: [{ k: `내 돈 ${wonM(own)}`, v: `한 달 약 ${m(tie(own))} 원`, s: `연 ${r}%로 어림` }],
+          ul: [`예금 금리는 은행마다 달라서, 여기서는 한국은행 기준금리(연 ${r}%, ${BASE_RATE_CHECKED} 확인)로 어림했어요.`] },
+        { h2: '3. 월세: 월세 + 묶이는 보증금', p: ['월세는 그대로 더하고, 보증금도 전세처럼 묶이는 돈으로 계산해요.'],
+          exCap: '계산 예시', ex: [{ k: '보증금 1,000만 · 월세 45만', v: `한 달 약 ${m(wolseTotal)} 원`, s: `45만 + 묶인 돈 ${m(tie(wDep))}` }],
+          ul: ['관리비는 전세·월세 둘 다 따로 나와요. 같은 금액이면 빼고 비교해도 돼요.'] },
+        { h2: '4. 나란히 놓기', p: ['위 예시라면 이렇게 돼요.'],
+          exCap: '계산 예시', ex: [{ k: '전세 1억', v: `한 달 약 ${m(jeonseTotal)} 원`, s: '이자 + 묶인 내 돈' }, { k: '월세 1,000/45', v: `한 달 약 ${m(wolseTotal)} 원`, s: '월세 + 묶인 보증금' }],
+          ul: ['보증금·월세·소득 칸이 바뀌면 결과도 바뀌어요. 내 숫자로 다시 넣어 보세요.'] },
+        { h2: '계산에 안 들어간 것', ul: [
+          '<strong>보증금을 돌려받는 일</strong>: 전세는 맡기는 돈이 커요. 전세보증금반환보증은 주택도시보증공사 같은 보증기관 안내에서 확인하세요. 보증료도 있어요.',
+          '<strong>월세 세액공제</strong>: 조건이 맞으면 연말정산 때 월세 일부를 돌려받을 수 있어요. 대상과 비율은 국세청 안내에서 확인하세요.',
+          '<strong>대출 자격</strong>: 나이·소득·자산·집 크기 조건이 있어요. 주택도시기금에서 지금 기준을 확인하세요.',
+        ] },
+        { h2: '내 숫자로 해 보기', ul: [
+          '<a href="/rent/">전월세 시세</a>에서 동을 고르면 그 동네 전세·월세 실거래 가운데값이 나와요. 이 값을 위 계산에 넣어 보세요.',
+          '건물 화면에서 본 집 값을 넣으면 나라 전세대출 한 달 이자를 바로 계산해요.',
+          `계약 중에 보증금을 월세로 바꾸는 상한은 <a href="/guide/jeonse-to-wolse-conversion/">전환율 상한 계산</a>에 있어요.`,
+        ] },
+        { h2: '알아 두세요', p: ['한 달 값이 적은 쪽이 꼭 맞는 집은 아니에요. 같은 자로 재 보는 재료로 쓰세요.'] },
+      ];
+    },
+    related: () => [],
+    sources: [S.nhufRate, S.bok, S.rentVilla, S.rt, S.hug, S.nts],
   },
   {
     tool: 'parking',

@@ -5,7 +5,8 @@ import { kiosks, stats, regionPath, sidoShort, type RegionStats } from './data.t
 
 export interface Source { name: string; url: string; note?: string }
 /** ex: 사이트 화면에 실제로 보이는 줄 예시(2026-12-02 동네 고르기 글). 숫자는 예시 */
-export interface Block { h2: string; p?: string[]; ul?: string[]; ex?: { k: string; v: string; s?: string }[] }
+/** exCap: 예시 줄 위 작은 글(없으면 '화면에서 이렇게 보여요 · 숫자는 예시') */
+export interface Block { h2: string; p?: string[]; ul?: string[]; ex?: { k: string; v: string; s?: string }[]; exCap?: string }
 export interface RelatedLink { label: string; href: string; meta?: string }
 export interface Guide {
   slug: string; title: string; description: string; summary: string;
