@@ -45,5 +45,6 @@ const off = (vbW - W) / 2;
   @media (prefers-reduced-motion: no-preference) {
     .dp { animation: dart-in .5s ease-out both; }
   }
-  @keyframes dart-in { from { opacity: 0; transform: translateY(6px); } }
+  /* 투명에서 시작하지 않는다(2026-12-03 버그 25·31: 애니메이션이 멈춘 탭·첫 그림에서 점 하나만 있는 빈 상자로 보였다). 살짝 올라오기만 */
+  @keyframes dart-in { from { transform: translateY(4px); } }
 </style>

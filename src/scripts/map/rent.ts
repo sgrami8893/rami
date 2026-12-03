@@ -41,7 +41,7 @@ const kokOn = () => document.documentElement.dataset.kok === '1';
 const kokPick = () => (document.documentElement.dataset.kokPick ?? '').split(',').filter(Boolean);
 let kokHit: Record<string, number> | null = null;
 // 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
-type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]>; links?: { from: [number, number]; to: [number, number]; n: string; t: string; i: number }[] };
+type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; dest2?: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]>; links?: { from: [number, number]; to: [number, number]; n: string; t: string; i: number }[] };
 let kokInfo: KokInfo | null = null;
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
@@ -821,7 +821,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
       });
     }
-    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
+    // 둘이 살아요: 함께 사는 사람이 자주 오가는 곳(2026-12-03 버그 5)
+    if (kokInfo?.dest2) L.marker(kokInfo.dest2.ll, { interactive: false, keyboard: false, zIndexOffset: -1010, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>함께</i><b>${esc(kokInfo.dest2.n)}</b></span>` }) }).addTo(candL);
+    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: -1000, /* 동 이름표(1등 등)를 가리지 않게 아래로(2026-12-03 버그 68) */ icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
   }, sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)

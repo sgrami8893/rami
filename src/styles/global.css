@@ -1620,6 +1620,7 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 }
 .kok-hits .kok-hit-tag { margin-left: auto; flex: none; padding: 1px 7px; border-radius: 6px; background: var(--color-bg); font-style: normal; font-size: calc(12px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
 .kok-hits button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kok-hits button b { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 긴 도로명이 두 줄로 끊기던 것(버그 38) */
 /* 콕보기 동 페이지 */
 .kokd-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 .kokd-h small { margin-left: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
@@ -3154,6 +3155,8 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .kok-who button[aria-pressed="true"] { background: #3B7366; color: #fff; }
 #kok[data-who="duo"] .kok-pri [data-pk="w"] { order: -2; }
 #kok[data-who="duo"] .kok-pri [data-pk="k"] { order: -1; }
+/* 혼자 살면 '아이 키우기'는 감춘다(2026-12-03 버그 27). 주소로 이미 골라 온 경우엔 보인다 */
+#kok[data-who="solo"] .kok-pri [data-pk="k"]:not([aria-pressed="true"]) { display: none; }
 .kok-first { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
 .kok-first:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -3267,3 +3270,22 @@ html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 .lo-far .lo-pin { width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; filter: none; }
 .lo-far .lo-pin svg { display: none; }
 .lo-far .lo-pin::before { content: ''; position: absolute; inset: -7px; }
+
+/* 동네 찾기 '둘이 살아요' 두 칸(2026-12-03 버그 5) */
+.kok-duo { display: grid; gap: 6px; }
+.kok-duo button[data-slot] { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; background: var(--color-bg); text-align: left; }
+.kok-duo button[data-slot][aria-pressed="true"] { background: var(--color-brand-weak); box-shadow: inset 0 0 0 1.5px var(--kk-act); }
+.kok-duo i { flex: none; font-style: normal; font-weight: 700; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.kok-duo-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--color-ink); font-size: calc(15px * var(--fs, 1)); }
+.kok-duo-2 { display: flex; gap: 6px; }
+.kok-duo-x { flex: none; padding: 0 12px; border-radius: 12px; background: var(--color-bg); font-weight: 700; color: var(--color-ink-2); font-size: calc(14px * var(--fs, 1)); }
+/* 첫 화면 찾기 칸: 동 이름 쓰는 동안 고르기(2026-12-03 버그 6) */
+.ex-got button[data-sug] { display: inline-flex; align-items: baseline; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #CFDCD8; color: var(--color-ink); text-decoration: none; }
+.ex-got button[data-sug] small, .ex-ask-l button small { font-weight: 400; color: #6B7684; }
+/* 첫 화면 이름표 불러오는 중(2026-12-03 버그 26) */
+.ex-load { position: absolute; left: 50%; top: 45%; z-index: 500; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / .94); box-shadow: 0 1px 4px rgb(16 18 22 / .16); font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #4E5968; white-space: nowrap; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .ex-load { animation: ex-load 1.2s ease-in-out infinite alternate; } }
+@keyframes ex-load { from { opacity: .65; } }
+/* 집값 막대 값: 글자를 크게 하면 '보증금 …'이 잘리던 것(2026-12-03 버그 53) → 보증금은 통째로 아랫줄로 */
+.kc-bar .v { min-width: 0; white-space: normal; line-height: 1.25; }
+.kc-bar .v small { display: inline-block; white-space: nowrap; }

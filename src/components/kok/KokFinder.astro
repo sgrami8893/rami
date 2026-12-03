@@ -34,12 +34,18 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
     <!-- ① 출퇴근 -->
     <section class="kok-step" data-step="to" aria-labelledby="kok-to-h" hidden>
       <button type="button" class="kok-back" data-go="pri"><Icon name="chevron-left" size={18} /><span>중요한 것</span></button>
-      <h2 class="v-h1" id="kok-to-h">회사나 학교는 어디예요?</h2>
+      <h2 class="v-h1" id="kok-to-h">자주 오가는 곳은 어디예요?</h2>
+      <p class="kok-note mt-1">회사·학교, 부모님 집처럼 가까이 살고 싶은 곳이면 돼요.</p>
+      {/* 둘이 살아요(2026-12-03 버그 5): 두 사람 곳을 따로. 찾기 칸은 눌린 칸을 채운다(kok-page.ts paintDuo) */}
+      <div class="kok-duo mt-3" role="group" aria-label="누구의 곳을 넣을까요" hidden>
+        <button type="button" data-slot="1" aria-pressed="true"><i>나</i><span class="kok-duo-n"></span></button>
+        <div class="kok-duo-2"><button type="button" data-slot="2" aria-pressed="false"><i>함께 사는 사람</i><span class="kok-duo-n"></span></button><button type="button" class="kok-duo-x" data-slot-x hidden>빼기</button></div>
+      </div>
       <div class="kok-seg mt-3" role="group" aria-label="출퇴근 방법">
         <button type="button" data-by="s" aria-pressed="true">대중교통</button>
         <button type="button" data-by="c" aria-pressed="false">자차</button>
       </div>
-      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">회사나 학교 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역 (예: 테헤란로 152, 강남역)" aria-controls="kok-hits" /></label>
+      <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">자주 오가는 곳의 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역·동 (예: 강남역, 영통동)" aria-controls="kok-hits" /></label>
       <div id="kok-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
       <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
       <button type="button" class="kok-cur mt-2" data-keep hidden></button>
@@ -81,6 +87,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       <div class="kok-j mt-3" hidden>
         <p class="kok-lab">보증금</p>
         <div class="kok-grid">{J.map((v) => <button type="button" class="kok-big" data-dep={v}>{won(v)}</button>)}<button type="button" class="kok-big kok-more" data-dep-more>직접</button></div>
+        <button type="button" class="v-btn pri mt-4 w-full" data-j-go>이 조건으로 보기</button>
       </div>
       <div class="kok-w mt-3">
         <p class="kok-lab">보증금</p>

@@ -67,11 +67,12 @@ export function buildHomeTraits(centers: Map<string, [number, number]>): Map<str
     else if (r.st?.[2]) { t.st = r.st; const s = `역 평지 ${r.st[1]}분`; solo.push([0.5, s]); duo.push([0.5, s]); } // 분을 붙인다: '역까지 평지'만 보면 14분 걸리는 곳도 가까워 보였다(버그 찾기 18번)
     if (pl >= 0) { t.la = r.la; solo.push([pl, `빨래방 ${r.la}분`]); }
     if (pg >= 0) { t.gy = r.gy; solo.push([pg - 0.35, `헬스장 ${r.gy}분`]); }
-    if (py >= 0) { t.yo = r.yo!; solo.push([py - 0.25, `20·30대 ${Math.round(r.yo!)}%`]); }
+    // 비율은 수도권 동 가운데 위 5분의 1 안일 때만(2026-12-03 버그 19: '아이 7%'·'20·30대 33%'처럼 흔한 값이 두드러진 점으로 나왔다)
+    if (py >= 0.8) { t.yo = r.yo!; solo.push([py - 0.25, `20·30대 ${Math.round(r.yo!)}%`]); }
     if (pr >= 0 && r.gr) { t.gr = r.gr; const nm = short(r.gr[0]); if (nm) { const s = `${nm} ${r.gr[1]}분`; solo.push([pr, s]); duo.push([pr, s]); } }
     if (pp >= 0) { t.pe = r.pe; duo.push([pp, `소아과 ${r.pe}분`]); }
     if (pm >= 0) { t.ma = r.ma; duo.push([pm + 0.05, `마트 ${r.ma}분`]); }
-    if (pk >= 0) { t.ki = r.ki!; duo.push([pk, `아이 ${Math.round(r.ki!)}%`]); }
+    if (pk >= 0.8) { t.ki = r.ki!; duo.push([pk, `아이 ${Math.round(r.ki!)}%`]); }
     if (Object.keys(t).length) cand.push({ c, t, solo, duo });
   }
   // 이웃끼리 같은 말 줄이기(2026-12-02 사용자 '한 줄이 다 비슷해, 빨래방·또래 많음 반복'): 가까운 동 8곳이 먼저 고른 종류(빨래방·역·공원…)와
