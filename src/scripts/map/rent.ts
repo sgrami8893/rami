@@ -179,7 +179,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 확대가 끝난 순간 옛 이름표로 다시 배치하면 일부가 숨었다가 60ms 뒤 새로 그려지며 깜빡였다(2026-12-03 점검) → 다시 그릴 때(drawLabels) 한 번만 배치
 
   // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
-  const dw = (dep: number | null | undefined, mon: number) => `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`;
+  // 보증금은 100만 단위로(2026-12-03 버그 찾기 107번: 짝수 건 가운데 두 값의 평균이 '2,905'처럼 떴다)
+  const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0 / 100) * 100; return `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`; };
   // 월세는 보증금 없이 볼 수 없다(2026-12-03 사용자): 모든 유형 '보증금/월세'
   const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
   // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
@@ -203,12 +204,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       // 멀리서는 시 하나로 묶어 '서울 N곳'으로, 누르면 그 시로 다가간다. 가까이(줌 10+)는 구마다
       const GROUP: Record<string, string> = { seoul: '서울', incheon: '인천' };
       const grouped = new Map<string, { n: number; la: number; ln: number; k: number; b: Leaflet.LatLngBounds | null }>();
-      const groupOn = budget && level() === 'home' && map.getZoom() < 10;
+      // 예산 없이 볼 때도 같은 줌에선 묶는다(2026-12-03 버그 찾기 106번: 빌라 월세 수도권 전체에서 서울은 송파구 값 하나만 떠 서울 값으로 읽혔다).
+      // 이때는 값 대신 '구 N곳'(구 값을 섞어 만든 숫자는 실거래 시세가 아니라 쓰지 않는다)
+      const groupOn = level() === 'home' && map.getZoom() < 10 && !kokOn() && !cmpOn();
       for (const f of sgg.features) {
         const p = f.properties;
         if (groupOn && GROUP[p.f.split('__')[0]] && !FAR.has(p.f)) {
           const sd = p.f.split('__')[0], g = grouped.get(sd) ?? { n: 0, la: 0, ln: 0, k: 0, b: null };
-          g.n += counts?.get(p.f) ?? 0; g.la += p.l[0]; g.ln += p.l[1]; g.k++;
+          g.n += budget ? counts?.get(p.f) ?? 0 : !outOf(p) && valueOf(p) !== null ? 1 : 0; g.la += p.l[0]; g.ln += p.l[1]; g.k++;
           const bb = (sggByF.get(p.f) as unknown as Leaflet.Polygon | undefined)?.getBounds(); if (bb) g.b = g.b ? g.b.extend(bb) : L.latLngBounds(bb.getSouthWest(), bb.getNorthEast());
           grouped.set(sd, g); continue;
         }
@@ -220,7 +223,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       }
       for (const [sd, g] of grouped) {
         const ll: [number, number] = [g.la / g.k, g.ln / g.k];
-        addLabel(ll, GROUP[sd], g.n ? `${g.n}곳` : null, 1e9 + g.n, !g.n, undefined, false, false, false, () => { touched = true; if (g.b) map.flyToBounds(g.b, { padding: [24, 24], animate: !reduced() }); });
+        addLabel(ll, GROUP[sd], g.n ? (budget ? `${g.n}곳` : `구 ${g.n}곳 ›`) : null, 1e9 + g.n, !g.n, undefined, false, false, false, () => { touched = true; if (g.b) map.flyToBounds(g.b, { padding: [24, 24], animate: !reduced() }); });
       }
     } else {
       const bld = vl() === 'bld';

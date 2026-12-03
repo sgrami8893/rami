@@ -82,14 +82,14 @@ const lifeM = [
 // 다음 동네 막대(2026-12-02): 지금 동네를 진하게 맨 위에, 옆 동네는 가까운 순. 소개 한 줄은 막대 아래 그대로
 const ti = main ? ['villa', 'officetel', 'apt', 'house'].indexOf(main.t) : 0;
 const nbRows = nb.map(({ r, d }) => { const p = String(r[4]).split('/').filter(Boolean); const href = p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); const m = (r[5] as (number | null)[][])[ti]; const v = m?.[0] ?? null; const intro = walkIntro(walkOf(r[9] as [number, number] | null));
-  return { nm: String(r[1]), sub: `${d.toFixed(1)}km`, v, txt: amt(v), href, attr: 'data-keep-q', after: intro ?? undefined, tip: { t: `${r[1]}${main ? ` ${main.name} 전세 시세` : ' 전세 시세'}`, v: amt(v), r: [['', '최근 12개월 가운데 값', ''], ['t', `${dong}에서`, `${d.toFixed(1)}km`]] as [('' | 't'), string, string][] } }; });
-const nbBars = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.j ?? null, txt: amt(main?.j ?? null), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 전세 시세`, v: amt(main?.j ?? null), r: [['', '최근 12개월 가운데 값', '']] } }, ...nbRows], { lw: 92, label: '옆 동네 전세 시세' }) : '';
+  return { nm: String(r[1]), sub: `${d.toFixed(1)}km${main ? ` · ${main.name}` : ''}`, v, txt: amt(v), href, attr: 'data-keep-q', after: intro ?? undefined, tip: { t: `${r[1]}${main ? ` ${main.name} 전세 시세` : ' 전세 시세'}`, v: amt(v), r: [['', '최근 12개월 가운데 값', ''], ['t', `${dong}에서`, `${d.toFixed(1)}km`]] as [('' | 't'), string, string][] } }; });
+const nbBars = nb.length ? kcBars([{ nm: dong, sub: main ? `지금 · ${main.name}` : '지금 보는 곳', v: main?.j ?? null, txt: amt(main?.j ?? null), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 전세 시세`, v: amt(main?.j ?? null), r: [['', '최근 12개월 가운데 값', '']] } }, ...nbRows], { lw: 92, label: '옆 동네 전세 시세' }) : '';
 // 월세 판(2026-12-03 기본값 월세): 같은 동들을 월세 가운데 값으로. html[data-rk]에 따라 하나만 보인다(.rk-j/.rk-w)
 // 월세는 보증금과 같이(2026-12-03 사용자 '월세는 보증금 빼고 볼 수 없다'): '1억/55만'
 const dwm = (d: number | null | undefined, v: number) => `${d == null ? '' : d >= 10000 ? `${Math.round(d / 1000) / 10}억/` : `${d.toLocaleString('ko-KR')}/`}${v}만`;
 const nbRowsW = nb.map(({ r, d }, i) => { const m = (r[5] as (number | null)[][])[ti]; const v = m?.[3] ?? null; const base = nbRows[i];
   return { ...base, v, txt: v == null ? '–' : dwm(m?.[2], v), tip: { t: `${r[1]}${main ? ` ${main.name}` : ''} 월세 시세`, v: v == null ? '–' : `${amt(m?.[2] ?? null)} / ${v}만`, r: base.tip.r } }; });
-const nbBarsW = nb.length ? kcBars([{ nm: dong, sub: '지금 보는 곳', v: main?.wm ?? null, txt: main?.wm == null ? '–' : dwm(main.wd, main.wm), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 월세 시세`, v: main?.wm == null ? '–' : `${amt(main.wd)} / ${main.wm}만`, r: [['', '최근 12개월 가운데 값', '']] } }, ...nbRowsW], { lw: 92, label: '옆 동네 월세 시세(보증금/월세)' }) : '';
+const nbBarsW = nb.length ? kcBars([{ nm: dong, sub: main ? `지금 · ${main.name}` : '지금 보는 곳', v: main?.wm ?? null, txt: main?.wm == null ? '–' : dwm(main.wd, main.wm), me: true, tip: { t: `${dong}${main ? ` ${main.name}` : ''} 월세 시세`, v: main?.wm == null ? '–' : `${amt(main.wd)} / ${main.wm}만`, r: [['', '최근 12개월 가운데 값', '']] } }, ...nbRowsW], { lw: 92, label: '옆 동네 월세 시세(보증금/월세)' }) : '';
 const nf0 = (v: number) => v.toLocaleString('ko-KR');
 // 한눈에: 종류마다 가장 가까운 것 + 걸어서 약 N분(개수 나열 없이, 2026-12-01 '그저 데이터' 원칙)
 const first = (k: string) => tour.list.find((r) => r.k === k);
@@ -107,7 +107,7 @@ const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithG
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
 <BaseLayout title={`${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={`${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
-  <div id="kokd" data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
+  <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
     {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
     <a href="/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} /><span>동네 지도</span></a>
     <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
@@ -217,7 +217,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
     {nb.length > 0 && (
       <section class="mt-5" aria-labelledby="kokd-nb">
-        <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? <> · {main.name} <span class="rk-j">전세</span><span class="rk-w">월세</span> 시세</> : ''}</small></h2>
+        <h2 id="kokd-nb" class="kokd-h">다음 동네도 둘러볼까요? <small>가까운 순{main ? <> · <b>{main.name} <span class="rk-j">전세</span><span class="rk-w">월세</span></b> 시세</> : ''}</small></h2>
         <div class="rk-j" set:html={nbBars} />
         <div class="rk-w" set:html={nbBarsW} />
       </section>
