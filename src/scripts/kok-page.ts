@@ -152,7 +152,8 @@ function mount(root: HTMLElement) {
     setMap(on, cand);
     last().info = { lab, top: [], dest: { ll: place.ll, n: place.n }, dest2: place2 ? { ll: place2.ll, n: place2.n } : null, pts: {} };
     document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
-    if (flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
+    if (place2) { const k = `${place.id}|${place2.id}`; if (flownTo !== k) { flownTo = k; document.dispatchEvent(new CustomEvent('kok:fit', { detail: [place.ll, place2.ll] })); } } // 둘이: 두 곳이 다 보이게(버그 83)
+    else if (flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
   };
   const go = (step: typeof st.step) => {
     if (step !== 'cand') { closeFull(); if (cardOn) { cardOn = false; delete html.kokCmap; card().hidden = true; } }
@@ -164,7 +165,9 @@ function mount(root: HTMLElement) {
       paintMap(); renderList();
       // 처음 목록을 열면 지도를 출퇴근 곳 둘레(동이 보이는 단계)로: 목록은 지도 범위를 따라온다
       // 지도가 아직 안 떠 있으면(공유 링크로 바로 결과를 열 때) 지도가 뜨면서 html[data-kok-at]을 읽어 간다
-      if (place && flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
+      // 둘이: 두 곳과 맨 위 3곳이 다 보이게(버그 83, 판교 줌 그대로라 1~3등·'함께' 핀이 화면 밖이었다)
+      if (place && place2) { const pts = [place.ll, place2.ll, ...Object.values((last().info as { pts?: Record<string, [number, number, string]> } | null)?.pts ?? {}).map((x) => [x[0], x[1]] as [number, number])]; const k = `${place.id}|${place2.id}|list`; if (flownTo !== k) { flownTo = k; document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts })); } }
+      else if (place && flownTo !== place.id) { flownTo = place.id; html.kokAt = `${place.ll[0]},${place.ll[1]},${KOK_Z}`; document.dispatchEvent(new CustomEvent('kok:go', { detail: { ll: place.ll, z: KOK_Z } })); }
       else if (!place) {
         // 출퇴근 곳이 없으면(중요한 것만 고름) 결과 3곳이 한 화면에 다 보이게
         const pts = Object.values((last().info as { pts?: Record<string, [number, number, string]> } | null)?.pts ?? {}).map((x) => [x[0], x[1]] as [number, number]);
@@ -256,7 +259,9 @@ function mount(root: HTMLElement) {
     aTimer = window.setTimeout(async () => {
       const got = await jusoFind(raw.replace(/[%=><[\]]/g, ''));
       if (my !== aSeq) return;
-      addrs = got.list.filter((a) => OURS.test(a.siNm)).slice(0, 6);
+      // 같은 건물 이름·도로명이 여러 줄이면 한 줄만(버그 102: '삼성전자(주) 평택캠퍼스'가 네 줄)
+      const seen = new Set<string>();
+      addrs = got.list.filter((a) => OURS.test(a.siNm)).filter((a) => { const k = `${bdName(a)}|${a.sggNm}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
       paint(addrs.map(addrRow).join(''), got.err === 'net' ? '주소 검색 서버에 연결하지 못했어요. 역이나 동 이름으로 찾아 주세요.' : '');
     }, 350);
   };
@@ -307,14 +312,14 @@ function mount(root: HTMLElement) {
   const showKeep = () => {
     const b = $<HTMLButtonElement>('[data-keep]');
     b.hidden = !place;
-    if (place) b.innerHTML = `<span><b>${esc(place.n)}</b>${place2 ? ` · <b>${esc(place2.n)}</b>` : ''} ${st.by === 'c' ? '자차' : '대중교통'}</span><span class="kok-cur-go">${duo() && !place2 ? '한 곳만으로 다음' : '이대로 다음'}</span>`;
+    if (place) b.innerHTML = `<span><b>${esc(place.n)}</b>${place2 ? ` · <b>${esc(place2.n)}</b>` : ''} ${st.by === 'c' ? '자차' : '대중교통'}</span><span class="kok-cur-go">${duo() && !place2 ? '한 곳만 넣고 다음' : '이대로 다음'}</span>`;
     paintDuo();
   };
   $('[data-keep]').addEventListener('click', () => { if (!place) return; slot = 1; skipTo = false; setCommute(); go(st.dep ? 'list' : 'price'); });
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
     const sb = t.closest<HTMLButtonElement>('[data-slot]'); if (sb) { slot = Number(sb.dataset.slot) as 1 | 2; paintDuo(); q.focus(); return; }
-    if (t.closest('[data-slot-x]')) { place2 = null; st.to2 = ''; slot = 2; setCommute(); showKeep(); setUrl(); announce('함께 사는 사람 곳을 뺐어요.'); }
+    if (t.closest('[data-slot-x]')) { place2 = null; st.to2 = ''; slot = 2; setCommute(); showKeep(); setUrl(); announce('함께 사는 사람이 오가는 곳을 뺐어요.'); }
   });
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-quick]');
@@ -378,7 +383,7 @@ function mount(root: HTMLElement) {
   const labOf = (c: Commute) => c.txt.replace(/(지하철|버스\+지하철|버스|자차) /g, '').replace(/걸어서 /g, '걸어 ');
   const mkCommute = (to: [number, number]): ((r: Row) => Commute | null) => {
     if (st.by === 'c') {
-      return (r) => { if (!r[9]) return null; const [a, b] = carMin(r[9], to); return { txt: `자차 ${a}~${b}분`, sort: a, aria: `자차로 약 ${a}분에서 ${b}분` }; };
+      return (r) => { if (!r[9]) return null; const [a, b] = carMin(r[9], to); return a === b ? { txt: `자차 약 ${a}분`, sort: a, aria: `자차로 약 ${a}분` } : { txt: `자차 ${a}~${b}분`, sort: a, aria: `자차로 약 ${a}분에서 ${b}분` }; }; // '자차 1~1분' 막기(버그 73)
     }
     if (!sub) return () => ({ txt: '대중교통 계산 중', sort: 1e9, aria: '' });
     const memo = new Map<string, Commute | null>();
@@ -499,7 +504,7 @@ function mount(root: HTMLElement) {
     switch (k) {
       case 'c': { const c = commuteOf(r); if (!place) return { sort: null, txt: '' }; return c ? { sort: [Math.floor(c.sort / 10), c.sort], txt: esc(c.txt).replace(/(\d+(?:~\d+)?분)/, '<b>$1</b>') } : { sort: [NO, NO], txt: '출퇴근 계산 못 함' }; }
       case 'n': { const [h, all] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); const v = all ? h / all : 0; return { sort: all >= TOP_MIN ? [-Math.round(v * 10), -h] : [NO, -h], txt: share(h, all) }; }
-      case 'w': { const p = pyOf(r); return p ? { sort: [-Math.floor(p.py / 2), -p.py], txt: `같은 예산 넓이 <b>약 ${p.py}평</b>` } : { sort: [NO, NO], txt: more ? '넓이는 거래가 적어 모름' : '넓이 계산 중' }; }
+      case 'w': { const p = pyOf(r); return p ? { sort: [-Math.floor(p.py / 2), -p.py], txt: `같은 예산 넓이 <b>약 ${p.py}평</b>` } : { sort: [NO, NO], txt: more ? '거래가 적어 넓이는 알 수 없어요' : '넓이 계산 중' }; }
       case 'f': { const up = l?.[0]; if (up == null) return { sort: [NO, NO], txt: more ? '역까지 오르막 자료 없음' : '오르막 계산 중' }; const b = up < 5 ? 0 : up <= 10 ? 1 : up <= 20 ? 2 : up <= 30 ? 3 : 4; return { sort: [b, up], txt: up < 5 ? '역에서 오르막 <b>거의 없음</b>' : `역에서 오르막 <b>약 ${up}m</b>` }; }
       case 't': { const x = stOf(r); return x ? { sort: [Math.floor((x.min - 1) / 5), x.min], txt: x.min > WALK_ST_MAX ? `가까운 역(${esc(x.n)})까지 <b>${x.km}km</b>` : `${esc(x.n)} <b>걸어서 ${x.min}분</b>` } : { sort: [NO, NO], txt: '역 계산 중' }; }
       case 's': { if (!l) return { sort: [NO, NO], txt: more ? '생활 가게 자료 없음' : '계산 중' }; const ms = [l[1], l[2], l[3]].map((m) => m || 16); const mx = Math.max(...ms); return { sort: [Math.floor((mx - 1) / 5), ms.reduce((a, b) => a + b, 0)], txt: shopTxt(l) ? `걸어서 ${shopTxt(l)}` : '걸어서 15분 안 편의점·마트·빨래방 없음' }; }
@@ -514,14 +519,16 @@ function mount(root: HTMLElement) {
     const ks = priOn();
     if (place && !ks.includes('c')) { const far = (r: Row) => Number((commuteOf(r)?.sort ?? 1e12) > 60); const d = far(a) - far(b); if (d) return d; } // 출퇴근 1시간 넘는 동네는 뒤로
     const fa = ks.map((k) => fact(k, a).sort ?? [NO, NO]), fb = ks.map((k) => fact(k, b).sort ?? [NO, NO]);
-    for (let i = 0; i < ks.length; i++) if (fa[i][0] !== fb[i][0]) return fa[i][0] - fb[i][0];
+    // ①은 묶음으로, 같은 묶음 안에서는 ②·③을 실제 값 순서로(2026-12-03 버그 91: 같은 묶음인데 역 4분이 3분보다 위였다)
+    if (ks.length && fa[0][0] !== fb[0][0]) return fa[0][0] - fb[0][0];
+    for (let i = 1; i < ks.length; i++) if (fa[i][1] !== fb[i][1]) return fa[i][1] - fb[i][1];
     if (ks.length && fa[0][1] !== fb[0][1]) return fa[0][1] - fb[0][1];
     return (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0);
   };
   const priLine = () => priOn().map((k, i) => `${'①②③'[i]} ${PRI.find((p) => p.k === k)!.short}`).join(' → ');
   // ①을 몇 단위로 묶어 보는지 화면에 적는다(2026-12-03 버그 9: 10분 동네가 19분 동네보다 아래에 있어 순서가 틀려 보였다)
-  const UNIT: Record<PriKey, string> = { c: '10분', n: '10건 중 1건', w: '2평', f: '오르막 높이 칸(5·10·20·30m)', t: '5분', s: '5분', g: '5분', y: '5년', k: '5분' };
-  const priUnit = () => { const ks = priOn(); return ks.length > 1 ? ` ①은 ${UNIT[ks[0]]} 단위로 묶어 보고, 같은 묶음 안에서 ②를 봐요.` : ''; };
+  const UNIT: Record<PriKey, string> = { c: '10분', n: '10건 중 1건', w: '2평', f: '오르막 높이(5·10·20·30m)', t: '5분', s: '5분', g: '5분', y: '5년', k: '5분' };
+  const priUnit = () => { const ks = priOn(); return ks.length > 1 ? ` ①은 ${UNIT[ks[0]]}${ks[0] === 'f' ? '로 나눠 묶고' : ' 단위로 묶고'}, 같은 묶음 안에서는 ② 순서예요.` : ''; };
   /** 카드 숫자: 고른 것 ①②③ 먼저, 나머지(출퇴근·예산 안·넓이)는 회색 한 줄 */
   const facts = (r: Row) => {
     const ks = priOn();
@@ -571,7 +578,7 @@ function mount(root: HTMLElement) {
     $('.kok-sum-tok').textContent = !place && st.ar.length ? '관심 지역' : '출퇴근';
     $('.kok-sum-to').innerHTML = place ? `<b>${esc(place.n)}</b>${place2 ? ` · <b>${esc(place2.n)}</b>` : ''} ${st.by === 'c' ? '자차' : '대중교통'}` : st.ar.length ? `<b>${esc(areaNames().join('·'))}</b>` : '<b>수도권 전체</b>';
     $('.kok-sum-pr').innerHTML = `<b>${esc(budgetTxt())}</b> ${TN[st.t]}`;
-    $('.kok-sum-pri').innerHTML = st.pr.length ? st.pr.map((k, i) => `<b>${'①②③'[i]} ${esc(PRI.find((p) => p.k === k)!.short)}</b>`).join('') : '<b>고르지 않음</b> · 누르면 골라요';
+    $('.kok-sum-pri').innerHTML = st.pr.length ? st.pr.map((k, i) => `<b>${'①②③'[i]} ${esc(PRI.find((p) => p.k === k)!.short)}</b>`).join('') : '<b>아직 안 골랐어요</b> · 눌러서 골라요';
     $('.kok-top-h').textContent = priOn().length ? '고른 순서대로 본 동네' : '조건에 맞는 동네 3곳';
     $<HTMLButtonElement>('[data-sort="pri"]').hidden = !priOn().length; if (!priOn().length && st.sort === 'pri') st.sort = place ? 'near' : 'many';
     press('[data-sort]', (b) => b.dataset.sort === st.sort);
@@ -851,7 +858,7 @@ function mount(root: HTMLElement) {
     if (q.value) find();
     // 공유한 나란히 링크(?d=)나 새로 고침(#cand)은 결과 위에 나란히를 연다(뒤로 가면 결과)
     const wantCand = !!P.get('d') || location.hash === '#cand' || location.hash === '#cand-m';
-    if (st.dep) go('list'); else if (st.to && !wantCand) go('price'); else if (st.pr.length && !wantCand) go(afterPri());
+    if (st.dep) go('list'); else if (st.to && !wantCand) go('price'); else if (P.get('pr') && st.step === 'pri' && !wantCand) go(afterPri()); // 주소로 온 것만(자료가 오기 전에 누른 것으로 넘어가지 않게)
     if (wantCand) go('cand');
   }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
 }

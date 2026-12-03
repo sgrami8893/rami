@@ -17,7 +17,7 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
 <BaseLayout title={`담은 곳 | ${SITE_NAME}`} description="이 브라우저에 담아 둔 동네와 집을 지도에 모아 봐요. 로그인 없이 이 브라우저에만 저장돼요." noindex>
   <div id="my" class="my" data-sheet-start="full" data-steps={JSON.stringify(steps)}>
     <h1 class="text-title font-bold text-ink">담은 곳</h1>
-    <p class="my-sub">이 브라우저에만 저장돼요. 로그인도, 서버 전송도 없어요.</p>
+    <p class="my-sub">이 기기에만 저장돼요.</p>
 
     <div class="my-empty" data-my-empty hidden>
       <p class="my-empty-t">아직 담은 동네도, 집도 없어요</p>
@@ -50,7 +50,7 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
     </section>
 
     <section class="my-sec" aria-labelledby="my-fav-h" data-my-fav hidden>
-      <div class="my-sh"><h2 id="my-fav-h">저장한 발급기</h2></div>
+      <div class="my-sh"><h2 id="my-fav-h">저장한 무인발급기</h2></div>
       <div data-my-fav-list></div>
     </section>
 
