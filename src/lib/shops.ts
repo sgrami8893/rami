@@ -2,6 +2,8 @@
 // 개수는 세지 않는다('그저 데이터' 원칙). 15분 안에 없으면 없다고 사실대로. 파일이 없으면 칸이 사라진다.
 import { SHOP_ORDER, ONLY_NEAR, SHOP_NAME, MART, shopName, closeLabel, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
 import { walkMin, WALK_MAX } from '../../scripts/lib/tour.ts';
+import { CLINIC, pharmFacts, type Clinic } from './life-places.ts';
+import { LIFE_BASIS } from './life.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: ShopRow[] } }>('../data/life/shops.json', { eager: true });
 const data = files['../data/life/shops.json']?.default ?? null;
 export const SHOP_AT = data?.at ?? null;
@@ -30,8 +32,7 @@ export function shopSources(list: ShopNear[]) {
   const date = SHOP_AT ?? '미상';
   return [
     { name: '소상공인시장진흥공단 상가(상권)정보(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('상가(상권)정보'), label: '수집일', date },
-    nights.length > 0 && list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 서울형 소아의료체계 구축 현황', url: 'https://data.seoul.go.kr/dataList/OA-23002/S/1/datasetView.do', label: '수집일', date },
-    list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 공공자전거 대여소 정보', url: 'https://data.seoul.go.kr/dataList/OA-21235/S/1/datasetView.do', label: '수집일', date },
+    { name: '국립중앙의료원 병·의원 찾기(공공데이터포털, 밤·휴일 아이 진료)', url: 'https://www.data.go.kr/data/15000736/openapi.do', label: '수집일', date: LIFE_BASIS.clinic ?? '미상' },
     list.some((s) => s.k === 'kids') && { name: '건강보험심사평가원 병원정보서비스(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('병원정보서비스'), label: '수집일', date },
   ].filter(Boolean) as { name: string; url: string; label: string; date: string }[];
 }
@@ -71,15 +72,33 @@ export function shopsCover(homes: [number, number][]): ShopCover[] {
   }).filter((x): x is ShopCover => x != null);
 }
 
-/** 밤·휴일 아이 진료(2026-12-03, 서울만): 서울형 소아의료체계 기관 중 가장 가까운 곳. 5km 넘으면 null(서울 밖은 자료가 없어 줄을 뺀다) */
+/** 밤·휴일 아이 진료(2026-12-03 통일성 규칙으로 서울형 소아의료 → 수도권 전체): 생활 지도 '병원' 칸 자료(국립중앙의료원) 중
+ *  소아청소년과가 있고 평일 밤 9시 넘어·일요일·공휴일 중 하루라도 여는 의원·병원에서 가장 가까운 곳. 5km 넘으면 null */
 export type KidsNight = { n: string; km: number; hours: string | null; lat: number; lng: number };
-const nights = (data?.rows ?? []).filter((r) => r[0] === 'knight');
+const nights = CLINIC.filter((c) => c.dept.includes('소아청소년과')).filter((c) => { const f = pharmFacts(c); return f.late || !!f.sun || f.holiday; });
+const hm = (x: string) => `${x.slice(0, 2)}:${x.slice(2)}`;
+/** '평일 ~21:30 · 일요일 · 공휴일'처럼 밤·휴일에 여는 것만 짧게 */
+function nightText(c: Clinic) {
+  const f = pharmFacts(c), late = c.days.slice(0, 5).map((d) => (d ? d[1] : '')).filter((e) => Number(e) >= 2100).sort().pop();
+  return [late && `평일 ~${hm(late)}`, f.sun && '일요일', f.holiday && '공휴일'].filter(Boolean).join(' · ') || null;
+}
 export function kidsNight(c: [number, number] | null | undefined): KidsNight | null {
   if (!c) return null;
-  let best: ShopRow | null = null, bd = Infinity;
-  for (const r of nights) { const d = meters(c, [r[2], r[3]]); if (d < bd) { bd = d; best = r; } }
+  let best: Clinic | null = null, bd = Infinity;
+  for (const r of nights) { const d = meters(c, [r.lat, r.lng]); if (d < bd) { bd = d; best = r; } }
   if (!best || bd > 5000) return null;
-  return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] ? String(best[4]).replace(/토일공/g, '토·일·공휴일').replace(/(^|[^·])일공/g, '$1일·공휴일') : null, lat: best[2], lng: best[3] };
+  return { n: best.name, km: Math.round(bd / 100) / 10, hours: nightText(best), lat: best.lat, lng: best.lng };
+}
+export const NIGHT_AT = LIFE_BASIS.clinic;
+
+/** 따릉이(서울만, 2026-12-03 통일성 규칙): 동 화면 본문에서 빼고 '서울 더 보기'에만. 가장 가까운 대여소 + 걸어서 분(15분 밖이면 null) */
+export function bikeNear(c: [number, number] | null | undefined): { n: string; min: number; lat: number; lng: number } | null {
+  if (!c || !data) return null;
+  const la = Math.floor(c[0] * 100), ln = Math.floor(c[1] * 100);
+  let best: ShopRow | null = null, bd = Infinity;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const r of grid.get(`${la + i}|${ln + j}`) ?? []) if (r[0] === 'bike') { const d = meters(c, [r[2], r[3]]); if (d < bd) { bd = d; best = r; } }
+  if (!best || walkMin(bd) > WALK_MAX) return null;
+  return { n: shopName(best[1]), min: walkMin(bd), lat: best[2], lng: best[3] };
 }
 
 /** 담은 동네 나란히(2026-12-03): 동끼리 같은 잣대로 견주게 'N분 안 집 몫(%)'을 고정 분으로. 집이 10곳 안 되면 null(동 가운데 한 점은 0 아니면 100이라 비교가 안 된다) */

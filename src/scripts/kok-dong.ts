@@ -48,6 +48,7 @@ function mount(root: HTMLElement) {
   }));
   mineBtn(root, code, name);
   todayMine(root);
+  { const sm = root.querySelector<HTMLElement>('[data-seoul-more]'); if (sm) progLine(sm); }
   tourSeg(root);
   kcToggle(root);
   homeLink(root, P);
@@ -134,7 +135,6 @@ function todayMine(root: HTMLElement) {
     const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
     const last = box.querySelector<HTMLElement>('[data-today-last]');
     if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; last.querySelector('.l')!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
-    progLine(box);
     const ph = box.querySelector<HTMLElement>('[data-today-ph]');
     const c = JSON.parse(box.dataset.center || 'null') as [number, number] | null;
     if (!ph || !c) return;
