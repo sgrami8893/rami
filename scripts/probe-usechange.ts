@@ -39,6 +39,7 @@ const itemsOf = (t: string): any[] => { try { const j = JSON.parse(t); const it 
 
 // 오피스텔(지금 업무시설) 전부: 인허가 기록들의 '주용도' 흐름을 보고, 예전에 다른 주용도(숙박 등)였다가 바뀐 곳을 센다
 const all = [...offi, ...stay];
+let ruleA = 0, noBuild = 0; const ra: string[] = [];
 let n = 0, withRec = 0, chg = 0, chgWhole = 0; const fromUse: Record<string, number> = {}; const ex: string[] = [];
 for (const s of all) {
   const { status, t } = await get('ArchPmsHubService', 'getApBasisOulnInfo', s.q);
@@ -52,6 +53,14 @@ for (const s of all) {
   const changes = its.filter((i) => i.g === '용도변경');
   if (changes.length) chg++;
   // 예전 주용도가 지금(s.use)과 다른 기록이 있고, 용도변경 기록이 있으면 '주용도가 바뀐 건물' 후보
+  // 규칙 A: 마지막 '신축'의 주용도가 지금과 다르고, 그 뒤 지금 주용도로 '용도변경'이 있으면 = 건물째 바뀐 곳 후보
+  const builds = its.filter((i) => i.g === '신축' && i.u);
+  const lastB = builds[builds.length - 1];
+  if (lastB && lastB.u !== s.use) {
+    const after = changes.filter((c) => c.u === s.use && c.d >= lastB.d);
+    if (after.length) { ruleA++; ra.push(`${s.name} [지금 ${s.use}, 승인 ${s.year}] 신축 ${lastB.d.slice(0, 6)} ${lastB.u}${lastB.ho ? `(${lastB.ho}호)` : ''} → 용도변경 ${after.map((c) => `${c.d.slice(0, 6)} ${c.u}${c.ho ? `(${c.ho}호)` : ''}`).join(', ')}`.slice(0, 400)); }
+  }
+  if (!builds.length) noBuild++;
   const other = its.filter((i) => i.u && i.u !== s.use);
   const late = changes.filter((c) => c.u === s.use);
   if (other.length && late.length) {
@@ -63,4 +72,7 @@ for (const s of all) {
 }
 console.log(`\n표본 ${n}곳(업무시설 ${offi.length}+숙박 ${stay.length}) · 인허가 기록 있음 ${withRec} · 용도변경 기록 있음 ${chg} · 예전 다른 주용도→지금 주용도로 용도변경 ${chgWhole}`);
 console.log('예전 주용도:', JSON.stringify(fromUse));
+console.log(`\n규칙 A(마지막 신축 용도≠지금, 그 뒤 지금 용도로 용도변경) ${ruleA}곳 · 신축 기록 없음 ${noBuild}곳`);
+console.log(ra.join('\n'));
+if (0)
 console.log(ex.join('\n'));
