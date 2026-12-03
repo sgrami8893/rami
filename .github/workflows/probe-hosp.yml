@@ -1,23 +1,24 @@
-# 임시: 밤·주말 병원 자료 확인(2026-12-03). 이 브랜치에 푸시할 때만 돈다. 키는 출력하지 않는다.
-name: 병원 자료 확인(임시)
+# 임시(병합 전 지움): 이 브랜치에서 병원 자료를 받아 브랜치에 커밋한다.
+name: 병원 자료 받기(임시)
 on:
   push:
     branches: ['claude/project-thread-bhj60w']
-    paths: ['scripts/probe/**', '.github/workflows/probe-hosp.yml']
+    paths: ['.github/workflows/probe-hosp.yml', 'scripts/fetch-life.ts']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  probe:
+  fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node scripts/probe/multi.mjs
-        env: { SEOUL_KEY: "${{ secrets.SEOUL_KEY }}" }
-      - run: node scripts/probe/hosp.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: hosp, path: 'hosp-*.json' }
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run fetch-life -- --only clinic
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/clinic.json src/data/life.report.json
+          git commit -m "밤·주말 병원 자료 받음(임시 워크플로)" && git push

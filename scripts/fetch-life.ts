@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
-const ONLY = new Set(optS('--only', 'pop,age,pharm')  /* hh(1인 세대)는 2026-12-03 화면에서 빠져 기본으로 받지 않음 */.split(','));
+const ONLY = new Set(optS('--only', 'pop,age,pharm,clinic')  /* hh(1인 세대)는 2026-12-03 화면에서 빠져 기본으로 받지 않음 */.split(','));
 const DELAY = Number(optS('--delay', '150'));
 const TRIES = 6;
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
@@ -74,6 +74,8 @@ const SRC = {
   hhDoc: 'https://infuser.odcloud.kr/oas/docs?namespace=15097974/v1',
   hh: (path: string, page: number, rows: number) => `https://api.odcloud.kr/api${path}?serviceKey=${K}&page=${page}&perPage=${rows}&returnType=JSON`,
   pharm: (sido: string, page: number, rows: number) => `https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService/getParmacyListInfoInqire?serviceKey=${K}&Q0=${encodeURIComponent(sido)}&pageNo=${page}&numOfRows=${rows}`,
+  // 병·의원(2026-12-03): 국립중앙의료원 전국 병·의원 찾기 서비스(15000736). 약국과 다른 서비스라 활용신청 따로(같은 키)
+  clinic: (sido: string, page: number, rows: number) => `https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire?serviceKey=${K}&Q0=${encodeURIComponent(sido)}&pageNo=${page}&numOfRows=${rows}`,
 };
 const SIDO_NAMES = ['서울특별시', '경기도', '인천광역시'];
 
@@ -185,6 +187,31 @@ async function fetchPharm() {
   return { rows, count: rows.length, noXY, noDong };
 }
 
+/** 밤·주말 병원(2026-12-03 사용자 '사는 사람도'): 의원·병원·종합병원 중 평일 밤 9시 넘어서까지, 일요일, 공휴일 중 하나라도 여는 곳만.
+ *  치과·한의원·요양병원·보건소는 뺀다(급할 때 찾는 곳이 아니거나 밤·주말에 거의 안 엶). 모든 병원 찾기는 전문 앱 몫이라 하지 않는다 */
+const CLINIC_DIV = ['의원', '병원', '종합병원'];
+async function fetchClinic() {
+  const rows: (string | number)[][] = [];
+  let noXY = 0, noDong = 0, seen = 0, otherDiv = 0, dayOnly = 0;
+  for (const sido of SIDO_NAMES) {
+    const { items } = await all((page, n) => SRC.clinic(sido, page, n), 1000, 40);
+    for (const it of items) {
+      seen++;
+      if (!CLINIC_DIV.includes(pick(it, 'dutyDivNam'))) { otherDiv++; continue; }
+      const h = encodeWeekHours(it), d = h.split('|');
+      const late = d.slice(0, 5).some((x) => Number(x.split('-')[1] ?? 0) >= 2100);
+      if (!late && !d[6] && !d[7]) { dayOnly++; continue; }
+      const lat = num(pick(it, 'wgs84Lat')), lng = num(pick(it, 'wgs84Lon'));
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !lat) { noXY++; continue; }
+      const dong = idx.find(lat, lng);
+      if (!dong) noDong++;
+      rows.push([pick(it, 'hpid'), pick(it, 'dutyName'), r6(lat), r6(lng), dong?.c ?? '', pick(it, 'dutyAddr'), pick(it, 'dutyTel1'), h, pick(it, 'dutyDivNam')]);
+    }
+  }
+  rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  return { rows, count: rows.length, seen, otherDiv, dayOnly, noXY, noDong };
+}
+
 // ───────── 응답 형식 확인 ─────────
 if (SAMPLE) {
   const show = async (name: string, url: string) => {
@@ -203,6 +230,7 @@ if (SAMPLE) {
   try { const h = await latestHhPath(); log(`\n세대원수 최신 파일: ${h.d} ${h.p}`); await show('1인 세대', SRC.hh(h.p, 1, 2)); } catch (e) { log(`세대원수 ✗ ${(e as Error).message}`); }
   await show(`연령별 인구 망원동 ${y2}`, SRC.age({ stdgCd: '1144012300', srchFrYm: y2, srchToYm: y2, lv: '3', regSeCd: '1', numOfRows: '3', pageNo: '1' }));
   await show('약국', SRC.pharm('서울특별시', 1, 2));
+  await show('병·의원', SRC.clinic('서울특별시', 1, 2));
   log(`\n법정동 경계 ${idx.size}곳, 망원동 시험: ${JSON.stringify(idx.find(37.5559, 126.9050))}`);
   process.exit(0);
 }
@@ -236,5 +264,6 @@ await step('pop', 'pop.json', fetchPop, (r) => ({ ym: r.ym, d: r.d }));
 await step('age', 'age.json', fetchAge, (r) => ({ ym: r.ym, d: r.d }));
 await step('hh', 'hh.json', fetchHh, (r) => ({ ym: r.ym, d: r.d }));
 await step('pharm', 'pharmacy.json', fetchPharm, (r) => ({ at: today, rows: r.rows }));
+await step('clinic', 'clinic.json', fetchClinic, (r) => ({ at: today, rows: r.rows }));
 await writeFile(REPORT, JSON.stringify(report, null, 1));
 if (failed === ONLY.size) process.exit(1);
