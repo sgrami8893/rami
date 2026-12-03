@@ -173,7 +173,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const h = sp?.offsetHeight || it.h, w = sp?.offsetWidth || it.w; const kok = sp?.classList.contains('kk-tl');
       return { el, x: pt.x + (kok ? w / 2 : 0), y: pt.y - (kok ? h / 2 : 0), w, h }; }).filter((x) => x.el));
   };
-  map.on('zoomend moveend', layoutLabels);
+  // 확대가 끝난 순간 옛 이름표로 다시 배치하면 일부가 숨었다가 60ms 뒤 새로 그려지며 깜빡였다(2026-12-03 점검) → 다시 그릴 때(drawLabels) 한 번만 배치
 
   // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
   const dw = (dep: number | null | undefined, mon: number) => `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`;

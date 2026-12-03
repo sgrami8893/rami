@@ -47,6 +47,11 @@ const split = Astro.slots.has('map');
 // 폰 시트 화면 후보(map/sheet.ts sheetWanted와 같은 도구). 지도 칸이 실제로 없으면 본문 끝 스크립트가 시트 모양을 끈다
 // 구조 v4(2026-12-01 폰 A안): 홈도 폰에선 지도 + 시트(첫 화면부터 지도)
 const isHome = Astro.url.pathname === '/';
+// 생활 지도(약국·주차장·화장실·발급기) 첫 진입(2026-12-03 사용자 '생활 지도 첫 진입 느린 거 같아'): 핀 목록은 Leaflet·묶음 코드를 다 받은 뒤에야
+// 받기 시작해 느린 4G 폰에서 3.1초에 출발했다 → HTML을 읽자마자 받기 시작. 맨 위 화면(/약국/ 등)은 멀리서 보는 시·군·구 이름 카드 자료도
+const lifeSeg = Astro.url.pathname.split('/')[1] ?? '';
+const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
+const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
 const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
 const tileOrigin = !nvEarly && split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
@@ -95,6 +100,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {nvEarly && <link rel="preconnect" href="https://nrbe.pstatic.net" />}
     {nvEarly && <script is:inline define:vars={{ nv: NAVER_MAP.key }}>if(!/[?&]base=(vworld|osm)\b/.test(location.search)){window.navermap_authFailure=function(){window.__kkNvFail=1};var s=document.createElement('script');s.id='kk-nv-sdk';s.async=true;s.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='+encodeURIComponent(nv);s.onload=function(){s.dataset.ok='1'};s.onerror=function(){s.dataset.err='1'};document.head.appendChild(s)}</script>}
     {isHome && split && MAP.enabled && <link rel="preload" href={`/geo/explore.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
+    {lifeTool && <link rel="preload" href={`/geo/${lifeTool}.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
+    {lifeTop && <link rel="preload" href={`/geo/rent/sgg.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {(noindex || NOINDEX_ALL) && <meta name="robots" content="noindex,follow" />}
