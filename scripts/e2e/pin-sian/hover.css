@@ -1,0 +1,13 @@
+/* 올림·고름 시안 H1·H2·H3(2026-12-03 사용자 "호버는 아래에 색 있는 게 별로") — 아래 값 칸은 늘 흰 바탕. sprout-pin.css 뒤, html[data-hov] */
+html[data-hov] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) { background: #fff !important; box-shadow: 0 6px 18px rgb(20 40 34 / .22) !important; }
+html[data-hov] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > b { color: #191F28 !important; background: #fff !important; }
+html[data-hov] .mv-bpin-wrap:hover .kk-pin.kk-b2::before, html[data-hov] .mv-bpin-wrap .kk-pin.kk-b2.is-on::before { background-image: var(--lf-leaf) !important; }
+/* H3 띠 그대로: 보통 때 초록 띠는 그대로 두고, 위에 흰 이름 칸만 붙음 */
+html[data-hov="H3"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > :is(s,.kk-more) { background: #3B7366 !important; color:#fff !important; }
+/* H1 전부 흰: 띠도 옅은 초록 바탕 + 초록 글자 */
+html[data-hov="H1"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > :is(s,.kk-more) { background: #E7F1ED !important; color: #2F5E53 !important; }
+/* H2 위에 초록 머리: 이름 칸이 초록(흰 글자), 띠는 옅은 초록 */
+html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x { background: #3B7366 !important; }
+html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x * { color: #fff !important; }
+html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x :is(small,span,em,i) { color: rgb(255 255 255 / .82) !important; }
+html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > :is(s,.kk-more) { background: #E7F1ED !important; color: #2F5E53 !important; }
