@@ -53,7 +53,7 @@ const others = UNIS.filter((x) => x.slug !== h.slug && hubLL(x));
     </ol>
     {rows.length > SHOW && <button type="button" class="hub-more v-btn" data-more>{`나머지 ${rows.length - SHOW}곳 더 보기`}</button>}
     <a class="hub-cta" href={hubKokHref(h)}><span>내 예산·중요한 것 넣어 다시 보기</span><Icon name="chevron-right" size={18} /></a>
-    <p class="hub-note">통학은 동 가운데에서 {h.st}역까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 실거래 가운데값(보증금/월세, 거래 5건 이상만)이고, 보증금은 1억 아래는 100만, 1억부터는 1,000만 단위로 어림했어요. {dorm && ' 기숙사는 한국사학진흥재단 대학별 기숙사 수용 현황(재학생 대비 수용 인원, 지원자 ÷ 수용 인원)이에요.'} 좋고 나쁨이 아니라 숫자예요.</p>
+    <p class="hub-note">통학은 동 가운데에서 {h.st}역까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 실거래 가운데값(보증금/월세, 거래 5건 이상만)이고, 보증금은 1억 아래는 100만, 1억부터는 1,000만 단위로 어림했어요. {dorm && ' 기숙사는 한국사학진흥재단 대학별 기숙사 수용 현황(재학생 대비 수용 인원, 지원자 ÷ 수용 인원)이에요.'}</p>
     <nav class="hub-other" aria-label="다른 대학">
       <h2>다른 대학 <a class="hubx-all" href="/kok/to/#uni">모두 보기</a></h2>
       <p>{others.map((x) => <a href={`/kok/uni/${x.slug}/`}>{x.short}</a>)}</p>

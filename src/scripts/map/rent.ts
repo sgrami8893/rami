@@ -558,6 +558,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const u = new URL(h + location.search, location.href);
       u.hash = one ? `bld=${encodeURIComponent(b.id)}${area ? `~${area}` : ''}` : `bldg=${ids.map(encodeURIComponent).join(',')}`;
       kk('알약 → 다른 화면에서 열기', { 건물: b.name, id: b.id, 동: b.dong, 이유: why, 이동: decodeURIComponent(u.pathname) });
+      if (ac.signal.aborted) return;
       syncing = true;
       void import('../soft-nav.ts').then((m) => m.navigate(u)).finally(() => { syncing = false; });
     };
@@ -667,9 +668,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
   };
   document.addEventListener('rent:bld-focus', (e) => {
-    const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null; night?: NightT | null } | null>).detail;
+    const d = (e as CustomEvent<{ id: string | null; lat: number | null; lng: number | null; night?: NightT | null; stay?: boolean; keep?: boolean } | null>).detail;
     activeBld = d?.id ?? null;
-    drawNight(d);
+    drawNight(d?.id ? d : null);
+    // 전세↔월세 등으로 같은 건물을 다시 그리거나(stay) 종류가 바뀌어 닫힐 때(keep)는 지도를 옮기지 않는다(2026-12-03 사용자 '건물 상세 보다 지도 옮기고 바꾸면 위치가 바껴')
+    if (d?.stay || d?.keep) { if (d.keep) bldPrev = null; layoutBld(); return; }
     // 건물을 닫으면 열기 전 보던 자리로 그대로(2026-12-01 사용자 '돌아가면 보던 위치에서 다시 이상한 곳으로'): 두 번 움직이지 않게
     // 열 때 자리를 적어 두고 touched를 켜서, 시트 높이가 바뀌며 부르는 resize()가 동 전체 맞추기(fit)로 다시 옮기지 않게 한다
     if (d?.lat != null && d.lng != null) {
@@ -695,6 +698,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const sync = async () => {
     // 건물 이력이 열려 있으면(html.bld-on, 폰은 #bld=·#bldg=도) 따라가지 않는다: 따로 페이지가 없는 동(최근 1년 거래 0, 3년 이력만)의 건물을 열면
     // 지도가 그 건물로 옮겨 간 뒤 시·군·구 화면으로 넘어가 이력이 바로 닫혔다(2026-12-02 전체 점검, 안성 아양동). 닫은 뒤 움직이면 다시 따라간다
+    if (ac.signal.aborted) return; // 다른 메뉴로 넘어간 뒤 늦게 온 따라가기(지도 멈춤)로 전월세에 되돌아오지 않게
     const tap = tapNav; tapNav = false;
     if (!tap && (document.documentElement.classList.contains('bld-on') || /^#bldg?=/.test(location.hash))) return;
     if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return; // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
@@ -846,6 +850,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
       if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
     },
-    destroy() { ac.abort(); lifeOv?.destroy(); releaseMap(map); },
+    destroy() { ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); releaseMap(map); },
   };
 }

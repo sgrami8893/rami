@@ -33,7 +33,7 @@ const free = l.fee.type === 'free';
       </div>
       <template id="fee-data" data-json={JSON.stringify(results.map((x) => ({ key: x.key, label: x.label, text: x.text, ok: x.r.status === 'ok', detail: x.detail })))}></template>
       <details class="mt-2">
-        <summary class="inline-flex min-h-11 cursor-pointer items-center text-cap font-semibold text-brand">시간대별 요금 한눈에 보기</summary>
+        <summary class="inline-flex min-h-11 cursor-pointer items-center text-cap font-semibold text-brand">시간대별 요금 보기</summary>
         <table class="mt-1 w-full text-[length:calc(16px*var(--fs,1))]">
           <caption class="sr-only">주차 시간별 예상 요금</caption>
           <thead><tr class="border-b border-line text-cap text-ink-3"><th scope="col" class="py-2 text-left font-medium">시간</th><th scope="col" class="py-2 text-right font-medium">예상 요금</th></tr></thead>

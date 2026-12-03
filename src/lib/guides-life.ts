@@ -178,7 +178,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
         '역에서 집까지 걸어 보고, 저녁에 한 번 더 가 보세요.',
         '계약은 <a href="/guide/first/">처음 집 구하는 10걸음</a>에서 이어져요.',
       ] },
-      { h2: '알아 두세요', p: ['어느 동네가 좋다고 말하지 않아요. 숫자를 읽는 법만 적었어요.'] },
+      { h2: '알아 두세요', p: ['어느 동네를 고를지는 사람마다 달라요. 여기엔 숫자를 읽는 법을 적었어요.'] },
     ],
     related: () => [],
     sources: [S.rentVilla, S.rt, S.kric, S.elev, S.shops, S.hira],
@@ -212,7 +212,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
         '주말에 각자 회사에서 그 동네까지 와 보세요.',
         '계약은 <a href="/guide/first/">처음 집 구하는 10걸음</a>에서 이어져요.',
       ] },
-      { h2: '알아 두세요', p: ['추천이나 점수는 없어요. 둘이 같이 보는 순서만 적었어요.'] },
+      { h2: '알아 두세요', p: ['둘이 같이 볼 때 이 순서로 보면 돼요.'] },
     ],
     related: () => [],
     sources: [S.rentVilla, S.rt, S.kric, S.shops, S.hira, S.parkingData, S.nhuf],
@@ -240,7 +240,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
           '시각표 기준이라 개편·임시 운행은 달라질 수 있어요.',
         ] },
       { h2: '집 보러 갈 때', ul: ['역에서 집까지 직접 걸어 보세요.', '밤에 한 번 더 가 보세요.', '자주 타는 시간에 열차를 타 보세요.'] },
-      { h2: '알아 두세요', p: ['오르막이나 막차는 좋고 나쁨이 아니에요. 매일 걷는 길을 그려 보는 재료예요. 다른 숫자는 <a href="/guide/first-home-alone-5-numbers/">첫 자취 동네 숫자 5가지</a>에 있어요.'] },
+      { h2: '알아 두세요', p: ['오르막과 막차는 매일 걷는 길을 미리 그려 볼 때 보면 돼요. 다른 숫자는 <a href="/guide/first-home-alone-5-numbers/">첫 자취 동네 숫자 5가지</a>에 있어요.'] },
     ],
     related: () => [],
     sources: [S.elev, S.kric],
@@ -262,7 +262,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
       const m = (x: number) => `${(Math.round(x * 10) / 10).toLocaleString('ko-KR')}만`;
       const jeonseTotal = intr + tie(own), wDep = 1000, wMon = 45, wolseTotal = wMon + tie(wDep);
       return [
-        { h2: '먼저 알아 두세요', p: ['어느 쪽이 낫다고 정해 드리지 않아요. 두 집을 <strong>한 달에 나가는 돈</strong>이라는 같은 자로 재는 방법만 적었어요. 아래 숫자는 계산 예시예요.'] },
+        { h2: '먼저 알아 두세요', p: ['두 집을 <strong>한 달에 나가는 돈</strong>으로 바꿔 견주는 방법이에요. 아래 숫자는 계산 예시예요.'] },
         { h2: '1. 전세: 대출 이자', p: ['보증금 중 빌린 돈에 금리를 곱하고 12로 나눠요.'],
           exCap: '계산 예시', ex: [{ k: '보증금 1억 · 청년 버팀목', v: `빌림 ${wonM(loanM)}`, s: `연 ${rate}% (연소득 2천~4천 칸)` }, { k: '한 달 이자', v: `약 ${m(intr)} 원` }],
           ul: ['금리는 주택도시기금 금리표 그대로예요. 실제 금리·한도·자격은 은행 심사에서 정해져요.', '은행 상품 금리는 다루지 않아요. 금융감독원 \'금융상품 한눈에\'에서 비교할 수 있어요.'] },
@@ -285,7 +285,7 @@ export const LIFE_GUIDES: LifeGuide[] = [
           '건물 화면에서 본 집 값을 넣으면 나라 전세대출 한 달 이자를 바로 계산해요.',
           `계약 중에 보증금을 월세로 바꾸는 상한은 <a href="/guide/jeonse-to-wolse-conversion/">전환율 상한 계산</a>에 있어요.`,
         ] },
-        { h2: '알아 두세요', p: ['한 달 값이 적은 쪽이 꼭 맞는 집은 아니에요. 같은 자로 재 보는 재료로 쓰세요.'] },
+        { h2: '알아 두세요', p: ['한 달 값이 적다고 꼭 맞는 집은 아니에요. 두 집을 같은 기준으로 견줘 볼 때 쓰세요.'] },
       ];
     },
     related: () => [],

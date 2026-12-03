@@ -678,7 +678,7 @@ function mount(root: HTMLElement) {
         <tbody>${body}</tbody>
       </table>
       <div class="cx-go">${picked.map((r, i) => { const href = kokHref(r); return href ? `<a class="v-btn sec" href="${esc(href)}${location.search}">${NUM[i]} 동네 보기</a>` : ''; }).join('')}</div>
-      <p class="kok-note mt-3">걸어서 몇 분·km는 직선거리로 어림한 값이고, '열 곳 중'은 이 동에서 전월세 거래가 있던 집들에서 잰 몫이에요. 밤 소아과는 서울만 있어요. 좋고 나쁨이 아니라 숫자예요.</p>`;
+      <p class="kok-note mt-3">걸어서 몇 분·km는 직선거리로 어림한 값이고, '열 곳 중'은 이 동에서 전월세 거래가 있던 집들에서 잰 몫이에요. 밤 소아과는 서울만 있어요.</p>`;
     const ln = L.find((x) => x.k === selRow);
     candMap(picked, ln);
     if (cardOn) paintCard();
