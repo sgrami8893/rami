@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brokerFee, dealAmount, conversionRate, depositToMonthlyWon } from '../lib/rent-calc.ts';
-import { normalizeDeal, aggregate, dist, K_MIN, manwon, type Deal } from '../lib/rent.ts';
+import { normalizeDeal, aggregate, dist, K_MIN, manwon, aptRoomsToHouse, type Deal } from '../lib/rent.ts';
 
 test('월세 거래금액: 보증금+월세×100, 5천만 미만이면 ×70', () => {
   assert.equal(dealAmount(1000, 50), 6000);   // 1,000 + 5,000 = 6,000만
@@ -200,4 +200,17 @@ test('원룸·다가구 흐름: 3개월 칸 12개, 10건 미만 칸 감춤, 시�
   assert.equal(yw, 25);
   assert.equal(yj, null);
   assert.equal(wN.slice(0, 4).every((n) => n === 0), true);
+});
+
+test('아파트로 신고된 원룸 건물(가장 큰 집 30㎡ 미만)은 원룸·다가구로 옮긴다', () => {
+  const base = { code: '41115', dong: '인계동', ym: '2026-10', deposit: 500, monthly: 40, buildYear: 2015, renewal: null, usedRight: null } as const;
+  const ds = [
+    { ...base, type: 'apt', area: 13, jibun: '1-1', bname: '씨즈더원' },
+    { ...base, type: 'apt', area: 23, jibun: '1-1', bname: '씨즈더원' },
+    { ...base, type: 'apt', area: 59, jibun: '2', bname: '큰단지' },
+    { ...base, type: 'apt', area: 20, jibun: '2', bname: '큰단지' },
+  ] as Deal[];
+  assert.equal(aptRoomsToHouse(ds), 2);
+  assert.deepEqual(ds.map((d) => d.type), ['house', 'house', 'apt', 'apt']);
+  assert.equal(ds[0].jibun, null);
 });
