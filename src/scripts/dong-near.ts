@@ -1,0 +1,231 @@
+// 동네 구경 칸(DongNear.astro, 2026-12-03 사용자 '우리 동네 지도를 많이 발전시켜 보자', '다른 동네 구경도 같은 기능으로').
+// 어느 동 화면에서나:
+//  ① 내 월세와 견주기 — 넣은 값(집 종류·넓이·보증금·월세)은 이 기기 localStorage에만. 넣으면 /geo/myrent.json을 받아
+//     지도 동 이름표를 '한 달 +5만'(그 동 같은 집 보통 한 달 값 − 내 한 달 값)으로 바꾼다(rent.ts 'map:myrent'). 판정 말 없음.
+//  ② 걸어서 10분 원 — 동 가운데 기본. 우리 동네 화면에선 찍어 둔 집 자리(이 기기에만). '자리 옮기기'로 지도를 누른 곳으로.
+//  ③ 산책길 — 가까운 천 물길 + 공원 경계 + 걸어서 N분.
+//  ④ 옆 동 구경 — 가까운 동 바로 가기(내 월세를 넣었으면 차이 숫자도).
+import { dv } from './dv.ts';
+import { setTour, type TourPt } from './map/tour.ts';
+import { isOpenNow, hoursFromCol } from './open-now.ts';
+import { kstNow } from '../../scripts/lib/hours.ts';
+import { nearPark, type ParkRow } from '../../scripts/lib/parks.ts';
+import { walkMin } from '../../scripts/lib/tour.ts';
+import { toast } from './ui/toast.ts';
+import { announce } from './copy.ts';
+import { getMyDong, isMyDongPage } from './my-dong.ts';
+
+type MrBand = [number | null, number, number | null];
+type MrDong = ([MrBand[], number | null, number | null, number] | null)[];
+type Walk10 = { c: [number, number]; ph: [number, number, string, string, number][]; cl: [number, number, string, string, number][]; mt: [number, number, string][]; pk: [string, number, number, number, number][] };
+type MyRent = { t: 'v' | 'o' | 'a' | 'h'; b: number; dep: number; mon: number };
+const KEY = 'dnkk:myrent:v1', SPOT = 'dnkk:homespot:v1';
+const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
+const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
+const BN = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'];
+const MIN_N = 5; // 같은 종류·넓이 거래가 이보다 적으면 '거래 적음'
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
+
+/** 지도 이름표 글자(rent.ts가 읽음). 지도가 나중에 떠도 읽을 수 있게 window에 둔다 */
+const myLabs = (labs: Record<string, string> | null) => { (window as unknown as { kkMyLab?: Record<string, string> | null }).kkMyLab = labs; document.dispatchEvent(new CustomEvent('map:myrent')); };
+export function getMyRent(): MyRent | null {
+  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') as MyRent | null; return v && v.t in TI && v.b >= 0 && v.b < 5 && v.dep >= 0 && v.mon >= 0 ? v : null; } catch { return null; }
+}
+const setMyRent = (v: MyRent | null) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); return true; } catch { return false; } };
+const getSpot = (code: string): [number, number] | null => { try { const v = JSON.parse(localStorage.getItem(SPOT) || 'null') as { code: string; ll: [number, number] } | null; return v?.code === code ? v.ll : null; } catch { return null; } };
+const setSpot = (code: string, ll: [number, number]) => { try { localStorage.setItem(SPOT, JSON.stringify({ code, ll })); } catch { /* 이번 화면만 */ } };
+
+/** 내 한 달 값과 한 동의 차이 글자. 월세면 '한 달 +5만', 전세(월세 0)면 '전세 +3,000만'. 거래 적으면 null */
+function diffOf(me: MyRent, rate: number, d: MrDong | undefined): { t: string; v: number; n: number; base: number } | null {
+  const x = d?.[TI[me.t]]; if (!x) return null;
+  const [w, n, j] = x[0][me.b];
+  if (n < MIN_N) return null;
+  if (me.mon > 0) { if (w == null) return null; const mine = me.mon + Math.round((me.dep * rate) / 100 / 12), dd = w - mine; return { t: Math.abs(dd) <= 1 ? '거의 같음' : `한 달 ${dd > 0 ? '+' : '−'}${Math.abs(dd)}만`, v: dd, n, base: w }; }
+  if (j == null || !me.dep) return null;
+  const dd = j - me.dep, r = Math.round(Math.abs(dd) / 100) * 100;
+  return { t: Math.abs(dd) / me.dep < 0.02 ? '거의 같음' : `전세 ${dd > 0 ? '+' : '−'}${won(r)}`, v: dd, n, base: j };
+}
+
+let mrP: Promise<{ rate: number; d: Record<string, MrDong> }> | null = null;
+const loadMr = () => (mrP ??= fetch(dv('/geo/myrent.json')).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { mrP = null; throw e; }));
+let allP: Promise<{ cl: [number, number, string, string][]; mt: [number, number, string][]; pk: ParkRow[]; ph: [number, number, string, string, string, string, string, number][] }> | null = null;
+const loadAll = () => (allP ??= Promise.all([fetch(dv('/geo/near-life.json')).then((r) => r.json()), fetch(dv('/geo/pharmacy.json')).then((r) => r.json())]).then(([a, ph]) => ({ ...a, ph })).catch((e) => { allP = null; throw e; }));
+
+export function nearCard(root: HTMLElement) {
+  const box = root.querySelector<HTMLElement>('[data-near]');
+  if (!box) return;
+  const code = box.dataset.code ?? '', name = box.dataset.name ?? '';
+  const mr = JSON.parse(box.dataset.mr || '[]') as MrDong;
+  const rate = Number(box.dataset.rate) || 5.25, R = Number(box.dataset.r) || 515;
+  const nb = JSON.parse(box.dataset.nb || '[]') as { c: string; n: string; href: string }[];
+  const mine = isMyDongPage();
+  const sub = box.querySelector<HTMLElement>('[data-kn-sub]');
+  const my = getMyDong();
+  if (sub) sub.textContent = mine ? ' · 우리 동네' : my ? ` · 우리 동네는 ${my.name}` : '';
+  // 우리 동네가 따로 있으면 옆 동 맨 앞에 '우리 동네' 바로 가기(구경하다 돌아오기)
+  const nbBox = box.querySelector<HTMLElement>('[data-kn-nb]');
+  if (nbBox && my && !mine && !nb.some((x) => x.c === my.code)) {
+    const a = document.createElement('a'); a.href = my.href; a.dataset.c = my.code; a.className = 'home'; a.innerHTML = `우리 동네 ${esc(my.name)}<b data-d></b>`; nbBox.prepend(a);
+  } else if (nbBox && my) nbBox.querySelector<HTMLElement>(`a[data-c="${my.code}"]`)?.classList.add('home');
+
+  rentRow(box, code, name, mr, rate);
+  w10Row(box, code, name, R, mine);
+  walkRow(box, name);
+}
+
+// ── ① 내 월세와 견주기 ──
+function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate: number) {
+  const li = box.querySelector<HTMLElement>('[data-kn-rent]'), form = box.querySelector<HTMLElement>('[data-kn-form]');
+  if (!li || !form) return;
+  const go = li.querySelector<HTMLButtonElement>('[data-kn-rent-go]')!, rl = li.querySelector<HTMLElement>('[data-kn-rl]')!, rv = li.querySelector<HTMLElement>('[data-kn-rv]')!, rs = li.querySelector<HTMLElement>('[data-kn-rs]')!;
+  const dep = form.querySelector<HTMLInputElement>('[data-dep]')!, mon = form.querySelector<HTMLInputElement>('[data-mon]')!;
+  const tBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-t]')], bBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-b]')];
+  const del = form.querySelector<HTMLButtonElement>('[data-kn-del]')!;
+  let t: MyRent['t'] = 'v', b = 1;
+  const press = () => { tBtns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.t === t))); bBtns.forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.b) === b))); };
+  const fillForm = (m: MyRent | null) => { if (m) { t = m.t; b = m.b; dep.value = String(m.dep); mon.value = String(m.mon); } press(); del.hidden = !m; };
+  tBtns.forEach((x) => x.addEventListener('click', () => { t = x.dataset.t as MyRent['t']; press(); }));
+  bBtns.forEach((x) => x.addEventListener('click', () => { b = Number(x.dataset.b); press(); }));
+  const open = (on: boolean) => { form.hidden = !on; go.setAttribute('aria-expanded', String(on)); if (on) { fillForm(getMyRent()); (getMyRent() ? dep : tBtns[0]).focus(); } };
+  go.addEventListener('click', () => open(form.hidden));
+  const num = (s: string) => { const v = Number(s.replace(/[^\d]/g, '')); return Number.isFinite(v) ? v : NaN; };
+  form.querySelector<HTMLButtonElement>('[data-kn-ok]')!.addEventListener('click', () => {
+    const d = num(dep.value || '0'), m = num(mon.value || '0');
+    if (!(d >= 0) || !(m >= 0) || (d === 0 && m === 0)) { toast('보증금이나 월세를 만 원 단위로 넣어 주세요.'); (dep.value ? mon : dep).focus(); return; }
+    if (d > 300000 || m > 2000) { toast('만 원 단위로 넣어 주세요. 예: 보증금 1000, 월세 50'); return; }
+    if (!setMyRent({ t, b, dep: d, mon: m })) toast('이 브라우저에선 저장이 안 돼서 이 화면에서만 써요.');
+    open(false); paint(true);
+  });
+  del.addEventListener('click', () => { setMyRent(null); open(false); paint(true); announce('넣은 월세를 지웠어요. 지도는 원래 시세로 보여요.'); });
+
+  const paint = (say = false) => {
+    const me = getMyRent();
+    if (!me) {
+      rl.textContent = '내 월세와 견주기'; rv.textContent = '내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요'; rs.hidden = true; go.textContent = '넣기';
+      document.documentElement.removeAttribute('data-myrent'); myLabs(null);
+      box.querySelectorAll<HTMLElement>('[data-kn-nb] [data-d]').forEach((x) => (x.textContent = ''));
+      legend(null); return;
+    }
+    go.textContent = '바꾸기';
+    const mineM = me.mon > 0 ? me.mon + Math.round((me.dep * rate) / 100 / 12) : 0;
+    rl.textContent = `내 집 ${TN[me.t]} ${BN[me.b]} · ${me.mon > 0 ? `한 달 ${mineM}만` : `전세 ${won(me.dep)}`}`;
+    const here = diffOf(me, rate, mr), x = mr[TI[me.t]];
+    if (!here) { rv.innerHTML = `${esc(name)}엔 같은 ${TN[me.t]} ${BN[me.b]} 거래가 적어요<s> · 최근 12개월 ${x?.[0][me.b][1] ?? 0}건</s>`; }
+    else rv.innerHTML = me.mon > 0 ? `보통 한 달 ${here.base}만<s> · 내 집보다 </s>${esc(here.t.replace('한 달 ', ''))}` : `보통 전세 ${esc(won(here.base))}<s> · 내 보증금보다 </s>${esc(here.t.replace('전세 ', ''))}`;
+    const r = x ? (me.mon > 0 ? x[1] : x[2]) : null;
+    rs.hidden = !here && r == null;
+    rs.textContent = here ? `최근 12개월 같은 집 ${here.n}건${r != null ? ' · ' : ''}` : '';
+    if (r != null && r <= 0) rs.textContent += `재계약 때 ${me.mon > 0 ? '월세' : '전세'}는 보통 그대로였어요`;
+    else if (r != null) rs.textContent += me.mon > 0 ? `재계약 때 월세는 보통 ${r}% 올랐어요 · 내 월세에 대면 약 ${Math.max(1, Math.round((me.mon * r) / 100))}만 원` : `재계약 때 전세는 보통 ${r}% 올랐어요 · 내 보증금에 대면 약 ${won(Math.round((me.dep * r) / 100 / 100) * 100)}`;
+    document.documentElement.dataset.myrent = '1';
+    legend(me, mineM);
+    loadMr().then(({ d }) => {
+      if (!box.isConnected || !getMyRent()) return;
+      const labs: Record<string, string> = {};
+      for (const [c, v] of Object.entries(d)) { const y = diffOf(me, rate, v); if (y) labs[c] = y.t; }
+      myLabs(labs);
+      box.querySelectorAll<HTMLAnchorElement>('[data-kn-nb] a').forEach((a) => { const s = a.querySelector('[data-d]'); if (s) s.textContent = labs[a.dataset.c ?? ''] ? ` ${labs[a.dataset.c!].replace('한 달 ', '').replace('전세 ', '')}` : ''; });
+      const s = box.querySelector('[data-kn-nxs]'); if (s) s.textContent = ' · 내 집과 차이';
+      if (say) announce(`지도 이름표를 내 ${me.mon > 0 ? '한 달 값' : '전세 보증금'}과의 차이로 바꿨어요.`);
+    }).catch(() => toast('동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+  };
+  paint();
+  // 지도 숫자 한 줄(kok-dong.ts mapSeg가 만든 것)을 내 기준으로
+  function legend(me: MyRent | null, mineM = 0) {
+    const put = (tries = 0) => {
+      const lg = document.querySelector<HTMLElement>('.kd-mlegend');
+      if (!lg) { if (tries < 30) setTimeout(() => put(tries + 1), 200); return; }
+      lg.dataset.orig ??= lg.innerHTML;
+      if (!me) { lg.innerHTML = lg.dataset.orig; return; }
+      lg.innerHTML = `<b>지도 숫자</b> 내 ${me.mon > 0 ? `한 달 ${mineM}만` : `전세 ${esc(won(me.dep))}`}과의 차이 · 같은 ${TN[me.t]} ${BN[me.b]}`;
+    };
+    put();
+  }
+}
+
+// ── ② 걸어서 10분 원 ──
+function w10Row(box: HTMLElement, code: string, name: string, R: number, mine: boolean) {
+  const li = box.querySelector<HTMLElement>('[data-kn-w10]');
+  if (!li || !box.dataset.w10) return;
+  let w = JSON.parse(box.dataset.w10) as Walk10;
+  const spot = mine ? getSpot(code) : null;
+  const wl = li.querySelector<HTMLElement>('[data-kn-wl]')!, wv = li.querySelector<HTMLElement>('[data-kn-wv]')!;
+  let at: 'c' | 'home' | 'spot' = 'c';
+  const now = kstNow();
+  const openOf = (h: string, all: number) => all === 1 || isOpenNow(hoursFromCol(h), now) === true;
+  const paint = () => {
+    const op = w.ph.filter((p) => openOf(p[3], p[4])), oc = w.cl.filter((p) => openOf(p[3], p[4]));
+    wl.textContent = `${at === 'home' ? '우리 집' : at === 'spot' ? '고른 자리' : '동 가운데'}에서 걸어서 10분`;
+    wv.innerHTML = `지금 여는 약국 ${op.length}곳<s> / ${w.ph.length}곳</s>${w.cl.length ? `<s> · </s>밤·휴일 병원 ${w.cl.length}곳<s>${oc.length ? `(지금 ${oc.length})` : ''}</s>` : ''}<s> · </s>마트 ${w.mt.length}곳<s> · </s>공원 ${w.pk.length}곳`;
+    return { op, oc };
+  };
+  // 우리 동네 화면에서 찍어 둔 집 자리가 있으면 그 자리로 다시 센다
+  const recount = (c: [number, number]) => loadAll().then((all) => {
+    const m = (q: [number, number]) => { const k = Math.cos((c[0] * Math.PI) / 180); return Math.hypot(q[0] - c[0], (q[1] - c[1]) * k) * 111_320; };
+    const inR = <T,>(xs: T[], ll: (x: T) => [number, number]) => xs.filter((x) => m(ll(x)) <= R).sort((a, b) => m(ll(a)) - m(ll(b)));
+    const seen = new Set<string>();
+    w = { c,
+      ph: inR(all.ph, (p) => [p[0], p[1]]).map((p) => [p[0], p[1], p[2], p[6], p[7]] as Walk10['ph'][number]),
+      cl: inR(all.cl, (p) => [p[0], p[1]]).map((p) => [p[0], p[1], p[2], p[3], 0] as Walk10['cl'][number]),
+      mt: inR(all.mt, (p) => [p[0], p[1]]),
+      pk: all.pk.map((p) => ({ p, s: nearPark(c, p) })).filter((x) => walkMin(x.s.d) <= 10).sort((a, b) => a.s.d - b.s.d).filter((x) => (seen.has(x.p[0]) ? false : (seen.add(x.p[0]), true))).map((x) => [x.p[0], x.s.q[0], x.s.q[1], x.s.d === 0 ? 0 : walkMin(x.s.d), x.p[3]] as Walk10['pk'][number]) };
+  });
+  const show = () => {
+    const { op, oc } = paint();
+    const pin = (lat: number, lng: number, n: string, t: string, ic: string): TourPt => ({ n, k: 'shop', ic, lat, lng, t, href: `https://map.kakao.com/link/map/${encodeURIComponent(n)},${lat},${lng}`, ext: true });
+    const pts: TourPt[] = [...op.map((p) => pin(p[0], p[1], p[2], '지금 열어요', 'pill')), ...oc.map((p) => pin(p[0], p[1], p[2], '지금 진료', 'clinic')),
+      ...w.pk.map((p) => ({ ...pin(p[1], p[2], p[0], p[3] <= 0 ? '바로 앞' : `${p[3]}분`, ''), k: 'park' as const })), ...w.mt.map((p) => pin(p[0], p[1], p[2], '마트', 'mart'))];
+    const dots = [...w.ph.filter((p) => !op.includes(p)), ...w.cl.filter((p) => !oc.includes(p))].map((p) => [p[0], p[1]] as [number, number]);
+    setTour({ pts, dots, circle: { c: w.c, r: R, t: '걸어서 10분' }, home: at === 'home' ? '우리 집' : at === 'spot' ? '고른 자리' : `${name} 가운데`, label: `${name} 걸어서 10분`, fit: 'circle', maxZoom: 16 });
+    document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' }));
+    unpressSeg();
+    announce(`지도에 걸어서 10분 원을 그렸어요. 지금 여는 약국 ${op.length}곳이에요. 회색 점은 지금 닫힌 곳이에요.`);
+    spotBtn();
+  };
+  // 자리 옮기기: 원을 그린 뒤에만 보인다. 우리 동네 화면에서 고른 자리는 '우리 집'으로 이 기기에 남는다
+  let pick: HTMLButtonElement | null = null;
+  const spotBtn = () => {
+    if (pick) { pick.hidden = false; return; }
+    pick = document.createElement('button'); pick.type = 'button'; pick.className = 'go kn-pick'; pick.textContent = mine ? '집 자리 찍기' : '자리 옮기기';
+    li.after(Object.assign(document.createElement('li'), { className: 'kn-pickrow' })); li.nextElementSibling!.append(pick);
+    pick.addEventListener('click', () => {
+      const on = document.documentElement.dataset.spot !== '1';
+      if (on) { document.documentElement.dataset.spot = '1'; pick!.textContent = '지도에서 자리를 눌러 주세요 · 그만'; toast(mine ? '지도에서 집 자리를 눌러 주세요. 자리는 이 기기에만 둬요.' : '지도에서 원을 옮길 자리를 눌러 주세요.'); document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' })); }
+      else { delete document.documentElement.dataset.spot; pick!.textContent = mine ? '집 자리 찍기' : '자리 옮기기'; }
+    });
+  };
+  const ac = new AbortController();
+  document.addEventListener('map:spot', (e) => {
+    if (!box.isConnected) { ac.abort(); return; }
+    const ll = (e as CustomEvent<[number, number]>).detail;
+    delete document.documentElement.dataset.spot;
+    if (pick) pick.textContent = mine ? '집 자리 다시 찍기' : '자리 옮기기';
+    recount([Math.round(ll[0] * 1e5) / 1e5, Math.round(ll[1] * 1e5) / 1e5]).then(() => { at = mine ? 'home' : 'spot'; if (mine) setSpot(code, w.c); show(); }).catch(() => toast('자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+  }, { signal: ac.signal });
+  document.addEventListener('dnkk:swap', () => { if (!box.isConnected) { ac.abort(); delete document.documentElement.dataset.spot; } }, { signal: ac.signal });
+  paint();
+  if (spot) recount(spot).then(() => { at = 'home'; paint(); }).catch(() => { /* 동 가운데 그대로 */ });
+  li.querySelector<HTMLButtonElement>('[data-kn-w10-go]')!.addEventListener('click', show);
+}
+
+// ── ③ 산책길 ──
+function walkRow(box: HTMLElement, name: string) {
+  const li = box.querySelector<HTMLElement>('[data-kn-walk]');
+  if (!li || !box.dataset.walk) return;
+  const v = JSON.parse(box.dataset.walk) as { lines: [number, number][][]; polys: [number, number][][]; pts: { n: string; m: number; lat: number; lng: number; k: 'water' | 'park' }[] };
+  li.querySelector<HTMLButtonElement>('[data-kn-walk-go]')!.addEventListener('click', () => {
+    const w = JSON.parse(box.dataset.w10 || 'null') as Walk10 | null;
+    setTour({ pts: v.pts.map((p) => ({ n: p.n, k: p.k, lat: p.lat, lng: p.lng, t: p.m <= 0 ? '바로 앞' : `걸어서 ${p.m}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(p.n)},${p.lat},${p.lng}`, ext: true })),
+      lines: v.lines, polys: v.polys, center: w?.c, label: `${name} 산책길`, maxZoom: 16 });
+    document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' }));
+    unpressSeg();
+    announce(`지도에 ${name}에서 걸어서 15분 안 천과 공원을 그렸어요.`);
+  });
+}
+
+/** 지도 위 '집값·생활 가게·천·공원' 칸은 눌린 것 없이(다시 누르면 그 보기로) */
+function unpressSeg() {
+  document.querySelectorAll<HTMLElement>('[data-tour-seg] [data-seg], .kd-mseg button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  const lg = document.querySelector<HTMLElement>('.kd-mlegend'); if (lg) lg.hidden = true;
+}
