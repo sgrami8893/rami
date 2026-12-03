@@ -27,7 +27,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
       {night && (
         <li class="dc-night">
           <span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span>
-          <span class="ds-k">밤·휴일 아이 진료</span>
+          <span class="ds-k">밤 소아과</span>
           <a class="dc-m dn-a" href={nightHref} target="_blank" rel="noopener">약 {night.km}km<span class="sr-only">(카카오맵, 새 창)</span></a>
           <span class="dc-far">{night.n}{night.hours && ` · ${night.hours}`}</span>
         </li>
@@ -45,7 +45,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
           ? <li><a class="ds-i" href={href(s)} target="_blank" rel="noopener">{ic}<span class="ds-k">{s.label}</span><b class="ds-m">{s.min}분</b><span class="ds-n">{s.n}{s.close && ` · 평일 ${s.close}까지`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>
           : <li><span class="ds-i is-none">{ic}<span class="ds-k">{s.label}</span><span class="ds-m">{s.k === 'mart' ? `큰 마트·체인은 ${WALK_MAX}분 밖` : `${WALK_MAX}분 안에 없어요`}</span></span></li>;
       })}
-      {night && <li><a class="ds-i" href={nightHref} target="_blank" rel="noopener"><span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span><span class="ds-k">밤·휴일 아이</span><b class="ds-m">약 {night.km}km</b><span class="ds-n">{night.n}{night.hours && ` · ${night.hours}`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+      {night && <li><a class="ds-i" href={nightHref} target="_blank" rel="noopener"><span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span><span class="ds-k">밤 소아과</span><b class="ds-m">약 {night.km}km</b><span class="ds-n">{night.n}{night.hours && ` · ${night.hours}`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>}
     </ul>
     <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼와 이름에 '마트'가 든 동네 마트, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 상가정보의 수의업 가게예요.'}{list.some((s) => s.k === 'lib') && ' 도서관은 문화체육관광부 전국도서관표준데이터의 공공도서관이에요.'}{night && ' 밤·휴일 아이 진료는 서울시 서울형 소아의료체계(달빛어린이병원 등)예요. 진료 시간은 가기 전에 전화로 확인하세요.'}</p></details>
   </section>

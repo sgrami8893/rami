@@ -79,5 +79,5 @@ export function kidsNight(c: [number, number] | null | undefined): KidsNight | n
   let best: ShopRow | null = null, bd = Infinity;
   for (const r of nights) { const d = meters(c, [r[2], r[3]]); if (d < bd) { bd = d; best = r; } }
   if (!best || bd > 5000) return null;
-  return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] || null, lat: best[2], lng: best[3] };
+  return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] ? String(best[4]).replace(/토일공/g, '토·일·공휴일').replace(/(^|[^·])일공/g, '$1일·공휴일') : null, lat: best[2], lng: best[3] };
 }
