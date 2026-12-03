@@ -181,7 +181,9 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
   for (let i = 0; i <= 3; i++) {
     const v = lo + ((hi - lo) * i) / 3, yy = y(v);
     add('line', { x1: l, x2: W - r, y1: yy, y2: yy, stroke: '#EEF0F3', 'stroke-width': 1 });
-    add('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5F6B78' }, kind === 'j' ? short(Math.round(v / 100) * 100) : `${Math.round(v)}만`);
+    // 맨 아래가 0이면 글자를 쓰지 않는다('0만'이 0부터 시작하는 그래프처럼 보여 헷갈림, 개선 23)
+    const rv = kind === 'j' ? Math.round(v / 100) * 100 : Math.round(v);
+    if (rv > 0) add('text', { x: l - 6, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5F6B78' }, kind === 'j' ? short(rv) : `${rv}만`);
   }
   const stepM = f.span - m0 <= 12 ? 3 : 6;
   for (let m = f.span; m >= m0; m -= stepM) add('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5F6B78' }, ymText(f.from, m).slice(2));

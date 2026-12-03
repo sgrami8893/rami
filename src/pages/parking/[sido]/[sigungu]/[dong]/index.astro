@@ -34,7 +34,7 @@ const others = parkingDongs(lots).filter((x) => x.sido === d.sido && x.sigungu =
 const place = dongPlace(d.sido, d.sigungu, d.sigunguName, d.dong); // 일반구 있는 시는 구까지
 const crumbs = [{ name: '홈', href: '/' }, { name: '공영주차장', href: '/parking/' }, { name: sidoShort(d.sido), href: parkingPath(d.sido) }, { name: d.sigunguName, href: base }, { name: d.dong, href: self }];
 ---
-<BaseLayout tool="parking" title={`${place} 공영주차장 ${ls.length}곳 (무료 ${free}곳) | 요금·운영시간`} description={`${place} 공영주차장 ${ls.length}곳(무료 ${free}곳)의 요금, 2시간 주차 요금 비교, 운영시간을 한눈에 보세요.`} crumbs={crumbs} noindex={IS_MOCK}>
+<BaseLayout tool="parking" title={`${place} 공영주차장 ${ls.length}곳${free ? ` (무료 ${free}곳)` : ''} | 요금·운영시간`} description={`${place} 공영주차장 ${ls.length}곳(무료 ${free}곳)의 요금, 2시간 주차 요금 비교, 운영시간을 한눈에 보세요.`} crumbs={crumbs} noindex={IS_MOCK}>
   <MockBanner />
   <PlaceBar levels={parkingPlace(d.sido, d.sigungu, d.dong)} />
   <h1 class="v-h1">{place} 공영주차장</h1>

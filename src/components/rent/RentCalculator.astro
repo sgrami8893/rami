@@ -37,7 +37,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
   </div>
   <div class="mt-4">
     <label class="text-cap font-semibold text-ink-2">보증금 중 월세로 바꿀 금액(만 원)<input name="convert" type="number" inputmode="numeric" min="0" step="100" value="1000" class={fld} /></label>
-    <p class="mt-2 rounded-2xl bg-bg px-4 py-3 text-body text-ink" aria-live="polite">월세 상한 <strong data-out="conv">{Math.floor((1000 * 10000 * rate) / 100 / 12).toLocaleString('ko-KR')}원</strong> 늘어나요 <span class="text-cap text-ink-3">(법에서 정한 최대 비율 연 {rate}%, 전환율)</span></p>
+    <p class="mt-2 rounded-2xl bg-bg px-4 py-3 text-body text-ink" aria-live="polite" data-out="conv-p">월세 상한 <strong data-out="conv">{Math.floor((1000 * 10000 * rate) / 100 / 12).toLocaleString('ko-KR')}원</strong> 늘어나요 <span class="text-cap text-ink-3">(법에서 정한 최대 비율 연 {rate}%, 전환율)</span></p>
   </div>
   <details class="mt-2 text-cap text-ink-2">
     <summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink-2 underline">계산 기준 보기</summary>
@@ -66,6 +66,11 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
         const f = brokerFee(val('deposit'), val('monthly'), prop);
         out('fee').textContent = `${f.maxFeeWon.toLocaleString('ko-KR')}원${f.negotiable ? ' 이내 협의' : ''}`;
         out('fee-detail').textContent = `거래금액 ${f.amount.toLocaleString('ko-KR')}만 원 × 상한요율 ${(f.rate * 100).toFixed(1)}%${f.capped ? ` (한도 ${f.capManwon}만 원 적용)` : ''}`;
+        // 칸이 비면 1,000만 기준 값이 남아 있지 않게 안내 한 줄로(85번)
+        const cvEl = root.querySelector<HTMLInputElement>('[name="convert"]'), empty = !cvEl || cvEl.value.trim() === '';
+        const cp = out('conv-p');
+        if (empty) { cp.dataset.full ??= cp.innerHTML; cp.textContent = '바꿀 금액을 넣으면 늘어나는 월세 상한이 나와요.'; return; }
+        if (cp.dataset.full) { cp.innerHTML = cp.dataset.full; delete cp.dataset.full; }
         out('conv').textContent = `${depositToMonthlyWon(val('convert'), rate).toLocaleString('ko-KR')}원`;
       };
       // 처음 값은 지금 보는 유형·전세/월세의 시세로(빌라 월세를 보는데 오피스텔·전세로 시작했다, 59번). 사람이 값을 고치기 전까지만 따라간다
@@ -97,7 +102,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
       }));
       root.addEventListener('input', run);
       root.addEventListener('change', run);
-      follow();
+      follow(); run();
     }
   });
 </script>

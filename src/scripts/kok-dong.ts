@@ -326,13 +326,25 @@ function fitRt(root: HTMLElement) {
   D.rt = want;
   document.dispatchEvent(new CustomEvent('rent:mode'));
 }
+// 동 화면도 '최근 본 곳'에 남긴다(PlaceBar와 같은 dnkk:recent:v1 모양). 이사 준비하는 사람은 동 화면을 여러 개 본다(개선 9·버그 47)
+function saveRecent() {
+  const nm = document.querySelector('.kokd-name')?.textContent?.trim();
+  if (!nm) return;
+  try {
+    const KEY = 'dnkk:recent:v1', h = location.pathname;
+    const a = (JSON.parse(localStorage.getItem(KEY) || '[]') as { h?: string }[]).filter((x) => x && x.h !== h);
+    const tt = document.title.split(' 동네 정리')[0], p = tt.endsWith(nm) ? tt.slice(0, -nm.length).trim() : ''; // 같은 이름 동(중동 등)을 가르는 '마포구'
+    a.unshift({ l: nm, h, lv: 2, t: 'kok', m: '동 화면', ...(p ? { p } : {}) } as never);
+    localStorage.setItem(KEY, JSON.stringify(a.slice(0, 12)));
+  } catch { /* 저장 못 해도 그만 */ }
+}
 export function initKokDong() {
   onPage(() => {
     const root = document.getElementById('kokd');
     if (!root && rtBack != null) { document.documentElement.dataset.rt = rtBack; rtBack = null; document.dispatchEvent(new CustomEvent('rent:mode')); }
     // 지도가 옆 동으로 따라갈 때 전월세 화면 대신 콕보기 동 페이지로(map/rent.ts sync)
     if (root) document.documentElement.dataset.kokd = '1'; else delete document.documentElement.dataset.kokd;
-    if (root && !root.dataset.ready) mount(root);
+    if (root && !root.dataset.ready) { saveRecent(); mount(root); }
   });
 }
 

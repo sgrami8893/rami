@@ -9,7 +9,7 @@ export interface MapPoint {
   /** 요약 카드 1줄(예: 평일 9~18 · 120면) */ meta?: string;
   /** 이름 위 작은 표시(예: 무료, 24시간) */ badge?: string;
   /** 도로명(없으면 지번) 주소: 카드 표시·주소 복사·네이버 지도 검색에 쓴다 */ addr?: string;
-  /** 핀 알약에 쓰는 짧은 사실(예: 무료, 300원/5분, 24시간). 없으면 이름 첫 글자 대신 '·' */ tag?: string;
+  /** 핀 알약에 쓰는 짧은 사실(예: 무료, 1시간 600원, 24시간). 없으면 이름 첫 글자 대신 '·' */ tag?: string;
   /** 핀 색: free 초록, paid·mixed·info 짙은 회색 */ tone?: 'free' | 'paid' | 'mixed' | 'unknown' | 'info';
 }
 
