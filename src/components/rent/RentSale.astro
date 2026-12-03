@@ -21,6 +21,8 @@ const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 
         {rows.map((r) => <span class={`sub rt-${r.k}`}>{line(r.s)}</span>)}
       </span>
       {SALE_IS_MOCK && <span class="mock">예시 숫자</span>}
+      {/* 닫혀 있어도 한눈에(2026-12-03 '글보다 그래프'): 집값 중 전세금 몫 막대. 글자에 같은 숫자가 있어 화면 읽기엔 숨김 */}
+      {rows.map((r) => r.s?.ratio != null && <svg class={`mini rt-${r.k}`} viewBox="0 0 72 26" aria-hidden="true"><rect x="2" y="9" width="68" height="8" rx="4" fill="#E6EEEB" /><rect x="2" y="9" width={Math.max(4, Math.min(68, (r.s.ratio / 100) * 68)).toFixed(1)} height="8" rx="4" fill="#3B7366" /></svg>)}
       <Icon name="chevron-down" size={18} class="chev" />
     </summary>
     <div class="body">

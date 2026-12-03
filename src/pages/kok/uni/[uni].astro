@@ -33,8 +33,12 @@ const others = UNIS.filter((x) => x.slug !== h.slug && hubLL(x));
     <p class="hub-crumb"><a href="/kok/">동네 찾기</a> › 대학 통학</p>
     <h1 class="v-h1">{h.short} 통학,<br class="hub-br" /> 동네별로 보기</h1>
     <p class="hub-sub">{h.st}역에서 대중교통 {MAX_MIN}분 안 동네 <b>{rows.length.toLocaleString('ko-KR')}곳</b> · 30분 안 {n30}곳 · 통학 짧은 순<br /><small>동마다 월세 실거래 가운데값(보증금/월세)</small></p>
+    {/* 2026-12-03 '글보다 그래프': 기숙사는 사람 10명 중 자리 있는 만큼 진하게. 지원 경쟁률은 말풍선으로(한 줄로 줄임) */}
     {dorm && (
-      <p class="uni-dorm"><Icon name="home" size={18} /><span><b>기숙사</b> 재학생 {inTen(dorm.rate)} 들어갈 수 있어요 <small>(수용률 {dorm.rate}%{dorm.comp > 0 ? ` · 자리 하나에 ${(dorm.comp / 100).toFixed(1)}명 지원` : ''} · {DORM_YEAR}년 조사)</small></span></p>
+      <div class="uni-dorm" tabindex="0" data-kc={JSON.stringify({ t: `${h.short} 기숙사 · ${DORM_YEAR}년 조사`, v: `재학생의 ${dorm.rate}%`, r: dorm.comp > 0 ? [['', '자리 하나에 지원', `${(dorm.comp / 100).toFixed(1)}명`]] : [] })}>
+        <span class="pp" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <svg viewBox="0 0 14 22" class={i < Math.min(10, Math.round(dorm.rate / 10)) ? 'on' : ''}><circle cx="7" cy="5" r="4" /><path d="M1 21v-6a6 6 0 0 1 12 0v6z" /></svg>)}</span>
+        <p><b>기숙사</b> 재학생 {inTen(dorm.rate)}{Math.round(dorm.rate / 10) < 10 ? ' 들어갈 수 있어요' : ''}<small>수용률 {dorm.rate}% · {DORM_YEAR}년 조사</small></p>
+      </div>
     )}
     <ol class="hub-list">
       {rows.map((r, i) => (
