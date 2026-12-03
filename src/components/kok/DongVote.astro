@@ -1,5 +1,5 @@
 ---
-// 동네 한 표(2026-12-01): 누르기만(그래요/아니에요), 로그인·글 없음. 10명이 모여야 % 공개. 한 질문에 한 번(이 브라우저 기준).
+// 동네 한 표(2026-12-01): 누르기만(맞아요/아니에요), 로그인·글 없음. 10명이 모여야 % 공개. 한 질문에 한 번(이 브라우저 기준).
 // 서버(/api/vote)가 준비되지 않았으면 칸 전체가 숨은 채로 남는다. 동작: src/scripts/participate.ts
 import { VOTE_QS, VOTE_MIN, PARTICIPATE } from '../../lib/participate.ts';
 interface Props { code: string | null }
@@ -26,7 +26,7 @@ const { code } = Astro.props;
 </section>
 )}
 <style>
-  /* 한 줄씩(2026-12-02 사용자 '넣어줘'): 질문 왼쪽, 그래요·아니에요 오른쪽. 상자 없이 얇은 구분선만. 결과·안내는 그 아래 줄 전체 */
+  /* 한 줄씩(2026-12-02 사용자 '넣어줘'): 질문 왼쪽, 맞아요·아니에요 오른쪽. 상자 없이 얇은 구분선만. 결과·안내는 그 아래 줄 전체 */
   .dv { display: grid; }
   .dv-q { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid #EEF1F0; }
   .dv-q > :not(.dv-t):not(.dv-btns) { grid-column: 1 / -1; }

@@ -14,7 +14,7 @@ const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
   <div class="fs-board" data-first-board>
     <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>생활 가이드</a></p>
     <h1 class="v-h1">{FIRST_TITLE}</h1>
-    <p class="mt-1 text-body text-ink-2">한 칸에 1분, 눌러 보면서 알아 가요. 다 한 칸에는 콕 도장이 찍혀요.</p>
+    <p class="mt-1 text-body text-ink-2">한 칸에 1분, 눌러 보면서 알아 가요. 다 본 칸에는 콕 도장이 찍혀요.</p>
     <div class="fs-prog"><span class="fs-bar"><i style="width:0%"></i></span><b class="fs-cnt" aria-live="polite">0 / {STEPS.length}칸 콕</b></div>
     <a class="fs-next" href={firstPath(STEPS[0].slug)} hidden><span><small>이어서 · <span class="fs-next-n">1</span>칸</small><b class="fs-next-t">{STEPS[0].short}</b></span><em>시작</em></a>
     {GROUPS.map((g) => (
@@ -28,7 +28,7 @@ const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
       </section>
     ))}
     <p class="fs-note">법 조문과 공식 안내에 적힌 내용을 쉬운 말로 옮긴 일반 정보예요. 내 계약에 어떻게 적용되는지는 대한법률구조공단(132) 같은 공식 창구에 물어볼 수 있어요.</p>
-    <div class="fs-reset" hidden><button type="button" data-reset>콕 도장 모두 지우기</button><span class="fs-reset-q" hidden>이 기기에 찍힌 도장을 다 지울까요? <button type="button" data-yes>지우기</button><button type="button" data-no>그만</button></span></div>
+    <div class="fs-reset" hidden><button type="button" data-reset>콕 도장 모두 지우기</button><span class="fs-reset-q" hidden>이 기기에 찍힌 도장을 다 지울까요? <button type="button" data-yes>지우기</button><button type="button" data-no>취소</button></span></div>
   </div>
   <script>import { initFirstBoard } from '../../../scripts/first-steps.ts'; initFirstBoard();</script>
 </BaseLayout>

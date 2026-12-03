@@ -27,7 +27,7 @@ const S = {
 export type Group = 'pick' | 'contract' | 'live';
 export const GROUPS: { key: Group; name: string; note: string }[] = [
   { key: 'pick', name: '고르기', note: '집값 숫자 읽기' },
-  { key: 'contract', name: '계약 마당', note: '제일 어려운 곳, 천천히 5칸' },
+  { key: 'contract', name: '계약하기', note: '제일 어려운 곳, 천천히 5칸' },
   { key: 'live', name: '살면서', note: '이사한 뒤와 2년 뒤' },
 ];
 
