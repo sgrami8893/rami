@@ -3153,9 +3153,7 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .kok-who { display: flex; gap: 6px; margin-top: 10px; }
 .kok-who button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--color-bg); color: #4E5968; font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
 .kok-who button[aria-pressed="true"] { background: #3B7366; color: #fff; }
-#kok[data-who="duo"] .kok-pri [data-pk="w"] { order: -2; }
-#kok[data-who="duo"] .kok-pri [data-pk="k"] { order: -1; }
-/* 혼자 살면 '아이 키우기'는 감춘다(2026-12-03 버그 27). 주소로 이미 골라 온 경우엔 보인다 */
+/* 둘이여도 칸 자리는 그대로(버그 97: 순서가 바뀌어 누르던 자리에 다른 칸이 왔다). 혼자 살면 '아이 키우기'(맨 끝 칸)는 감춘다(2026-12-03 버그 27). 주소로 이미 골라 온 경우엔 보인다 */
 #kok[data-who="solo"] .kok-pri [data-pk="k"]:not([aria-pressed="true"]) { display: none; }
 .kok-first { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
 .kok-first:hover { text-decoration: underline; text-underline-offset: 3px; }
