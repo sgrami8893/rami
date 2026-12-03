@@ -1,14 +1,11 @@
-// 임시: 여러 공공 API가 열리는지, 몇 건인지 확인(키는 출력 안 함)
-const D = (process.env.DATA_GO_KR_KEY ?? '').trim(), S = (process.env.SEOUL_KEY ?? '').trim();
-const DK = /%[0-9A-Fa-f]{2}/.test(D) ? D : encodeURIComponent(D);
-const U = [
-  ['공공시설개방 표준', `https://api.data.go.kr/openapi/tn_pubr_public_pblfclt_opn_info_api?serviceKey=${DK}&type=json&pageNo=1&numOfRows=3`],
-  ['서울 공공예약 체육', `http://openapi.seoul.go.kr:8088/${S}/json/ListPublicReservationSport/1/3/`],
-  ['서울 공공체육시설', `http://openapi.seoul.go.kr:8088/${S}/json/ListPublicSportsFacility/1/3/`],
-  ['서울 반려견 놀이터', `http://openapi.seoul.go.kr:8088/${S}/json/TbPetPlayground/1/3/`],
-  ['체육시설 표준(추정)', `https://api.data.go.kr/openapi/tn_pubr_public_sports_fclty_api?serviceKey=${DK}&type=json&pageNo=1&numOfRows=3`],
-];
-for (const [n, u] of U) {
-  try { const t = await (await fetch(u)).text(); console.log(`== ${n}\n${t.replaceAll(D, '***').replaceAll(S || '@@', '***').slice(0, 1500)}\n`); }
-  catch (e) { console.log(`== ${n} 오류 ${e.message}`); }
+// 임시: 서울 공공예약 체육시설 전체 요약
+const S = (process.env.SEOUL_KEY ?? '').trim();
+const rows = [];
+for (let a = 1; a <= 2000; a += 1000) {
+  const j = await (await fetch(`http://openapi.seoul.go.kr:8088/${S}/json/ListPublicReservationSport/${a}/${a + 999}/`)).json();
+  rows.push(...(j.ListPublicReservationSport?.row ?? []));
 }
+const cnt = (f) => Object.fromEntries([...rows.reduce((m, r) => m.set(f(r), (m.get(f(r)) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]));
+const places = new Set(rows.map((r) => r.PLACENM + '|' + r.AREANM));
+console.log(JSON.stringify({ n: rows.length, places: places.size, coords: rows.filter((r) => +r.Y > 30).length, type: cnt((r) => r.MINCLASSNM), state: cnt((r) => r.SVCSTATNM), pay: cnt((r) => r.PAYATNM), gu: cnt((r) => r.AREANM), gubun: cnt((r) => r.GUBUN) }, null, 0));
+console.log(rows.slice(0, 40).map((r) => `${r.AREANM} ${r.MINCLASSNM} ${r.PLACENM} / ${r.SVCNM} / ${r.SVCSTATNM}`).join('\n'));
