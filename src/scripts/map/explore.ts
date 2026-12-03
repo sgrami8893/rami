@@ -2,7 +2,7 @@
 // - 들어오자마자 동마다 두드러진 점 2개가 이름표로 떠 있다(묻지 않음, 처음은 '혼자 살 집' 보기). 칩 하나로 '둘이 살 집' 보기로 바뀐다.
 //   두드러진 점 = 여러 공공자료를 묶어 수도권 동 가운데 값보다 나은 것만(src/lib/home-traits.ts). 나쁜 점·점수·순위 없음.
 // - 이름표를 누르면 그 동네를 한 문단으로 풀어 쓴 카드 + '이 동네 자세히'(동네 찾기 동 화면)·'담기'.
-// - 말로 찾기: "역 가깝고 평지인 동네"처럼 쓰면 낱말을 조건으로 알아듣고(규칙, 서버 전송 없음) 맞는 동만 진하게.
+// - (말로 찾기 칸은 2026-12-03 사용자 결정으로 뺐어요. 장소 찾기는 위 검색창(SearchSheet) 하나로, 고르면 kkFocus로 동 카드)
 // - 조작판(.ex-ctl)과 카드(.ex-card)는 PC는 왼쪽 판(#main .home-slot), 폰은 지도 위에 놓는다(같은 요소를 옮김).
 // - 전월세 값은 띄우지 않는다(상시 원칙: 전월세 값은 전월세 메뉴에서만).
 import type { Ctx, Layer, Focus } from './shell.ts';
@@ -42,22 +42,6 @@ export function sentence(name: string, t: Trait, mode: Mode): string {
   return out.join(' ');
 }
 
-/** 말로 찾기: 낱말 → 조건(규칙). 알아들은 말과 맞는지 보는 함수 */
-/** 맞으면 이름표에 쓸 말(그 조건의 사실), 안 맞으면 null */
-const WORDS: { re: RegExp; label: string; tag: (t: Trait) => string | null }[] = [
-  { re: /역|지하철|전철/, label: '역 가까움', tag: (t) => (t.st && t.st[1] <= 10 ? `역 ${t.st[2] ? '평지 ' : ''}${t.st[1]}분` : null) },
-  { re: /평지|평평|언덕\s*없|오르막\s*없|안\s*가파/, label: '역까지 평지', tag: (t) => (t.st?.[2] ? `역 평지 ${t.st[1]}분` : null) }, // 분 없이 '역까지 평지'는 멀어도 가까워 보였다(버그 찾기 18번)
-  { re: /빨래|세탁/, label: '빨래방', tag: (t) => (t.la ? `빨래방 ${t.la}분` : null) },
-  { re: /또래|젊|20대|30대|이십|삼십|청년/, label: '20·30대 많음', tag: (t) => (t.yo ? `20·30대 ${Math.round(t.yo)}%` : null) },
-  { re: /천변|하천|강|공원|산책|러닝|달리|숲|초록/, label: '천변·공원', tag: (t) => { if (!t.gr) return null; const n = t.gr[0], c = n.replace(/\s+/g, '').replace(/근린공원$/, '공원'); return `${/(천|강)$/.test(n) && n.length > 7 ? '천변' : c.length <= 8 ? c : '가까운 공원'} ${t.gr[1]}분`; } },
-  { re: /헬스|운동|짐|gym/i, label: '헬스장', tag: (t) => (t.gy ? `헬스장 ${t.gy}분` : null) },
-  { re: /소아과|병원|아기|아이|육아|어린/, label: '소아과·아이', tag: (t) => (t.pe ? `소아과 ${t.pe}분` : t.ki ? `아이 ${Math.round(t.ki)}%` : null) },
-  { re: /마트|장\s*보|장보/, label: '마트', tag: (t) => (t.ma ? `마트 ${t.ma}분` : null) },
-];
-function parse(q: string): { mode: Mode | null; conds: typeof WORDS } {
-  const mode = /둘이|신혼|부부|커플|아이|육아/.test(q) ? 'duo' : /혼자|원룸|1인|자취/.test(q) ? 'solo' : null;
-  return { mode, conds: WORDS.filter((w) => w.re.test(q)) };
-}
 
 const loadIdx = (): Promise<{ sgg: Sg[]; dong: Dg[] }> => fetch(dv('/geo/explore.json')).then((r) => (r.ok ? r.json() : { sgg: [], dong: [] })).catch(() => { netFail(); return { sgg: [], dong: [] }; });
 const ico = (n: keyof typeof ICONS, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -87,21 +71,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   signal.addEventListener('abort', () => ld.remove());
   let mode: Mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'duo' ? 'duo' : 'solo'; } catch { return 'solo'; } })();
   let sel: Dg | null = null;
-  let query: { text: string; conds: typeof WORDS } | null = null;
   const go = (href: string) => void import('../soft-nav.ts').then((m) => m.navigate(new URL(href, location.href)));
   // 이름표는 혼자·둘이 구분 없이 두드러진 점 두 개(2026-12-03 사용자 '혼자/둘이는 동네 찾기로' → 메인 '지도 하나 + 갈림길 하나').
   // 카드 문장은 동네 찾기에서 고른 보기(MODE_KEY, 처음은 혼자)를 따른다
   // 이름표도 고른 보기(혼자/둘이) 것 먼저: 섞어 쓰면 이름표엔 '소아과 3분'인데 혼자 카드엔 없었다(2026-12-03 버그 찾기 3번). 모자라면 다른 보기 것으로 채움(카드 문장과 같은 순서)
   const tags = (d: Dg) => { if (!d[7]) return []; const [, a, b] = d[7]; const [p, q] = mode === 'solo' ? [a, b] : [b, a]; return [...new Set([...p, ...q].filter(Boolean))].slice(0, 2); };
-  const match = (d: Dg) => !!d[7] && !!query?.conds.length && query.conds.every((c) => c.tag(d[7]![0]) != null);
-  /** 말로 찾기 중이면 맞은 조건의 사실을, 아니면 보기(혼자·둘이)의 두드러진 점 */
-  const shown = (d: Dg) => (query?.conds.length && d[7] ? [...new Set(query.conds.map((c) => c.tag(d[7]![0])!))].slice(0, 2) : tags(d));
+  const shown = tags;
 
-  // ── 조작판: 보기 전환 칩 + 말로 찾기 ──
+  // ── 조작판: 갈림길 + 생활 칩 ──
   const ctl = document.createElement('div');
   ctl.className = 'ex-ctl';
   // 메인 = 지도 하나 + 갈림길 하나(2026-12-03 사용자 ㄱㄱ, 시안 N-1~5). 묻지 않고, 첫 클릭에서 사는 사람('우리 동네 보기')과 이사할 사람('이사 갈 동네 찾기')이 갈린다.
-  // 혼자/둘이·출퇴근·첫 계약 10걸음은 동네 찾기 안으로. 그 아래 말로 찾기 칸과 생활 칩. 우리 동네가 있으면 맨 위 한 줄 + '이사 갈 동네 찾기'·'담은 동네 N곳'.
+  // 혼자/둘이·출퇴근·첫 계약 10걸음은 동네 찾기 안으로. 그 아래 생활 칩(말로 찾기 칸은 2026-12-03 사용자 결정으로 뺌, 찾기는 위 검색창 하나). 우리 동네가 있으면 맨 위 한 줄 + '이사 갈 동네 찾기'·'담은 동네 N곳'.
   // PC는 왼쪽 판에 카드·갈림길·찾기·칩 순서(.ex-row는 풀어서 순서만), 폰은 지도 위 한 줄(옆으로 넘김)
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
     <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·혼자/둘이로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div>
@@ -110,13 +91,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>
       <form class="ex-ask-r" data-ask-f><input type="search" autocomplete="off" enterkeyhint="go" aria-labelledby="ex-ask-t" placeholder="동네 이름 · 예: 망원동" /><button type="button" class="ex-ask-loc" data-ask-loc>${ico('locate')}내 위치로</button></form>
       <div class="ex-ask-l" hidden></div><p class="ex-ask-n">이 기기에만 저장해요. 언제든 뺄 수 있어요.</p></div>
-    <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
-    <div class="ex-got" hidden></div>
     <div class="ex-me-w"><a class="ex-me" hidden></a><button type="button" class="ex-me-pin" hidden>우리 동네로 두기</button></div>`;
   const card = document.createElement('div');
   card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
   for (const el of [ctl, card]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
-  const input = ctl.querySelector<HTMLInputElement>('.ex-q input')!, got = ctl.querySelector<HTMLElement>('.ex-got')!;
   // '내 위치'를 누른 사람에게만 우리 동네 바로 가기 한 줄(2026-12-03 사용자 추천안: 이미 사는 사람이 다시 올 이유). 묻지 않고, 누르기 전엔 안 보임.
   // 동 가운데가 가장 가까운 동(경계 판정이 아니라서 '가까운 동네'라고 씀). 좌표는 저장·전송하지 않음
   const meLink = ctl.querySelector<HTMLAnchorElement>('.ex-me')!;
@@ -183,7 +161,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (ctl.parentElement !== host) host.append(ctl);
     if (card.parentElement !== host) host.append(card);
     wrap.classList.toggle('ex-on-map', !slot);
-    input.placeholder = slot ? '말로 찾기 · 예: 역 가깝고 평지인 동네' : '말로 찾기';
   };
   place();
 
@@ -194,7 +171,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (t.closest('[data-ask-loc]')) { askLoc(); return; }
     const pk = t.closest<HTMLElement>('[data-ask-pick]'); if (pk && idx) { const d = idx.dong.find((x) => x[6] === pk.dataset.askPick); if (d) pinGo(d); return; }
     const a = t.closest<HTMLAnchorElement>('.ex-fk[href], .ex-do a'); if (a && !(e as MouseEvent).metaKey && !(e as MouseEvent).ctrlKey) { e.preventDefault(); go(a.href); return; }
-    if ((e.target as Element).closest('[data-q-clear]')) { input.value = ''; query = null; paintGot(); paintCard(); void draw(); }
   }, { signal });
 
   // 동 이름 찾기(2026-12-03 버그 6): '망원동'·'수원 중동'·'수원시 중동'·'팔달구 중동'·'중동'(같은 이름 여럿이면 고르게)
@@ -260,59 +236,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }, () => { b.disabled = false; toast('위치를 가져오지 못했어요. 동네 이름으로 써 주세요.'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
   };
 
-  // 알아듣지 못한 말: 갈 곳이 있으면 그리로(2026-12-03 버그 67 — 돈·대학·신혼은 다른 화면에서 받는다)
-  const unknownMsg = (t: string) => {
-    if (/\d|만원|만 원|억|월세|전세|보증금|예산/.test(t)) return '집값으로 찾으려면 <a href="/kok/">이사 갈 동네 찾기</a>에서 예산을 넣어 주세요.';
-    if (/대학|[가-힣]대$|[가-힣]대\s|캠퍼스|학교/.test(t)) return '학교 가까운 동네는 <a href="/kok/to/#uni">대학가별 동네</a>에서 봐요.';
-    if (/둘이|신혼|부부|커플/.test(t)) return '둘이 사는 눈으로 이름표를 바꿨어요. 역·평지·마트·소아과·천변 같은 말을 더하면 그런 동네만 보여요.';
-    if (/혼자|원룸|1인|자취/.test(t)) return '혼자 사는 눈으로 이름표를 바꿨어요. 역·평지·빨래방·헬스장 같은 말을 더하면 그런 동네만 보여요.';
-    return '아직 그 말은 몰라요. 동네 이름이나 역·평지·빨래방·천변·20대·마트·소아과 같은 말로 써 보세요.';
-  };
-  // ── 말로 찾기 ──
-  const paintGot = () => {
-    if (!query) { got.hidden = true; got.innerHTML = ''; return; }
-    got.hidden = false;
-    got.innerHTML = query.conds.length
-      ? `<span class="ex-got-t">이렇게 알아들었어요</span>${query.conds.map((c) => `<span class="ex-chip">${esc(c.label)}</span>`).join('')}<button type="button" data-q-clear>지우기</button>`
-      : `<span class="ex-got-t">${unknownMsg(query.text)}</span><button type="button" data-q-clear>지우기</button>`;
-  };
-  ctl.querySelector('form.ex-q')!.addEventListener('submit', (e) => {
-    e.preventDefault(); input.blur();
-    const text = input.value.trim(); if (!text) { query = null; paintGot(); paintCard(); void draw(); return; }
-    // 동 이름이면 그 동네로
-    const nm = text.replace(/\s/g, '');
-    const found = findDongs(text);
-    const hit = found.length === 1 ? found[0] : found.length ? undefined : (nm.length >= 2 ? idx?.dong.find((d) => d[2].startsWith(nm) && d[7]) : undefined);
-    const p = parse(text);
-    if (hit && !p.conds.length) { query = null; paintGot(); pick(hit, true); return; }
-    if (found.length > 1 && !p.conds.length) { query = null; sel = null; paintGot(); got.hidden = false; got.innerHTML = `<span class="ex-got-t">어느 동네예요?</span>${found.slice(0, 6).map((d) => sugRow(d, 'data-sug')).join('')}`; return; }
-    if (p.mode) { mode = p.mode; try { localStorage.setItem(MODE_KEY, mode); } catch { /* 그대로 */ } }
-    query = { text, conds: p.conds }; sel = null; paintGot(); paintCard(); void draw();
-  }, { signal });
-  // 동 이름을 쓰는 동안 바로 고르기(2026-12-03 버그 6). 조건 말(역·평지…)이면 아무것도 안 띄운다
-  input.addEventListener('input', async () => {
-    const text = input.value.trim();
-    if (ns(text).length < 2 || parse(text).conds.length) { if (!query) { got.hidden = true; got.innerHTML = ''; } return; }
-    idx ??= await idxP;
-    const list = findDongs(text, true).slice(0, 5);
-    if (!list.length) { if (!query) { got.hidden = true; got.innerHTML = ''; } return; }
-    got.hidden = false; got.innerHTML = `<span class="ex-got-t">동네</span>${list.map((d) => sugRow(d, 'data-sug')).join('')}`;
-  }, { signal });
-  got.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-sug]'); if (!b || !idx) return;
-    const d = idx.dong.find((x) => (x[6] ?? x[2]) === b.dataset.sug); if (!d) return;
-    input.value = d[2]; query = null; got.hidden = true; got.innerHTML = ''; pick(d, true);
-  }, { signal });
-  // 폰은 검색창 하나(2026-12-02 사용자 시안 1·2 적용): 위 '찾기' 칸에 "역 가깝고 평지"처럼 쓰면 여기 말로 찾기로 넘긴다(SearchSheet가 kkAsk를 부른다)
-  type Ask = { labels: (t: string) => string[]; run: (t: string) => void };
-  const W = window as unknown as { kkAsk?: Ask };
-  const ask: Ask = { labels: (t) => parse(t).conds.map((c) => c.label), run: (t) => { input.value = t; ctl.querySelector<HTMLFormElement>('form.ex-q')!.requestSubmit(); } };
-  W.kkAsk = ask; signal.addEventListener('abort', () => { if (W.kkAsk === ask) delete W.kkAsk; });
-  // 폰 첫 화면 위 찾기 칸 글자: 말로 찾기도 된다는 걸 보이게(나가면 원래대로)
-  const hs = document.querySelector<HTMLElement>('.v-hsearch'); const hsT = hs && [...hs.childNodes].find((n) => n.nodeType === 3 && n.nodeValue?.trim());
-  if (hsT && !pc()) { const was = hsT.nodeValue; hsT.nodeValue = '동네·주소, 또는 “역 가깝고 평지”'; signal.addEventListener('abort', () => { hsT.nodeValue = was; }); }
-
-  // ── 카드: 고른 동 한 문단 / 말로 찾기 결과 ──
+  // ── 카드: 고른 동 한 문단 ──
   const paintCard = () => { paintCard0(); wrap.classList.toggle('ex-carding', !card.hidden); };
   const paintCard0 = () => {
     if (sel) {
@@ -325,15 +249,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         ${d[4] ? '' : `<p class="ex-card-src">전월세 거래가 적어 이 동만 정리한 화면은 아직 없어요.</p>`}
         ${t ? '<p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료 가운데 수도권 다른 동과 견줘 눈에 띄는 숫자만 적었어요 · 걸어서 분은 어림</p>' : ''}
         <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : nb?.[4] ? `<a class="ex-btn is-p" href="${esc(nb[4])}">가까운 ${esc(nb[2])} 화면</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
-      return;
-    }
-    if (query?.conds.length && idx) {
-      const v = map.getBounds(), c = map.getCenter();
-      const list = idx.dong.filter((d) => match(d) && v.contains([d[0], d[1]])).sort((a, b) => c.distanceTo([a[0], a[1]]) - c.distanceTo([b[0], b[1]])).slice(0, 8);
-      card.hidden = false;
-      card.innerHTML = list.length
-        ? `<p class="ex-card-t">지금 보이는 곳에서 맞는 동네 <small>지도 가운데에서 가까운 순</small></p><ul class="ex-res">${list.map((d) => `<li><button type="button" data-pick="${esc(d[6] ?? d[2])}"><span><b>${esc(d[2])}</b><small>${esc(d[5])}</small></span><s>${esc(shown(d).join(' · '))}</s></button></li>`).join('')}</ul>`
-        : '<p class="ex-card-t">지금 보이는 곳엔 다 맞는 동네가 없어요. 지도를 옮기거나 조건을 줄여 보세요.</p>';
       return;
     }
     card.hidden = true; card.innerHTML = '';
@@ -359,6 +274,25 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (fly) map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() });
     else if (!pc()) map.panTo([d[0], d[1]], { animate: !reduced() });
   };
+
+  // 위 검색창에서 동·역을 고르면(2026-12-03 사용자 '장소 찾기'): 화면을 옮기지 않고 지도를 그 자리로, 동 카드를 연다.
+  // 역이면 역 자리로 확대하고 역에서 가장 가까운 동 카드(주변 동 이름표도 같이 보임)
+  type Foc = { ll: [number, number]; name: string; st: boolean };
+  const W2 = window as unknown as { kkFocus?: (f: Foc) => void };
+  const focus = async (f: Foc) => {
+    idx ??= await idxP;
+    const at = L.latLng(f.ll[0], f.ll[1]);
+    const pool = f.st ? idx.dong.filter((x) => x[4]) : idx.dong.filter((x) => x[2] === f.name);
+    const d = pool.reduce<Dg | null>((m, x) => (!m || at.distanceTo([x[0], x[1]]) < at.distanceTo([m[0], m[1]]) ? x : m), null);
+    if (!d) { map.flyTo(at, 15, { animate: !reduced() }); return; }
+    sel = d; paintCard(); keepSel();
+    // 폰은 아래 카드가 지도 절반을 가리므로, 찾은 자리를 카드 위 보이는 칸 가운데에 둔다(주변 동 이름표가 들어갈 자리)
+    const tgt = L.latLng(f.st ? at : L.latLng(d[0], d[1])), z = 15;
+    const ch = !pc() && card.parentElement === wrap && !card.hidden ? card.getBoundingClientRect().height : 0;
+    const c = ch ? map.unproject(map.project(tgt, z).add([0, ch / 2]), z) : tgt;
+    map.flyTo(c, z, { animate: !reduced() });
+  };
+  W2.kkFocus = focus; signal.addEventListener('abort', () => { if (W2.kkFocus === focus) delete W2.kkFocus; });
 
   // ── 이름표 ──
   const label = (name: string, line: string | null, ll: [number, number], cls: string, aria: string, onClick: () => void) => {
@@ -388,10 +322,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       // 멀리서는 시·군·구 이름만. 누르면 동 단계로 확대
       for (const s of idx!.sgg.filter((s) => v.contains([s[0], s[1]]))) push(label(s[2], null, [s[0], s[1]], 'is-plain', `${s[2]}. 눌러서 확대`, () => map.flyTo([s[0], s[1]], Z_DONG + 1, { animate: !reduced() })), [s[0], s[1]]);
     } else {
-      // 고른 동 → 말로 찾기에 맞는 동 → 두드러진 점이 있는 동(더 드문 것 먼저는 서버 순서 대신 가운데 가까운 순) → 이름만
+      // 고른 동 → 두드러진 점이 있는 동(더 드문 것 먼저는 서버 순서 대신 가운데 가까운 순) → 이름만
       const mid = size.divideBy(2);
       const list = idx!.dong.filter((d) => v.contains([d[0], d[1]])).map((d) => {
-        const on = query?.conds.length ? match(d) : tags(d).length > 0;
+        const on = tags(d).length > 0;
         return { d, on, k: (d === sel || (mine && d[6] === mine.code) ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
       }).sort((a, b) => a.k - b.k);
       for (const { d, on } of list) {
@@ -403,7 +337,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const sz = todo.map(([el]) => [el.offsetWidth, el.offsetHeight] as const); // 읽기만 한꺼번에(레이아웃 한 번), 숨기기(쓰기)는 그 뒤에
     todo.forEach(([el, ll], i) => measure(el, ll, sz[i][0], sz[i][1]));
     placeLabels(items);
-    if (query?.conds.length && !sel) paintCard();
   };
   map.on('moveend', () => void draw()); // 확대가 끝나면 zoomend·moveend가 둘 다 와서 두 번 그리던 것(2026-12-03 점검) → moveend만
   // 우리 동네가 있으면 그 동에서 연다(목록을 먼저 받아 자리를 안다)

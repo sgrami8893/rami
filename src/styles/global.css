@@ -357,6 +357,8 @@ html[data-rk="w"] .v-ans-row > div:last-child { order: -1; } /* 월세 기본(20
 .v-srch-x:hover { background: #F4F6F5; color: var(--color-ink); }
 .v-srch-drop { position: fixed; left: var(--x); top: calc(var(--y) + var(--h) + 8px); width: var(--dw); max-height: max(160px, var(--dh)); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 6px 0 10px; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(16 18 22 / .12), 0 1px 3px rgb(16 18 22 / .06); }
 .v-srch-h { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 10px 18px 4px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-3); }
+.v-s-kok { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 10px 18px 14px; border-radius: 999px; background: var(--color-brand); color: #fff; font-weight: 700; text-decoration: none; }
+.v-s-kok:hover { filter: brightness(1.08); }
 .v-srch-h button { min-height: 32px; padding: 0 4px; font-weight: 600; color: var(--color-ink-3); }
 .v-srch-h button:hover { color: var(--color-ink); }
 .v-srch-tip { padding: 8px 18px 2px; font-size: calc(13px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); word-break: keep-all; }
@@ -2401,16 +2403,9 @@ html.home-cmp-on { overflow: hidden; }
 .ex-seg { display: flex; gap: 6px; }
 .ex-seg button { flex: 1; min-height: 44px; border-radius: 12px; background: #F2F4F6; color: #4E5968; font-weight: 800; font-size: calc(15px * var(--fs, 1)); }
 .ex-seg button[aria-pressed="true"] { background: #3B7366; color: #fff; }
-.ex-in { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 12px; background: #F2F4F6; color: #6B7684; }
-.ex-in input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: calc(15px * var(--fs, 1)); color: #191F28; outline: none; }
-.ex-in:focus-within { box-shadow: inset 0 0 0 2px #3B7366; background: #fff; }
-.ex-got { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: calc(13px * var(--fs, 1)); color: #4E5968; }
-.ex-got[hidden] { display: none; }
 .ex-me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 0 2px; font-size: calc(14px * var(--fs, 1)); color: #4E5968; }
 .ex-me[hidden] { display: none; }
 .ex-me b { color: var(--kk-act); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.ex-chip { padding: 3px 8px; border-radius: 8px 8px 8px 2px; background: #E4EEEA; color: #2E5C51; font-weight: 800; }
-.ex-got button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: #6B7684; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ex-card { margin-top: 16px; padding: 16px 16px 14px; border-radius: 16px; background: #F6F8F7; }
 .ex-card[hidden] { display: none; }
 .ex-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -2439,10 +2434,7 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-ctl { position: absolute; z-index: 800; left: 12px; right: 12px; top: 68px; margin: 0; gap: 6px; flex-direction: row; flex-wrap: wrap; align-items: center; }
 .ex-go { display: none; }
 /* 폰 첫 화면(2026-12-02 사용자 시안 1·2): 말로 찾기 칸은 위 찾기 칸 하나로 합치고, 그 자리에 동네 찾기 입구 */
-.ex-on-map .ex-q { display: none; }
 .ex-on-map .ex-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; color: #3B7366; font-weight: 700; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); text-decoration: none; white-space: nowrap; }
-.ex-on-map .ex-q:focus-within, .ex-on-map .ex-q:has(input:not(:placeholder-shown)) { flex-basis: 100%; order: 2; }
-.ex-on-map .ex-got { order: 3; flex-basis: 100%; }
 .ex-on-map .ex-me { order: 4; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(20 40 34 / .16); }
 .ex-on-map .ex-me span { display: none; }
 /* 첫 화면 할 일 칩·우리 동네(2026-12-03 시안 1·3·4·5). PC: 칩 → 우리 동네 한 줄 → 보기 칩 순서(.ex-row는 풀어서 순서만). 폰: 한 줄 가로 넘김 */
@@ -2480,8 +2472,6 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-seg { gap: 6px; }
 .ex-on-map .ex-seg button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
 .ex-on-map .ex-seg button[aria-pressed="true"] { background: #3B7366; }
-.ex-on-map .ex-in { min-height: 36px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
-.ex-on-map .ex-got { padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
 .ex-on-map .ex-card { position: absolute; z-index: 800; left: 12px; right: 12px; bottom: 24px; margin: 0; max-height: 46%; overflow: auto; background: #fff; box-shadow: 0 1px 3px rgb(16 18 22 / .1), 0 6px 18px rgb(16 18 22 / .14); }
 .kokd-first { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: 12px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: #3B7366; text-decoration: none; }
 .kokd-first:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -3125,7 +3115,6 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .ex-fk.is-p svg, .ex-fk.is-p small { color: rgb(255 255 255 / .85); }
 .ex-fk.is-p:hover { background: #31635A; }
 .ex-fk[aria-expanded="true"] { box-shadow: inset 0 0 0 2px #1F4A40; }
-.ex-q { order: 0; }
 .ex-do { order: 1; margin: 2px 0 0; }
 .ex-ask { order: -2; padding: 14px 16px; border-radius: 16px; background: #F3F7F5; }
 .ex-ask[hidden], .ex-ask-l[hidden] { display: none; }
@@ -3278,8 +3267,7 @@ html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 .kok-duo-2 { display: flex; gap: 6px; }
 .kok-duo-x { flex: none; padding: 0 12px; border-radius: 12px; background: var(--color-bg); font-weight: 700; color: var(--color-ink-2); font-size: calc(14px * var(--fs, 1)); }
 /* 첫 화면 찾기 칸: 동 이름 쓰는 동안 고르기(2026-12-03 버그 6) */
-.ex-got button[data-sug] { display: inline-flex; align-items: baseline; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #CFDCD8; color: var(--color-ink); text-decoration: none; }
-.ex-got button[data-sug] small, .ex-ask-l button small { font-weight: 400; color: #6B7684; }
+.ex-ask-l button small { font-weight: 400; color: #6B7684; }
 /* 첫 화면 이름표 불러오는 중(2026-12-03 버그 26) */
 .ex-load { position: absolute; left: 50%; top: 45%; z-index: 500; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / .94); box-shadow: 0 1px 4px rgb(16 18 22 / .16); font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #4E5968; white-space: nowrap; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .ex-load { animation: ex-load 1.2s ease-in-out infinite alternate; } }

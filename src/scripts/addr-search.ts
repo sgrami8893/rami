@@ -174,7 +174,8 @@ export function addrSearch(raw: string, rows: Row[], pref: 'r' | 'p' | 'm', _lab
   const kw = normAddr(raw.replace(/[%=><[\]]/g, '')); // API가 거부하는 특수문자 제거 + 띄어쓰기 정리
   clearTimeout(timer);
   const addr = looksLikeAddr(kw);
-  const byName = !addr && localHits === 0 && /[가-힣A-Za-z]{2,}/.test(kw);
+  // 건물 이름: 동네가 걸려도 3글자 넘는 이름은 같이 찾는다('래미안'·'자이' 등, 2026-12-03 장소 찾기). 동·구·시·역으로 끝나는 말은 동네 목록으로 충분
+  const byName = !addr && /[가-힣A-Za-z]{2,}/.test(kw) && (localHits === 0 || (kw.length >= 3 && !/(동|구|시|군|읍|면|리|역)$/.test(kw)));
   if (kw.length < 2 || (!addr && !byName) || (addr && kw.length < 3)) { box.hidden = true; if (/\d/.test(kw) && kw.length < 3) say('주소는 도로명과 건물번호까지 넣어 주세요(예: 월드컵로 10).'); return; }
   box.dataset.first = addr ? '1' : '';
   const my = ++seq;
