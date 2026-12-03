@@ -125,7 +125,7 @@ function mount(root: HTMLElement) {
           if (to2 === `d${code}`) t2 = '이 동네 안';
           else if (by === 'c') { const [a, b] = carMin(self[9], p2.ll); t2 = a === b ? `자차 약 ${a}분` : `자차 ${a}~${b}분`; }
           else if (g) { const x = bus ? fromPlaceTransit(g, bus, p2.ll)(self[9]) : null; const y = x && x.min !== null ? x : null; if (y) t2 = y.walk ? `걸어서 ${Math.max(1, y.min)}분` : `${modeLabel(y.mode)} ${y.min}분`; else { const z = fromPlace(g, p2.ll)(self[9]); t2 = z.min === null ? `가까운 역 ${z.near}km` : z.walk ? `걸어서 ${Math.max(1, z.min)}분` : `지하철 ${z.min}분`; } }
-          if (t2) lines.splice(1, 0, `<div class="kokd-me-i"><span>${esc(p2.n)}까지 <small>함께 사는 사람</small></span><b>${t2}<small>어림</small></b></div>`);
+          if (t2) lines.splice(1, 0, `<div class="kokd-me-i"><span>${esc(p2.n)}까지 <small>같이 사는 사람</small></span><b>${t2}<small>어림</small></b></div>`);
         }
       }
     }
