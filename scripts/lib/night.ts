@@ -1,0 +1,114 @@
+// 건물 '창밖·밤길'(2026-12-03 사용자: 1호선 철길 옆이라 창문 열면 시끄럽고, 노래바가 많은 줄 몰랐다 — "같은 동이어도 집 위치에 따라 달라지지").
+// 받을 때(fetch-night.ts)와 빌드 때(src/lib/bld-night.ts)가 함께 쓰는 계산. 네트워크 없음(테스트 scripts/test/night.test.ts).
+// 원칙: 판정 없이 사실 숫자만. 업소는 개수만 세고 이름·주소·좌표를 화면에 내지 않는다.
+export type LL = [number, number];
+
+// ===== 인허가 좌표(EPSG:5174, 보정계수 없는 Bessel 중부원점 TM) → WGS84 =====
+// proj4 '+proj=tmerc +lat_0=38 +lon_0=127.0028902777778 +k=1 +x_0=200000 +y_0=500000 +ellps=bessel +towgs84=-115.80,474.99,674.11,1.16,-2.31,-1.63,6.43'와 같은 계산
+const BA = 6377397.155, BF = 1 / 299.1528128, WA = 6378137, WF = 1 / 298.257223563;
+const R = Math.PI / 180, SEC = Math.PI / (180 * 3600);
+function tmInverse(x: number, y: number): LL {
+  const a = BA, f = BF, e2 = 2 * f - f * f, ep2 = e2 / (1 - e2), lat0 = 38 * R, lon0 = 127.0028902777778 * R;
+  const M = (p: number) => a * ((1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 ** 3) / 256) * p - ((3 * e2) / 8 + (3 * e2 * e2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * p) + ((15 * e2 * e2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * p) - ((35 * e2 ** 3) / 3072) * Math.sin(6 * p));
+  const m = M(lat0) + (y - 500000);
+  const mu = m / (a * (1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 ** 3) / 256));
+  const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const p1 = mu + ((3 * e1) / 2 - (27 * e1 ** 3) / 32) * Math.sin(2 * mu) + ((21 * e1 * e1) / 16 - (55 * e1 ** 4) / 32) * Math.sin(4 * mu) + ((151 * e1 ** 3) / 96) * Math.sin(6 * mu) + ((1097 * e1 ** 4) / 512) * Math.sin(8 * mu);
+  const c1 = ep2 * Math.cos(p1) ** 2, t1 = Math.tan(p1) ** 2, n1 = a / Math.sqrt(1 - e2 * Math.sin(p1) ** 2);
+  const r1 = (a * (1 - e2)) / (1 - e2 * Math.sin(p1) ** 2) ** 1.5, d = (x - 200000) / n1;
+  const lat = p1 - ((n1 * Math.tan(p1)) / r1) * (d * d / 2 - ((5 + 3 * t1 + 10 * c1 - 4 * c1 * c1 - 9 * ep2) * d ** 4) / 24 + ((61 + 90 * t1 + 298 * c1 + 45 * t1 * t1 - 252 * ep2 - 3 * c1 * c1) * d ** 6) / 720);
+  const lon = lon0 + (d - ((1 + 2 * t1 + c1) * d ** 3) / 6 + ((5 - 2 * c1 + 28 * t1 - 3 * c1 * c1 + 8 * ep2 + 24 * t1 * t1) * d ** 5) / 120) / Math.cos(p1);
+  return [lat, lon];
+}
+function toXYZ(lat: number, lon: number, a: number, f: number) {
+  const e2 = 2 * f - f * f, n = a / Math.sqrt(1 - e2 * Math.sin(lat) ** 2);
+  return [n * Math.cos(lat) * Math.cos(lon), n * Math.cos(lat) * Math.sin(lon), n * (1 - e2) * Math.sin(lat)];
+}
+function fromXYZ(X: number, Y: number, Z: number, a: number, f: number): LL {
+  const e2 = 2 * f - f * f, p = Math.hypot(X, Y), lon = Math.atan2(Y, X);
+  let lat = Math.atan2(Z, p * (1 - e2));
+  for (let i = 0; i < 6; i++) { const n = a / Math.sqrt(1 - e2 * Math.sin(lat) ** 2); lat = Math.atan2(Z + e2 * n * Math.sin(lat), p); }
+  return [lat / R, lon / R];
+}
+/** 인허가 X·Y(EPSG:5174) → [위도, 경도] */
+export function tm5174(x: number, y: number): LL {
+  const [la, lo] = tmInverse(x, y);
+  const [X, Y, Z] = toXYZ(la, lo, BA, BF);
+  // 7변수(위치 벡터 방식, proj4 towgs84와 같다)
+  const dx = -115.8, dy = 474.99, dz = 674.11, rx = 1.16 * SEC, ry = -2.31 * SEC, rz = -1.63 * SEC, s = 1 + 6.43e-6;
+  return fromXYZ(dx + s * (X - rz * Y + ry * Z), dy + s * (rz * X + Y - rx * Z), dz + s * (-ry * X + rx * Y + Z), WA, WF);
+}
+
+// ===== OSM 선 고르기 =====
+/** 땅 밑(터널·덮개·지하)은 창밖 소리와 상관없어 뺀다 */
+export const underground = (t: Record<string, string | undefined>) => (!!t.tunnel && t.tunnel !== 'no') || (!!t.covered && t.covered !== 'no') || t.location === 'underground' || Number(t.layer || 0) < 0;
+/** 지상 철길: 일반 철도·지하철 지상 구간·경전철. 차량기지 옆선(service)·폐선은 뺀다 */
+export const keepRail = (t: Record<string, string | undefined>) => /^(rail|subway|light_rail)$/.test(t.railway || '') && !t.service && !underground(t);
+/** 큰 도로: 고속도로·자동차 전용도로(motorway·trunk, 연결로 제외) */
+export const keepRoad = (t: Record<string, string | undefined>) => /^(motorway|trunk)$/.test(t.highway || '') && !underground(t);
+
+/** 노선 관계 이름들 → 화면 이름. '수도권 전철 1호선: 인천 → 소요산' → '1호선' */
+/** OSM 이름에 ';'로 여러 개가 붙은 것('안산선;수인선')은 앞 하나만 */
+export const cleanName = (n: string) => n.replace(/\(([^;)]*);[^)]*\)/g, '($1)').split(';')[0].trim();
+export function lineLabel(way: string, routes: string[]): string {
+  way = cleanName(way);
+  const ls = new Set<string>();
+  for (const r of routes) {
+    const m = r.match(/(\d+)호선/) || r.match(/(경의·중앙선|경의중앙선|수인·분당선|수인분당선|신분당선|경춘선|경강선|서해선|공항철도|우이신설선|신림선|김포골드라인|의정부경전철|용인경전철|에버라인|인천\s?\d호선|GTX-?[A-C])/);
+    if (m) ls.add(/^\d+$/.test(m[1]) ? `${m[1]}호선` : m[1].replace('경의·중앙선', '경의중앙선').replace('수인·분당선', '수인분당선'));
+    else if (/KTX|SRT|ITX|무궁화|새마을/.test(r)) ls.add('기차');
+  }
+  const xs = [...ls].filter((x) => x !== '기차').sort((a, b) => (parseInt(a) || 99) - (parseInt(b) || 99));
+  if (!xs.length && ls.has('기차')) xs.push('기차');
+  const name = xs.slice(0, 2).join('·');
+  if (name && way && !xs.some((x) => way.includes(x))) return `${name}(${way})`;
+  return name || way || '';
+}
+
+// ===== 빌드 때 거리 =====
+export type Line = { n: string; p: number[] }; // p = [위도, 경도, 위도, 경도, …]
+export type NightData = { at: string; barsAt: string; rail: Line[]; road: Line[]; bars: number[] }; // bars = [위도, 경도, …]
+const LAT0 = 37.5, MX = 111320 * Math.cos(LAT0 * R), MY = 110540;
+const xy = (lat: number, lng: number): [number, number] => [(lng - 127) * MX, (lat - LAT0) * MY];
+type Seg = [number, number, number, number, number]; // x1 y1 x2 y2 선 번호
+export class LineIndex {
+  cell: number; lines: Line[]; g = new Map<string, number[]>(); segs: Seg[] = [];
+  constructor(lines: Line[], cell = 250) {
+    this.cell = cell; this.lines = lines;
+    lines.forEach((l, li) => {
+      for (let i = 2; i + 1 < l.p.length; i += 2) {
+        const a = xy(l.p[i - 2], l.p[i - 1]), b = xy(l.p[i], l.p[i + 1]); const si = this.segs.push([a[0], a[1], b[0], b[1], li]) - 1;
+        for (let x = Math.floor(Math.min(a[0], b[0]) / cell); x <= Math.floor(Math.max(a[0], b[0]) / cell); x++)
+          for (let y = Math.floor(Math.min(a[1], b[1]) / cell); y <= Math.floor(Math.max(a[1], b[1]) / cell); y++) { const k = `${x},${y}`; const v = this.g.get(k); if (v) v.push(si); else this.g.set(k, [si]); }
+      }
+    });
+  }
+  /** 가장 가까운 선까지 [미터, 선 이름, 그 점 위도, 경도] — max 밖이면 null */
+  nearest(lat: number, lng: number, max: number): [number, string, number, number] | null {
+    const [px, py] = xy(lat, lng), r = Math.ceil(max / this.cell), cx = Math.floor(px / this.cell), cy = Math.floor(py / this.cell);
+    let bd = Infinity, bq: [number, number] = [0, 0], bl = -1;
+    for (let x = cx - r; x <= cx + r; x++) for (let y = cy - r; y <= cy + r; y++) for (const si of this.g.get(`${x},${y}`) || []) {
+      const [x1, y1, x2, y2, li] = this.segs[si]; const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)) : 0; const qx = x1 + t * dx, qy = y1 + t * dy;
+      const d = Math.hypot(px - qx, py - qy); if (d < bd) { bd = d; bq = [qx, qy]; bl = li; }
+    }
+    if (bl < 0 || bd > max) return null;
+    return [Math.round(bd), this.lines[bl].n, Math.round((bq[1] / MY + LAT0) * 1e5) / 1e5, Math.round((bq[0] / MX + 127) * 1e5) / 1e5];
+  }
+}
+export class PointIndex {
+  g = new Map<string, number[]>(); p: number[]; cell: number;
+  constructor(p: number[], cell = 200) { this.p = p; this.cell = cell; for (let i = 0; i + 1 < p.length; i += 2) { const [x, y] = xy(p[i], p[i + 1]); const k = `${Math.floor(x / cell)},${Math.floor(y / cell)}`; const v = this.g.get(k); if (v) v.push(i); else this.g.set(k, [i]); } }
+  count(lat: number, lng: number, r: number) {
+    const [px, py] = xy(lat, lng), n = Math.ceil(r / this.cell), cx = Math.floor(px / this.cell), cy = Math.floor(py / this.cell); let c = 0;
+    for (let x = cx - n; x <= cx + n; x++) for (let y = cy - n; y <= cy + n; y++) for (const i of this.g.get(`${x},${y}`) || []) { const [qx, qy] = xy(this.p[i], this.p[i + 1]); if (Math.hypot(qx - px, qy - py) <= r) c++; }
+    return c;
+  }
+}
+export const RAIL_MAX = 500, ROAD_MAX = 500, BAR_R = 200;
+/** 건물 '창밖·밤길' 칸: [철길 m, 철길 이름, 철길 점 위도, 경도, 큰 도로 m, 도로 이름, 200m 안 유흥·단란주점 수]. 500m 밖이면 m = 0 */
+export type Night = [number, string, number, number, number, string, number];
+export function nightOf(ix: { rail: LineIndex; road: LineIndex; bars: PointIndex | null }, lat: number, lng: number): Night {
+  const r = ix.rail.nearest(lat, lng, RAIL_MAX), d = ix.road.nearest(lat, lng, ROAD_MAX);
+  return [r ? Math.max(1, r[0]) : 0, r ? r[1] : '', r ? r[2] : 0, r ? r[3] : 0, d ? Math.max(1, d[0]) : 0, d ? d[1] : '', ix.bars ? ix.bars.count(lat, lng, BAR_R) : -1];
+}

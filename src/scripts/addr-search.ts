@@ -69,7 +69,7 @@ function sggRow(rows: Row[], a: Juso) {
   return rows.find(([n, c, , , isD]) => !isD && !c.includes(' ') && a.siNm.startsWith(c.slice(0, 2)) && (a.sggNm === n || a.sggNm.startsWith(`${n} `)));
 }
 /** '/rent/seoul/mapo-gu/망원동/' → 'seoul__mapo-gu' */
-const fileOf = (href?: string) => { const m = href?.match(/^\/(?:rent|parking|muin|pharmacy|clinic|toilet)\/([a-z]+)\/([a-z0-9-]+)\//); return m ? `${m[1]}__${m[2]}` : ''; };
+const fileOf = (href?: string) => { const m = href?.match(/^\/(?:rent|parking|muin|pharmacy|clinic|sports|toilet)\/([a-z]+)\/([a-z0-9-]+)\//); return m ? `${m[1]}__${m[2]}` : ''; };
 
 type Hit = { a: Juso; label: string; sub: string; href: string; kind: 'hist' | 'map'; n: number; lat?: number | null; lng?: number | null; geo?: string };
 

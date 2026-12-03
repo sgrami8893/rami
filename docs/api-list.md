@@ -19,7 +19,7 @@
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile(의견 보내기 스팸 막기) | Cloudflare 대시보드 → Turnstile | Cloudflare Pages 변수(비밀은 암호화) | 만료 없음 | 승인 |
 | `FEEDBACK_WEBHOOK_URL`, `FEEDBACK_SECRET` | 의견 보내기를 받는 구글 Apps Script 주소·맞춤 비밀값 | 구글 Apps Script 웹 앱 | Cloudflare Pages 함수 변수 | 만료 없음 | 승인 |
 | `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | 받으면 GitHub 비밀값 | 만료 없음(토큰에 기간을 걸면 그때까지) | **대기**(2026-12-03, docs/weekly-numbers.md) |
-| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 200번 | **대기**(2026-12-03) |
+| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | **대기**(2026-12-03) |
 | `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용, 대기) | 만료 없음 | 승인 |
 
 ## 2. 공공데이터포털 API(키 `DATA_GO_KR_KEY`)
@@ -48,9 +48,9 @@
 | 서울 버스 노선정보조회 | 서울특별시 | [15000193](https://www.data.go.kr/data/15000193/openapi.do) | 승인 | 매달 9일 자동 | 출퇴근 버스(서울) | **공공누리 제1유형(출처 표시)** |
 | 지하철 혼잡도 | 서울교통공사 | [15071311](https://www.data.go.kr/data/15071311/openapi.do) (odcloud) | 승인 | 2·5·8·11월 자동 | 출근길 붐빔 | 제한 없음 |
 | 공공시설 개방정보 | 지자체(행안부 표준) | [15013117](https://www.data.go.kr/data/15013117/standard.do) | **승인·작업 중**(2026-12-03, 수도권 2,945곳·체육 약 700) | 정할 예정 | 구민 체육관(시안 중), 예약은 공공서비스예약 링크 | 신청 페이지 확인 |
-| 유흥주점영업 조회 | 행정안전부(지방행정 인허가) | [15154890](https://www.data.go.kr/data/15154890/openapi.do) | **확인 중**(2026-12-03 신청) | 정할 예정 | 건물 화면 '반경 200m 안 N곳' 개수만(이름·핀·주소 안 띄움, 영업 중만, 순위·판정 말 없음) | 신청 페이지 확인 |
-| 단란주점영업 조회 | 행정안전부(지방행정 인허가) | [15154883](https://www.data.go.kr/data/15154883/openapi.do) | **확인 중**(2026-12-03 신청) | 정할 예정 | 위와 같음 | 신청 페이지 확인 |
-| 전국보안등정보 표준데이터 | 지자체(행안부 표준) | [15017320](https://www.data.go.kr/data/15017320/standard.do) | **확인 중**(2026-12-03 신청) | 정할 예정 | 밤길·천변 밤 러닝 길(위치만) | 신청 페이지 확인 |
+| 유흥주점영업 조회 | 행정안전부(지방행정 인허가) | [15154890](https://www.data.go.kr/data/15154890/openapi.do) — `apis.data.go.kr/1741000/entertainment_bars/info` | 승인(2026-12-03, 수도권 영업 중 약 8천 곳·좌표 95%) | 매달 3일 `night-data.yml` | 건물 화면 '반경 200m 안 N곳' 개수만(이름·핀·주소 안 띄움, 영업 중만, 순위·판정 말 없음) | 신청 페이지 확인 |
+| 단란주점영업 조회 | 행정안전부(지방행정 인허가) | [15154883](https://www.data.go.kr/data/15154883/openapi.do) — `…/1741000/singing_bars/info` | 승인(2026-12-03, 수도권 영업 중 약 4천 곳) | 매달 3일 `night-data.yml` | 위와 같음 | 신청 페이지 확인 |
+| 전국보안등정보 표준데이터 | 지자체(행안부 표준) | [15017320](https://www.data.go.kr/data/15017320/standard.do) — `api.data.go.kr/openapi/tn_pubr_public_scrty_lmp_api`(응답이 `{header, body}`) | **뺌**(2026-12-03 점검: 전국 187만 개지만 서울 25구 중 약 16구만, 구로·강남·노원 등 없음 → 없는 곳이 '0개'로 보여 오해) | - | (밤길·천변 밤 러닝 길 후보였음) | 신청 페이지 확인 |
 | 문화정보(한눈에보는문화정보) | 한국문화정보원 | [15138937](https://www.data.go.kr/data/15138937/openapi.do) | 후보(경기·인천 동네 소식, 신청 뒤 양 보고 결정) | - | 이번 주 동네 소식 | 신청 페이지 확인 |
 
 ## 3. 공공데이터포털 파일(내려받기, 키 없음)

@@ -19,7 +19,7 @@ import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 import { ICONS } from '../lib/icons.ts';
 import { kcSeg } from '../lib/kc.ts';
-import { placeOf, commuteFn, commuteText, sortKeys, bucket, nearLine, nearBox, goBox, PRI_WORD, type Near, type Place } from './home-near.ts';
+import { placeOf, commuteFn, commuteText, sortKeys, bucket, nearLine, nearBox, goBox, PRI_WORD, type Near, type Night, type Place } from './home-near.ts';
 /** 위에서 고른 빌라/오피스텔과 같은 종류만(아파트는 따로 보기 전까지 숨김, 2026-11-27 사용자) */
 // 원룸·다가구(3)는 건물별 자료가 없다(지번 일부 비공개, 2026-12-01) → 목록이 비고 안내만
 export const bldType = () => ({ v: 0, o: 1, a: 2, h: 3 } as const)[rentMode().t];
@@ -34,11 +34,11 @@ type Unit = { area: number; deals: { m: number; dep: number; mon: number }[] };
 export type SaleUnit = { area: number; deals: { m: number; p: number }[] };
 /** 전세 재계약 요약(2026-12-01): [건수, 보증금 변화율 중위 %, 그대로, 5% 넘게 오름, 내림]. 같은 건물 3건 이상일 때만 */
 export type Renew = [number, number, number, number, number];
-export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; rn: Renew | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number; near: Near | null };
+export type Bld = { id: string; file: string; dong: string; jibun: string; name: string; t: 0 | 1 | 2; by: number; reg: Reg | null; rn: Renew | null; lat: number | null; lng: number | null; units: Unit[]; sales: SaleUnit[]; n: number; last: number; recent: number; near: Near | null; night: Night | null };
 /** 건축물대장 요약(2026-12-01): [사용승인 YYYYMM, 주용도, 구조, 세대, 가구, 호, 승강기, 주차|null, 동 수, 연면적] */
 export type Reg = [string, string, string, number, number, number, number, number | null, number, number];
-type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?, (Renew | 0)?, (Near | 0)?][] };
-export type BldFile = { from: string; span: number; reg: string; list: Bld[] };
+type Raw = { from: string; to: string; reg?: string; b: [string, string, string, 0 | 1 | 2, number, number | null, number | null, number[][], (number[][] | 0)?, (Reg | 0)?, (Renew | 0)?, (Near | 0)?, (Night | 0)?][]; night?: string };
+export type BldFile = { from: string; span: number; reg: string; night: string; list: Bld[] };
 
 const TYPE = ['빌라', '오피스텔', '아파트', '원룸·다가구'] as const;
 const STEP = 20, TABLE_STEP = 12;
@@ -48,17 +48,17 @@ export const bldId = (file: string, dong: string, jibun: string, t: number) => `
 export function loadBld(src: string, file: string): Promise<BldFile | null> {
   if (!cache.has(file)) cache.set(file, fetch(dv(`${src}${file}.json`)).then((r) => (r.ok ? (r.json() as Promise<Raw | null>) : null)).then((raw) => {
     if (!raw) return null;
-    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg, rn, nr]) => {
+    const list = raw.b.map(([dong, jibun, name, t, by, lat, lng, us, ss, rg, rn, nr, nt]) => {
       const units = us.map((u) => { const deals = []; for (let i = 1; i + 2 < u.length; i += 3) deals.push({ m: u[i], dep: u[i + 1], mon: u[i + 2] }); return { area: u[0], deals }; });
       const sales = (ss || []).map((u) => { const deals = []; for (let i = 1; i + 1 < u.length; i += 2) deals.push({ m: u[i], p: u[i + 1] }); return { area: u[0], deals }; });
       const all = units.flatMap((u) => u.deals);
-      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, rn: rn || null, lat, lng, units, sales, near: nr || null, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
+      return { id: bldId(file, dong, jibun, t), file, dong, jibun, name, t, by, reg: rg || null, rn: rn || null, lat, lng, units, sales, near: nr || null, night: nt || null, n: all.length, last: Math.max(...all.map((d) => d.m)), recent: 0, _all: all } as Bld & { _all: Unit['deals'] };
     }).filter((b) => b.n >= BLD_MIN);
     const span = (Number(raw.to.slice(0, 4)) - Number(raw.from.slice(0, 4))) * 12 + Number(raw.to.slice(5, 7)) - Number(raw.from.slice(5, 7));
     // 요즘 거래 많은 순(최근 3개월 계약 건수, '요즘 거래 많은 건물'과 같은 기준) → 최근 계약 → 3년 건수
     for (const b of list) { b.recent = b._all.filter((d) => d.m > span - 3).length; delete (b as Partial<typeof b>)._all; }
     list.sort((a, b) => b.recent - a.recent || b.last - a.last || b.n - a.n);
-    return { from: raw.from, span: Math.max(1, span), reg: raw.reg ?? '', list };
+    return { from: raw.from, span: Math.max(1, span), reg: raw.reg ?? '', night: raw.night ?? '', list };
   }).catch(() => { cache.delete(file); netFail(); return null; }));
   return cache.get(file)!;
 }
@@ -225,7 +225,7 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
 }
 
 /** 건물 정보 줄(건축물대장, 2026-12-01): 사용승인 · 세대 · 주차 · 승강기(있을 때만). 아래 작은 글씨로 구조·연면적·출처. 판정어 없음 */
-function regFacts(b: Bld, updated: string): HTMLElement | null {
+function regFacts(b: Bld, _updated: string): HTMLElement | null {
   const r = b.reg;
   if (!r) return null;
   const [ym, purp, strct, hh, fm, ho, elev, park, nb, area] = r;
@@ -241,8 +241,7 @@ function regFacts(b: Bld, updated: string): HTMLElement | null {
   const grid = h('dl', 'bld-reg-g');
   for (const [k, v] of cells) { const d = h('div'); d.append(h('dt', '', k), h('dd', '', v)); grid.append(d); }
   const sub = [purp, strct, area ? `연면적 ${area.toLocaleString('ko-KR')}㎡` : ''].filter(Boolean).join(' · ');
-  const up = updated ? `${updated.slice(0, 4)}.${updated.slice(5, 7)}` : '';
-  box.append(grid, h('p', 'bld-reg-s', `${sub}${sub ? ' · ' : ''}건축물대장(국토교통부)${up ? ` ${up} 기준` : ''}`));
+  if (sub) box.append(grid, h('p', 'bld-reg-s', sub)); else box.append(grid);
   return box;
 }
 
@@ -385,7 +384,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   draw();
   // 전세 재계약(2026-12-01): 같은 건물 갱신 계약이 종전 계약보다 얼마나 달라졌는지. 사실 숫자만
   const renew = b.rn ? renewBox(b.rn) : null;
-  const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 국토교통부 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
+  const note = h('p', 'mt-3 text-[length:calc(13px*var(--fs,1))] leading-relaxed text-ink-3', '계약 연월 기준 신고 실거래예요. 층·호수는 보여 주지 않아요. 신고 뒤 해제·정정된 거래가 남아 있을 수 있어요.');
   // 폰은 건물 화면이 전체 화면(2026-12-01 사용자 '모바일은 상세 전환 방식이 편한 것 같기도'): 맨 위 고정 머리 [‹] + 건물 이름
   const top = h('div', 'bld-top');
   const tb = h('button', 'bld-top-b'); tb.type = 'button'; tb.setAttribute('aria-label', backLabel.replace(/^← /, '') + '로 돌아가기');
@@ -395,7 +394,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const star = opts.star ? starBtn(opts.star) : null;
   if (star) { const tw = h('div', 'home-title'); title.replaceWith(tw); tw.append(title, star); }
   // 이 집에서(출퇴근·걸어서) + 부동산 앱으로 넘기기(2026-12-03 B안)
-  const nb = nearBox(b, b.near, opts.range ?? null, wantKids()), go = goBox(b, opts.sg);
+  const nb = nearBox(b, b.near, opts.range ?? null, wantKids(), f.night), go = goBox(b, opts.sg);
   // 집 볼 때 체크리스트(2026-12-03 사용자 B안): 이름 바로 아래 '열기' 카드 하나 → 전체 화면
   const vc = visitCard(b.id, b.name);
   if (full) {
@@ -508,7 +507,7 @@ function mountTab() {
   more.after(note, cmpBtn());
   // 건물을 고르면 위 동 요약(답 카드·흐름·전세가율·재계약)을 접어 건물 이력이 맨 위에 오게(2026-12-01 사용자). 목록으로 돌아가면 다시 보임
   // 지도가 아직 없거나(폰은 지도를 늦게 붙임) 처음 맞춤이 끝나기 전에 연 건물도 지도가 그 건물로 가게 자리를 남겨 둔다(map/rent.ts goBld)
-  const bldOn = (on: boolean, b?: Bld) => { document.documentElement.classList.toggle('bld-on', on); (window as unknown as { kkBldAt: unknown }).kkBldAt = on && b && b.lat != null && b.lng != null ? { id: b.id, lat: b.lat, lng: b.lng } : null; };
+  const bldOn = (on: boolean, b?: Bld) => { document.documentElement.classList.toggle('bld-on', on); (window as unknown as { kkBldAt: unknown }).kkBldAt = on && b && b.lat != null && b.lng != null ? { id: b.id, lat: b.lat, lng: b.lng, night: b.night } : null; };
   document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
   // 폰 전체 화면 건물: 열 때 주소에 한 칸 쌓아 휴대폰 '뒤로'가 지도로 돌아오게(같은 쪽이라 soft-nav는 그냥 둔다)
   let pushed = false;
@@ -540,7 +539,7 @@ function mountTab() {
     const sts = all.filter((x) => x.t === b.t && x.near?.[0]).map((x) => x.near![0]);
     const range = homeOn() && sts.length >= 5 && b.dong === dong ? `이 동네 ${TYPE[b.t]} 가운데: 역까지 걸어서 ${Math.min(...sts)}분~${Math.max(...sts)}분` : null;
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea, { star: homeOf(b), range, sg: root.dataset.sg });
-    document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng } }));
+    document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng, night: b.night } }));
   };
   q.addEventListener('input', () => { shown = STEP; draw(); });
   more.addEventListener('click', () => { shown += STEP; draw(); });

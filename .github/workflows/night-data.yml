@@ -1,0 +1,61 @@
+# 건물 '창밖·밤길' 자료 받기(2026-12-03). 지상 철길·큰 도로(OpenStreetMap, Geofabrik 한국 파일) + 유흥·단란주점 영업 중 좌표(행정안전부 인허가 API)
+# → src/data/life/night.json. 매달 3일 05:23(한국 시각). PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게).
+# 업소 API 응답이 느려(영업 중 약 3만 7천 곳, 100곳씩) 받는 데 15~50분 걸린다.
+name: 창밖·밤길 자료 받기
+on:
+  schedule:
+    - cron: '23 20 2 * *' # 매달 2일 20:23 UTC = 3일 05:23 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-night.ts', 'scripts/lib/night.ts', '.github/workflows/night-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('night-pr-{0}', github.ref) || 'night-data' }}
+  cancel-in-progress: false
+jobs:
+  night:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 한국 OSM 파일에서 철길·큰 도로·노선만 거르기
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
+          curl -sSfL -m 900 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          osmium extract -b 126.2,36.85,127.9,38.35 kr.osm.pbf -o metro.osm.pbf
+          osmium tags-filter metro.osm.pbf w/railway=rail,subway,light_rail -o rail.osm.pbf
+          osmium tags-filter metro.osm.pbf w/highway=motorway,trunk -o road.osm.pbf
+          osmium export rail.osm.pbf -f geojsonseq -o rail.geojsonseq --geometry-types=linestring -a id
+          osmium export road.osm.pbf -f geojsonseq -o road.geojsonseq --geometry-types=linestring -a id
+          osmium tags-filter -R metro.osm.pbf r/route=subway,train,light_rail -o rel.osm.pbf
+          osmium cat rel.osm.pbf -t relation -f opl -o rel.opl
+          wc -l rail.geojsonseq road.geojsonseq rel.opl
+      - name: 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node --max-old-space-size=4096 scripts/fetch-night.ts --rail rail.geojsonseq --road road.geojsonseq --rel rel.opl 2>&1 | tee night.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/night.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 창밖·밤길 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 창밖·밤길' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 8 night.log >> "$GITHUB_STEP_SUMMARY" || true

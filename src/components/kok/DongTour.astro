@@ -21,7 +21,6 @@ const sub = (r: TourRow) => (r.k === 'water' || r.k === 'market' || r.k === 'par
 const map = (r: TourRow) => (r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`);
 const where = (r: TourRow) => (r.k === 'fest' ? `축제 ${festLink(r).label}` : '카카오맵');
 const has = (k: string) => cards.some((r) => r.k === k);
-const src = [has('market') && '전통시장은 전국전통시장표준데이터(공공데이터포털, 저작자표시)', has('park') && '공원은 전국도시공원정보표준데이터(저작자표시)', hasTourApi && '볼거리·축제·사진은 한국관광공사', has('water') && '천은 © OpenStreetMap 기여자(ODbL)', cards.some((r) => r.k === 'fest' && r.id.startsWith('f')) && '지자체 축제는 전국문화축제표준데이터'].filter(Boolean);
 ---
 {cards.length > 0 && (
 <section class="mt-5" aria-labelledby="kokd-tour" data-tour>
@@ -44,7 +43,8 @@ const src = [has('market') && '전통시장은 전국전통시장표준데이터
     ))}
   </ul>
   </div>
-  <details class="kok-fold mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '자료 출처'}</summary><p class="kok-note">{src.join(', ')} 자료예요.{walk && (has('water') ? ' 걸리는 시간은 직선거리로 어림한 값이에요(천은 가장 가까운 물가까지).' : ' 걸리는 시간은 직선거리로 어림한 값이에요.')}{has('fest') && ' 축제는 날짜가 바뀔 수 있어요.'}</p></details>
+  {/* 자료 출처는 소개 페이지에 모음(2026-12-03 사용자 '면책 위험 아니면 다 옮겨'). 여기엔 어림·날짜 안내만 */}
+  {(walk || has('fest')) && <details class="kok-fold mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '축제 날짜는 바뀔 수 있어요'}</summary><p class="kok-note">{walk && (has('water') ? '동 가운데에서 직선거리로 어림한 걸리는 시간이에요(천은 가장 가까운 물가까지).' : '동 가운데에서 직선거리로 어림한 걸리는 시간이에요.')}{has('fest') && `${walk ? ' ' : ''}축제는 날짜가 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.`}</p></details>}
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 공원·산책길: `}>빠진 공원·산책길 알려 주기</button>}
 </section>
 )}

@@ -635,9 +635,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 동네 찾기 '중요한 것' 고르는 동안 지도가 바로 답한다(2026-12-02 시안 6A)
   if (kokOn()) void import('./kok-hint.ts').then((m) => m.kokHint(L, map, ac.signal));
   let bldPrev: { c: Leaflet.LatLng; z: number } | null = null;
+  // 창밖·밤길(2026-12-03 B안): 건물을 열면 200m 원(걸어서 3분)과 가장 가까운 지상 철길까지 선·거리. 업소 자리는 그리지 않는다
+  const nightL = L.layerGroup().addTo(map);
+  if (!map.getPane('kk-night')) { const pn = map.createPane('kk-night'); pn.style.zIndex = '435'; pn.style.pointerEvents = 'none'; } // 건물 칠(410~430) 위
+  type NightT = [number, string, number, number, number, string, number];
+  const drawNight = (d: { lat: number | null; lng: number | null; night?: NightT | null } | null) => {
+    nightL.clearLayers();
+    if (d?.lat != null && d.lng != null && d.night) {
+      const c: [number, number] = [d.lat, d.lng], [rm, , rla, rln] = d.night;
+      L.circle(c, { pane: 'kk-night', radius: 200, interactive: false, color: '#3B7366', weight: 1.5, opacity: 0.8, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.05 }).addTo(nightL);
+      if (rm && rm <= 300) {
+        const q: [number, number] = [rla, rln], mid: [number, number] = [(c[0] + q[0]) / 2, (c[1] + q[1]) / 2];
+        L.polyline([c, q], { pane: 'kk-night', interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9 }).addTo(nightL);
+        L.circleMarker(q, { pane: 'kk-night', interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(nightL);
+        L.marker(mid, { interactive: false, keyboard: false, zIndexOffset: 1200, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-night-d" style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap">철길 ${rm >= 1000 ? (rm / 1000).toFixed(1) + 'km' : Math.max(10, Math.round(rm / 10) * 10) + 'm'}</span>` }) }).addTo(nightL);
+      }
+    }
+  };
   document.addEventListener('rent:bld-focus', (e) => {
-    const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null } | null>).detail;
+    const d = (e as CustomEvent<{ id: string; lat: number | null; lng: number | null; night?: NightT | null } | null>).detail;
     activeBld = d?.id ?? null;
+    drawNight(d);
     // 건물을 닫으면 열기 전 보던 자리로 그대로(2026-12-01 사용자 '돌아가면 보던 위치에서 다시 이상한 곳으로'): 두 번 움직이지 않게
     // 열 때 자리를 적어 두고 touched를 켜서, 시트 높이가 바뀌며 부르는 resize()가 동 전체 맞추기(fit)로 다시 옮기지 않게 한다
     if (d?.lat != null && d.lng != null) {
@@ -774,9 +792,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   watchTouch(map, () => { touched = true; }, ac.signal);
   // 찾기·#bld=로 연 건물이 있으면 그 건물로(2026-12-01 사용자 '위치는 건물 포커스 시켜 줘'). 동 맞춤이 끝난 뒤에 덮어쓴다
   const goBld = () => {
-    const p = (window as unknown as { kkBldAt?: { id: string; lat: number; lng: number } | null }).kkBldAt;
+    const p = (window as unknown as { kkBldAt?: { id: string; lat: number; lng: number; night?: NightT | null } | null }).kkBldAt;
     if (!p) return false;
     activeBld = p.id; touched = true;
+    drawNight(p);
     map.setView([p.lat, p.lng], Math.max(map.getZoom(), 17), { animate: false });
     layoutBld();
     return true;
