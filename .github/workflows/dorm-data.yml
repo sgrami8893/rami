@@ -1,4 +1,4 @@
-# 대학 기숙사 수용 현황 받기(2026-12-03). 해마다 새 조사년도가 나와서 매달 7일 06:41(한국 시각)에 받아 바뀌면 main에 커밋한다.
+# 대학 기숙사 수용 현황 받기(2026-12-03). 해마다 새 조사년도가 나와서 매달 7일 06:41(한국 시각)에 받아 바뀌면 dev에 커밋한다.
 # PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게). 활용신청(같은 DATA_GO_KR_KEY): 한국사학진흥재단 대학별 기숙사 수용 현황(15161344).
 name: 기숙사 자료 받기
 on:
@@ -35,7 +35,7 @@ jobs:
           git add src/data/dorm.json
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "기숙사 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
           for i in 1 2 3; do
             git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
             sleep 10
