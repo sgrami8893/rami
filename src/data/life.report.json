@@ -89,5 +89,22 @@
   "noDong": 0,
   "at": "2026-12-03",
   "sec": 55
+ },
+ "sports": {
+  "at": "2026-12-03",
+  "count": 737,
+  "std": {
+   "rows": 7390,
+   "places": 612,
+   "notSport": 2028,
+   "notMetro": 4445,
+   "noXY": 0
+  },
+  "seoul": {
+   "rows": 697,
+   "places": 125,
+   "merged": 536,
+   "noXY": 36
+  }
  }
 }
