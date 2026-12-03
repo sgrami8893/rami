@@ -77,7 +77,7 @@ export const pharmTag = (p: Pharmacy) => {
   if (pharmNightOnly(p)) return `심야 ~${e > 2400 ? `새벽 ${h - 24}시` : '자정'}`;
   if (e === 0 || e === 2400) return '~자정';
   if (e > 2400) return h === 24 ? `~밤 12시${m ? ` ${m}분` : ''}` : `~새벽 ${h - 24}시${m ? ` ${m}분` : ''}`; // '~새벽 0시30분'은 어색(90번)
-  return m ? `~${h}:${String(m).padStart(2, '0')}` : `~${h}시`;
+  return m ? `~${h}시 ${m}분` : `~${h}시`; // 핀 시간 모양 하나로(99번)
 };
 /** 지도 운영시간('평일|토요일|공휴일|일요일', 발급기와 같은 모양) */
 export const pharmHours = (p: Pharmacy) => { const f = pharmFacts(p); return [f.weekday, f.sat, f.hol, f.sun].map((r) => (r ? `${r[0]}-${Number(r[1]) > 2400 ? String(Number(r[1]) - 2400).padStart(4, '0') : r[1]}` : '')).join('|'); }; // 지금 여는지 계산은 자정 넘김을 '닫는 시각 < 여는 시각'으로 읽는다(hours.ts)
@@ -114,7 +114,7 @@ export function toiletTag(open: string) {
   if (!m) return '화장실';
   if (m[1]) return m[1] === '밤' ? '~자정' : `~새벽 ${Number(m[2])}시`;
   const h = Number(m[2]);
-  return h >= 24 ? '~자정' : m[3] === '00' ? `~${h}시` : `~${h}:${m[3]}`;
+  return h >= 24 ? '~자정' : m[3] === '00' ? `~${h}시` : `~${h}시 ${Number(m[3])}분`;
 }
 export interface Toilet { id: string; name: string; kind: string; addr: string; code: string; sido: SidoSlug; sg: string; dong: string; open: string; flags: string; tel: string; lat: number | null; lng: number | null }
 const tRows = toilets.all;
