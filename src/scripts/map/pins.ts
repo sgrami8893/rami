@@ -8,6 +8,7 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
 import { arm } from './motion.ts';
+import * as pin from './pin-card.ts';
 import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
@@ -132,7 +133,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (host && r.id) pa.openCheckIn(host, r.id);
         });
       } }, kb);
-      else ctx.pick({ key: q.id, title: q.name, sub: q.addr, value: q.meta ?? q.tag, note: q.badge, href: q.href }, kb);
+      // 주차장·무인발급기(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 자세한 화면으로 바로 넘기지 않고 카드 한 장(지금 여는지·요금·주소 + 길찾기·자세히)
+      else ctx.pick({ key: q.id, title: q.name, detail: (body) => {
+        const mt = meta.get(q.href), open = mt ? isOpenAt(mt.hours, kstNow(), holidays) : null;
+        const st = mt?.f24 ? pin.status('24시간 열려 있어요', true) : open === true ? pin.status('지금 열려 있어요', true) : open === false ? pin.status('지금은 닫혀 있어요', false) : '';
+        const val = q.meta ?? q.tag;
+        body.innerHTML = `${st}${val ? `<p class="pc-v"><b>${pin.esc(val)}</b>${q.badge ? `<small>${pin.esc(q.badge)}</small>` : ''}</p>` : ''}${q.addr ? `<p class="pc-s">${pin.esc(q.addr)}</p>` : ''}`
+          + pin.acts([pin.wayAct(q.name, q.lat, q.lng), { label: '자세히 보기', icon: 'chevron-right', href: q.href }]);
+      } }, kb);
       // 모바일: 아래 요약 카드에 가리거나 화면 끝에 잘리지 않게 고른 핀을 보이는 곳으로 살짝 옮긴다
       if (!LG.matches) requestAnimationFrame(() => {
         const cd = document.querySelector<HTMLElement>('.mv-card:not([hidden])');
