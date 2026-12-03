@@ -2887,3 +2887,13 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
 .v-place .pl-logo .wm { display: inline-flex; align-items: center; margin-left: 6px; color: #1F3D36; }
 .v-place .pl-logo .wm svg { height: 19px; width: auto; }
 .v-place .pl-logo { align-items: center; }
+/* 폰 지도 오른쪽 버튼 정리(2026-12-03 사용자 A안 '오른쪽 정리만'): 세로 흰 판(항공·내 위치·+·−) → 따로 떠 있는 작은 동그라미 두 개(항공·내 위치).
+   확대·축소는 두 손가락으로 하므로 버튼을 뺀다. 지도를 덮는 면적을 줄인다 */
+@media (max-width: 1023px) {
+  .map-pane .mv-tools { gap: 10px; padding: 0; background: none; box-shadow: none; }
+  .map-pane .mv-tools hr, .map-pane .mv-tools .mv-t.mv-z { display: none !important; }
+  .map-pane .mv-tools .mv-t { width: 44px; min-height: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(20 40 34 / .16), 0 4px 12px rgb(20 40 34 / .14); }
+  .map-pane .mv-tools .mv-t span { display: none; }
+  .map-pane .mv-tools .mv-t[aria-pressed="true"] { background: #3B7366; }
+  .map-pane .mv-tools .mv-t[aria-pressed="true"] svg { color: #fff; }
+}
