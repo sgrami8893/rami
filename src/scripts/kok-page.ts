@@ -206,6 +206,11 @@ function mount(root: HTMLElement) {
     else { st.pr = [...st.pr, k]; announce(`${st.pr.length}번째로 ${n}.`); }
     paintPri(); setUrl();
   });
+  // 혼자/둘이(2026-12-03 첫 화면에서 옮겨 옴): 이 기기에 기억. 둘이면 '넓게'·'아이 키우기' 칸이 앞으로(CSS #kok[data-who])
+  const WHO_KEY = 'dnkk:home:mode:v1';
+  const paintWho = (w: string) => { root.dataset.who = w; root.querySelectorAll<HTMLButtonElement>('[data-who]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.who === w))); };
+  paintWho((() => { try { return localStorage.getItem(WHO_KEY) === 'duo' ? 'duo' : 'solo'; } catch { return 'solo'; } })());
+  root.querySelectorAll<HTMLButtonElement>('[data-who]').forEach((b) => b.addEventListener('click', () => { const w = b.dataset.who!; paintWho(w); try { localStorage.setItem(WHO_KEY, w); } catch { /* 그대로 */ } }));
   $('[data-pri-go]').addEventListener('click', () => {
     st.sort = st.pr.length ? 'pri' : place ? 'near' : 'many'; st.shown = PAGE;
     // 출퇴근을 뺐어도 이미 넣은 회사는 그대로 둔다(카드에 회색 한 줄로)
