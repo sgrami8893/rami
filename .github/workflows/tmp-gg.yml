@@ -1,0 +1,17 @@
+# 임시(병합 전 지움): 경기데이터드림 자료 양 세기(로그만)
+name: 경기 자료 세기(임시)
+on:
+  push:
+    branches: ['claude/project-thread-bhj60w']
+    paths: ['scripts/probe-gg.mjs', '.github/workflows/tmp-gg.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe-gg.mjs
