@@ -1,11 +1,11 @@
 # 매주 월요일 숫자(2026-12-03 사용자 ㅇㅇ, 사전 부검 위험 1·4). 지난주 방문·검색·색인·동네 찾기를 그 전 주와 비교해
-# 이슈 '매주 숫자' 하나에 댓글로 남긴다(scripts/weekly-numbers.ts). 09시에 Claude가 이 댓글을 읽어 프로젝트에 한 줄로 올린다.
+# 이슈 '매주 숫자' 하나에 댓글로 남긴다(scripts/weekly-numbers.ts). 월 04:10 전체 점검이 이 댓글을 읽어 아침 보고에 한 줄로 넣는다.
 # 키가 없으면 그 칸만 '연결 전'으로 쓰고 볼 곳 링크를 준다. 키 만드는 법: docs/weekly-numbers.md
 # 수동 실행: Actions 탭 → '매주 숫자' → Run workflow.
 name: 매주 숫자
 on:
   schedule:
-    - cron: '13 22 * * 0' # 매주 월요일 07:13(한국 시각)
+    - cron: '47 18 * * 0' # 매주 월요일 03:47(한국 시각). 04:10 전체 점검이 이슈 #309 최신 댓글을 읽어 아침 보고에 한 줄(2026-12-03 사용자 '숫자 보고도 전체 점검에 합쳐')
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,5 +50,5 @@ jobs:
             const body = `<!-- weekly-numbers ${j.weeks.last.from} -->\n${md}\n실행 기록: ${run}`;
             const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', per_page: 100 });
             let issue = open.find((i) => i.title === TITLE);
-            if (!issue) issue = (await github.rest.issues.create({ ...context.repo, title: TITLE, body: '매주 월요일 아침 지난주 숫자를 여기 댓글로 남겨요. 닫지 말아 주세요. 설명: docs/weekly-numbers.md' })).data;
+            if (!issue) issue = (await github.rest.issues.create({ ...context.repo, title: TITLE, body: '매주 월요일 새벽 지난주 숫자를 여기 댓글로 남겨요. 닫지 말아 주세요. 설명: docs/weekly-numbers.md' })).data;
             await github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
