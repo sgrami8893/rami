@@ -24,7 +24,7 @@ const others = LIFE_GUIDES.filter((o) => o.slug !== g.slug);
         {b.p?.map((t) => <p class="mt-2" set:html={t} />)}
         {b.ex && (
           <figure class="mt-3 rounded-2xl bg-bg px-4 pb-1 pt-3">
-            <figcaption class="text-cap text-ink-3">화면에서 이렇게 보여요 · 숫자는 예시</figcaption>
+            <figcaption class="text-cap text-ink-3">{b.exCap ?? "화면에서 이렇게 보여요 · 숫자는 예시"}</figcaption>
             <ul class="kokd-life">{b.ex.map((x) => <li><span>{x.k}</span><b>{x.v}{x.s && <small class="font-normal text-ink-3"> · {x.s}</small>}</b></li>)}</ul>
           </figure>
         )}
