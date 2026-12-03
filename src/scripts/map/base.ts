@@ -257,9 +257,20 @@ export async function createMap(canvas: HTMLElement) {
     let nc = c0, nz = map.getZoom(), anim = false;
     const px = (ll: Leaflet.LatLng, z: number) => map.project(ll, z);
     // Leaflet 화면(c, z)에 네이버 판을 맞추는 CSS: p = S·q + S·(P(nc) − P(c)) (P는 nz 단계 화면 좌표, S = 2^(z−nz), 판 가운데 기준)
-    const fit = (c: Leaflet.LatLng, z: number) => {
-      const S = 2 ** (z - nz), d = px(nc, nz).subtract(px(c, nz));
-      under.style.transform = Math.abs(S - 1) < 1e-6 && Math.abs(d.x) < 0.01 && Math.abs(d.y) < 0.01 ? '' : `translate(${d.x * S}px, ${d.y * S}px) scale(${S})`;
+    const fitEl = (el: HTMLElement, c: Leaflet.LatLng, z: number, bz: number, bc: Leaflet.LatLng) => {
+      const S = 2 ** (z - bz), d = px(bc, bz).subtract(px(c, bz));
+      el.style.transform = Math.abs(S - 1) < 1e-6 && Math.abs(d.x) < 0.01 && Math.abs(d.y) < 0.01 ? '' : `translate(${d.x * S}px, ${d.y * S}px) scale(${S})`;
+    };
+    const fit = (c: Leaflet.LatLng, z: number) => fitEl(under, c, z, nz, nc);
+    // 확대·축소 깜빡임 없애기(2026-12-03 사용자 '줌인 줌아웃할 때마다 깜빡거리는 거'): 전엔 확대가 끝나는 순간 네이버 단계를 바꿔
+    // 옛 그림이 지워지고 새 그림이 오기 전 한 프레임 지도 전체가 하얬고, 축소 중엔 판이 0.5배로 줄어 둘레가 하얬다.
+    // 이제 움직임이 시작될 때 지금 그림을 복사본(ghost)으로 위에 띄워 같이 움직이고, 아래 네이버 판은 바로 새 단계로 바꿔 그림을 받는다.
+    // 새 그림이 다 오면(tilesloaded) 복사본을 옅게 치운다. 끌기·다음 확대가 시작되면 바로 치운다
+    let ghost: HTMLElement | null = null, ghostT = 0;
+    const dropGhost = (soft = false) => {
+      const g = ghost; if (!g) return; ghost = null; clearTimeout(ghostT);
+      if (!soft || reduced()) { g.remove(); return; }
+      g.style.transition = 'opacity .12s linear'; g.style.opacity = '0'; window.setTimeout(() => g.remove(), 140);
     };
     // 멈췄을 때: 네이버를 Leaflet과 같은 단계·가운데로 두고 CSS는 뺀다
     const settle = () => {
@@ -284,12 +295,33 @@ export async function createMap(canvas: HTMLElement) {
     };
     onRaw('move zoom', follow);
     // 확대 움직임(버튼·휠·두 번 누르기): Leaflet과 같은 시간·곡선으로 판을 늘인다
+    const EASE = 'transform .25s cubic-bezier(0,0,.25,1)';
     onRaw('zoomanim', (e: Leaflet.ZoomAnimEvent) => {
       if (canvas.dataset.base !== 'naver') return;
       anim = true;
-      under.style.transition = 'transform .25s cubic-bezier(0,0,.25,1)';
-      fit(e.center, e.zoom);
+      const tz = Math.round(e.zoom);
+      if (tz === nz || Math.abs(e.zoom - tz) > 1e-6) { dropGhost(); under.style.transition = EASE; fit(e.center, e.zoom); return; }
+      // 1) 지금 그림 복사본을 위에 띄워 Leaflet과 같이 움직인다
+      dropGhost();
+      const g = under.cloneNode(true) as HTMLElement;
+      g.classList.add('kk-naver-ghost'); g.style.transition = 'none';
+      under.after(g); ghost = g;
+      const oz = nz, oc = nc, c0 = map.getCenter(), z0 = map.getZoom();
+      fitEl(g, c0, z0, oz, oc);
+      // 2) 아래 판은 바로 목표 단계로 바꿔 그림을 받기 시작하고, 지금 화면에 맞춘 크기에서 같은 시간에 제자리로
+      nz = tz; nc = e.center;
+      nm.setZoom(tz, false); nm.setCenter(new N.LatLng(nc.lat, nc.lng));
+      under.style.transition = 'none'; fit(c0, z0);
+      void g.offsetWidth; // 시작 자리를 먼저 그리게
+      g.style.transition = EASE; fitEl(g, e.center, e.zoom, oz, oc);
+      under.style.transition = EASE; fit(e.center, e.zoom);
+      // 3) 새 그림이 다 오면 복사본을 치운다(움직임 0.25초가 끝난 뒤). 안 와도 1.5초 뒤엔
+      const t0 = performance.now();
+      const done = () => { if (ghost !== g) return; const left = 260 - (performance.now() - t0); if (left > 0) window.setTimeout(() => { if (ghost === g) dropGhost(true); }, left); else dropGhost(true); };
+      N.Event.once(nm, 'tilesloaded', done);
+      ghostT = window.setTimeout(() => { if (ghost === g) dropGhost(true); }, 1500);
     });
+    onRaw('dragstart', () => dropGhost());
     onRaw('zoomend moveend', settle);
     onRaw('resize', () => { const s = map.getSize(); nm.setSize(new N.Size(s.x, s.y)); settle(); });
     // 항공사진: 네이버 위성+이름

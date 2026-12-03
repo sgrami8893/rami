@@ -34,8 +34,10 @@ type Pt = { id: string; name: string; lat: number; lng: number; href: string; me
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas } = ctx;
   let points = JSON.parse(canvas.dataset.points || '[]') as Pt[];
+  // 묶음 코드는 지도 만들기와 같이 받는다(전엔 지도를 다 만든 뒤에야 받기 시작, 2026-12-03 첫 진입 점검)
+  const mc = import('leaflet').then(({ default: L0 }) => { (window as unknown as { L: typeof L0 }).L = L0; return import('leaflet.markercluster'); }); // 1.x는 전역 L에 붙는다
   const { L, map } = await createMap(canvas);
-  await import('leaflet.markercluster');
+  await mc;
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
   initParkingChips();
