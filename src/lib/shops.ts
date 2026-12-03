@@ -81,3 +81,10 @@ export function kidsNight(c: [number, number] | null | undefined): KidsNight | n
   if (!best || bd > 5000) return null;
   return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] ? String(best[4]).replace(/토일공/g, '토·일·공휴일').replace(/(^|[^·])일공/g, '$1일·공휴일') : null, lat: best[2], lng: best[3] };
 }
+
+/** 담은 동네 나란히(2026-12-03): 동끼리 같은 잣대로 견주게 'N분 안 집 몫(%)'을 고정 분으로. 집이 10곳 안 되면 null(동 가운데 한 점은 0 아니면 100이라 비교가 안 된다) */
+export function shareIn(homes: [number, number][], k: ShopKind, t: number): number | null {
+  if (!data || homes.length < COVER_MIN_HOMES) return null;
+  const ms = homes.map((h) => nearestMin(k, h));
+  return Math.round((100 * ms.filter((m) => m != null && m <= t).length) / ms.length);
+}
