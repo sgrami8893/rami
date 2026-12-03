@@ -1787,6 +1787,17 @@ details.term > summary::after { content: ''; position: absolute; inset: -8px; } 
 .v-cmp .cb em { font-style: normal; font-weight: 700; color: var(--color-ink-2); text-align: right; font-variant-numeric: tabular-nums; }
 .v-cmp .cmpt { margin-top: 6px; font-size: calc(15px * var(--fs, 1)); color: var(--color-ink-2); }
 .v-cmp .cmpt b { color: #2F5F54; }
+/* 보증금까지 넣은 한 달 값(개선 1): 막대 = 월세(진한) + 보증금 몫(옅은) */
+.v-cmp.rk-w .cb i { display: flex; background: #A9C7BF; overflow: hidden; }
+.v-cmp.rk-w .cb i s { display: block; height: 100%; background: var(--color-brand); text-decoration: none; }
+.v-cmp.rk-w .cb.g i { background: #DDE3E1; }
+.v-cmp.rk-w .cb.g i s { background: #A3AEAA; }
+.v-cmp .cmph { margin: 0 0 2px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-2); }
+.v-cmp .cmpk { display: flex; gap: 12px; margin: 2px 0 0; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+.v-cmp .cmpk span::before { content: ''; display: inline-block; width: 10px; height: 8px; margin-right: 4px; border-radius: 2px; vertical-align: 0; }
+.v-cmp .cmpk .k1::before { background: var(--color-brand); }
+.v-cmp .cmpk .k2::before { background: #A9C7BF; }
+.v-cmp .cmps { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 .v-sale .bs-bar { position: relative; height: 30px; margin: 12px 0 2px; border-radius: 9px; background: #DCE3E0; overflow: hidden; font-size: calc(13px * var(--fs, 1)); font-weight: 700; }
 .v-sale .bs-bar i { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 10px; border-radius: 9px; background: var(--color-brand); color: #fff; font-style: normal; white-space: nowrap; }
 .v-sale .bs-bar .t { position: absolute; right: 10px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--color-ink-2); }

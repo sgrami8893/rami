@@ -44,7 +44,8 @@ const cmp = (t: 'villa' | 'officetel' | 'apt' | 'house') => {
   const xw = a.byType[t]?.wolse?.monthly?.median, yw = sg.byType[t]?.wolse?.monthly?.median;
   if ((!x || !y) && (!xw || !yw)) return undefined;
   // 월세 비교(2026-12-03 기본값 월세): 월세 시세(월)끼리. html[data-rk]에 따라 하나만 보인다
-  return { here: dong, name: a.sigunguName, x: x ?? 0, y: y ?? 0, xw: xw ?? 0, yw: yw ?? 0 };
+  const xd = a.byType[t]?.wolse?.deposit?.median, yd = sg.byType[t]?.wolse?.deposit?.median;
+  return { here: dong, name: a.sigunguName, x: x ?? 0, y: y ?? 0, xw: xw ?? 0, yw: yw ?? 0, xd: xd ?? 0, yd: yd ?? 0 };
 };
 const file = fileOf(sido, a.sigungu);
 const bs = HAS_BUILDINGS ? buildingSplit(file, dong) : { many: 0, few: 0 };
