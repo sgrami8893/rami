@@ -1,7 +1,7 @@
 // 생활 지도의 약국·공중화장실(2026-12-01 사용자 '약국 공중화장실처럼 지도로 만들 수 있는 애들은 지도로', '메뉴는 묶을 수 있는 건 묶으면서').
 // 주차장·발급기와 같은 지도(map/pins.ts, '모서리 콕' 핀)와 같은 주소 모양: /pharmacy/{시도}/{시군구}/, /toilet/{시도}/{시군구}/.
 // 동은 법정동 경계(emd)의 코드로 붙어 있다(scripts/fetch-life.ts·build-toilet.ts). 사실만, 순위·판정 없음.
-import { pharmacies, clinics, toilets } from './life.ts';
+import { pharmacies, clinics, toilets, sportsRows } from './life.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 
 type Geo = { features: { properties: { k: string; c: string } }[] };
@@ -33,6 +33,12 @@ export interface Clinic extends Pharmacy { dept: string }
 export const CLINIC: Clinic[] = clinics().flatMap(([id, name, lat, lng, code, addr, tel, h, dept]) => {
   const w = where.get(code); if (!w) return [];
   return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h), dept }];
+});
+/** 체육관·수영장(2026-12-03): 공공·운영 중. 운영시간은 자료에 없어 시설 전화·홈페이지로 넘긴다 */
+export interface Sport { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; kind: string }
+export const SPORT: Sport[] = sportsRows().flatMap(([id, name, lat, lng, code, addr, tel, kind]) => {
+  const w = where.get(code); if (!w) return [];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, kind }];
 });
 /** 평일(월~금) 가장 흔한 시간 */
 const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };
@@ -92,5 +98,6 @@ export function regions<T extends { sido: SidoSlug; sg: string }>(list: T[], sid
   return [...by].map(([sg, xs]) => ({ sg, name: sggName(sido, sg), list: xs })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 export const pharmPath = (s?: SidoSlug, sg?: string) => `/pharmacy/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
+export const sportPath = (s?: SidoSlug, sg?: string) => `/sports/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const clinicPath = (s?: SidoSlug, sg?: string) => `/clinic/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const toiletPath = (s?: SidoSlug, sg?: string) => `/toilet/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;

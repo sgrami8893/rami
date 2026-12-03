@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const optS = (n: string, d: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = flag('--sample'), FORCE = flag('--force');
-const ONLY = new Set(optS('--only', 'pop,age,pharm,clinic')  /* hh(1인 세대)는 2026-12-03 화면에서 빠져 기본으로 받지 않음 */.split(','));
+const ONLY = new Set(optS('--only', 'pop,age,pharm,clinic,sports')  /* hh(1인 세대)는 2026-12-03 화면에서 빠져 기본으로 받지 않음 */.split(','));
 const DELAY = Number(optS('--delay', '150'));
 const TRIES = 6;
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
@@ -76,6 +76,8 @@ const SRC = {
   pharm: (sido: string, page: number, rows: number) => `https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService/getParmacyListInfoInqire?serviceKey=${K}&Q0=${encodeURIComponent(sido)}&pageNo=${page}&numOfRows=${rows}`,
   // 병·의원(2026-12-03): 국립중앙의료원 전국 병·의원 찾기 서비스(15000736). 약국과 다른 서비스라 활용신청 따로(같은 키)
   clinic: (sido: string, qd: string, page: number, rows: number) => `https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire?serviceKey=${K}&Q0=${encodeURIComponent(sido)}&QD=${qd}&pageNo=${page}&numOfRows=${rows}`,
+  // 체육관·수영장(2026-12-03): 국민체육진흥공단 전국체육시설 정보(15113986, 이용허락 제한 없음, 실시간). 시·도로 거르는 인자가 없어 전국을 받아 수도권만 남긴다
+  sports: (page: number, rows: number) => `https://apis.data.go.kr/B551014/SRVC_API_SFMS_FACI/TODZ_API_SFMS_FACI?serviceKey=${K}&resultType=json&pageNo=${page}&numOfRows=${rows}`,
 };
 const SIDO_NAMES = ['서울특별시', '경기도', '인천광역시'];
 
@@ -221,6 +223,29 @@ async function fetchClinic() {
   const rows = [...by.values()].filter((r) => r[8] !== '가정의학과').sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return { rows, count: rows.length, seen, per, otherDiv, dayOnly, noXY, noDong };
 }
+// ── 체육관·수영장 ──
+// 공공(지자체·공공기관 소유) + 정상운영 + 체육관(생활·구기·투기)·수영장만. 간이운동장·게이트볼장·축구장 등은 동네마다 너무 많고 이름이 '○○공원 축구장'뿐이라 뺀다(2026-12-03)
+const SPORT_KIND: Record<string, string> = { 생활체육관: '체육관', 구기체육관: '체육관', 투기체육관: '체육관', 수영장: '수영장' };
+async function fetchSports() {
+  const { items } = await all((page, n) => SRC.sports(page, n), 1000, 300);
+  const rows: (string | number)[][] = [];
+  let notMetro = 0, notPub = 0, closed = 0, otherKind = 0, noXY = 0, noDong = 0;
+  for (const it of items) {
+    const sido = pick(it, 'addr_ctpv_nm') || (pick(it, 'faci_road_addr') || pick(it, 'faci_addr')).split(' ')[0];
+    if (!/^(서울|경기|인천)/.test(sido)) { notMetro++; continue; }
+    if (pick(it, 'faci_gb_nm') !== '공공') { notPub++; continue; }
+    if (!/정상/.test(pick(it, 'faci_stat_nm'))) { closed++; continue; }
+    const kind = SPORT_KIND[pick(it, 'ftype_nm')];
+    if (!kind) { otherKind++; continue; }
+    const lat = num(pick(it, 'faci_lat')), lng = num(pick(it, 'faci_lot'));
+    if (!(lat > 33 && lng > 124)) { noXY++; continue; }
+    const dong = idx.find(lat, lng);
+    if (!dong) { noDong++; continue; }
+    rows.push([pick(it, 'faci_cd').slice(0, 12), pick(it, 'faci_nm').trim(), r6(lat), r6(lng), dong.c, pick(it, 'faci_road_addr') || pick(it, 'faci_addr'), pick(it, 'faci_tel_no'), kind]);
+  }
+  rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  return { rows, count: rows.length, seen: items.length, notMetro, notPub, closed, otherKind, noXY, noDong };
+}
 
 // ───────── 응답 형식 확인 ─────────
 if (SAMPLE) {
@@ -275,5 +300,6 @@ await step('age', 'age.json', fetchAge, (r) => ({ ym: r.ym, d: r.d }));
 await step('hh', 'hh.json', fetchHh, (r) => ({ ym: r.ym, d: r.d }));
 await step('pharm', 'pharmacy.json', fetchPharm, (r) => ({ at: today, rows: r.rows }));
 await step('clinic', 'clinic.json', fetchClinic, (r) => ({ at: today, rows: r.rows }));
+await step('sports', 'sports.json', fetchSports, (r) => ({ at: today, rows: r.rows }));
 await writeFile(REPORT, JSON.stringify(report, null, 1));
 if (failed === ONLY.size) process.exit(1);
