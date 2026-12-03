@@ -179,7 +179,8 @@ function setup() {
   let bfPrev: SheetState | null = null; // 건물 전체 화면 열기 전 시트 높이(닫으면 그대로)
   document.addEventListener('rent:bld-focus', (ev) => {
     if (!sheetOn()) return;
-    const d = (ev as CustomEvent<{ id: string } | null>).detail;
+    const d0 = (ev as CustomEvent<{ id: string | null } | null>).detail;
+    const d = d0?.id ? d0 : null; // 종류가 바뀌어 닫힘(id 없음)도 닫힘으로
     const m = document.getElementById('main')!;
     unfocus();
     if (d) {

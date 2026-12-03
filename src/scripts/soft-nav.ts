@@ -142,13 +142,22 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
 }
 
 /** 지도 화면 안 이동. 지도 없는 페이지로 가면 보통 이동 */
+// 머리말 메뉴처럼 통째로 다시 여는 링크를 누른 뒤엔(페이지가 바뀌는 중) 지도가 뒤늦게 부르는 따라가기·건물 열기를 하지 않는다.
+// 이게 없으면 pushState/replaceState가 진행 중인 이동을 취소해서, 전월세 핀을 누른 뒤 '동네' 메뉴를 눌러도 전월세에 남았다(2026-12-03 사용자 제보)
+let leavingAt = 0;
+const leaving = () => Date.now() - leavingAt < 4000;
+// 늦게 도착한 이전 이동이 새 이동을 덮지 않게(핀을 누르고 바로 메뉴를 누르면 핀 쪽 화면이 나중에 와서 메뉴 화면을 덮었다)
+let seq = 0;
 export async function navigate(url: URL, push = true, quiet = false) {
+  if (leaving()) return;
+  const my = ++seq;
   if (!started) { if (!quiet) location.href = url.href; return; }
   // 연결이 끊겼으면 빈 오류 화면으로 넘어가지 않고 이유만 알린다(2026-12-01)
   if (!quiet && navigator.onLine === false && !cache.has(keyOf(url))) { toast('인터넷 연결이 끊겨 화면을 열 수 없어요. 연결되면 다시 눌러 주세요.', { key: 'net' }); return; }
   if (!quiet) document.documentElement.classList.add('soft-loading');
   try {
     const doc = await load(url);
+    if (leaving() || my !== seq) return;
     if (doc && kindOf(doc) && swap(doc, url, push, quiet)) return; // quiet + push: 지도 카드를 눌러 옮긴 화면(2026-12-02) — 조용히 바꾸되 '뒤로'로 돌아올 수 있게 기록은 쌓는다
     if (quiet) return;
     location.href = url.href;
@@ -162,10 +171,12 @@ export function initSoftNav() {
   document.querySelectorAll<HTMLScriptElement>('script[type="module"]').forEach((s) => { const a = s.getAttribute('src'); if (a) loadedSrc.add(new URL(a, location.href).href); else if (s.textContent) seenInline.add(s.textContent); });
   current = keyOf(new URL(location.href));
   history.replaceState({ ...(history.state ?? {}), soft: 1, depth: 0 }, '');
+  addEventListener('pageshow', () => { leavingAt = 0; }); // 뒤로 가기 캐시로 돌아온 화면은 다시 정상
 
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+    if (a && !a.target && !a.hasAttribute('download') && a.closest('header, footer')) { const u = new URL(a.href, location.href); if (u.origin === location.origin && !(u.pathname === location.pathname && u.hash)) leavingAt = Date.now(); return; }
     if (!a || a.target || a.hasAttribute('download') || a.closest('header, footer')) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin || (url.hash && keyOf(url) === current)) return;

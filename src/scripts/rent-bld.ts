@@ -524,10 +524,11 @@ function mountTab() {
     if (!hist.hidden && !/^#bld=/.test(location.hash)) { pushed = false; close(); }
   };
   addEventListener('popstate', onPop);
-  const open = (b: Bld, from?: BldFile, initArea?: number) => {
+  let opened: { b: Bld; from?: BldFile; area?: number } | null = null;
+  const open = (b: Bld, from?: BldFile, initArea?: number, stay = false) => {
     const ff = from ?? f;
     if (!ff) return;
-    lastId = b.id;
+    lastId = b.id; opened = { b, from, area: initArea };
     // 찾기로 고른 건물이 지금 탭과 다른 유형이면 탭을 그 유형으로(2026-12-01 사용자 '빌라 찾고 들어갔으면 탭이 빌라로')
     if (b.t <= 2 && b.t !== bldType()) setRentType((['v', 'o', 'a'] as const)[b.t]);
     listBox.hidden = true; hist.hidden = false;
@@ -539,7 +540,7 @@ function mountTab() {
     const sts = all.filter((x) => x.t === b.t && x.near?.[0]).map((x) => x.near![0]);
     const range = homeOn() && sts.length >= 5 && b.dong === dong ? `이 동네 ${TYPE[b.t]} 가운데: 역까지 걸어서 ${Math.min(...sts)}분~${Math.max(...sts)}분` : null;
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea, { star: homeOf(b), range, sg: root.dataset.sg });
-    document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng, night: b.night } }));
+    document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: b.id, lat: b.lat, lng: b.lng, night: b.night, stay } }));
   };
   q.addEventListener('input', () => { shown = STEP; draw(); });
   more.addEventListener('click', () => { shown += STEP; draw(); });
@@ -598,7 +599,10 @@ function mountTab() {
   const onMode = () => {
     if (!document.contains(root)) { document.removeEventListener('rent:mode', onMode); return; }
     if (!f) return;
-    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: null })); }
+    // 건물 이력을 보던 중 전세↔월세처럼 같은 건물 종류 안에서 바꾸면: 이력은 그대로 두고 값만 새로, 지도는 보던 자리 그대로(2026-12-03 사용자 '위치가 바껴')
+    if (!hist.hidden && opened && opened.b.t === bldType()) { const o = opened; group = null; shown = STEP; pick(); draw(); open(o.b, o.from, o.area, true); return; }
+    // 종류가 바뀌어 그 건물이 목록에 없으면 목록으로 — 이때도 지도는 옮기지 않는다
+    if (!hist.hidden) { hist.hidden = true; hist.replaceChildren(); listBox.hidden = false; bldOn(false); opened = null; document.dispatchEvent(new CustomEvent('rent:bld-focus', { detail: { id: null, lat: null, lng: null, keep: true } })); }
     group = null; shown = STEP; pick(); draw();
   };
   document.addEventListener('rent:mode', onMode);
