@@ -562,7 +562,7 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 .mv-nopins { position: absolute; left: 50%; top: 72px; z-index: 500; width: min(360px, calc(100% - 32px)); transform: translateX(-50%); padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / .95); box-shadow: var(--sh-2); font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); text-align: center; }
 
 /* 2026-11-27 사용자 폰 캡처: 묶음 배지가 44px 칸에 갇혀 '무료 N'이 밖으로 삐져나옴 → 배지는 칸 가운데에 제 너비로 선다 */
-.map-hit { position: relative; }
+.leaflet-marker-icon.map-hit { position: absolute; } /* 2026-12-03: relative로 두면 CSS 순서에 따라 핀이 자리 대신 줄줄이 쌓여 지도 밖으로 밀렸다(생활 지도 핀 안 보임) */
 /* 하단 고정 바(길찾기·주소 복사)가 있는 상세 화면: '지도' 알약을 바 위로 올린다 */
 body:has([data-bottom-bar]) .v-pill:not(.mv-back) { bottom: calc(92px + env(safe-area-inset-bottom)); }
 @media (max-width: 359px) { .v-ans .v { font-size: calc(22px * var(--fs, 1)); } .v-ans .v small { font-size: calc(14px * var(--fs, 1)); } }
@@ -3329,7 +3329,7 @@ html body .ex-wrap:hover .ex-lbl.is-soft s { color: #3A4542; }
 .kn-l .v s { text-decoration: none; font-weight: 500; color: #4E5968; }
 .kn-l .s { margin-top: 3px; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: #4E5968; }
 .kn-l .s[hidden] { display: none; }
-.kn .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.kn .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: flex-end; padding: 0; border: 0; background: none; cursor: pointer; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .kn-l > li.kn-pickrow { padding: 0 0 6px 44px; border-top: 0; }
 .kn-form { margin: 2px 0 10px; padding: 12px; border-radius: 12px; background: #F6F8F7; }
 .kn-form[hidden] { display: none; }

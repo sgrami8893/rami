@@ -134,7 +134,7 @@ async function flows(page, size, path) {
     await page.waitForTimeout(800);
     // 화면에 보이고 손가락이 실제로 닿는(위에 다른 것이 없는) 표시 하나를 고른다
     const pt = await page.evaluate(() => {
-      for (const el of document.querySelectorAll('.leaflet-marker-pane .kk-pin, .leaflet-marker-pane .kk-grp, .leaflet-marker-pane .kk-area')) {
+      for (const el of document.querySelectorAll('.leaflet-marker-pane .kk-pin, .leaflet-marker-pane .kk-grp, .leaflet-marker-pane .kk-lf, .leaflet-marker-pane .kk-pl, .leaflet-marker-pane .kk-area')) {
         const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el.closest('.leaflet-marker-icon') ?? el).visibility === 'hidden') continue;
         const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 8 || y < 8 || x > innerWidth - 8 || y > innerHeight - 8) continue;
         const h = document.elementFromPoint(x, y); if (h && (el.matches('.kk-area') && h.closest('.leaflet-container') && !h.closest('.leaflet-control') || el.contains(h) || h.contains(el) || h.closest('.leaflet-marker-icon') === el.closest('.leaflet-marker-icon'))) return [x, y];
@@ -172,13 +172,14 @@ async function sample(page, url, sel) {
 async function consistency(ctx) {
   const page = await ctx.newPage();
   await ctx.route(/vworld/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) }));
-  const a = await sample(page, '/rent/seoul/mapo-gu/망원동/', '.mv-bpin-wrap .kk-pin:not(.is-grp):not(.is-on)');
-  const b = await sample(page, '/parking/seoul/mapo-gu/', '.map-hit-tag .kk-pin:not(.is-grp)');
+  const a = await sample(page, '/rent/seoul/mapo-gu/망원동/', '.leaflet-marker-pane .kk-lf');
+  const b = await sample(page, '/parking/seoul/mapo-gu/', '.leaflet-marker-pane .kk-pl');
   await page.close();
   if (!a || !b) { add('pc', '두 지도', '일관성', `잴 표시를 못 찾음(전월세 ${!!a}, 주차장 ${!!b})`); return; }
   for (const st of ['base', 'hov']) for (const k of Object.keys(a[st] ?? {})) {
     const x = a[st]?.[k], y = b[st]?.[k];
-    if (k === '높이(px)') continue; // 전월세는 면적·이름 줄이 더 있어 높이는 다름
+    // 2026-12 건물은 잎 카드(.kk-lf), 주차장은 장소 핀(.kk-pl)으로 생김새가 다르다 → 누르는 느낌(포인터)만 맞춘다
+    if (k !== '포인터') continue;
     if (String(x) !== String(y)) add('pc', '두 지도', '일관성', `${st === 'hov' ? '마우스 올림 ' : ''}${k}: 전월세 ${x} / 주차장 ${y}`);
   }
 }
