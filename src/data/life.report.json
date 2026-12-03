@@ -89,5 +89,17 @@
   "noDong": 0,
   "at": "2026-12-03",
   "sec": 55
+ },
+ "sports": {
+  "count": 908,
+  "seen": 154817,
+  "notMetro": 89528,
+  "notPub": 55809,
+  "closed": 367,
+  "otherKind": 8124,
+  "noXY": 65,
+  "noDong": 16,
+  "at": "2026-12-03",
+  "sec": 299
  }
 }
