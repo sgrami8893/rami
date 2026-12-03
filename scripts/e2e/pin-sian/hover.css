@@ -11,3 +11,4 @@ html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x { back
 html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x * { color: #fff !important; }
 html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x :is(small,span,em,i) { color: rgb(255 255 255 / .82) !important; }
 html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > :is(s,.kk-more) { background: #E7F1ED !important; color: #2F5E53 !important; }
+html[data-hov="H2"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x::after { color: #fff !important; }
