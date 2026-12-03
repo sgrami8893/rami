@@ -100,7 +100,7 @@ function mount(root: HTMLElement) {
               // 출근길 붐빔 막대(2026-12-02 사용자 '글보다 그래프'): 타는 역에서 회사 쪽 열차, 평일 아침 30분 칸. 8시 칸만 진하게
               const mx = Math.max(150, ...cw.row), H = (v: number) => `${Math.max(3, Math.round((v / mx) * 100))}%`;
               const bars = cw.row.map((v, i) => { const on = cw.slots[i] === '8:00', hr = cw.slots[i].endsWith(':00');
-                const tip = { t: `평일 ${cw.slots[i]}부터 30분 · ${g.s[cw.at][0]}역 → ${place!.n.replace(/역$/, '')} 쪽`, v: `정원의 ${v}%`, r: [['', '서울교통공사 혼잡도(분기)', '']] };
+                const tip = { t: `평일 ${cw.slots[i]}부터 30분 · ${g.s[cw.at][0]}역 → ${place!.n.replace(/역$/, '')} 쪽`, v: `정원의 ${v}%`, r: [] };
                 return `<span class="kokd-cw-c${on ? ' on' : ''}" tabindex="0" data-kc="${kesc(JSON.stringify(tip))}"><span class="kokd-cw-b">${on ? `<b class="kokd-cw-v" style="bottom:${H(v)}">${v}%</b>` : ''}<i class="f" style="height:${H(v)}"></i></span><em>${hr ? cw.slots[i].replace(':00', '시') : ''}</em></span>`; }).join('');
               const st = esc(g.s[cw.at][0]), dir = esc(place.n.replace(/역$/, ''));
               crowdHtml = `<div class="kokd-me-i kokd-cw"><span>출근길 붐빔 <small>평일 아침, ${st}역에서 ${dir} 쪽</small></span><div class="kokd-cw-g" role="img" aria-label="${st}역 ${dir} 방향 평일 아침 붐빔(정원 대비): ${cw.row.map((v, i) => `${cw.slots[i]} ${v}%`).join(', ')}"><span class="kokd-cw-full" style="bottom:${19 + Math.round((100 / mx) * 64)}px">정원</span>${bars}</div>${cw.topAt !== cw.at && cw.top > cw.board ? `<small>가는 길 가장 붐빌 때 ${esc(g.s[cw.topAt][0])} ${cw.top}%</small>` : ''}</div>`;
@@ -176,7 +176,7 @@ function progLine(box: HTMLElement) {
   li.querySelector('.v')!.innerHTML = `${esc(rows[0][0])}<s> · ${esc(when(rows[0][2]))}</s>`;
   li.hidden = false;
   const items = rows.map(([n, pl, d, who, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener"><span class="n">${esc(n)}</span><span class="m">${esc(pl)}${pl ? ' · ' : ''}<b>${esc(when(d))}</b>${who ? ` · ${esc(who)}` : ''}</span><span class="sr-only">(서울시 예약, 새 창)</span></a></li>`).join('');
-  const src = `<p class="src">자료: ${esc(li.dataset.src ?? '')} · 매주 새로 받아요. 신청은 서울시 예약 화면에서 해요.</p>`;
+  const src = `<p class="src">매주 새로 받아요. 신청은 서울시 예약 화면에서 해요.</p>`;
   const btn = li.querySelector<HTMLButtonElement>('button')!;
   const pc = matchMedia('(min-width: 1024px)');
   let sheet: HTMLElement | null = null;
