@@ -1549,6 +1549,9 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kokd-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .kokd-title .kokd-add { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #CFDCD8; }
 .kokd-title .kokd-add[aria-pressed="true"] { background: var(--kk-act); border-color: var(--kk-act); color: #fff; }
+/* 우리 동네로(2026-12-03 시안 2): 담기 옆, 같은 알약. 켜지면 채움 */
+.kokd-mine { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; border: 1px solid #CFDCD8; color: #2E5C51; font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
+.kokd-mine[aria-pressed="true"] { background: var(--kk-act); border-color: var(--kk-act); color: #fff; }
 .kok-add { min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--color-bg); font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
 .kok-add[aria-pressed="true"] { background: var(--kk-act); color: #fff; }
 .kok-open { display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #C5CBD2; }
@@ -2460,6 +2463,37 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-got { order: 3; flex-basis: 100%; }
 .ex-on-map .ex-me { order: 4; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(20 40 34 / .16); }
 .ex-on-map .ex-me span { display: none; }
+/* 첫 화면 할 일 칩·우리 동네(2026-12-03 시안 1·3·4·5). PC: 칩 → 우리 동네 한 줄 → 보기 칩 순서(.ex-row는 풀어서 순서만). 폰: 한 줄 가로 넘김 */
+.ex-row { display: contents; }
+.ex-do { order: -2; display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 10px; }
+.ex-do a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #EEF4F1; color: #2E5C51; font-weight: 700; font-size: calc(14px * var(--fs, 1)); text-decoration: none; white-space: nowrap; }
+.ex-do a:hover { background: #E2EDE8; }
+.ex-do a svg { color: #3B7366; flex: none; }
+.ex-do .m, .ex-mine-p { display: none; }
+.ex-mine { order: -1; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 14px 16px; border-radius: 16px; background: #F3F7F5; }
+.ex-mine[hidden], .ex-mine-p[hidden] { display: none; }
+.ex-mine-i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #3B7366; color: #fff; }
+.ex-mine-t { flex: 1; min-width: 0; font-size: calc(13px * var(--fs, 1)); color: #6B7684; font-weight: 600; }
+.ex-mine-t b { margin-left: 4px; font-size: calc(17px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
+.ex-mine-t .s { margin-top: 3px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; color: #4E5968; }
+.ex-mine-t .s b { margin: 0; font-size: inherit; color: #2E5C51; font-weight: 700; }
+.ex-mine-t .s a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ex-mine-a { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ex-mine-a a { min-height: 28px; display: inline-flex; align-items: center; color: #3B7366; font-weight: 800; font-size: calc(14px * var(--fs, 1)); text-decoration: underline; text-underline-offset: 3px; }
+.ex-mine-a button { min-height: 28px; color: #8B95A1; font-size: calc(12.5px * var(--fs, 1)); text-decoration: underline; text-underline-offset: 3px; }
+.ex-me-w { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.ex-me-pin { min-height: 44px; color: #3B7366; font-weight: 700; font-size: calc(14px * var(--fs, 1)); }
+.ex-me-pin[hidden] { display: none; }
+.ex-on-map .ex-row { order: 0; display: flex; flex-basis: calc(100% + 24px); gap: 6px; margin: 0 -12px; padding: 2px 12px 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ex-on-map .ex-row::-webkit-scrollbar { display: none; }
+.ex-on-map .ex-row > * { flex: none; }
+.ex-on-map .ex-do { order: 0; flex-wrap: nowrap; gap: 6px; margin: 0; padding-left: 7px; border-left: 1px solid rgb(16 18 22 / .12); }
+.ex-on-map .ex-do a { min-height: 36px; padding: 0 13px; background: #fff; box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
+.ex-on-map .ex-do .pc, .ex-on-map .ex-mine { display: none; }
+.ex-on-map .ex-do .m { display: inline; }
+.ex-on-map .ex-mine-p:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #3B7366; color: #fff; font-weight: 700; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); text-decoration: none; white-space: nowrap; }
+.ex-on-map .ex-me-w { order: 4; flex-basis: 100%; gap: 6px; }
+.ex-on-map .ex-me-pin:not([hidden]) { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(20 40 34 / .16); }
 .ex-on-map.ex-carding .leaflet-bottom.leaflet-right .leaflet-control:not(.leaflet-control-attribution) { visibility: hidden; }
 .ex-on-map .ex-seg { gap: 6px; }
 .ex-on-map .ex-seg button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
