@@ -63,6 +63,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   const home = bar.parentElement; const mq = matchMedia('(max-width: 1023px)');
   const seat = () => { const row = document.querySelector('#main .v-rentmode'); if (mq.matches && row) row.appendChild(bar); else if (home && bar.parentElement !== home) home.appendChild(bar); };
   seat(); mq.addEventListener('change', seat, { signal });
+  document.addEventListener('dnkk:swap', seat, { signal }); // 전월세끼리 옮겨 가면 본문(칩 줄)이 새로 바뀌어 다시 앉힌다
 
   const icon = (t: Tool) => L.divIcon({ className: 'lo-wrap', iconSize: [0, 0], html: `<span class="lo-pin lo-${t}">${svg(TOOLS.find((x) => x.k === t)!.icon, 13)}</span>` });
   let seq = 0;
