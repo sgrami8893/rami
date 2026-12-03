@@ -1,5 +1,5 @@
 // 건물 외곽선·아파트 단지 경계(2026-12-01, 사용자 '일단 적용'). 자료: /geo/rent-o/{file}.json(src/lib/rent-outlines.ts)
-// - 줌 16부터: 거래 이력이 있는 건물(지금 보이는 유형)만 옅은 살구 칠 + 자두 선. 고른 건물은 진한 선 + 흰 테.
+// - 줌 16부터: 고른 건물(아파트는 단지)만 그린다(2026-12-03 사용자 '선택한 건물 아니면 경계 지울까', 덜 빽빽하게). 진한 선 + 흰 테.
 // - 아파트: 단지(건물군) 경계를 파선으로. 알약은 단지 도형 안쪽 중심점(polylabel)으로 옮긴다(사용자 2026-11-30).
 // - 필지 경계는 그리지 않는다. 출처 '행정안전부 도로명주소 건물 도형', 참고용(지도 귀퉁이·/about/).
 import type * as Leaflet from 'leaflet';
@@ -59,6 +59,7 @@ export function makeOutlines(L: typeof Leaflet, map: Leaflet.Map, src: string, o
         const f = got.get(b.file); if (!f) continue;
         const k = `${b.dong}|${b.jibun}`;
         const sel = b.id === active;
+        if (!sel) continue; // 고른 건물(단지)만 그린다(2026-12-03 사용자: 덜 빽빽하게)
         const gid = b.t === 2 ? f.og[k] : undefined;
         if (gid) {
           if (seen.has(`${b.file}|${gid}`)) continue; seen.add(`${b.file}|${gid}`);
