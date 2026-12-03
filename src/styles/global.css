@@ -2899,3 +2899,34 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
   .map-pane .mv-tools .mv-t[aria-pressed="true"] { background: #3B7366; }
   .map-pane .mv-tools .mv-t[aria-pressed="true"] svg { color: #fff; }
 }
+/* 폰 지도 위 칸 T1(2026-12-03 사용자 선택 '이름 칸 + 떠 있는 칩 한 줄'): 흰 카드는 로고·지역·찾기 한 줄만.
+   그 아래 칩(유형·전세월세·필터·약국·주차장·화장실 / 생활 지도는 약국·주차장·화장실 + 조건)은 흰 판 없이 하나씩 떠 있는 한 줄, 옆으로 민다. 칩 사이로 지도가 보이고 끌린다 */
+@media (max-width: 1023px) {
+  html.msheet:not([data-sheet="full"]) body #main .v-place { border-radius: 16px; box-shadow: 0 1px 3px rgb(20 40 34 / .12), 0 6px 18px rgb(20 40 34 / .12); }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode,
+  html.msheet:not([data-sheet="full"]) body #main .v-filters > .v-mapf { top: 70px; left: 0; right: 0; padding: 2px 12px 10px; gap: 6px; background: none; border-radius: 0; box-shadow: none; overflow-x: auto; flex-wrap: nowrap; pointer-events: none; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode > *, html.msheet:not([data-sheet="full"]) body #main .v-filters > .v-mapf > * { pointer-events: auto; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .v-seg,
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .v-fbtn,
+  html.msheet:not([data-sheet="full"]) body #main .v-filters > .v-mapf .v-chip,
+  html.msheet:not([data-sheet="full"]) body #main .v-filters > .v-mapf .v-fbtn,
+  html.msheet:not([data-sheet="full"]) body #main .v-mapf .v-lchips a,
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn { flex: none; min-height: 36px; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgb(20 40 34 / .14), 0 3px 8px rgb(20 40 34 / .1); }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .v-seg { padding: 2px; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .v-seg button { min-height: 32px; border-radius: 9999px; }
+  html.msheet:not([data-sheet="full"]) body #main .v-filters > .v-mapf .v-chip[aria-pressed="true"], html.msheet:not([data-sheet="full"]) body #main .v-mapf .v-lchips a[aria-current] { background: var(--kk-act, #3B7366); color: #fff; }
+  /* 생활 지도: 옮겨 온 약국·주차장·화장실 칩 + 조건 사이 가는 줄 */
+  html.msheet:not([data-sheet="full"]) body #main .v-mapf .v-lchips { position: static; display: flex; flex: none; gap: 6px; margin: 0; padding: 0 8px 0 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; border-right: 1px solid rgb(31 61 54 / .16); }
+  html.msheet:not([data-sheet="full"]) body #main .v-mapf .v-lchips a { padding: 0 12px; border: 0; font-size: calc(14px * var(--fs, 1)); }
+  /* 전월세: 옮겨 온 생활 편의(약국·주차장·화장실) */
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-bar { position: static; display: flex; flex: none; gap: 6px; margin: 0 !important; padding: 0 0 0 8px; background: none; box-shadow: none; border-radius: 0; border-left: 1px solid rgb(31 61 54 / .16); }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-all { display: none; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; width: auto; padding: 0 12px; border: 0; color: #333D4B; font-size: calc(14px * var(--fs, 1)); font-weight: 700; cursor: pointer; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn svg { width: 16px; height: 16px; color: var(--kk-act, #3B7366); }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn[aria-pressed="true"] svg { color: #fff; }
+  html.msheet:not([data-sheet="full"]):has(#main .v-lchips) body #main .v-filters > .v-mapf { top: 70px; }
+  html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn[aria-pressed="true"] { background: var(--kk-act, #3B7366); color: #fff; }
+  html.msheet[data-sheet="full"] #main .v-rentmode .lo-bar { display: none; }
+  html.msheet:not([data-sheet="full"]) body .map-pane .leaflet-top .leaflet-control { margin-top: 126px; }
+  html.msheet:not([data-sheet="full"]) body .mv-nopins, html.msheet:not([data-sheet="full"]) body .mv-legend-pins { top: 126px; }
+}

@@ -48,6 +48,10 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
   const Ctl = L.Control.extend({ onAdd: () => bar });
   const ctl = new Ctl({ position: 'topright' }).addTo(map);
+  // 폰(2026-12-03 사용자 T1안 '이름 칸 + 떠 있는 칩 한 줄'): 약국·주차장·화장실을 지도 위 칩 줄(빌라·월세·필터 옆)로 옮겨 한 줄로 민다. PC는 오른쪽 위 그대로
+  const home = bar.parentElement; const mq = matchMedia('(max-width: 1023px)');
+  const seat = () => { const row = document.querySelector('#main .v-rentmode'); if (mq.matches && row) row.appendChild(bar); else if (home && bar.parentElement !== home) home.appendChild(bar); };
+  seat(); mq.addEventListener('change', seat, { signal });
 
   const icon = (t: Tool) => L.divIcon({ className: 'lo-wrap', iconSize: [0, 0], html: `<span class="lo-pin lo-${t}">${svg(TOOLS.find((x) => x.k === t)!.icon, 13)}</span>` });
   let seq = 0;
