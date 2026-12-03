@@ -1,11 +1,14 @@
-// 임시: 서울 공공예약 체육시설 전체 요약
-const S = (process.env.SEOUL_KEY ?? '').trim();
-const rows = [];
-for (let a = 1; a <= 2000; a += 1000) {
-  const j = await (await fetch(`http://openapi.seoul.go.kr:8088/${S}/json/ListPublicReservationSport/${a}/${a + 999}/`)).json();
-  rows.push(...(j.ListPublicReservationSport?.row ?? []));
+// 임시: 신청한 API 열림 확인
+const D = (process.env.DATA_GO_KR_KEY ?? '').trim();
+const DK = /%[0-9A-Fa-f]{2}/.test(D) ? D : encodeURIComponent(D);
+const U = [
+  ['공공시설개방', `https://api.data.go.kr/openapi/tn_pubr_public_pblfclt_opn_info_api?serviceKey=${DK}&type=json&pageNo=1&numOfRows=2`],
+  ['수영장 a', `https://apis.data.go.kr/1741000/swimming_pools/info?serviceKey=${DK}&pageNo=1&numOfRows=2&returnType=json`],
+  ['수영장 b', `https://apis.data.go.kr/1741000/swimming_pool/info?serviceKey=${DK}&pageNo=1&numOfRows=2&returnType=json`],
+  ['수영장 c', `https://apis.data.go.kr/1741000/swimming_pools?serviceKey=${DK}&pageNo=1&numOfRows=2&returnType=json`],
+  ['종합체육(참고)', `https://apis.data.go.kr/1741000/comprehensive_sports_facilities/info?serviceKey=${DK}&pageNo=1&numOfRows=2&returnType=json`],
+];
+for (const [n, u] of U) {
+  try { const r = await fetch(u); const t = await r.text(); console.log(`== ${n} HTTP ${r.status}\n${t.replaceAll(D, '***').slice(0, 1200)}\n`); }
+  catch (e) { console.log(`== ${n} 오류 ${e.message}`); }
 }
-const cnt = (f) => Object.fromEntries([...rows.reduce((m, r) => m.set(f(r), (m.get(f(r)) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]));
-const places = new Set(rows.map((r) => r.PLACENM + '|' + r.AREANM));
-console.log(JSON.stringify({ n: rows.length, places: places.size, coords: rows.filter((r) => +r.Y > 30).length, type: cnt((r) => r.MINCLASSNM), state: cnt((r) => r.SVCSTATNM), pay: cnt((r) => r.PAYATNM), gu: cnt((r) => r.AREANM), gubun: cnt((r) => r.GUBUN) }, null, 0));
-console.log(rows.slice(0, 40).map((r) => `${r.AREANM} ${r.MINCLASSNM} ${r.PLACENM} / ${r.SVCNM} / ${r.SVCSTATNM}`).join('\n'));
