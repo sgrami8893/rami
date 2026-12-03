@@ -10,3 +10,7 @@ html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-x { di
   box-shadow: none !important; border-radius: 15px 4px 0 0 !important; padding: 10px 13px 9px !important; background: #fff !important; pointer-events: none; }
 html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > s { border-radius: 0 !important; }
 html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on,:hover) > .kk-more { border-radius: 0 !important; }
+html[data-shape^="F"] .kk-b2 > s { margin-right: -1px !important; }
+/* 로고 L1·L2: 같은 잎자루(판에서 이어져 나옴) */
+.kk-tile { position: relative; overflow: visible !important; border-radius: calc(var(--s) * .40) calc(var(--s) * .08) calc(var(--s) * .40) 0 !important; }
+.kk-tile::after { content: ''; position: absolute; left: calc(var(--s) * -.117); bottom: calc(var(--s) * -.143); width: calc(var(--s) * .26); height: calc(var(--s) * .26); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M9 0C9 6 7.2 9.6 4.6 13C3.4 14.6 2 16.4 1 17.6A1.2 1.2 0 0 0 2.9 19C4.2 17.6 5.6 16 6.9 14.6C9.6 11.8 13 9 18 9L18 0Z' fill='%233B7366'/%3E%3C/svg%3E") no-repeat 0 0 / 100% 100%; }
