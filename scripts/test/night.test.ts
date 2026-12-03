@@ -14,7 +14,8 @@ test('인허가 좌표(EPSG:5174) → WGS84는 proj4와 같다', () => {
 test('땅 밑 철길·도로와 차량기지 옆선은 뺀다', () => {
   assert.equal(keepRail({ railway: 'subway' }), true);
   assert.equal(keepRail({ railway: 'subway', tunnel: 'yes' }), false);
-  assert.equal(keepRail({ railway: 'rail', layer: '-1' }), false);
+  assert.equal(keepRail({ railway: 'rail', layer: '-1' }), true); // 굴착 구간 지상 철길(안양~명학 경부선)
+  assert.equal(keepRail({ railway: 'subway', layer: '-1' }), false);
   assert.equal(keepRail({ railway: 'rail', service: 'yard' }), false);
   assert.equal(keepRail({ railway: 'abandoned' }), false);
   assert.equal(keepRoad({ highway: 'trunk' }), true);
@@ -44,4 +45,28 @@ test('가장 가까운 철길까지 m, 200m 안 업소 수', () => {
   assert.equal(n[4], 0); // 큰 도로 500m 밖
   assert.equal(n[6], 2);
   assert.equal(nightOf({ rail, road, bars: null }, 37.6, 126.86)[0], 0); // 철길 500m 밖
+});
+
+test('철길 거리는 건물 외곽선에서, 업소 수는 가운데 점에서', () => {
+  const rail = new LineIndex([{ n: '1호선', p: [37.5, 126.85, 37.5, 126.87] }]);
+  const road = new LineIndex([]);
+  const bars = new PointIndex([37.5021, 126.86]); // 가운데 점에서 약 190m 북쪽(철길 반대편)
+  // 가운데 점은 철길에서 약 80m, 건물 남쪽 벽(위도 37.50045)은 약 50m
+  const shape: [number, number][][] = [[[37.50045, 126.8597], [37.50045, 126.8603], [37.501, 126.8603], [37.501, 126.8597]]];
+  const n = nightOf({ rail, road, bars }, 37.50072, 126.86, shape);
+  assert.ok(Math.abs(n[0] - 50) <= 2, String(n[0]));
+  assert.ok(Math.abs((n[7] as number) - 37.50045) < 1e-4);
+  assert.equal(n[6], 1);
+  assert.equal(nightOf({ rail, road, bars }, 37.50072, 126.86).length, 7); // 외곽선 없으면 가운데 점
+});
+
+test('큰 단지는 외곽선에서 200m 띄운 범위로 업소를 세고, 범위를 그릴 껍질을 넣는다', () => {
+  const rail = new LineIndex([]), road = new LineIndex([]);
+  // 동서 약 440m 단지(경도 126.8575~126.8625), 업소는 가운데에서 동쪽 약 320m(단지 끝에서 약 100m)
+  const bars = new PointIndex([37.5, 126.8636, 37.5, 126.866]);
+  const shape: [number, number][][] = [[[37.499, 126.8575], [37.499, 126.8625], [37.501, 126.8625], [37.501, 126.8575]]];
+  const n = nightOf({ rail, road, bars }, 37.5, 126.86, shape);
+  assert.equal(n[6], 1); // 가운데 점 원이면 0곳
+  assert.equal(nightOf({ rail, road, bars }, 37.5, 126.86)[6], 0);
+  assert.equal((n[9] as number[]).length, 8);
 });

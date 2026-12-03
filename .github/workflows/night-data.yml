@@ -27,7 +27,7 @@ jobs:
       - name: 한국 OSM 파일에서 철길·큰 도로·노선만 거르기
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y osmium-tool >/dev/null
-          curl -sSfL -m 900 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          curl -sSfL -m 900 --retry 5 --retry-all-errors --retry-delay 30 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
           osmium extract -b 126.2,36.85,127.9,38.35 kr.osm.pbf -o metro.osm.pbf
           osmium tags-filter metro.osm.pbf w/railway=rail,subway,light_rail -o rail.osm.pbf
           osmium tags-filter metro.osm.pbf w/highway=motorway,trunk -o road.osm.pbf

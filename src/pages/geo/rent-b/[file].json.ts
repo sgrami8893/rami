@@ -17,6 +17,6 @@ export const GET: APIRoute = ({ params }) => {
   // 2026-12-01: 11번째 칸 = 전세 재계약 요약 [건수, 변화율 중위 %, 그대로, 5% 넘게, 내림](없으면 0). 요약 있는 건물이 하나도 없으면 칸을 안 붙인다
   // 2026-12-03: 13번째 칸 = 창밖·밤길 [철길 m, 철길 이름, 철길 점 위도, 경도, 큰 도로 m, 도로 이름, 200m 안 유흥·단란주점](src/lib/bld-night.ts, 없으면 0)
   // 2026-12-03: 12번째 칸 = 건물에서 걸어서 [역 분, 역 이름, 편의점, 빨래방, 헬스장, 소아과](src/lib/bld-near.ts, 좌표 없으면 0)
-  if (c) { const { rn, ...rest } = c; rest.b.forEach((r, i) => { while (r.length < 10) r.push(0 as never); r.push((rn[i] ?? 0) as never); r.push(nearOf(r[5] as number | null, r[6] as number | null) as never); r.push(nightAt(r[5] as number | null, r[6] as number | null) as never); }); if (NIGHT_AT) (rest as { night?: string }).night = NIGHT_AT.barsAt || NIGHT_AT.at; return new Response(JSON.stringify(rest), { headers: { 'Content-Type': 'application/json' } }); }
+  if (c) { const { rn, ...rest } = c; rest.b.forEach((r, i) => { while (r.length < 10) r.push(0 as never); r.push((rn[i] ?? 0) as never); r.push(nearOf(r[5] as number | null, r[6] as number | null) as never); r.push(nightAt(r[5] as number | null, r[6] as number | null, params.file!, r[0] as string, r[1] as string) as never); }); if (NIGHT_AT) (rest as { night?: string }).night = NIGHT_AT.barsAt || NIGHT_AT.at; return new Response(JSON.stringify(rest), { headers: { 'Content-Type': 'application/json' } }); }
   return new Response(JSON.stringify(c), { headers: { 'Content-Type': 'application/json' } });
 };
