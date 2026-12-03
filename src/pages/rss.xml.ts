@@ -18,7 +18,7 @@ export const GET: APIRoute = () => {
 <channel>
 <title>${esc(`${SITE_NAME} 생활 가이드`)}</title>
 <link>${SITE_URL}/guide/</link>
-<description>전월세 계약·이사, 공영주차장, 무인민원발급기를 쓸 때 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요.</description>
+<description>동네 고르기와 전월세 계약·이사, 우리 동네 생활(약국·공영주차장)에서 알아 두면 좋은 내용을 법령과 공식 안내를 바탕으로 정리했어요.</description>
 <language>ko</language>
 <lastBuildDate>${rfc822(latest)}</lastBuildDate>
 <atom:link href="${SITE_URL}/rss.xml" rel="self" type="application/rss+xml" />
