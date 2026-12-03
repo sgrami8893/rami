@@ -19,11 +19,18 @@ for (let p = 1; p <= 400; p++) {
 }
 console.log('GOT', rows.length, 'keys', Object.keys(rows[0] ?? {}).join(','));
 const pc = (arr, f) => Object.fromEntries([...arr.reduce((m, r) => { const k = f(r); return m.set(k, (m.get(k) ?? 0) + 1); }, new Map())].sort((a, b) => b[1] - a[1]));
-const g = (r, re) => { const k = Object.keys(r).find((k) => re.test(k)); return k ? r[k] : undefined; };
-console.log('sido', JSON.stringify(pc(rows, (r) => g(r, /ctpv|sido/i))));
-const metro = rows.filter((r) => /서울|경기|인천/.test(g(r, /ctpv|sido/i) ?? ''));
-console.log('metro div', JSON.stringify(pc(metro, (r) => g(r, /se_nm|div/i))));
-console.log('metro state', JSON.stringify(pc(metro, (r) => g(r, /stt|state/i))));
-const pub = metro.filter((r) => /공공/.test(g(r, /fclty_se|se_nm|div/i) ?? '') );
-console.log('pub n', pub.length, 'sample', JSON.stringify(pub[0]), JSON.stringify(pub[Math.floor(pub.length/2)]));
-console.log('pub by sido+sgg', JSON.stringify(pc(pub, (r) => (g(r, /ctpv|sido/i) ?? '') + ' ' + (g(r, /sgg|signgu/i) ?? ''))));
+const sido = (r) => r.addr_ctpv_nm ?? (r.faci_road_addr || r.faci_addr || '').split(' ')[0];
+const metro = rows.filter((r) => /^(서울|경기|인천)/.test(sido(r) ?? ''));
+console.log('metro', metro.length, 'gb', JSON.stringify(pc(metro, (r) => r.faci_gb_nm)), 'stat', JSON.stringify(pc(metro, (r) => r.faci_stat_nm)));
+const pub = metro.filter((r) => r.faci_gb_nm === '공공' && /정상/.test(r.faci_stat_nm ?? ''));
+const xy = pub.filter((r) => +r.faci_lat > 33);
+const SP = /체육관|수영장|테니스|축구|풋살|게이트볼|파크골프|야구|간이운동장|롤러|빙상|국궁|씨름|육상|체력단련/;
+const sp = xy.filter((r) => SP.test(r.ftype_nm ?? ''));
+console.log('pub', pub.length, 'xy', xy.length, 'sports', sp.length, 'sample', JSON.stringify(pub[0]));
+console.log('base_ymd', JSON.stringify(pc(pub, (r) => String(r.base_ymd ?? r.updt_dt ?? '').slice(0, 4))));
+for (const S of ['서울', '인천', '경기']) {
+  const a = sp.filter((r) => sido(r)?.startsWith(S));
+  console.log(S, a.length, 'bySgg', JSON.stringify(pc(a, (r) => r.addr_cpb_nm ?? r.cpb_nm)));
+  console.log(S, 'gym+pool bySgg', JSON.stringify(pc(a.filter((r) => /체육관|수영장/.test(r.ftype_nm)), (r) => r.addr_cpb_nm ?? r.cpb_nm)));
+}
+console.log('kinds', JSON.stringify(pc(sp, (r) => r.ftype_nm)).slice(0, 1500));
