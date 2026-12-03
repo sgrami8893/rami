@@ -101,7 +101,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {nvEarly && <script is:inline define:vars={{ nv: NAVER_MAP.key }}>if(!/[?&]base=(vworld|osm)\b/.test(location.search)){window.navermap_authFailure=function(){window.__kkNvFail=1};var s=document.createElement('script');s.id='kk-nv-sdk';s.async=true;s.src='https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='+encodeURIComponent(nv);s.onload=function(){s.dataset.ok='1'};s.onerror=function(){s.dataset.err='1'};document.head.appendChild(s)}</script>}
     {isHome && split && MAP.enabled && <link rel="preload" href={`/geo/explore.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
     {lifeTool && <link rel="preload" href={`/geo/${lifeTool}.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
-    {lifeTop && <link rel="preload" href={`/geo/rent/sgg.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" />}
+    {lifeTop && <link rel="preload" href={`/geo/rent/sgg.json?v=${DATA_V}`} as="fetch" crossorigin="anonymous" fetchpriority="low" />}
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {(noindex || NOINDEX_ALL) && <meta name="robots" content="noindex,follow" />}
