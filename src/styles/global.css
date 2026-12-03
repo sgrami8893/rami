@@ -536,9 +536,9 @@ html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
 
 /* ===== 브랜드 B '콕 핀'(2026-11-27 사용자 선택) ===== */
 /* 2026-12-01 로고 A1: 가로 글자 + 콕콕 위 유칼립투스 방점(정사각형 판은 좁은 화면·앱 아이콘에서만) */
-.v-hd .v-logo .wm { display: none; } /* 2026-12-03 사용자 '하나로 맞추자': 머리말도 지도 화면처럼 초록 판 로고 하나로 */
+.v-hd .v-logo .wm svg { height: 24px; width: auto; } /* 2026-12-03 사용자 '로고만으론 동네콕콕인지 모르겠다': 새싹 판 옆에 이름(A안) */
 /* 2026-12-01 사용자 '추천이면 맞춰': 좁은 폰 머리말도 판 대신 글자 로고(동네콕콕+방점). 판은 앱 아이콘 자리(PC 세로 메뉴·폰 동네 칸·파비콘)에만 */
-.v-logo .wm { display: inline-flex; align-items: center; color: var(--color-ink); } /* 주아 새싹 글자 로고(Wordmark.astro) */
+.v-logo .wm { display: inline-flex; align-items: center; color: #1F3D36; } /* 주아 새싹 글자 로고(Wordmark.astro) */
 @keyframes kok { from { box-shadow: 0 0 0 0 rgb(59 115 102 / .45), 0 6px 18px rgb(59 115 102 / .35); } to { box-shadow: 0 0 0 18px rgb(59 115 102 / 0), 0 6px 18px rgb(59 115 102 / .35); } }
 @keyframes kok-rip { from { transform: translate(-50%, -50%) scale(.3); opacity: .7; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
 /* 내 위치 = 로고 핀, 처음 한 번 퍼지는 고리 */
@@ -1704,8 +1704,8 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 @media (min-width: 1024px) {
   body { padding-left: 80px; }
   .v-hd, .v-hd { position: fixed; left: 0; top: 0; bottom: 0; width: 80px; height: auto; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 16px 0 14px; background: #F5F7F6; border: 0; }
-  .v-hd .v-logo { margin-bottom: 12px; }
-  .v-hd .v-logo .wm { display: none; }
+  .v-hd .v-logo { flex-direction: column; gap: 5px; margin: 0 0 12px; }
+  .v-hd .v-logo .wm svg { width: 60px; height: auto; }
   .v-hd .v-logo .v-logo-tile { display: inline-grid; --s: 44px !important; }
   .v-tools { flex: none; flex-direction: column; gap: 4px; margin: 0; }
   .v-tools a, .v-rail-end > * { flex-direction: column; justify-content: center; gap: 4px; width: 64px; min-height: 64px; padding: 8px 0; border-radius: 16px; font-size: 12.5px; font-weight: 600; color: #5F6B78; }
@@ -1931,7 +1931,6 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
   /* 위치 줄이 없는 지도 화면(홈·동네 찾기): 머리말을 둥근 칸으로 지도 위에 */
   html.msheet:not(:has(#main .v-place)) .v-hd { display: flex; position: fixed; top: 12px; left: 12px; right: 12px; z-index: 25; height: 52px; padding: 0 4px 0 6px; gap: 6px; border: 0; border-radius: 16px;
     box-shadow: var(--sh-2); }
-  html.msheet:not(:has(#main .v-place)) .v-hd .v-logo .wm { display: none; }
   html.msheet:not(:has(#main .v-place)) .v-hd .v-logo .v-logo-tile { display: inline-grid; }
   html.msheet:not(:has(#main .v-place)) .v-hd .v-hsearch { background: transparent; padding: 0 10px; }
   html.msheet:not(:has(#main .v-place)) .map-pane .leaflet-top .leaflet-control { margin-top: 76px; }
@@ -2857,3 +2856,7 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
 .kok-dest::after { display: none; }
 .kok-dest { font-size: 14px; font-weight: 800; }
 .kok-dest b { display: block; padding: 4px 16px 6px 20px; font-weight: 800; }
+
+.v-place .pl-logo .wm { display: inline-flex; align-items: center; margin-left: 6px; color: #1F3D36; }
+.v-place .pl-logo .wm svg { height: 19px; width: auto; }
+.v-place .pl-logo { align-items: center; }
