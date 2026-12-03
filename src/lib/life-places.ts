@@ -1,7 +1,7 @@
 // 생활 지도의 약국·공중화장실(2026-12-01 사용자 '약국 공중화장실처럼 지도로 만들 수 있는 애들은 지도로', '메뉴는 묶을 수 있는 건 묶으면서').
 // 주차장·발급기와 같은 지도(map/pins.ts, '모서리 콕' 핀)와 같은 주소 모양: /pharmacy/{시도}/{시군구}/, /toilet/{시도}/{시군구}/.
 // 동은 법정동 경계(emd)의 코드로 붙어 있다(scripts/fetch-life.ts·build-toilet.ts). 사실만, 순위·판정 없음.
-import { pharmacies, toilets } from './life.ts';
+import { pharmacies, clinics, toilets } from './life.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 
 type Geo = { features: { properties: { k: string; c: string } }[] };
@@ -27,12 +27,19 @@ export const PHARM: Pharmacy[] = pharmacies().flatMap(([id, name, lat, lng, code
   const w = where.get(code); if (!w) return [];
   return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h) }];
 });
+/** 밤·주말 병원(2026-12-03): 약국과 같은 모양 + 종별. 시간 글자·핀 글자는 약국 함수를 같이 쓴다 */
+export interface Clinic extends Pharmacy { div: string }
+export const CLINIC: Clinic[] = clinics().flatMap(([id, name, lat, lng, code, addr, tel, h, div]) => {
+  const w = where.get(code); if (!w) return [];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h), div }];
+});
 /** 평일(월~금) 가장 흔한 시간 */
 const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };
 const range = (r: [string, string] | null) => (r ? `${t(r[0])}~${Number(r[1]) > 2400 ? `새벽 ${t(String(Number(r[1]) - 2400).padStart(4, '0'))}` : t(r[1])}` : '쉼');
 export const pharmFacts = (p: Pharmacy) => ({
   weekday: weekday(p), sat: p.days[5], sun: p.days[6], hol: p.days[7],
   /** 평일 밤 9시 넘어서까지 */ late: p.days.slice(0, 5).some((d) => end(d) >= 2100),
+  /** 공휴일 */ holiday: !!p.days[7],
 });
 export const pharmHoursText = (p: Pharmacy) => { const f = pharmFacts(p); return `평일 ${range(f.weekday)} · 토 ${range(f.sat)} · 일 ${range(f.sun)}${f.hol ? ` · 공휴일 ${range(f.hol)}` : ''}`; };
 /** 핀 글자: 평일 문 닫는 시각(~22시), 자정 넘으면 '~자정' */
@@ -84,4 +91,5 @@ export function regions<T extends { sido: SidoSlug; sg: string }>(list: T[], sid
   return [...by].map(([sg, xs]) => ({ sg, name: sggName(sido, sg), list: xs })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 export const pharmPath = (s?: SidoSlug, sg?: string) => `/pharmacy/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
+export const clinicPath = (s?: SidoSlug, sg?: string) => `/clinic/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const toiletPath = (s?: SidoSlug, sg?: string) => `/toilet/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;

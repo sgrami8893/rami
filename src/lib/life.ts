@@ -7,7 +7,7 @@ type Rows = { at?: string; base?: string; rows: (string | number)[][] };
 const files = import.meta.glob<{ default: unknown }>('../data/life/*.json', { eager: true });
 const get = <T>(n: string) => (files[`../data/life/${n}.json`]?.default as T | undefined) ?? null;
 const age = get<{ ym: string; d: Record<string, number[]> }>('age');
-const pop = get<Pop>('pop'), hh = get<Pop>('hh'), pharm = get<Rows>('pharmacy'), toilet = get<Rows>('toilet');
+const pop = get<Pop>('pop'), hh = get<Pop>('hh'), pharm = get<Rows>('pharmacy'), clinic = get<Rows>('clinic'), toilet = get<Rows>('toilet');
 const toiletGeo = get<Record<string, [number, number]>>('toilet-geo') ?? {};
 
 const countBy = (rows: (string | number)[][] | undefined, col: number) => {
@@ -40,7 +40,7 @@ export function lifeOf(code: string | null | undefined): DongLife | null {
 }
 
 /** 기준 시점(화면 '2026년 11월 말 기준' 등) */
-export const LIFE_BASIS = { age: age?.ym ?? null, pop: pop?.ym ?? null, hh: hh?.ym ?? null, pharm: pharm?.at ?? null, toilet: toilet?.base ?? null };
+export const LIFE_BASIS = { age: age?.ym ?? null, pop: pop?.ym ?? null, hh: hh?.ym ?? null, pharm: pharm?.at ?? null, clinic: clinic?.at ?? null, toilet: toilet?.base ?? null };
 
 const median = (xs: number[]) => { const a = xs.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 /** 수도권 동(인구 자료가 있는 법정동·리) 가운데 값. 비교 문장에만 쓴다('수도권 동 가운데 값 N명') */
@@ -60,5 +60,7 @@ export const AGE_ALL = (() => {
 
 /** 지도용 약국: [id, 이름, 위도, 경도, 동코드, 주소, 전화, 요일별 시간(월…일, 공휴일 'HHMM-HHMM' '|' 8칸)] */
 export const pharmacies = () => (pharm?.rows ?? []) as [string, string, number, number, string, string, string, string][];
+/** 밤·주말 병원(2026-12-03): 약국과 같은 칸 + 9번째 종별(의원·병원·종합병원). 평일 밤 9시 넘어·일요일·공휴일 중 하나라도 여는 곳만(scripts/fetch-life.ts) */
+export const clinics = () => (clinic?.rows ?? []) as [string, string, number, number, string, string, string, string, string][];
 /** 공중화장실: all = [관리번호, 이름, 구분, 주소, 동코드, 개방시간, 표시(b 비상벨·d 기저귀·a 장애인용·c CCTV), 전화], geo = { 주소: [위도, 경도] }(PC에서 geo-toilets) */
 export const toilets = { all: (toilet?.rows ?? []) as string[][], geo: toiletGeo };

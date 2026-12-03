@@ -5,6 +5,7 @@
 //    라이선스 원문: public/licenses/tabler-icons-MIT.txt (사이트 /licenses/tabler-icons-MIT.txt)
 export const ICONS = {
  "pill": "<path d=\"M5.6 18.4a4 4 0 0 1 0-5.6l7.2-7.2a4 4 0 0 1 5.6 5.6l-7.2 7.2a4 4 0 0 1-5.6 0Z\"/><path d=\"M9.2 9.2l5.6 5.6\"/><circle class=\"kd\" cx=\"7.9\" cy=\"16.1\" r=\"1.4\"/>",
+ "clinic": "<path d=\"M4 20V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5Z\"/><path d=\"M12 8.5v7M8.5 12h7\"/>",
  "toilet": "<path d=\"M4 20V9a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5Z\"/><circle cx=\"9.3\" cy=\"8.6\" r=\"1.2\"/><path d=\"M9.3 11v5M7.6 12.6h3.4\"/><path d=\"M14.7 11l-1.6 3.6h3.2Z\"/><path d=\"M14.7 14.6V16\"/><circle class=\"kd\" cx=\"14.7\" cy=\"8.6\" r=\"1.2\"/>",
  "map-life": "<path d=\"M3.5 19V7.2l5-2.2 7 2.6 5-2.1v11.8l-5 2.2-7-2.6Z\"/><path d=\"M8.5 5v11.9M15.5 7.6v11.9\"/><circle class=\"kd\" cx=\"12\" cy=\"11.5\" r=\"1.6\"/>",
  "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.4 15.4 20 20\"/><circle class=\"kd\" cx=\"10.5\" cy=\"10.5\" r=\"1.9\"/>",

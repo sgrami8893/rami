@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .node-version, cache: npm }
       - run: npm ci
-      - run: npm run fetch-life -- --only clinic
+      - run: npm run fetch-life -- --sample 2>&1 | grep -A40 "병·의원" | grep -E "===|dutyName" | head -60
+      - run: npm run fetch-life -- --only clinic --force
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/data/life/clinic.json src/data/life.report.json

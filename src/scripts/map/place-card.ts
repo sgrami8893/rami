@@ -66,13 +66,13 @@ const toiletDays = (open: string): ([string, string] | null)[] | null => {
 export type PlacePt = { name: string; href: string; lat: number; lng: number };
 /** 카드 안 HTML. 자료를 못 받으면 길찾기만 있는 짧은 카드 */
 // 전화는 약국만: 화장실 번호는 관리 부서라 가는 사람이 걸 일이 없다(2026-12-01 사용자 '화장실 전화는 왜 있어?')
-export async function placeCardHtml(tool: 'pharmacy' | 'toilet', p: PlacePt) {
+export async function placeCardHtml(tool: 'pharmacy' | 'clinic' | 'toilet', p: PlacePt) {
   initCopy();
   const got = await detailOf(tool, p.href);
   const row = got?.row ?? null;
   const [addr = '', tel = ''] = row ?? [];
   let head = '', body = '';
-  if (tool === 'pharmacy') {
+  if (tool !== 'toilet') {
     const days = (row?.[2] ?? '').split('|').map((x) => (x ? (x.split('-') as [string, string]) : null));
     while (days.length < 8) days.push(null);
     const s = statusLine(days);
@@ -86,8 +86,9 @@ export async function placeCardHtml(tool: 'pharmacy' | 'toilet', p: PlacePt) {
     const fl = [...flags].map((f) => FLAG[f]).filter(Boolean);
     body = (kind ? `<p class="pd-kind">${esc(kind)}</p>` : '') + (fl.length ? `<ul class="pd-fl" aria-label="있는 시설">${fl.map((f) => `<li>${f}</li>`).join('')}</ul>` : '');
   }
-  const way = `<div class="pd-act"><a class="v-btn pri" href="${esc(kakaoTo(p.name, p.lat, p.lng))}" target="_blank" rel="noopener noreferrer">${ic('direction-sign')}길찾기<span class="sr-only">(카카오맵, 새 창)</span></a>${tel && tool === 'pharmacy' ? `<a class="v-btn sec" href="tel:${esc(tel)}">${ic('phone')}전화</a>` : ''}</div>`;
+  const way = `<div class="pd-act"><a class="v-btn pri" href="${esc(kakaoTo(p.name, p.lat, p.lng))}" target="_blank" rel="noopener noreferrer">${ic('direction-sign')}길찾기<span class="sr-only">(카카오맵, 새 창)</span></a>${tel && tool !== 'toilet' ? `<a class="v-btn sec" href="tel:${esc(tel)}">${ic('phone')}전화</a>` : ''}</div>`;
   const ad = addr ? `<p class="pd-addr"><span>${esc(addr)}</span><button type="button" data-copy="${esc(addr)}" aria-label="주소 복사">${ic('copy', 16)}<span>복사</span></button></p>` : '';
-  const note = tool === 'pharmacy' ? '<p class="pd-note">건강보험심사평가원 자료예요. 공휴일·사정에 따라 다를 수 있으니 급하면 전화로 확인해 주세요.</p>' : '<p class="pd-note">지자체 공중화장실 자료예요. 현장 사정에 따라 다를 수 있어요.</p>';
+  // 출처 바로잡음(2026-12-03): 약국·병원 시간은 국립중앙의료원 자료. 병원은 진료·예약을 하지 않고 전화로 넘긴다(전문 앱 상생)
+  const note = tool === 'clinic' ? '<p class="pd-note">국립중앙의료원 자료예요. 점심시간·접수 마감은 따로 있을 수 있으니 가기 전에 전화로 확인해 주세요.</p>' : tool === 'pharmacy' ? '<p class="pd-note">국립중앙의료원 자료예요. 공휴일·사정에 따라 다를 수 있으니 급하면 전화로 확인해 주세요.</p>' : '<p class="pd-note">지자체 공중화장실 자료예요. 현장 사정에 따라 다를 수 있어요.</p>';
   return { html: `${head}${ad}${body}${way}<div class="pd-chk" data-chk-host></div>${note}`, id: got?.id ?? null };
 }

@@ -92,14 +92,14 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/bld-reg.report.json')?.updated),
   },
   {
-    id: 'life-api', name: '생활 자료(인구·나이대·약국)',
-    files: ['src/data/life/pop.json', 'src/data/life/age.json', 'src/data/life/pharmacy.json', 'src/data/life.report.json'],
-    origin: '행안부 주민등록 인구·세대(15108071)·나이대(15108074), 국립중앙의료원 약국(15000576)', cycle: '매월(월말 기준, 다음 달 초 공개)',
+    id: 'life-api', name: '생활 자료(인구·나이대·약국·밤·주말 병원)',
+    files: ['src/data/life/pop.json', 'src/data/life/age.json', 'src/data/life/pharmacy.json', 'src/data/life/clinic.json', 'src/data/life.report.json'],
+    origin: '행안부 주민등록 인구·세대(15108071)·나이대(15108074), 국립중앙의료원 약국(15000576)·병·의원(15000736)', cycle: '매월(월말 기준, 다음 달 초 공개)',
     mode: 'auto', how: 'life-data.yml 매달 15일 03:47', maxAgeDays: 40,
-    asOf: (c) => { const r = c.json('src/data/life.report.json'); return [r?.pop?.at, r?.pharm?.at].map(d10).filter(Boolean).sort()[0] ?? null; },
+    asOf: (c) => { const r = c.json('src/data/life.report.json'); return [r?.pop?.at, r?.pharm?.at, r?.clinic?.at].map(d10).filter(Boolean).sort()[0] ?? null; },
     extra: (c) => {
       const r = c.json('src/data/life.report.json'); const out: string[] = [];
-      for (const [k, n] of [['pop', '인구'], ['pharm', '약국']] as const) {
+      for (const [k, n] of [['pop', '인구'], ['pharm', '약국'], ['clinic', '병원']] as const) {
         const e = r?.[`${k}Error`];
         if (e && (!r?.[k]?.at || d10(e.at)! >= r[k].at)) out.push(`${n} 자료를 마지막으로 받을 때 오류: ${e.msg}`);
       }
