@@ -70,7 +70,7 @@ const night = kidsNight(homes.length >= 10 ? [homes.reduce((a, h) => a + h[0], 0
 // 따릉이(서울만): '서울 더 보기'에만. 집들 가운데(없으면 동 가운데)
 const bike = sido === 'seoul' ? bikeNear(homes.length >= 10 ? [homes.reduce((a, h) => a + h[0], 0) / homes.length, homes.reduce((a, h) => a + h[1], 0) / homes.length] : center) : null;
 // 지도 핀: 생활 가게(종류마다 가장 가까운 곳) 먼저, 그다음 천·공원·볼거리·축제
-const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
+const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.n!, kind: x.label, d: x.close ?? undefined, noName: x.k === 'bike', ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
 const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
 const tourPts = placePts;
 // 생활 눈금자(2026-12-02 '글보다 그래프'): 수도권 동 가운데와 견줄 수 있는 것만(20~30대·아이 비율, 역에서 오르막). 사람 수처럼 견줄 게 없는 건 글 그대로

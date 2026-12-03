@@ -7,7 +7,7 @@
 //  ④ 옆 동 구경 — 가까운 동 바로 가기(내 월세를 넣었으면 차이 숫자도).
 import { dv } from './dv.ts';
 import { setTour, type TourPt } from './map/tour.ts';
-import { isOpenNow, hoursFromCol } from './open-now.ts';
+import { isOpenNow, hoursFromCol, closesAt } from './open-now.ts';
 import { kstNow } from '../../scripts/lib/hours.ts';
 import { nearPark, type ParkRow } from '../../scripts/lib/parks.ts';
 import { walkMin } from '../../scripts/lib/tour.ts';
@@ -173,9 +173,14 @@ function w10Row(box: HTMLElement, code: string, name: string, R: number, mine: b
   });
   const show = () => {
     const { op, oc } = paint();
-    const pin = (lat: number, lng: number, n: string, t: string, ic: string): TourPt => ({ n, k: 'shop', ic, lat, lng, t, href: `https://map.kakao.com/link/map/${encodeURIComponent(n)},${lat},${lng}`, ext: true });
-    const pts: TourPt[] = [...op.map((p) => pin(p[0], p[1], p[2], '지금 열어요', 'pill')), ...oc.map((p) => pin(p[0], p[1], p[2], '지금 진료', 'clinic')),
-      ...w.pk.map((p) => ({ ...pin(p[1], p[2], p[0], p[3] <= 0 ? '바로 앞' : `${p[3]}분`, ''), k: 'park' as const })), ...w.mt.map((p) => pin(p[0], p[1], p[2], '마트', 'mart'))];
+    // 핀: 이름 위, 걸어서 N분 아래(2026-12-03 사용자 '이름 보여줘'). 누르면 카드에 종류·닫는 시각, 길찾기는 카드 안 링크
+    const mins = (lat: number, lng: number) => { const k = Math.cos((w.c[0] * Math.PI) / 180); const n = walkMin(Math.hypot(lat - w.c[0], (lng - w.c[1]) * k) * 111_320); return n <= 0 ? '바로 앞' : `${n}분`; };
+    const until = (h: string, all: number) => (all === 1 ? '24시간 열어요' : closesAt(hoursFromCol(h), now) ?? undefined);
+    const pin = (lat: number, lng: number, n: string, kind: string, ic: string, d?: string, t = mins(lat, lng)): TourPt => ({ n, kind, d, k: 'shop', ic, lat, lng, t, href: `https://map.kakao.com/link/map/${encodeURIComponent(n)},${lat},${lng}`, ext: true });
+    const pts: TourPt[] = [...op.map((p) => pin(p[0], p[1], p[2], '약국', 'pill', `지금 열어요${until(p[3], p[4]) ? ` · ${until(p[3], p[4])}` : ''}`)),
+      ...oc.map((p) => pin(p[0], p[1], p[2], '밤·휴일 병원', 'clinic', `지금 진료해요${until(p[3], p[4]) ? ` · ${until(p[3], p[4])}` : ''}`)),
+      ...w.pk.map((p) => ({ ...pin(p[1], p[2], p[0], '공원', '', p[4] >= 10_000 ? `넓이 약 ${(p[4] / 10_000).toFixed(1)}만㎡` : undefined, p[3] <= 0 ? '바로 앞' : `${p[3]}분`), k: 'park' as const })),
+      ...w.mt.map((p) => pin(p[0], p[1], p[2], '마트', 'mart', '운영시간 자료가 없어요'))];
     const dots = [...w.ph.filter((p) => !op.includes(p)), ...w.cl.filter((p) => !oc.includes(p))].map((p) => [p[0], p[1]] as [number, number]);
     setTour({ pts, dots, circle: { c: w.c, r: R, t: '걸어서 10분' }, home: at === 'home' ? '우리 집' : at === 'spot' ? '고른 자리' : `${name} 가운데`, label: `${name} 걸어서 10분`, fit: 'circle', maxZoom: 16 });
     document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'half' }));
