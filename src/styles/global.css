@@ -3211,3 +3211,10 @@ html .leaflet-map-pane .leaflet-marker-icon.kk-out { opacity: 0; transition: opa
 .pc-list b { font-weight: 800; color: #1F3D36; white-space: nowrap; }
 .pc-list b small { font-size: .74em; color: #4F7A6E; }
 .pc-list svg { flex: none; color: #8AA39C; }
+/* 동 화면 생활 줄: 이름이 좁아 '역 막차'가 두 줄로 쪼개지던 것(2026-12-03 점검) */
+.kokd-life li > span { flex: none; white-space: nowrap; }
+/* 폰 목록 화면(동네 찾기·출퇴근지·담은 곳 등)도 맨 위에 같은 흰 칸(로고·찾기)을 둔다(2026-12-03 사용자 '상단 페이지마다 달라') */
+@media (max-width: 1023px) {
+  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) .v-hd { visibility: visible; }
+  html.msheet[data-sheet="full"]:not(:has(#main .v-place)) #main { padding-top: calc(72px + env(safe-area-inset-top)); }
+}
