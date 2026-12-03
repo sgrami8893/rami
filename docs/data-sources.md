@@ -52,6 +52,15 @@
 
 시안·테스트용 가짜 자료(`*.mock.json`, `rent-buildings.mock/`)는 갱신 대상이 아니에요. 지도 배경(VWorld 타일)은 실시간으로 불러와서 갱신할 게 없고, 키 만료만 챙겨요. 동네 한 표·정보 확인 개수는 사용자가 누를 때 바로 쌓이는 값이라(Cloudflare D1) 받을 자료가 없어요. '확인 필요'로 모인 장소는 [docs/participate.md](participate.md) 순서로 원천 자료와 견줘 고쳐요.
 
+## 날짜별 기록(2026-12-03)
+
+위 자료는 갱신 때마다 덮어써져요. 그래서 매주 일요일 06:37(한국 시각) `.github/workflows/data-history.yml`이 동·건물 요약값을 이 저장소의 **`data-history` 브랜치**에 날짜 폴더(`YYYY/YYYY-MM-DD/`)로 남겨요. 시간이 쌓일수록 우리만 가진 흐름(동네 월세·재계약 오른 폭·막차·가게까지 분)이 돼요.
+
+- 남기는 것: `rent`(동·시군구 전월세 가운데 값·건수·재계약 %), `day`(동마다 '여기 살면 하루' 숫자 — 동 화면과 같은 계산), `bld`(건물별 최근 12개월 거래 수·가운데 값, 달마다 한 번), `care`(법정동 약국·밤 병원 곳 수), `park`(공영주차장 곳·면 수), `lasttrain`(역별 막차), `crowd`(출근길 붐빔). 원자료 한 건·가게 이름·전화·개인 정보는 넣지 않아요.
+- 같은 내용이면 다시 쓰지 않아요(`index.json`의 hash). 한 해 수십 MB 안쪽.
+- 왜 별도 브랜치: 무료이고 지워지지 않아요. Actions 보관 파일은 최대 90일이라 탈락, 릴리스 첨부는 줄마다 비교가 안 돼서 탈락. 사이트 빌드에 안 들어가 Pages 파일 한도·배포와 상관없어요. **dev·main에 병합하지 않아요.**
+- 내 PC에서: `node scripts/data-history.ts --out .cache/history`(만들기만). 묶음 추가는 `scripts/history/collect.ts`.
+
 ## 왜 어떤 건 PC에서만 되나요
 
 GitHub Actions(해외 서버)에서는 `apis.data.go.kr`·`api.data.go.kr`·`api.odcloud.kr`이 열려서 공공데이터포털 API는 전부 자동으로 받아요. 하지만 `localdata.go.kr`(발급기 CSV), `juso.go.kr`(주소정보 DB·도형), 공공데이터포털 **파일 내려받기**는 해외 접속이 막히거나 로그인·수동 내려받기가 필요해서 사용자 PC가 필요해요. 좌표는 VWorld 지오코더를 쓰지 않아요(받은 결과 저장 금지 약관) → PC의 내비게이션용DB로 찾아요.
