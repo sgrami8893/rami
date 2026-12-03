@@ -407,7 +407,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 폰(마우스 올리기 없음)은 알약 위 줄에 건물 이름도(2026-12-03 사용자 '모바일은 핀에 이름도'). 괄호 지번은 빼고 7자까지, 이름이 지번뿐이면 안 붙임
   const touch = () => matchMedia('(hover: none)').matches;
   const nameOf = (b: B) => { const n = (b.name || '').replace(/\([^)]*\)/g, '').trim(); return !n ? '' : n.length > 7 ? `${n.slice(0, 6)}…` : n; };
-  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label) + 4, p.area.length * 8 + 34, touch() ? nameOf(b).length * 12 + 34 : 0); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
+  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label) + 12, p.area.length * 8 + 44, touch() ? nameOf(b).length * 12 + 44 : 0); }; // 잎 곡선에서 글자를 띄운 만큼(2026-12-03 '너무 붙어') // 면적 줄 '59㎡·18평'이 더 길 수 있음
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
   // 알약은 다시 배치할 때 그대로인 것은 그 자리에 두고(깜빡임 없음), 새로 생긴 것만 살짝 커지며 나타나고 빠지는 것은 흐려지며 사라진다
   // (2026-11-30 사용자 '전월세도 주차장처럼 애니메이션으로 접히고 펼쳐지게')
