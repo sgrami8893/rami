@@ -1,0 +1,56 @@
+# 동마다 새로 올라온 전월세 계약 받기(2026-12-03). 매일 05:07(한국 시각)에 이번 달·지난달을 받아 전날과 견줘
+# 새로 생긴 줄만 src/data/rent-new.json(최근 8일)에 더하고 dev에 커밋한다 → 하루 세 번 묶음 배포 때 사이트에 실림(빌드 수 안 늘림).
+# 비밀값 DATA_GO_KR_KEY(데이터 자동 갱신과 같은 키). 하루 약 600번 호출(종류마다 300번 안쪽, 무료 1만 번 안).
+# 전날 지문은 Actions 캐시(.cache/rent-new)에 둔다. 매일 쓰니 7일 지워짐 걱정 없음. 캐시가 없으면 그날은 기준만 잡는다.
+name: 새 전월세 계약 받기
+on:
+  schedule:
+    - cron: '7 20 * * *' # 매일 05:07(한국 시각)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rent-new
+  cancel-in-progress: false
+jobs:
+  rent-new:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: 전날 지문 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/rent-new
+          key: rent-new-${{ github.run_id }}
+          restore-keys: rent-new-
+      - name: 받기
+        run: npm run fetch-rent-new 2>&1 | tr '\r' '\n' | { grep -v '받은 ' || true; }; exit ${PIPESTATUS[0]}
+      - name: 지문 저장
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/rent-new
+          key: rent-new-${{ github.run_id }}
+      - name: 검사
+        run: node --test scripts/test/rent-new.test.ts
+      - name: 커밋
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/rent-new.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "새 전월세 계약 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
+            sleep 10
+          done
+          exit 1

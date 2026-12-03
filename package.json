@@ -13,6 +13,7 @@
     "mock-data": "node scripts/mock-data.ts",
     "fetch-parking": "node --env-file-if-exists=.env scripts/fetch-parking.ts",
     "fetch-rent": "node --max-old-space-size=6144 --env-file-if-exists=.env scripts/fetch-rent.ts",
+    "fetch-rent-new": "node --max-old-space-size=2048 --env-file-if-exists=.env scripts/fetch-rent-new.ts",
     "fetch-sale": "node --max-old-space-size=6144 --env-file-if-exists=.env scripts/fetch-sale.ts",
     "mock-sale": "node scripts/mock-sale.ts",
     "geo-kiosks": "node --max-old-space-size=6144 scripts/geo-kiosks.ts",
