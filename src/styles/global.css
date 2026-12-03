@@ -3164,6 +3164,28 @@ html body .ex-wrap .ex-lbl:not(.is-plain):not(:has(s)) b { padding: 4px 14px 5px
 html body .ex-wrap:hover .ex-lbl:not(.is-plain), html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) { background: #E6F1EC; filter: drop-shadow(0 2px 3px rgb(20 40 34 / .24)) drop-shadow(0 6px 14px rgb(20 40 34 / .2)); }
 html body .ex-wrap:hover .ex-lbl:not(.is-plain) b, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) b { background: #2E5C51; color: #fff; }
 html body .ex-wrap:hover .ex-lbl:not(.is-plain) s, html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) s { color: #1F3D36; }
+/* 고른 이름표의 띠가 옛 '검은 알약' 규칙(.ex-lbl.is-sel b 모서리 8px·안쪽 여백)을 물려받아 오른쪽 위가 둥글게 바뀌었다(2026-12-03 사용자 '누르면 초록 띠 모양이 변해') */
+html body .ex-wrap .ex-lbl.is-sel:not(.is-plain) b { border-radius: 0; padding: 3px 12px 2px 18px; }
+html body .ex-wrap .ex-lbl.is-sel:not(.is-plain):not(:has(s)) b { padding: 4px 14px 5px 18px; }
+
+/* 폰 위 칸 하나로(2026-12-03 사용자 '상단 페이지마다 달라'): 지도 화면(동네 칸)·홈·동네 찾기·지도 없는 화면 모두
+   같은 흰 둥근 칸(위 12px, 높이 48px) + 같은 크기 로고(새싹 판 32px + 글자 19px). 글자 로고는 새싹이 위로 솟아 그림 칸 아래쪽에
+   글자 몸통이 있어 판 가운데보다 처져 보였다(사용자 '로고랑 글씨 중간 맞았으면') → 글자 몸통이 판 가운데에 오게 15% 올림 */
+.v-place .pl-logo .wm svg { transform: translateY(-15%); }
+@media (max-width: 1023px) {
+  .v-hd .v-logo .kk-wm { --h: 19px !important; }
+  .v-hd .v-logo .wm svg { transform: translateY(-15%); }
+  .v-hd .v-logo .v-logo-tile { --s: 32px !important; }
+  .v-hd .v-logo { gap: 6px; margin-right: 0; }
+  .v-hd .v-logo .wm { margin-left: 0; }
+  /* 지도 없는 화면(소개·가이드 등)도 같은 흰 둥근 칸 */
+  html:not(.msheet) .v-hd { position: sticky; top: 12px; margin: 12px 12px 0; height: 48px; padding: 0 4px 0 6px; gap: 6px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgb(20 40 34 / .12), 0 6px 18px rgb(20 40 34 / .12); }
+  html:not(.msheet) .v-hd .v-hsearch { background: transparent; padding: 0 10px; }
+  /* 홈·동네 찾기 지도 화면도 동네 칸과 같은 높이·그림자 */
+  html.msheet:not(:has(#main .v-place)) .v-hd { height: 48px; box-shadow: 0 1px 3px rgb(20 40 34 / .12), 0 6px 18px rgb(20 40 34 / .12); }
+}
+/* 폰 건물 상세: 본문 위 여백(12px) 때문에 고정 머리가 12px 내려와 붙어, 그 틈으로 스크롤한 내용(전세·월세 칩 등)이 비쳤다(2026-12-03 사용자 캡처) */
+@media (max-width: 1023px) { html.msheet.m-full #main { padding-top: 0 !important; } }
 
 /* ── 핀 움직임(2026-12-03 사용자 '지도 레이어·핀에 애니메이션', src/scripts/map/motion.ts) ──
    처음 나타날 때(지도 열기·확대 단계 바뀜·레이어 켜고 끔)만 자리(꼭짓점)에서 톡 커지며, 가운데에서 가까운 것부터 차례로.
