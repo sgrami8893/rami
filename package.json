@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/preload-map.ts",
     "preview": "astro preview",
     "update-data": "node scripts/build-data.ts",
     "mock-data": "node scripts/mock-data.ts",

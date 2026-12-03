@@ -274,8 +274,9 @@ function setup() {
   });
   LG.addEventListener('change', () => { if (LG.matches) { closeSheet(true); closeCard(); ensure().catch(() => {}); } layer?.resize(); }, sig);
   if (LG.matches) {
-    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 50));
-    idle(() => ensure().catch(() => {}));
+    // 첫 화면은 바로(2026-12-03 개선 20: 한가한 때를 기다리다 이름표가 늦었다). 다른 화면은 한가할 때, 길어도 0.3초 안에
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    if (canvas.dataset.kind === 'explore' || !idle) ensure().catch(() => {}); else idle(() => ensure().catch(() => {}), { timeout: 300 });
   }
 
   // ---- 목록 ↔ 지도 ----

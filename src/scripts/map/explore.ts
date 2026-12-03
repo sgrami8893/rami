@@ -55,6 +55,8 @@ const readCand = (): string[] => { try { const v = JSON.parse(localStorage.getIt
 const writeCand = (v: string[]) => { try { localStorage.setItem(CAND_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
 export async function mount(ctx: Ctx): Promise<Layer> {
+  // 이름표 자료는 지도를 만들기 전에 받기 시작(첫 화면은 <link rel=preload>로 이미 받는 중)
+  const idxP = loadIdx();
   const { L, map } = await createMap(ctx.canvas);
   const ac = new AbortController();
   const { signal } = ac;
@@ -64,7 +66,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const lbl = L.layerGroup().addTo(map);
   let idx: { sgg: Sg[]; dong: Dg[] } | null = null;
   // 이름표 자료는 지도가 뜨기 전부터 받기 시작하고, 받는 동안 지도 위에 한 줄(2026-12-03 버그 26: 폰 첫 화면이 몇 초 동안 이름표 없는 지도였다)
-  const idxP = loadIdx();
   const ld = document.createElement('p'); ld.className = 'ex-load'; ld.setAttribute('role', 'status'); ld.textContent = '동네 이름표를 불러오는 중이에요';
   wrap.append(ld);
   void idxP.then((v) => { idx ??= v; ld.remove(); });

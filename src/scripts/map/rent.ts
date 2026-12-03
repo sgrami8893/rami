@@ -194,7 +194,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     labels.clearLayers(); labelItems = [];
     if (kokOn() && kokInfo?.only) return; // 담은 동네 나란히: 담은 동네 카드만(kok:info가 따로 그림)
     // 동네 찾기 전용 지도: 결과 전엔 전월세 가격 이름표를 띄우지 않는다. 멀리(시·군·구 단계)선 결과 3곳만(drawKokTop)
-    if (kokOn() && (!kokHit || vl() === 'sgg')) { drawKokTop(); return; }
+    // 고르기 전(2026-12-03 개선 22: 지도가 비어 보였다): 값 없이 이름만 옅게. 시·군·구 단계는 시군구 이름, 가까이는 동 이름
+    if (kokOn() && !kokHit) {
+      kokTopL.clearLayers();
+      const view0 = map.getBounds().pad(0.1);
+      if (vl() === 'sgg') { for (const f of sgg.features) { const p = f.properties; if (view0.contains(p.l)) addLabel(p.l, p.nm, null, p.n, true, sggByF.get(p.f)); } }
+      else for (const [, lyr] of dongAll) { const p = lyr.feature.properties; if (view0.contains(p.l)) addLabel(p.l, p.k, null, p.n, true, lyr, true); }
+      requestAnimationFrame(layoutLabels); return;
+    }
+    if (kokOn() && vl() === 'sgg') { drawKokTop(); return; }
     kokTopL.clearLayers();
     const k = mode().k;
     const view = map.getBounds().pad(0.1);

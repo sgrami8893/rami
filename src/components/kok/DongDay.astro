@@ -15,7 +15,7 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   <section class="dday" aria-labelledby="dday-h">
     <h2 id="dday-h" class="dday-h">{dong}에 살면 하루</h2>
     <ol class="dA">
-      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}</div></li>)}
+      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}{r.s2 && <p class="s2">{r.s2}</p>}</div></li>)}
     </ol>
     {kid && (
       <details class="dkid" data-kid>
@@ -48,6 +48,7 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .l { font-size: 13px; color: #4B5563; font-weight: 600; }
   .v { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
   .s { font-size: 12.5px; color: #6B7280; }
+  .s2 { font-size: 13px; color: #1B1F26; font-weight: 600; margin-top: 2px; }
   /* A */
   .dA { list-style: none; padding: 0; margin: 0; position: relative; }
   .dA li { display: grid; grid-template-columns: 52px 14px 1fr; gap: 0 10px; padding: 7px 0; position: relative; }

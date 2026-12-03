@@ -1,0 +1,45 @@
+# 교차 점검 자동(2026-12-03 개선 25). 핀 연 채 메뉴 바꾸기·뒤로·새로고침을 PC·폰으로 돌린다(scripts/e2e/cross-audit.mjs, 20분쯤).
+# 사용자 결정(개선 30): 배포마다는 화면 글자 검사만, 교차 점검은 매주 전체 점검 때만 → 일요일 20:00 전체 점검 전에 dev 미리보기로 돌려 결과를 요약에 남긴다.
+# 수동 실행: Actions 탭 → '교차 점검' → Run workflow(주소를 비우면 dev 미리보기).
+name: 교차 점검
+on:
+  schedule:
+    - cron: '7 10 * * 0' # 매주 일요일 19:07(한국 시각)
+  workflow_dispatch:
+    inputs:
+      site:
+        description: 점검할 주소(비우면 dev 미리보기)
+        required: false
+  pull_request:
+    paths: ['.github/workflows/cross-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cross-audit
+  cancel-in-progress: true
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BASE: ${{ inputs.site || 'https://dev.dongnekokkok.pages.dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 브라우저 준비
+        run: |
+          npm i -g playwright@1 >/dev/null
+          npx -y playwright@1 install --with-deps chromium >/dev/null
+      - name: 교차 점검(PC·폰)
+        run: |
+          NODE_PATH=$(npm root -g) node scripts/e2e/cross-audit.mjs 2>&1 | tee cross.log; s=${PIPESTATUS[0]}
+          { echo "### 교차 점검 ($BASE)"; echo '```'; grep -E "✗|돌림|문제|runs|모두" cross.log | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-audit
+          path: scripts/e2e/out/cross.json
+          retention-days: 30
