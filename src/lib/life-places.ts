@@ -86,8 +86,15 @@ export function toiletTag(open: string) {
 }
 export interface Toilet { id: string; name: string; kind: string; addr: string; code: string; sido: SidoSlug; sg: string; dong: string; open: string; flags: string; tel: string; lat: number | null; lng: number | null }
 const tRows = toilets.all;
+// 원자료 정리(2026-12-03 버그 찾기 44번): 이름의 줄바꿈·겹친 빈칸은 한 칸으로, '(공사중)'·'폐쇄'는 빼고, 이름·주소가 같은 중복(916곳)은 하나만
+const tSeen = new Set<string>();
 export const TOILET: Toilet[] = tRows.flatMap((r) => {
-  const [id, name, kind, addr, code, open, flags, tel] = r as string[];
+  const [id, name0, kind, addr, code, open, flags, tel] = r as string[];
+  const name = String(name0 ?? '').replace(/\s+/g, ' ').trim();
+  if (/공사\s*중|폐쇄|폐업/.test(name)) return [];
+  const key = `${name.replace(/\s/g, '')}|${String(addr ?? '').replace(/\s/g, '')}`;
+  if (tSeen.has(key)) return [];
+  tSeen.add(key);
   const w = where.get(code) ?? null;
   // 동 코드가 없으면(도로명만 있는 주소) 주소 앞머리로 시·군·구만
   if (!w) return [];
