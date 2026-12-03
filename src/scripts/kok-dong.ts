@@ -13,6 +13,7 @@ import { kcSeg, esc as kesc } from '../lib/kc.ts';
 import { getMyDong, setMyDong, isMyDongPage } from './my-dong.ts';
 import { closesAt, isOpenNow, hoursFromCol, todayKey } from './open-now.ts';
 import { kstNow } from '../../scripts/lib/hours.ts';
+import { funnel } from './funnel.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -34,6 +35,11 @@ function mount(root: HTMLElement) {
   // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
   const back = root.querySelector<HTMLAnchorElement>('[data-kok-back]');
   if (back && P.toString()) { back.href = `/kok/${qs}`; const t = back.querySelector('span'); if (t) t.textContent = '동네 찾기'; }
+  // 동네 찾기 단계 세기(개선 34): 동네 찾기 결과에서 온 사람이 이 동의 전월세(시세·집 구경)로 넘어가면 'rent' 한 번. 단계 이름 말고는 안 보냄
+  if (P.toString()) {
+    const ev = funnel();
+    root.addEventListener('click', (e) => { const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/rent/"]'); if (a && !a.pathname.startsWith('/rent/move')) ev('rent'); });
+  }
   // 담기 버튼은 둘(내 조건 칸, 맨 아래 '끝까지 봤어요' 칸): 같은 상태로 함께 바뀐다
   const adds = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
   let cand: string[] = [];
