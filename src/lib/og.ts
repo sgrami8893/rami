@@ -3,5 +3,5 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 export const rentOg = (sido: string, slug: string) => {
   const rel = `/og/rent/${sido}__${slug}.jpg`;
-  return existsSync(join(process.cwd(), 'public', rel)) ? `${rel}?v=5` : undefined;
+  return existsSync(join(process.cwd(), 'public', rel)) ? `${rel}?v=6` : undefined;
 };
