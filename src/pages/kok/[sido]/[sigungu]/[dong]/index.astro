@@ -11,6 +11,7 @@ import DongArt from '../../../../../components/kok/DongArt.astro';
 import DongShops from '../../../../../components/kok/DongShops.astro';
 import { shopsNear, shopsCover, shopSources, kidsNight, bikeNear } from '../../../../../lib/shops.ts';
 import DongDay from '../../../../../components/kok/DongDay.astro';
+import DongNewDeals from '../../../../../components/kok/DongNewDeals.astro';
 import { dayRows, daySeo } from '../../../../../lib/dong-day.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
@@ -119,6 +120,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
+    {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신) */}
+    <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
     <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
     {(life?.pop != null || tour.walk) && (
       <ul class="kokd-facts" aria-label="이 동네에서 가까운 것">

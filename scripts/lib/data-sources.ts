@@ -137,6 +137,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/night.json')?.barsAt || c.json('src/data/life/night.json')?.at),
   },
   {
+    id: 'rent-new', name: '동마다 새로 올라온 전월세 계약(최근 8일, 2026-12-03)',
+    files: ['src/data/rent-new.json'],
+    origin: '국토교통부 실거래가 공개시스템 API(공공데이터포털) — 이번 달·지난달을 전날 받은 것과 견줌', cycle: '매일',
+    mode: 'auto', how: 'rent-new.yml 매일 05:07', maxAgeDays: 4,
+    asOf: (c) => d10(c.json('src/data/rent-new.json')?.at),
+  },
+  {
     id: 'programs', name: '지금 신청할 수 있는 무료 프로그램(서울, 2026-12-03)',
     files: ['src/data/life/programs.json'],
     origin: '서울 열린데이터광장 공공서비스예약(문화체험·교육, SEOUL_KEY)', cycle: '수시(접수 시작·마감)',
