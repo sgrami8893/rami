@@ -10,10 +10,12 @@ export const NIGHT_AT = data ? { at: data.at, barsAt: data.barsAt } : null;
 let ix: { rail: LineIndex; road: LineIndex; bars: PointIndex | null } | null = null;
 /** 외곽선 칸([경도0, 위도0, d경도, d위도, …] 1e-6도 정수) → [[위도, 경도], …] */
 const ringLL = (r: number[]) => { const out: [number, number][] = []; let x = 0, y = 0; for (let i = 0; i + 1 < r.length; i += 2) { x += r[i]; y += r[i + 1]; out.push([y / 1e6, x / 1e6]); } return out; };
-/** file = '{sido}__{slug}', 건물 외곽선이 있으면 거리를 외곽선에서 잰다 */
+/** file = '{sido}__{slug}', 건물(단지) 외곽선이 있으면 거리·업소 수를 외곽선에서 잰다 */
 export function nightAt(lat: number | null, lng: number | null, file?: string, dong?: string, jibun?: string): Night | 0 {
   if (!data || lat == null || lng == null) return 0;
   ix ??= { rail: new LineIndex(data.rail.map((l) => ({ ...l, n: cleanName(l.n) }))), road: new LineIndex(data.road.map((l) => ({ ...l, n: cleanName(l.n) }))), bars: data.bars.length ? new PointIndex(data.bars) : null };
-  const rings = file ? outlineCollection(file)?.o[`${dong}|${jibun}`] : undefined;
+  const oc = file ? outlineCollection(file) : null, k = `${dong}|${jibun}`;
+  // 아파트는 단지 경계, 아니면 건물 외곽선(단지가 커서 가운데 점 하나로는 안 맞는다, 2026-12-03 사용자)
+  const rings = oc ? (oc.og[k] && oc.g[oc.og[k]]?.o?.length ? oc.g[oc.og[k]].o : oc.o[k]) : undefined;
   return nightOf(ix, lat, lng, rings?.map(ringLL));
 }

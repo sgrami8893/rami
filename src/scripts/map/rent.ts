@@ -638,14 +638,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 창밖·밤길(2026-12-03 B안): 건물을 열면 200m 원(걸어서 3분)과 가장 가까운 지상 철길까지 선·거리. 업소 자리는 그리지 않는다
   const nightL = L.layerGroup().addTo(map);
   if (!map.getPane('kk-night')) { const pn = map.createPane('kk-night'); pn.style.zIndex = '435'; pn.style.pointerEvents = 'none'; } // 건물 칠(410~430) 위
-  type NightT = [number, string, number, number, number, string, number, number?, number?];
+  type NightT = [number, string, number, number, number, string, number, number?, number?, number[]?];
+  /** [위도, 경도, …] 볼록 껍질에서 r m 띄운 둥근 범위: 꼭짓점마다 원을 찍고 다시 볼록 껍질 */
+  const bufferRing = (h: number[], r: number): [number, number][] => {
+    const lat0 = h[0], mx = 111320 * Math.cos((lat0 * Math.PI) / 180), my = 110540, p: [number, number][] = [];
+    for (let i = 0; i + 1 < h.length; i += 2) for (let k = 0; k < 32; k++) { const a = (k / 32) * 2 * Math.PI; p.push([(h[i + 1] - 127) * mx + r * Math.cos(a), (h[i] - lat0) * my + r * Math.sin(a)]); }
+    p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo: [number, number][] = [], up: [number, number][] = [];
+    for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of [...p].reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    return [...lo.slice(0, -1), ...up.slice(0, -1)].map(([x, y]) => [y / my + lat0, x / mx + 127]);
+  };
   const drawNight = (d: { lat: number | null; lng: number | null; night?: NightT | null } | null) => {
     nightL.clearLayers();
     if (d?.lat != null && d.lng != null && d.night) {
-      const c: [number, number] = [d.lat, d.lng], [rm, , rla, rln, , , , fla, fln] = d.night;
-      L.circle(c, { pane: 'kk-night', radius: 200, interactive: false, color: '#3B7366', weight: 1.5, opacity: 0.8, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.05 }).addTo(nightL);
+      const c: [number, number] = [d.lat, d.lng], [rm, , rla, rln, , , , fla, fln, hl] = d.night;
+      const ring = { pane: 'kk-night', interactive: false, color: '#3B7366', weight: 1.5, opacity: 0.8, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.05 };
+      // 큰 단지·건물은 외곽선에서 200m 띄운 둥근 범위(2026-12-03 사용자), 아니면 가운데 점에서 200m 원
+      if (hl && hl.length >= 2) L.polygon(bufferRing(hl, 200), ring).addTo(nightL);
+      else L.circle(c, { ...ring, radius: 200 }).addTo(nightL);
       if (rm && rm <= 300) {
-        const o: [number, number] = fla != null && fln != null ? [fla, fln] : c, q: [number, number] = [rla, rln], mid: [number, number] = [(o[0] + q[0]) / 2, (o[1] + q[1]) / 2];
+        const o: [number, number] = fla && fln ? [fla, fln] : c, q: [number, number] = [rla, rln], mid: [number, number] = [(o[0] + q[0]) / 2, (o[1] + q[1]) / 2];
         L.polyline([o, q], { pane: 'kk-night', interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9 }).addTo(nightL);
         L.circleMarker(q, { pane: 'kk-night', interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(nightL);
         L.marker(mid, { interactive: false, keyboard: false, zIndexOffset: 1200, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-night-d" style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap">철길 ${rm >= 1000 ? (rm / 1000).toFixed(1) + 'km' : Math.max(10, Math.round(rm / 10) * 10) + 'm'}</span>` }) }).addTo(nightL);
