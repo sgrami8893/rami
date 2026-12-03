@@ -18,7 +18,7 @@ type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (numb
 type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Place = { n: string; sub: string; ll: [number, number]; id: string };
 type Commute = { txt: string; sort: number; aria: string };
-type CmpD = { y: number | null; k: number | null; lt: [number, string, string] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[]; ph: string | null };
+type CmpD = { y: number | null; k: number | null; lt: [number, string, string, string?] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[]; ph: string | null };
 
 const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 13, /* 동 카드가 보이는 확대(base.ts DONG_CARD_Z와 같게) */ CAND_KEY = 'dnkk:kok:cand:v1';
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
@@ -462,7 +462,7 @@ function mount(root: HTMLElement) {
     if (h.rt !== st.t || h.rk !== st.k) { h.rt = st.t; h.rk = st.k; document.dispatchEvent(new CustomEvent('rent:mode', { detail: { t: st.t, k: st.k } })); }
     setMap(hit, cand);
   };
-  // 같은 예산이면 넓이(2026-12-01 사용자 '넓은 걸 선택하고 멀지만 싼 집… 고민'): 예산 안 거래 넓이 가운데값(평), 비교할 때 받는 /geo/kok-more.json
+  // 같은 예산이면 넓이(2026-12-01 사용자 '넓은 걸 선택하고 멀지만 싼 집… 고민'): 예산 안 거래 넓이 가운데 값(평), 비교할 때 받는 /geo/kok-more.json
   const pyOf = (r: Row) => pyIn(more, r[0], st.t, st.k, st.dep, st.mon);
   const pyTxt = (r: Row, long = false) => { const p = pyOf(r); if (!p) return ''; return `약 ${p.py}평${long ? ` <small>${Math.round(p.py * 3.3058)}㎡</small>` : ''}`; };
   // 동 가운데에서 가장 가까운 역까지 걸어서(직선 × 1.3 ÷ 4.5km/h, 어림)
@@ -582,7 +582,7 @@ function mount(root: HTMLElement) {
     // 넓은 순은 '출퇴근 1시간 안·예산 안 거래 5건 이상'에서만(먼 시골 동네가 맨 위로 오지 않게, 화면에 기준을 적음)
     const wideOk = (r: Row) => (hit[r[0]] ?? 0) >= TOP_MIN && (!place || (commuteOf(r)?.sort ?? 1e12) <= 60);
     const ok = okAll.filter((r) => !top.includes(r) && (st.sort !== 'wide' || wideOk(r)));
-    $('.kok-sort-why').textContent = st.sort === 'wide' ? `${place ? '출퇴근 1시간 안, ' : ''}예산 안 거래 ${TOP_MIN}건 이상인 동네를 같은 예산 넓이(가운데값)가 넓은 순으로 보여 줘요.` : '';
+    $('.kok-sort-why').textContent = st.sort === 'wide' ? `${place ? '출퇴근 1시간 안, ' : ''}예산 안 거래 ${TOP_MIN}건 이상인 동네를 같은 예산 넓이(가운데 값)가 넓은 순으로 보여 줘요.` : '';
     const key = st.sort === 'near' ? (r: Row) => commuteOf(r)?.sort ?? 1e12 : st.sort === 'wide' ? (r: Row) => -(pyOf(r)?.py ?? 0) : (r: Row) => -(hit[r[0]] ?? 0);
     if (st.sort === 'pri') ok.sort(priCmp); else ok.sort((a, b) => key(a) - key(b) || (hit[b[0]] ?? 0) - (hit[a[0]] ?? 0));
     if (st.focus) { const i = ok.findIndex((r) => r[0] === st.focus); if (i > 0) ok.unshift(...ok.splice(i, 1)); }
@@ -674,7 +674,7 @@ function mount(root: HTMLElement) {
     if (place) L.push({ k: 'commute', g: '역·출퇴근', l: `${place.n}${place2 ? `·${place2.n}` : ''}까지`, map: true, f: (r) => { const c = commuteOf(r); if (!c) return { t: '–' }; const t = c.txt.replace(/<[^>]+>/g, ''); return { t: t.replace(/^(지하철|버스|버스\+지하철|자차|걸어서) /, ''), s: (t.match(/^(지하철|버스\+지하철|버스|자차|걸어서)/) ?? [''])[0], lab: t.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''), to: r[9] ? [place!.ll[0], place!.ll[1], place!.n, ''] : null }; } });
     L.push(
       { k: 'station', g: place ? '' : '역·출퇴근', l: '역까지 걸어서', map: true, f: (r) => { const s = stOf(r); if (!s) return { t: '–' }; const ll = stLL(s.n, r[9]); const t = s.min > WALK_ST_MAX ? `${s.km}km` : `${s.min}분`; return { t, s: s.n, lab: `역 ${t}`, to: ll ? [ll[0], ll[1], s.n, ''] : null }; } },
-      { k: 'last', g: '', l: '평일 막차', map: true, f: (r) => { const x = cmpOf(r)?.lt; if (!x) return { t: '–' }; const ll = stLL(x[1], r[9]); return { t: clock(x[0]), s: `${x[1]}역 ${x[2]}`, lab: `막차 ${clock(x[0]).replace(/^밤 /, '')}`, to: ll ? [ll[0], ll[1], `${x[1]}역`, x[2]] : null }; } },
+      { k: 'last', g: '', l: '평일 막차', map: true, f: (r) => { const x = cmpOf(r)?.lt; if (!x) return { t: '–' }; const ll = stLL(x[1], r[9]); return { t: clock(x[0]), s: `${x[1]}역 ${x[2]}${x[3] ? ` ${x[3]}행` : ''}`, lab: `막차 ${clock(x[0]).replace(/^밤 /, '')}`, to: ll ? [ll[0], ll[1], `${x[1]}역`, x[2]] : null }; } },
       { k: 'up', g: '', l: '역에서 오르막', f: (r) => { const up = lifeOf(r)?.[0]; return up == null ? { t: '–' } : { t: up < 5 ? '거의 없음' : `약 ${up}m` }; } },
       { k: 'conv', g: '걸어서 5분 안 집 · 열 곳 중', l: '편의점', f: (r) => shareTxt(cmpOf(r)?.cv[0]) },
       { k: 'laundry', g: '', l: '코인빨래방', f: (r) => shareTxt(cmpOf(r)?.cv[1]) },

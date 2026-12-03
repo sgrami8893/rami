@@ -62,7 +62,8 @@ export function walkIntro(list: WalkRow[]): string | null {
   const water = ok.find((r) => r.k === 'water');
   const P = parks[0] ?? green[0] ?? sight[0];
   // 공원 이름이 '궁동'처럼 동 이름만이면 동네로 읽힌다(2026-12-02 점검 '홍제천과 궁동이…') → 끝에 '공원'을 붙인다
-  const nm = (r: WalkRow) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return r.k === 'park' && !/(공원|숲|정원|광장|마당|쉼터|놀이터|동산|산)$/.test(n) ? `${n}공원` : n; };
+  // '예술/효원공원'처럼 빗금으로 이름을 둘 적은 곳은 마지막 이름만(2026-12-03 버그 54)
+  const nm = (r: WalkRow) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').split('/').pop()!.trim(); return r.k === 'park' && !/(공원|숲|정원|광장|마당|쉼터|놀이터|동산|산)$/.test(n) ? `${n}공원` : n; };
   const two = [market, water, P, sight.find((r) => r !== P)].filter(Boolean).map((r) => nm(r!));
   const u = [...new Set(two)].slice(0, 2);
   if (!u.length) return null;

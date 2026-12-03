@@ -61,7 +61,8 @@ export function exploreIndex() {
       const pc = dongCode(sido, sg, k); if (c && pc && c !== pc) continue;
       const key = `${file}|${k}`;
       const href = kok.has(key) ? kokPath(sido, sg, k) : rent.has(key) ? rentPath(sido as never, sg, k) : null;
-      dong.push([l[0], l[1], k, dongLine(liveCenter(file, k, l) ?? l), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null]);
+      const lc = liveCenter(file, k, l) ?? l; // 큰 동은 이름표도 집들 가운데에(2026-12-03 신림동 이름표가 서울대 옆 산 위였다)
+      dong.push([lc[0], lc[1], k, dongLine(lc), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null]);
     }
   }
   // [위도, 경도, 시·군·구 이름, 한 줄]
