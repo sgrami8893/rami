@@ -1,4 +1,4 @@
-# 건물 정보(건축물대장 표제부) 나눠 받기(2026-12-01). 하루 호출 한도 안에서 거래 많은 건물부터 이어 받아 main에 커밋한다.
+# 건물 정보(건축물대장 표제부) 나눠 받기(2026-12-01). 하루 호출 한도 안에서 거래 많은 건물부터 이어 받아 dev에 커밋한다.
 # 처음 다 받기까지 약 2~3주(지번 약 17만 곳). 하루 한도(코드 22)에 걸리면 받은 데까지 저장하고 성공으로 끝난다 → 상한은 넉넉히 1만 9천(표제부·총괄 기능별 한도). 그 뒤로는 새 건물·90일 지난 '없음' 지번만 부른다.
 # PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다.
 name: 건물 정보 받기
@@ -39,7 +39,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '19000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
 
-      - name: main에 커밋
+      - name: dev에 커밋(다음 묶음 배포 때 사이트에 반영)
         # 받기가 도중에 실패해도 그때까지 저장한 것은 올린다(save()가 500곳마다·실패 직전에 저장)
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         run: |
@@ -49,7 +49,7 @@ jobs:
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "건물 정보 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1

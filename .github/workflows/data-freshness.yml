@@ -1,6 +1,6 @@
 # 자료 신선도 점검(2026-12-01 사용자 원칙: "쓰는 모든 데이터는 갱신 방안을 마련해야 한다"). 자세한 표: docs/data-sources.md
 # 매주 수요일 아침:
-#   1) 공휴일(한국천문연구원 특일 정보 API)을 받아 바뀌었으면 main에 커밋(활용신청 전이면 건너뜀, 실패해도 점검은 계속)
+#   1) 공휴일(한국천문연구원 특일 정보 API)을 받아 바뀌었으면 dev에 커밋(활용신청 전이면 건너뜀, 실패해도 점검은 계속)
 #   2) scripts/lib/data-sources.ts 등록표로 오래된 자료·좌표 빠짐·갱신 계획 없는 새 파일·키 만료를 찾아
 #      이슈 하나('자료 갱신할 때예요')로 알린다. 같은 내용이면 다시 쓰지 않고, 다 해결되면 자동으로 닫는다.
 # 수동 실행: Actions 탭 → '자료 신선도 점검' → Run workflow.
@@ -45,7 +45,7 @@ jobs:
           if git diff --cached --quiet; then echo "공휴일 변화 없음"; exit 0; fi
           git commit -q -m "공휴일 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1

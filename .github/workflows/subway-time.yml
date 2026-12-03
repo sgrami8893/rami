@@ -1,4 +1,4 @@
-# 지하철 막차(2026-12-02): 철도산업정보센터 열차별 운행시각표를 석 달에 한 번 한꺼번에 받아 막차를 계산하고 main에 커밋한다.
+# 지하철 막차(2026-12-02): 철도산업정보센터 열차별 운행시각표를 석 달에 한 번 한꺼번에 받아 막차를 계산하고 dev에 커밋한다.
 # 센터 요청(하루 1번·한꺼번에, 매크로 자제)에 맞춰 역 800여 곳 × 평일·휴일을 3개씩 천천히 받는다(20분쯤).
 # 키: 비밀값 KRIC_KEY(사용 기간 2027-12-02까지). 클라우드 개발 환경에선 센터에 닿지 않아 여기서만 돈다.
 name: 지하철 막차 받기
@@ -27,7 +27,7 @@ jobs:
         run: python3 scripts/geo/build-lasttrain.py
       - name: 검사
         run: npm test
-      - name: main에 커밋
+      - name: dev에 커밋(다음 묶음 배포 때 사이트에 반영)
         run: |
           git config user.name "dongnekokkok-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -35,7 +35,7 @@ jobs:
           if git diff --cached --quiet; then echo "바뀐 막차가 없어요"; exit 0; fi
           git commit -q -m "지하철 막차 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1

@@ -1,4 +1,4 @@
-# 생활 가게(소상공인 상가정보 + 심평원 소아과) 받기(2026-12-02). 상가정보는 분기마다 새로 나와서 매달 5일 06:13(한국 시각)에 받아 main에 커밋한다.
+# 생활 가게(소상공인 상가정보 + 심평원 소아과) 받기(2026-12-02). 상가정보는 분기마다 새로 나와서 매달 5일 06:13(한국 시각)에 받아 dev에 커밋한다.
 # PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게). 활용신청(같은 DATA_GO_KR_KEY): 상가(상권)정보_API, 병원정보서비스. 따릉이 대여소는 서울 열린데이터광장 SEOUL_KEY.
 name: 생활 가게 자료 받기
 on:
@@ -44,7 +44,7 @@ jobs:
           git add src/data/life/shops.json
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "생활 가게 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
           for i in 1 2 3; do
             git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
             sleep 10

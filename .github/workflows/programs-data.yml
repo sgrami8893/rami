@@ -1,4 +1,4 @@
-# 지금 신청할 수 있는 무료 프로그램(서울 공공서비스예약) 받기(2026-12-03). 매주 월요일 05:43(한국 시각)에 받아 main에 커밋한다.
+# 지금 신청할 수 있는 무료 프로그램(서울 공공서비스예약) 받기(2026-12-03). 매주 월요일 05:43(한국 시각)에 받아 dev에 커밋한다.
 # 비밀값 SEOUL_KEY(서울 열린데이터광장). 받기 실패·30개 미만이면 예전 파일을 그대로 둔다.
 name: 무료 프로그램 자료 받기
 on:
@@ -35,7 +35,7 @@ jobs:
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "무료 프로그램 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1
