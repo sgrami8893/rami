@@ -66,6 +66,8 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
   import { initMapView } from '../../scripts/map/shell.ts';
   // 첫 로딩(2026-12-02 재 봄): leaflet은 shell → base → 지도 종류 스크립트가 줄줄이 받아진 뒤에야 받기 시작했다(느린 4G 3.7초).
   // 지도 칸이 있으면 여기서 바로 같이 받기 시작한다(같은 파일이라 나중 import는 이걸 그대로 씀)
-  if (document.querySelector('.map-canvas')) void import('leaflet');
+  // 2026-12-03 개선 20(PC 첫 화면 이름표 4~5초): 바탕 스크립트(base)와 첫 화면 이름표 스크립트(explore)도 같이 미리 받는다
+  const cv = document.querySelector<HTMLElement>('.map-canvas');
+  if (cv) { void import('leaflet'); void import('../../scripts/map/base.ts'); if (cv.dataset.kind === 'explore') void import('../../scripts/map/explore.ts'); }
   initMapView();
 </script>
