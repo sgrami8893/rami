@@ -220,10 +220,10 @@ export function openLoan(ctx: LoanCtx, from?: HTMLElement) {
     more.append(mt, h('span', 'go', '열기 ›')); ll.append(more);
     parts.push(lh, ll);
 
-    // 고지·출처
+    // 고지(출처는 소개 페이지, 2026-12-03)
     const w = h('div', 'loan-warn');
     w.append(h('p', '', '일반 안내예요. 실제 금리·한도·자격은 은행 심사로 정해지고, 금리표는 바뀔 수 있어요. 나라 전세대출은 전용 85㎡ 이하 집, 무주택 세대주만 받을 수 있어요. 집을 살 때 쓰는 디딤돌은 매매 대출이라 여기서는 다루지 않아요.'),
-      h('p', '', `출처: ${LOAN.source} 전세자금대출 금리표(${ymKo(LOAN.asOf)} 기준) · 넣은 값은 이 기기 안에서만 써요.`));
+      h('p', '', `금리는 ${ymKo(LOAN.asOf)} 금리표 기준이에요 · 넣은 값은 이 기기 안에서만 써요.`));
     const bt = h('div', 'loan-bt');
     const a1 = h('a', 'v-btn sec', '내가 받을 수 있는지 · 주택도시기금'); a1.href = LOAN.url; a1.target = '_blank'; a1.rel = 'noopener';
     const a2 = h('a', 'v-btn sec', '처음 집 10걸음'); a2.href = '/guide/first/';
