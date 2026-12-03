@@ -13,14 +13,14 @@ export function keepPark(name: string, area: number) {
 }
 /** 다각형(바깥 고리) 넓이(㎡)와 가운데. 평면 근사 */
 export function ringArea(r: LL[]): { a: number; c: LL } {
-  const k = Math.cos((r[0][0] * Math.PI) / 180) * 111_320, m = 111_320;
+  const k = Math.cos((r[0][0] * Math.PI) / 180) * 111_320, m = 111_320, [o0, o1] = r[0]; // 첫 점 기준(큰 좌표끼리 곱하면 자릿수가 모자람)
   let a = 0, cx = 0, cy = 0;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-    const x0 = r[j][1] * k, y0 = r[j][0] * m, x1 = r[i][1] * k, y1 = r[i][0] * m, f = x0 * y1 - x1 * y0;
+    const x0 = (r[j][1] - o1) * k, y0 = (r[j][0] - o0) * m, x1 = (r[i][1] - o1) * k, y1 = (r[i][0] - o0) * m, f = x0 * y1 - x1 * y0;
     a += f; cx += (x0 + x1) * f; cy += (y0 + y1) * f;
   }
   if (!a) return { a: 0, c: r[0] };
-  return { a: Math.abs(a / 2), c: [cy / (3 * a) / m, cx / (3 * a) / k] };
+  return { a: Math.abs(a / 2), c: [o0 + cy / (3 * a) / m, o1 + cx / (3 * a) / k] };
 }
 /** 점 c에서 공원 경계까지(안에 있으면 0) 가장 가까운 거리(m)와 그 점 */
 export function nearPark(c: LL, p: ParkRow): { d: number; q: LL } {
