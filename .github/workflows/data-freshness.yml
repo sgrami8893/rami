@@ -1,5 +1,5 @@
 # 자료 신선도 점검(2026-12-01 사용자 원칙: "쓰는 모든 데이터는 갱신 방안을 마련해야 한다"). 자세한 표: docs/data-sources.md
-# 매주 수요일 아침:
+# 매주 월요일 새벽(2026-12-03 사용자: 월요일 전체 점검과 같이):
 #   1) 공휴일(한국천문연구원 특일 정보 API)을 받아 바뀌었으면 dev에 커밋(활용신청 전이면 건너뜀, 실패해도 점검은 계속)
 #   2) scripts/lib/data-sources.ts 등록표로 오래된 자료·좌표 빠짐·갱신 계획 없는 새 파일·키 만료를 찾아
 #      이슈 하나('자료 갱신할 때예요')로 알린다. 같은 내용이면 다시 쓰지 않고, 다 해결되면 자동으로 닫는다.
@@ -7,7 +7,7 @@
 name: 자료 신선도 점검
 on:
   schedule:
-    - cron: '13 22 * * 2' # 매주 수요일 07:13(한국 시각)
+    - cron: '17 18 * * 0' # 매주 월요일 03:17(한국 시각). 04:10 전체 점검이 결과를 읽고, 04:17 자료 갱신과 겹치지 않게 그 전에
   workflow_dispatch:
   pull_request:
     paths: ['scripts/lib/data-sources.ts', 'scripts/lib/consistency.ts', 'scripts/data-freshness.ts', '.github/workflows/data-freshness.yml']
@@ -82,7 +82,7 @@ jobs:
             const body = [mark, `**${date} 자료 신선도 점검 결과예요.** 실행 기록: ${run}`, '',
               'PC 할 일은 대부분 `npm run pc-refresh` 한 번이면 돼요(내려받을 파일은 `.cache\\inbox`에 넣고). 자세한 표: docs/data-sources.md', '',
               report, '',
-              'Claude에게 "자료 갱신 이슈 봐 줘"라고 하면 도와 드릴게요. 해결되면 다음 수요일 점검 때 이 이슈가 자동으로 닫혀요.'].join('\n');
+              'Claude에게 "자료 갱신 이슈 봐 줘"라고 하면 도와 드릴게요. 해결되면 다음 월요일 점검 때 이 이슈가 자동으로 닫혀요.'].join('\n');
             if (!prev) await github.rest.issues.create({ ...context.repo, title: `${TITLE} (${date})`, body, assignees: [context.repo.owner] });
             else if (!(prev.body || '').includes(mark)) {
               await github.rest.issues.update({ ...context.repo, issue_number: prev.number, body });
