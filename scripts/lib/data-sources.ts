@@ -137,6 +137,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/shops.json')?.at),
   },
   {
+    id: 'dorm', name: '대학 기숙사 수용 현황(대학 통학 페이지)',
+    files: ['src/data/dorm.json'],
+    origin: '한국사학진흥재단 대학별 기숙사 수용 현황 조회 서비스(공공데이터포털 15161344)', cycle: '매년(조사년도)',
+    mode: 'auto', how: 'dorm-data.yml 매달 7일 06:41', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/dorm.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
