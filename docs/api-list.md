@@ -3,7 +3,7 @@
 2026-12-03 기준. 키 **값**은 여기 절대 쓰지 않아요(이름만). 값은 GitHub 비밀값·Cloudflare 변수·집 PC `.env`에만 있어요.
 갱신 방법·늦었다고 볼 기준은 [data-sources.md](data-sources.md), 기계가 읽는 등록표는 `scripts/lib/data-sources.ts`.
 
-상태: **승인**(쓰는 중) · **승인·작업 중**(키는 열렸고 화면은 만드는 중) · **대기**(승인 안 남) · **확인 중**(신청함, 품질 보는 중) · **뺌**(이유는 맨 아래 표).
+상태: **신청 필요**(사용자가 받아야 함) · **승인**(쓰는 중) · **승인·작업 중**(키는 열렸고 화면은 만드는 중) · **대기**(승인 안 남) · **확인 중**(신청함, 품질 보는 중) · **뺌**(이유는 맨 아래 표).
 
 ## 1. 키 한눈에
 
@@ -18,10 +18,12 @@
 | `PUBLIC_JUSO_KEY` | 도로명주소 검색 API(검색 창 건물·주소 찾기) | [business.juso.go.kr](https://business.juso.go.kr) | Cloudflare Pages 변수 | 개발키 **2027-02-25** → 2월 중순에 운영키 | 승인 |
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile(의견 보내기 스팸 막기) | Cloudflare 대시보드 → Turnstile | Cloudflare Pages 변수(비밀은 암호화) | 만료 없음 | 승인 |
 | `FEEDBACK_WEBHOOK_URL`, `FEEDBACK_SECRET` | 의견 보내기를 받는 구글 Apps Script 주소·맞춤 비밀값 | 구글 Apps Script 웹 앱 | Cloudflare Pages 함수 변수 | 만료 없음 | 승인 |
-| `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | 받으면 GitHub 비밀값 | 만료 없음(토큰에 기간을 걸면 그때까지) | **대기**(2026-12-03, docs/weekly-numbers.md) |
-| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | 받으면 GitHub 비밀값 | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | **대기**(2026-12-03) |
+| `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | GitHub 비밀값(2026-12-03) | 만료 없음(토큰에 기간을 걸면 그때까지) | 승인(docs/weekly-numbers.md) |
+| `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | GitHub 비밀값(2026-12-03) | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | 승인 |
 | `SCHOOLINFO_KEY` | 학교알리미 공시 Open API(학교기본정보·학년별 학급별 학생수) — 동 화면 아이 학교 | [schoolinfo.go.kr](https://www.schoolinfo.go.kr) 공시정보 Open API → 인증키 발급(개발계정) | GitHub 비밀값(2026-12-03) | 학교알리미 '나의 정보'에서 확인 | 승인·작업 중(개선 32) |
-| `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용, 대기) | 만료 없음 | 승인 |
+| `CHILDCARE_KEY` | 어린이집정보공개포털 Open API(어린이집 위치·정원) — 동 화면 '아이가 있다면' 어린이집 거리(개선 11) | [info.childcare.go.kr](https://info.childcare.go.kr) → 공공데이터 개방(Open API) → 인증키 신청 | 받으면 GitHub 비밀값 | 받은 뒤 확인 | **신청 필요** |
+| `KINDER_KEY` | 유치원알리미 Open API(유치원 기본현황·위치) — 동 화면 '아이가 있다면' 유치원 거리(개선 11) | [e-childschoolinfo.moe.go.kr](https://e-childschoolinfo.moe.go.kr) → 공시정보 Open API → 인증키 신청 | 받으면 GitHub 비밀값 | 받은 뒤 확인 | **신청 필요** |
+| `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용) | 만료 없음 | 승인 |
 
 ## 2. 공공데이터포털 API(키 `DATA_GO_KR_KEY`)
 
