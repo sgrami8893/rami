@@ -3,7 +3,8 @@
 //   apiType=0  학교기본정보(위도 LTTUD·경도 LGTUD·폐교/휴교 여부) — pbanYr 없이
 //   apiType=09 학년별·학급별 학생수(COL_SUM 학급당 학생수 계, COL_S_SUM 학생수 계) — pbanYr(공시연도) 필수
 // 서울(11)·인천(28)·경기(41), 초(02)·중(03)만. 결과 src/data/life/schools.json:
-//   { at, year, rows: [[e|m, 학교명, 위도, 경도, 학급당 학생수|null, 학생수|null], …] }
+//   { at, year, rows: [[e|m, 학교명, 위도, 경도, 학급당 학생수|null, 학생수|null, 설립(공립·사립·국립)], …] }
+// 화면은 공립만 '가까운 학교'로 쓴다(사립·국립 부설은 배정 학교가 아님)
 // 받은 학교가 너무 적으면 저장하지 않는다(예전 파일 유지). 판정·순위 없음, 숫자만.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { LAWD } from './lib/rent-lawd.ts';
@@ -27,7 +28,7 @@ const num = (v: unknown) => { const n = Number(String(v ?? '').replace(/,/g, '')
 const SGG = [...new Set(LAWD.flatMap((l) => [l.code, l.code.slice(0, 4) + '0']))].filter((c) => /^(11|28|41)/.test(c));
 const SIDO = SGG, KIND = { '02': 'e', '03': 'm' } as const;
 const now = new Date(Date.now() + 9 * 3600e3);
-type Row = [string, string, number, number, number | null, number | null];
+type Row = [string, string, number, number, number | null, number | null, string];
 const rows: Row[] = [];
 const seen = new Set<string>();
 let year = 0;
@@ -47,7 +48,7 @@ for (const [kc, k] of Object.entries(KIND)) {
       if (seen.has(String(s.SCHUL_CODE))) continue;
       seen.add(String(s.SCHUL_CODE));
       const c = byCode.get(String(s.SCHUL_CODE));
-      rows.push([k, String(s.SCHUL_NM ?? '').trim(), +lat.toFixed(6), +lng.toFixed(6), num(c?.COL_SUM), num(c?.COL_S_SUM)]);
+      rows.push([k, String(s.SCHUL_NM ?? '').trim(), +lat.toFixed(6), +lng.toFixed(6), num(c?.COL_SUM), num(c?.COL_S_SUM), String(s.FOND_SC_CODE ?? '').trim()]);
       n++;
     }
     if (base.length || cls.length) console.log(`${sd} ${k}: 기본 ${base.length}곳, 학급 ${cls.length}곳 → ${n}곳`);
