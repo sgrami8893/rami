@@ -1,6 +1,6 @@
 // 걸어서 닿는 생활 가게(2026-12-02): 동 가운데에서 종류마다 가장 가까운 곳 + 걸어서 약 N분(어림). 자료 scripts/fetch-shops.ts(매달, shop-data.yml).
 // 개수는 세지 않는다('그저 데이터' 원칙). 15분 안에 없으면 없다고 사실대로. 파일이 없으면 칸이 사라진다.
-import { SHOP_ORDER, SHOP_NAME, MART, shopName, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
+import { SHOP_ORDER, SHOP_NAME, MART, shopName, closeLabel, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
 import { walkMin, WALK_MAX } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: ShopRow[] } }>('../data/life/shops.json', { eager: true });
 const data = files['../data/life/shops.json']?.default ?? null;
@@ -10,7 +10,7 @@ const cellOf = (lat: number, lng: number) => `${Math.floor(lat * 100)}|${Math.fl
 // 마트 이름 규칙이 바뀌면 받기 전 자료도 같은 규칙으로(예: 이마트24는 편의점)
 for (const r of data?.rows ?? []) { if (r[0] === 'mart' && !MART.test(r[1].replace(/\s/g, ''))) continue; const c = cellOf(r[2], r[3]); (grid.get(c) ?? grid.set(c, []).get(c)!).push(r); }
 const meters = (a: [number, number], b: [number, number]) => { const k = Math.cos((a[0] * Math.PI) / 180); return Math.hypot(b[0] - a[0], (b[1] - a[1]) * k) * 111_320; };
-export type ShopNear = { k: ShopKind; label: string; n: string | null; min: number | null; lat?: number; lng?: number };
+export type ShopNear = { k: ShopKind; label: string; n: string | null; min: number | null; lat?: number; lng?: number; close?: string | null };
 /** 종류마다 가장 가까운 곳(WALK_MAX분 안). 없으면 n·min null */
 export function shopsNear(c: [number, number] | null | undefined): ShopNear[] {
   if (!c || !data) return [];
@@ -22,7 +22,7 @@ export function shopsNear(c: [number, number] | null | undefined): ShopNear[] {
   }
   return SHOP_ORDER.map((k) => {
     const b = best.get(k), min = b ? walkMin(b.d) : null;
-    return b && min! <= WALK_MAX ? { k, label: SHOP_NAME[k], n: shopName(b.r[1]), min, lat: b.r[2], lng: b.r[3] } : { k, label: SHOP_NAME[k], n: null, min: null };
+    return b && min! <= WALK_MAX ? { k, label: SHOP_NAME[k], n: k === 'lib' ? b.r[1] : shopName(b.r[1]), min, lat: b.r[2], lng: b.r[3], close: k === 'lib' ? closeLabel(b.r[4]) : null } : { k, label: SHOP_NAME[k], n: null, min: null };
   });
 }
 export function shopSources(list: ShopNear[]) {
@@ -57,6 +57,13 @@ export function shopsCover(homes: [number, number][]): ShopCover[] {
     const text = who ? `${who} ${t}분 안` : `대부분 ${WALK_MAX}분 밖`;
     const worst = ms.some((m) => m == null || m > WALK_MAX) ? null : Math.max(...(ms as number[]));
     const far = !who || share >= 100 ? null : worst == null ? `먼 집은 ${WALK_MAX}분 넘게` : worst > t ? `먼 집은 ${worst}분` : null;
-    return { k, label: SHOP_NAME[k], t, share, text, far };
+    // 도서관(2026-12-03): 집들 가운데에서 가장 가까운 곳 이름 + 평일 문 닫는 시각 한 줄
+    let note = far;
+    if (k === 'lib' && who) {
+      const c: [number, number] = [homes.reduce((a, h) => a + h[0], 0) / homes.length, homes.reduce((a, h) => a + h[1], 0) / homes.length];
+      const n = shopsNear(c).find((x) => x.k === 'lib');
+      if (n?.n) note = `가까운 곳 ${n.n}${n.close ? ` · 평일 ${n.close}까지` : ''}`;
+    }
+    return { k, label: SHOP_NAME[k], t, share, text, far: note };
   });
 }
