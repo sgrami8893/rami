@@ -30,7 +30,7 @@ const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
 const code = dongCode(sido, a.sigungu, dong);
 const TYPES = [['villa', '빌라', 'v'], ['officetel', '오피스텔', 'o'], ['apt', '아파트', 'a'], ['house', '원룸·다가구', 'h']] as const;
-const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
 const rows = TYPES.map(([t, name, k]) => {
   const x = a.byType[t]; const cap = capitalMid(t);
   return x ? { t, name, k, n: x.n, j: x.jeonse?.median ?? null, jn: x.jeonse?.n ?? 0, wd: x.wolse?.deposit?.median ?? null, wm: x.wolse?.monthly?.median ?? null, wn: x.wolse?.n ?? 0, by: x.buildYearMedian, cap } : null;
