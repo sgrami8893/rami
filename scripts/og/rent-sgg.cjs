@@ -11,6 +11,7 @@ const OUT = path.join(ROOT, 'public/og/rent');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
 // 로고 A1(scripts/og/brand.cjs·src/components/Logo.astro와 같은 비율)
 const LOGO = `<span style="display:inline-grid;place-items:center;flex:none;width:64px;height:64px;border-radius:15.4px;background:#3B7366;box-shadow:0 10px 22px rgba(59,115,102,.25)"><span style="display:grid;grid-template-columns:1fr 1fr;row-gap:7.7px;font-size:18.6px;font-weight:760;line-height:1;letter-spacing:-.01em;color:#fff;text-align:center"><b class="t">동</b><b class="t">네</b><b class="t d">콕</b><b class="t d">콕</b></span></span>`;
+const LOCK = fs.readFileSync(path.join(__dirname, 'lockup.svg'), 'utf8').replace('<svg ', '<svg height="84" ');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function svgOf(fc, W, H, pad) {
@@ -43,7 +44,7 @@ h1 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transp
 .chip{height:52px;padding:0 22px;display:flex;align-items:center;border-radius:26px;background:#fff;box-shadow:0 2px 10px rgba(25,31,40,.07);font-size:24px;font-weight:700;color:#3B7366}
 .chip.k{background:#3B7366;color:#fff}
 .scene{position:absolute;right:56px;top:70px;width:460px;height:490px;border-radius:36px;background:#fff;box-shadow:0 30px 60px rgba(59,115,102,.16),0 4px 14px rgba(25,31,40,.06)}
-</style></head><body><div class="wrap"><div class="brand"><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></div>
+</style></head><body><div class="wrap"><div class="brand">${LOCK}</div>
 <p class="sd">${esc(sd)}</p><h1><span class="hl">${esc(name)}</span></h1><p class="sub">빌라·오피스텔 전월세 시세</p>
 <div class="chips"><span class="chip k">동별 비교</span><span class="chip">전세</span><span class="chip">월세</span></div></div>
 <div class="scene"><svg width="460" height="490" viewBox="0 0 460 490">${svg}</svg></div></body></html>`;
