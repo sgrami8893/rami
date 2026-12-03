@@ -204,6 +204,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const all = idx.dong;
     const exact = all.filter((d) => d[2] === nm || ns(`${d[5]}${d[2]}`) === nm);
     if (exact.length) return exact;
+    if (!/[동리가로읍면]$/.test(nm) && nm.length >= 2) { const withDong = findDongs(`${nm}동`); if (withDong.length) return withDong; } // '수원 영통' → 영통동
     const pre = all.filter((d) => {
       if (!nm.endsWith(d[2]) || nm.length <= d[2].length) return false;
       const p = nm.slice(0, -d[2].length), full = ns(d[5]), short = d[5].split(/\s+/).map((t) => t.replace(/(특별시|광역시|시|군|구)$/, '')).join('');
@@ -259,13 +260,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }, () => { b.disabled = false; toast('위치를 가져오지 못했어요. 동네 이름으로 써 주세요.'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
   };
 
+  // 알아듣지 못한 말: 갈 곳이 있으면 그리로(2026-12-03 버그 67 — 돈·대학·신혼은 다른 화면에서 받는다)
+  const unknownMsg = (t: string) => {
+    if (/\d|만원|만 원|억|월세|전세|보증금|예산/.test(t)) return '집값으로 찾으려면 <a href="/kok/">이사 갈 동네 찾기</a>에서 예산을 넣어 주세요.';
+    if (/대학|[가-힣]대$|[가-힣]대\s|캠퍼스|학교/.test(t)) return '학교 가까운 동네는 <a href="/kok/to/#uni">대학가별 동네</a>에서 봐요.';
+    if (/둘이|신혼|부부|커플/.test(t)) return '둘이 사는 눈으로 이름표를 바꿨어요. 역·평지·마트·소아과·천변 같은 말을 더하면 그런 동네만 보여요.';
+    if (/혼자|원룸|1인|자취/.test(t)) return '혼자 사는 눈으로 이름표를 바꿨어요. 역·평지·빨래방·헬스장 같은 말을 더하면 그런 동네만 보여요.';
+    return '아직 그 말은 몰라요. 동네 이름이나 역·평지·빨래방·천변·20대·마트·소아과 같은 말로 써 보세요.';
+  };
   // ── 말로 찾기 ──
   const paintGot = () => {
     if (!query) { got.hidden = true; got.innerHTML = ''; return; }
     got.hidden = false;
     got.innerHTML = query.conds.length
       ? `<span class="ex-got-t">이렇게 알아들었어요</span>${query.conds.map((c) => `<span class="ex-chip">${esc(c.label)}</span>`).join('')}<button type="button" data-q-clear>지우기</button>`
-      : `<span class="ex-got-t">아직 그 말은 몰라요. 역·평지·빨래방·천변·20대·마트·소아과 같은 말로 써 보세요.</span><button type="button" data-q-clear>지우기</button>`;
+      : `<span class="ex-got-t">${unknownMsg(query.text)}</span><button type="button" data-q-clear>지우기</button>`;
   };
   ctl.querySelector('form.ex-q')!.addEventListener('submit', (e) => {
     e.preventDefault(); input.blur();
