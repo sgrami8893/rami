@@ -12,6 +12,7 @@ import { rentMode, setRentType } from './v2-rent-mode.ts';
 import { areaOk as inBand, priceRange, priceOk } from './rent-filter.ts';
 import { starBtn, cmpBtn, tipsBlock, type HomeCand } from './home-cand.ts';
 import { seenBox } from './home-seen.ts';
+import { visitCard } from './visit-check.ts';
 import { loanTop } from './loan-ui.ts';
 import { m2py, py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
@@ -395,13 +396,15 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   if (star) { const tw = h('div', 'home-title'); title.replaceWith(tw); tw.append(title, star); }
   // 이 집에서(출퇴근·걸어서) + 부동산 앱으로 넘기기(2026-12-03 B안)
   const nb = nearBox(b, b.near, opts.range ?? null, wantKids()), go = goBox(b, opts.sg);
+  // 집 볼 때 체크리스트(2026-12-03 사용자 B안): 이름 바로 아래 '열기' 카드 하나 → 전체 화면
+  const vc = visitCard(b.id, b.name);
   if (full) {
     const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
     const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
     const more = h('h4', 'bld-more-h', '이 건물 더 보기');
     const hasMore = !!(facts || renew || b.sales.length);
-    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, tipsBlock(), note);
-  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, loanSlot, ...(nb ? [nb] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), tipsBlock(), note);
+    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, vc, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, tipsBlock(), note);
+  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, vc, loanSlot, ...(nb ? [nb] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), tipsBlock(), note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }

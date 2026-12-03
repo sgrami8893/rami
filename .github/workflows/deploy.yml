@@ -1,0 +1,158 @@
+# 배포(2026-12-03 사용자 '모아 두었다가 한 번에 배포 + 빌드는 GitHub에서').
+# Cloudflare 무료 요금은 Git 빌드가 한 달 500번이고 한 번에 하나씩만 해서 줄이 섰다. 그래서
+#   - 모든 작업 PR과 자료 자동 갱신은 dev 브랜치로 모은다.
+#   - 하루 세 번(12:00·18:30·23:00 한국 시각) dev를 main으로 한꺼번에 올리고(묶음 배포), 여기서 빌드해 Cloudflare에 직접 올린다(wrangler pages deploy).
+#     직접 올리기는 Git 빌드 500번에 세지 않는다.
+#   - dev에 무언가 병합될 때마다 미리보기 주소(https://dev.dongnekokkok.pages.dev, 검색 차단)에 올려 미리 볼 수 있다.
+#   - 누군가 main에 바로 병합해도 그 커밋을 여기서 빌드해 사이트에 올린다(Git 빌드 한도와 상관없음).
+# 준비(저장소 Settings → Secrets and variables → Actions → Secrets):
+#   CLOUDFLARE_API_TOKEN(권한 'Cloudflare Pages: Edit'), CLOUDFLARE_ACCOUNT_ID,
+#   빌드 변수 PUBLIC_NAVER_MAP_KEY·PUBLIC_JUSO_KEY(+ 있으면 PUBLIC_TURNSTILE_SITE_KEY·PUBLIC_MAP_KEY·MAP_PROVIDER). 값은 Cloudflare 프로젝트 변수와 똑같이.
+#   Functions가 쓰는 비밀값(FEEDBACK_SECRET 등)·D1은 Cloudflare 프로젝트 설정에 그대로 두면 된다(여기 넣지 않음).
+# Cloudflare 키가 아직 없으면: 묶음 배포는 테스트·빌드만 확인하고 main에 올린다(→ Cloudflare Git 빌드가 배포). 미리보기·main 배포는 건너뛴다.
+# 지금 바로 올리기: Actions 탭 → '배포' → Run workflow → 'dev를 사이트에 올리기'.
+name: 배포
+on:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: '0 3 * * *' # 12:00 한국 시각 묶음 배포(점심)
+    - cron: '30 9 * * *' # 18:30 한국 시각 묶음 배포(퇴근 후)
+    - cron: '0 14 * * *' # 23:00 한국 시각 묶음 배포(밤 작업은 아침 전에)
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 무엇을 할까요
+        type: choice
+        options: ['dev를 사이트에 올리기(묶음 배포)', 'main 다시 배포', 'dev 미리보기만']
+        default: 'dev를 사이트에 올리기(묶음 배포)'
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  # 사이트(본 배포)는 한 번에 하나씩 차례로, 미리보기는 새 것이 오면 이전 것을 멈춘다
+  group: deploy-${{ ((github.event_name == 'push' && github.ref_name == 'dev') || inputs.what == 'dev 미리보기만') && 'preview' || 'prod' }}
+  cancel-in-progress: ${{ (github.event_name == 'push' && github.ref_name == 'dev') || inputs.what == 'dev 미리보기만' }}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PUBLIC_NAVER_MAP_KEY: ${{ secrets.PUBLIC_NAVER_MAP_KEY || vars.PUBLIC_NAVER_MAP_KEY }}
+      PUBLIC_JUSO_KEY: ${{ secrets.PUBLIC_JUSO_KEY || vars.PUBLIC_JUSO_KEY }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.PUBLIC_TURNSTILE_SITE_KEY || vars.PUBLIC_TURNSTILE_SITE_KEY }}
+      PUBLIC_MAP_KEY: ${{ secrets.PUBLIC_MAP_KEY || vars.PUBLIC_MAP_KEY }}
+      MAP_PROVIDER: ${{ secrets.MAP_PROVIDER || vars.MAP_PROVIDER }}
+      PROJECT: dongnekokkok
+      WRANGLER: wrangler@4.163.0
+    steps:
+      - name: 할 일 정하기
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          if [ "$EVENT" = schedule ] || [ "$WHAT" = 'dev를 사이트에 올리기(묶음 배포)' ]; then mode=release
+          elif { [ "$EVENT" = push ] && [ "$REF" = dev ]; } || [ "$WHAT" = 'dev 미리보기만' ]; then mode=preview
+          else mode=main; fi
+          has_cf=$([ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo 1 || echo '')
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "cf=$has_cf" >> "$GITHUB_OUTPUT"
+          echo "할 일: $mode · Cloudflare 키: ${has_cf:-없음}"
+          if [ "$mode" != release ] && [ -z "$has_cf" ]; then
+            echo "::notice::Cloudflare 키(CLOUDFLARE_API_TOKEN·CLOUDFLARE_ACCOUNT_ID)가 아직 없어서 건너뛰어요. 지금은 Cloudflare Git 빌드가 배포해요."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: '!steps.mode.outputs.skip'
+        with:
+          fetch-depth: 0
+          ref: ${{ steps.mode.outputs.mode == 'main' && github.sha || 'dev' }}
+
+      - name: dev에 main 합치기(묶음 배포)
+        id: merge
+        if: '!steps.mode.outputs.skip && steps.mode.outputs.mode == ''release'''
+        run: |
+          git config user.name "dongnekokkok-deploy-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$(git rev-list --count origin/main..HEAD)" = 0 ]; then
+            echo "dev에 새로 올릴 것이 없어요"; echo "nothing=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            # main에 바로 들어간 커밋이 있으면 dev에 먼저 합친다(겹치면 실패 → 이슈)
+            git merge --no-edit -m "main을 dev에 합치기(묶음 배포 전)" origin/main
+            echo "merged=1" >> "$GITHUB_OUTPUT"
+          fi
+          echo "올릴 커밋 $(git rev-list --count origin/main..HEAD)개:"; git log --oneline origin/main..HEAD | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing'
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: 빌드 변수 확인(본 배포)
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.cf && steps.mode.outputs.mode != ''preview'''
+        run: |
+          miss=''
+          for k in PUBLIC_NAVER_MAP_KEY PUBLIC_JUSO_KEY; do [ -z "${!k}" ] && miss="$miss $k"; done
+          if [ -n "$miss" ]; then echo "::error::GitHub 비밀값에 빌드 변수가 없어요:$miss (없이 올리면 네이버 지도·주소 검색이 꺼져요)"; exit 1; fi
+          [ -z "$PUBLIC_TURNSTILE_SITE_KEY" ] && echo "::warning::PUBLIC_TURNSTILE_SITE_KEY가 없어요. Cloudflare에 이 변수가 있다면 GitHub에도 넣어 주세요(의견 보내기 폼)." || true
+
+      - name: 테스트·빌드
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing'
+        env:
+          CF_PAGES_BRANCH: ${{ steps.mode.outputs.mode == 'preview' && 'dev' || 'main' }}
+          CF_PAGES_URL: ${{ steps.mode.outputs.mode == 'preview' && 'https://dev.dongnekokkok.pages.dev' || '' }}
+        run: |
+          npm ci
+          if [ "${{ steps.mode.outputs.mode }}" = release ]; then npm test; fi
+          npm run build > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          tail -3 build.log
+          echo "파일 $(find dist -type f | wc -l)개 (Cloudflare 한도 20,000)"
+
+      - name: main으로 올리기(묶음 배포)
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.mode == ''release'''
+        run: |
+          if [ -n "${{ steps.merge.outputs.merged }}" ]; then git push -q origin HEAD:dev; fi
+          git push -q origin HEAD:main # 앞으로 감기만(그사이 main이 바뀌었으면 실패 → 다음 차례에 다시)
+
+      - name: Cloudflare에 올리기
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.cf'
+        env:
+          BRANCH: ${{ steps.mode.outputs.mode == 'preview' && 'dev' || 'main' }}
+        run: |
+          msg="$(git log -1 --format=%s | head -c 300)"
+          npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch="$BRANCH" \
+            --commit-hash="$(git rev-parse HEAD)" --commit-message="$msg" --commit-dirty=true 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)
+          if [ "$BRANCH" = main ]; then echo "사이트에 올렸어요: https://dongnekokkok.kr (이번 배포 $url)" >> "$GITHUB_STEP_SUMMARY"
+          else echo "미리보기: https://dev.dongnekokkok.pages.dev (이번 배포 $url)" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: 실패 알림(이슈)
+        if: failure() && steps.mode.outputs.mode != 'preview'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const date = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
+            const body = `**${date} 배포가 실패했어요.** 사이트는 지난번 그대로예요.\n\n- 실행 기록: ${run}\n\nClaude에게 "배포 실패 이슈 봐 줘"라고 하면 원인을 확인할게요.`;
+            const title = '배포 실패';
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50 });
+            const prev = open.find((i) => i.title.startsWith(title));
+            if (prev) await github.rest.issues.createComment({ ...context.repo, issue_number: prev.number, body });
+            else await github.rest.issues.create({ ...context.repo, title: `${title} (${date})`, body, assignees: [context.repo.owner] });
+
+      - name: 성공하면 열린 실패 이슈 닫기
+        if: success() && steps.mode.outputs.mode != 'preview' && !steps.mode.outputs.skip
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50 });
+            for (const i of open.filter((i) => i.title.startsWith('배포 실패'))) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: '다음 배포가 성공해서 닫아요.' });
+              await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: 'closed', state_reason: 'completed' });
+            }

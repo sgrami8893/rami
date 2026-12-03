@@ -130,6 +130,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
+    id: 'programs', name: '지금 신청할 수 있는 무료 프로그램(서울, 2026-12-03)',
+    files: ['src/data/life/programs.json'],
+    origin: '서울 열린데이터광장 공공서비스예약(문화체험·교육, SEOUL_KEY)', cycle: '수시(접수 시작·마감)',
+    mode: 'auto', how: 'programs-data.yml 매주 월 05:43', maxAgeDays: 10,
+    asOf: (c) => d10(c.json('src/data/life/programs.json')?.at),
+  },
+  {
     id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원·도서관·따릉이·밤 아이 진료)',
     files: ['src/data/life/shops.json'],
     origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',

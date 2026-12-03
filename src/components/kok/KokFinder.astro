@@ -15,6 +15,8 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
          폰 반쯤 올라온 시트에서 검색 칸이 그대로 보이게 두 줄까지만. 첫 단계에서만 보이고, 다음 단계부터는 숨는다(#kok[data-step]). -->
     <div class="kok-intro">
       <p class="kok-lead">내가 중요하게 여기는 것과 집값으로 이사 갈 동네를 찾아요.</p>
+      {/* 혼자/둘이(2026-12-03 사용자 '혼자/둘이는 동네 찾기로'): 첫 화면에서 옮겨 옴. 묻지 않고 처음은 '혼자'. 둘이면 '같은 돈에 넓게'·'아이 키우기'를 앞으로, 동 카드 문장도 따름(dnkk:home:mode:v1) */}
+      <div class="kok-who" role="group" aria-label="누구와 살아요"><button type="button" data-who="solo" aria-pressed="true">혼자 살아요</button><button type="button" data-who="duo" aria-pressed="false">둘이 살아요</button></div>
     </div>
 
     <!-- ⓪ 중요한 것(2026-12-02 사용자 '나한테 우선순위를 물었으면' → 시안 A). 누른 순서가 ①②③. 다음은 늘 회사·학교 질문(출퇴근 없이 보기는 그 화면에서 작게) -->
@@ -25,6 +27,8 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         {PRI.map((p) => <button type="button" data-pk={p.k} aria-pressed="false"><b>{p.n}</b><small>{p.s}</small><i class="kok-pri-n" aria-hidden="true"></i></button>)}
       </div>
       <button type="button" class="v-btn pri mt-4 w-full" data-pri-go>다음</button>
+      {/* 첫 계약 10걸음(2026-12-03): 첫 화면에서 옮겨 옴 */}
+      <a class="kok-first" href="/guide/first/">처음 집이라면, 계약 전에 볼 것 10걸음 ›</a>
     </section>
 
     <!-- ① 출퇴근 -->

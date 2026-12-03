@@ -20,6 +20,7 @@ npm test              # 데이터 파이프라인 테스트
 - 애드센스 `ADSENSE`, 오류 제보 구글 폼 `REPORT_FORM`, 문의 메일 `CONTACT_EMAIL`, 출처 `DATA_SOURCES`는 공개 전 채울 것.
 
 ## Cloudflare Pages
+- **배포 방식(2026-12-03~): 작업 PR은 `dev`로 병합, 하루 세 번 dev→main 묶음 배포, 빌드는 GitHub Actions + `wrangler pages deploy` → [docs/deploy.md](docs/deploy.md).**
 - Framework preset: Astro / Build command: `npm run build` / Output: `dist` / Node: `.node-version`(22)
 - 1차 검수(도메인 구매 전): 환경변수 `SITE_URL=https://<프로젝트명>.pages.dev` → canonical·sitemap이 pages.dev 주소, 검색 차단 상태로 확인
 - 도메인 연결 후: `SITE_URL` 환경변수를 지우거나 `https://dongnekokkok.kr`로 바꾸고 재배포 → 색인 허용. 리다이렉트·키·검색 등록 순서는 [docs/search-launch.md](docs/search-launch.md)
@@ -41,7 +42,7 @@ npm test              # 데이터 파이프라인 테스트
 CSV 파일은 커밋하지 않는다(.gitignore). `npm run mock-data`는 가상 데이터를 `scripts/fixtures/out/`에 만든다(실데이터 보존).
 
 ## 자동 갱신 (GitHub Actions, 2026-11-27)
-`.github/workflows/data-refresh.yml`이 **매주 월·목 04:17(한국 시각)** 전월세 실거래(빌라·오피스텔, 아파트는 활용신청 승인 시 자동 포함)와 공영주차장을 받아 `main`에 커밋한다 → Cloudflare Pages 자동 배포.
+`.github/workflows/data-refresh.yml`이 **매주 월·목 04:17(한국 시각)** 전월세 실거래(빌라·오피스텔, 아파트는 활용신청 승인 시 자동 포함)와 공영주차장을 받아 `dev`에 커밋한다 → 하루 세 번 묶음 배포 때 사이트에 반영.
 - 준비(한 번): 저장소 Settings → Secrets and variables → Actions → `DATA_GO_KR_KEY`(공공데이터포털 일반 인증키).
 - 전월세는 실거래 신고 기한(30일)을 덮도록 최근 3개월을 매번 새로 받고, 나머지 달은 Actions 캐시(층·계약일을 뺀 필드만)를 이어 쓴다.
 - `npm run check-data`: 지난 커밋과 비교해 거래·건물·주차장 건수가 급감하거나 기간이 뒤로 가면 실패 → 커밋하지 않음. 이어서 `npm test`·`npm run build`가 통과해야 커밋.

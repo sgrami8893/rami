@@ -1,4 +1,4 @@
-# 동네 둘러보기 자료(전통시장·도시공원·축제·관광공사 볼거리) 받기(2026-12-01). 매주 월요일 05:23(한국 시각)에 받아 main에 커밋한다.
+# 동네 둘러보기 자료(전통시장·도시공원·축제·관광공사 볼거리) 받기(2026-12-01). 매주 월요일 05:23(한국 시각)에 받아 dev에 커밋한다.
 # 축제는 날짜가 계속 바뀌어서 매주. PR에서는 응답 형식 확인(--sample)만 하고 저장·커밋하지 않는다.
 # 활용신청(같은 DATA_GO_KR_KEY): 전통시장·도시공원·문화축제 표준데이터, 한국관광공사_국문 관광정보 서비스_GW
 name: 동네 둘러보기 자료 받기
@@ -43,7 +43,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: npm test
 
-      - name: main에 커밋
+      - name: dev에 커밋(다음 묶음 배포 때 사이트에 반영)
         if: github.event_name != 'pull_request'
         run: |
           git config user.name "dongnekokkok-data-bot"
@@ -52,7 +52,7 @@ jobs:
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
           git commit -q -m "동네 둘러보기 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin dev && git push -q origin HEAD:dev && exit 0
             sleep 10
           done
           exit 1
