@@ -8,8 +8,8 @@ import { dayRows, type DayProps } from '../../lib/dong-day.ts';
 type Props = DayProps;
 const { a } = Astro.props;
 const dong = a.dong!;
-const { rows } = dayRows(Astro.props);
-const clockOf: Record<string, string> = { am: '08:00', kid: '08:30', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
+const { rows, kid } = dayRows(Astro.props);
+const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
 {rows.length >= 4 && (
   <section class="dday" aria-labelledby="dday-h">
@@ -17,10 +17,31 @@ const clockOf: Record<string, string> = { am: '08:00', kid: '08:30', pm: '19:00'
     <ol class="dA">
       {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}</div></li>)}
     </ol>
+    {kid && (
+      <details class="dkid" data-kid>
+        <summary>아이가 있다면</summary>
+        <p class="v">{kid.v}</p>
+        <p class="s">{kid.s}</p>
+      </details>
+    )}
     <p class="dday-n">실제 기록으로 잰 값이에요. 집마다 달라요.</p>
   </section>
 )}
+<script>
+  // 펼친 상태를 이 기기에 기억(묻는 창 없이)
+  const K = 'kk-kid-open';
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-kid]')) {
+    try { if (localStorage.getItem(K) === '1') d.open = true; } catch {}
+    d.addEventListener('toggle', () => { try { localStorage.setItem(K, d.open ? '1' : '0'); } catch {} });
+  }
+</script>
 <style>
+  .dkid { margin-top: 10px; border-top: 1px dashed #B7CEC8; padding-top: 8px; }
+  .dkid summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: #3B7366; list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+  .dkid summary::-webkit-details-marker { display: none; }
+  .dkid summary::after { content: '▸'; transition: transform .15s; }
+  .dkid[open] summary::after { transform: rotate(90deg); }
+  .dkid .v { margin-top: 2px; }
   .dday { margin: 14px 0 6px; padding: 16px 18px 12px; border-radius: 16px; background: #F3F7F5; border: 1px solid #DCE6E3; }
   .dday-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; margin-bottom: 10px; }
   .dday-n { margin-top: 8px; font-size: 12px; color: #6B7280; }

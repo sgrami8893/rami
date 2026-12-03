@@ -48,7 +48,6 @@ const kids = kidSchools(homes, center);
 const ke = kids.find((x) => x.k === 'e');
 const rows: DayRow[] = [
   hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
-  kids.length ? { k: 'kid', t: '아이 학교', v: kids.map((x) => `${schoolShort(x.name)} 걸어서 ${x.min}분`).join(' · '), s: [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명(수도권 초등 가운데 ${Math.round(ke.mid ?? 0)}명)` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') } : null,
   conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
   { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}` },
   last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역 ${last.line} ${last.term}행` } : null,
@@ -56,7 +55,9 @@ const rows: DayRow[] = [
   wol ? { k: 'mon', t: '한 달 집값', v: `${wol.nm} 월세 ${amt(wol.dep)}/${wol.mon}만`, s: `최근 12개월 ${nf(wol.n)}건의 가운데 값` } : null,
   ren ? { k: 'y2', t: '2년 뒤 재계약', v: `보통 ${pct(ren.median)}`, s: `${wol?.nm ?? ''} ${ren.k} 재계약 ${nf(ren.n)}건 · 그대로 ${nf(ren.same)}건 · 5% 넘게 ${nf(ren.over5)}건` } : null,
 ].filter((x): x is DayRow => !!x);
-return { rows, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+// 아이 학교는 띠 밖 접힌 줄(2026-12-03 사용자: 혼자·둘이와 상관없이 아이가 있을 수도 없을 수도 → 모두에게 '아이가 있다면 ▸')
+const kid: DayRow | null = kids.length ? { k: 'kid', t: '아이 학교', v: kids.map((x) => `${schoolShort(x.name)} 걸어서 ${x.min}분`).join(' · '), s: [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명(수도권 초등 가운데 ${Math.round(ke.mid ?? 0)}명)` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') } : null;
+return { rows, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
