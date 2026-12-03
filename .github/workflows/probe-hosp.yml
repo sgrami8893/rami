@@ -1,0 +1,21 @@
+# 임시: 밤·주말 병원 자료 확인(2026-12-03). 이 브랜치에 푸시할 때만 돈다. 키는 출력하지 않는다.
+name: 병원 자료 확인(임시)
+on:
+  push:
+    branches: ['claude/project-thread-bhj60w']
+    paths: ['scripts/probe/**', '.github/workflows/probe-hosp.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe/hosp.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: hosp, path: 'hosp-*.json' }
