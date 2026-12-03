@@ -161,7 +161,7 @@ export function nightPart(n: Night, _at: string): HTMLElement {
   const hd = h('h5', 'home-nb-nh', '창밖·밤길'); hd.append(h('small', '', '집에서 직선거리'));
   const row = (l: string, v: string, s: string) => { const d = h('div', 'home-nb-r'); d.append(h('span', '', l), h('b', '', v), h('small', '', s)); return d; };
   sec.append(hd,
-    row('지상 철길', rm ? dist(rm) : '500m 밖', rm ? rn : ''),
+    row('지상 철길', rm ? dist(rm) : '500m 밖', rm ? rn || '철길' : ''),
     row('큰 도로', dm ? dist(dm) : '500m 밖', dm ? dn || '고속도로·자동차 전용도로' : '고속도로·자동차 전용도로'));
   if (bars >= 0) sec.append(row('유흥·단란주점', bars ? `${bars}곳` : '없어요', '200m 안 · 영업 중인 곳'));
   sec.append(h('p', 'home-nb-x', '소리는 층·창 방향·이중창에 따라 크게 달라요. 계약 전에 저녁에 한 번 더 가 보면 좋아요.'));

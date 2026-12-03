@@ -48,7 +48,10 @@ export const keepRail = (t: Record<string, string | undefined>) => /^(rail|subwa
 export const keepRoad = (t: Record<string, string | undefined>) => /^(motorway|trunk)$/.test(t.highway || '') && !underground(t);
 
 /** 노선 관계 이름들 → 화면 이름. '수도권 전철 1호선: 인천 → 소요산' → '1호선' */
+/** OSM 이름에 ';'로 여러 개가 붙은 것('안산선;수인선')은 앞 하나만 */
+export const cleanName = (n: string) => n.replace(/\(([^;)]*);[^)]*\)/g, '($1)').split(';')[0].trim();
 export function lineLabel(way: string, routes: string[]): string {
+  way = cleanName(way);
   const ls = new Set<string>();
   for (const r of routes) {
     const m = r.match(/(\d+)호선/) || r.match(/(경의·중앙선|경의중앙선|수인·분당선|수인분당선|신분당선|경춘선|경강선|서해선|공항철도|우이신설선|신림선|김포골드라인|의정부경전철|용인경전철|에버라인|인천\s?\d호선|GTX-?[A-C])/);

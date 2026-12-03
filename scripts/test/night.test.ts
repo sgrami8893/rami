@@ -1,7 +1,7 @@
 // 창밖·밤길 계산(scripts/lib/night.ts): 좌표 바꾸기, 땅 밑 빼기, 노선 이름, 거리·개수
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tm5174, keepRail, keepRoad, lineLabel, LineIndex, PointIndex, nightOf } from '../lib/night.ts';
+import { tm5174, cleanName, keepRail, keepRoad, lineLabel, LineIndex, PointIndex, nightOf } from '../lib/night.ts';
 
 test('인허가 좌표(EPSG:5174) → WGS84는 proj4와 같다', () => {
   // proj4 2.12.1로 구한 값
@@ -28,6 +28,8 @@ test('노선 이름은 쉬운 말로', () => {
   assert.equal(lineLabel('경의선', ['경의·중앙선: 문산 → 지평']), '경의중앙선(경의선)');
   assert.equal(lineLabel('경부고속선', ['경부선 KTX: 서울 → 부산']), '기차(경부고속선)');
   assert.equal(lineLabel('경춘선', []), '경춘선');
+  assert.equal(lineLabel('안산선;수인선', ['수도권 전철 4호선']), '4호선(안산선)');
+  assert.equal(cleanName('4호선·수인분당선(안산선;수인선)'), '4호선·수인분당선(안산선)');
 });
 
 test('가장 가까운 철길까지 m, 200m 안 업소 수', () => {
