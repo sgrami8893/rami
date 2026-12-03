@@ -15,13 +15,20 @@ export type KcRow = { nm: string; sub?: string; v: number | null; txt: string; v
 export function kcBars(rows: KcRow[], opt: { max?: number; refL?: string; label?: string; lw?: number } = {}) {
   const vals = rows.flatMap((r) => [r.v ?? 0, r.ref ?? 0]);
   const mx = opt.max ?? (Math.max(...vals, 1) * 1.02);
+  // 비교 눈금이 있으면 막대를 조금 짧게(64%) — 눈금 뒤로 민 값 글자가 오른쪽에 들어갈 자리(2026-12-03 '44만' 위로 눈금이 지나가던 것)
+  const cap = rows.some((r) => r.ref != null) ? 64 : 74;
   let first = true;
   const body = rows.map((r) => {
     const tag = r.href ? 'a' : 'div';
-    const w = r.v == null ? 0 : Math.max(1.5, (r.v / mx) * 74);
-    let ref = '';
-    if (r.ref != null) { ref = `<i class="ref" style="left:${pc((r.ref / mx) * 0.74)}"${first && opt.refL ? ` data-l="${esc(opt.refL)}"` : ''} aria-hidden="true"></i>`; first = false; }
-    return `<${tag} class="kc-row${r.me ? ' me' : ''}"${r.href ? ` href="${esc(r.href)}"` : ' tabindex="0"'}${r.attr ? ` ${r.attr}` : ''}${tipAttr(r.tip)}><span class="nm">${esc(r.nm)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="kc-bar"><i class="f" style="width:${w.toFixed(1)}%"></i><span class="v">${esc(r.txt)}${r.vs ? `<small>${esc(r.vs)}</small>` : ''}</span>${ref}${r.refTxt ? `<span class="sr-only">, ${esc(r.refTxt)}</span>` : ''}</span>${r.after ? `<span class="after">${esc(r.after)}</span>` : ''}</${tag}>`;
+    const w = r.v == null ? 0 : Math.max(1.5, (r.v / mx) * cap);
+    let ref = '', push = '';
+    if (r.ref != null) {
+      const rl = (r.ref / mx) * cap;
+      ref = `<i class="ref" style="left:${rl.toFixed(1)}%"${first && opt.refL ? ` data-l="${esc(opt.refL)}"` : ''} aria-hidden="true"></i>`; first = false;
+      // 눈금이 막대 끝보다 오른쪽이면 값 글자를 눈금 뒤로 민다(글자 위로 눈금이 지나가지 않게)
+      if (rl > w - 0.5) push = ` style="margin-left:calc(${(rl - w).toFixed(1)}% + 8px)"`;
+    }
+    return `<${tag} class="kc-row${r.me ? ' me' : ''}"${r.href ? ` href="${esc(r.href)}"` : ' tabindex="0"'}${r.attr ? ` ${r.attr}` : ''}${tipAttr(r.tip)}><span class="nm">${esc(r.nm)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="kc-bar"><i class="f" style="width:${w.toFixed(1)}%"></i><span class="v"${push}>${esc(r.txt)}${r.vs ? `<small>${esc(r.vs)}</small>` : ''}</span>${ref}${r.refTxt ? `<span class="sr-only">, ${esc(r.refTxt)}</span>` : ''}</span>${r.after ? `<span class="after">${esc(r.after)}</span>` : ''}</${tag}>`;
   }).join('');
   return `<div class="kc-rows"${opt.lw ? ` style="--kc-lw:${opt.lw}px"` : ''}${opt.label ? ` role="group" aria-label="${esc(opt.label)}"` : ''}>${body}</div>`;
 }
@@ -42,11 +49,13 @@ export function kcRanges(rows: KcRange[], ticks: { v: number; l: string }[], lo:
 
 export type KcPart = { l: string; n: number; c: 0 | 1 | 2 | 3 | 4; tip?: KcTip; key?: boolean };
 /** 한 덩어리를 나눈 막대 + 아래 이름표(이름 · N건). 14% 넘는 칸엔 % 글자 */
-export function kcSeg(parts: KcPart[], opt: { label: string; unit?: string; thin?: boolean }) {
+export function kcSeg(parts: KcPart[], opt: { label: string; unit?: string; thin?: boolean; named?: boolean }) {
   const total = parts.reduce((s, p) => s + p.n, 0) || 1, unit = opt.unit ?? '건';
   const share = (n: number) => Math.round((n / total) * 100);
-  const segs = parts.filter((p) => p.n > 0).map((p) => `<i class="p${p.c}" style="flex:${p.n}" tabindex="0"${tipAttr(p.tip ?? { t: p.l, v: `${p.n.toLocaleString('ko-KR')}${unit} · ${share(p.n)}%` })}>${!opt.thin && share(p.n) >= 14 ? `${share(p.n)}%` : ''}</i>`).join('');
+  const segs = parts.filter((p) => p.n > 0).map((p) => `<i class="p${p.c}" style="flex:${p.n}" tabindex="0"${tipAttr(p.tip ?? { t: p.l, v: `${p.n.toLocaleString('ko-KR')}${unit} · ${share(p.n)}%` })}>${!opt.thin && share(p.n) >= 14 ? `${opt.named ? `${esc(p.l)} ` : ''}${share(p.n)}%` : ''}</i>`).join('');
+  // named: 이름을 칸 안에 적고 아래 이름표를 뺀다(2026-12-03 '너무 길어지면 줄일 방안'). 좁은 칸(14% 미만)은 말풍선·aria로
   const key = parts.filter((p) => p.key !== false).map((p) => `<span><i class="p${p.c}"></i>${esc(p.l)} <b>${p.n.toLocaleString('ko-KR')}${esc(unit)}</b></span>`).join('');
+  if (opt.named) return `<div class="kc-seg${opt.thin ? ' thin' : ''}" role="img" aria-label="${esc(`${opt.label}: ${parts.map((p) => `${p.l} ${share(p.n)}%`).join(', ')}`)}">${segs}</div>`;
   return `<div class="kc-seg${opt.thin ? ' thin' : ''}" role="img" aria-label="${esc(`${opt.label}: ${parts.map((p) => `${p.l} ${p.n.toLocaleString('ko-KR')}${unit}`).join(', ')}`)}">${segs}</div><div class="kc-segkey" aria-hidden="true">${key}</div>`;
 }
 

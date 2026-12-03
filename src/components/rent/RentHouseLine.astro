@@ -4,6 +4,8 @@
 import type { RentArea } from '../../lib/rent.ts';
 import { manwon } from '../../../scripts/lib/rent.ts';
 import { trendOf } from '../../lib/rent-trend.ts';
+import { amt } from '../../lib/rent-view.ts';
+import { kcBars, type KcRow } from '../../lib/kc.ts';
 interface Props { a: RentArea }
 const { a } = Astro.props;
 const h = a.byType.house;
@@ -16,8 +18,28 @@ const parts = [
   j?.median ? `전세 시세 ${manwon(j.median)}` : null,
 ].filter(Boolean);
 const chg = [pct(yoy?.w) && `월세 ${pct(yoy?.w)}`, pct(yoy?.j) && `전세 ${pct(yoy?.j)}`].filter(Boolean);
+// 2026-12-03 사용자 '글보다 그래프'(줄인 시안 A): 글 한 줄 → 같은 동 원룸·다가구와 지금 보는 집 종류 막대 2줄.
+// 지금 고른 유형·전월세 보기(html[data-rt][data-rk])에 맞는 묶음 하나만 보인다(.rm-vj 등). 원룸·다가구 화면(h)에선 비교할 게 없어 안 보임.
+const OTHER = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트']] as const;
+const hRow = (k: 'j' | 'w'): KcRow | null => k === 'j'
+  ? (j?.median ? { nm: '원룸·다가구', v: j.median, txt: amt(j.median), me: true, tip: { t: '원룸·다가구 전세 시세 · 최근 1년', v: amt(j.median), r: yoy?.j != null ? [['', '1년 전보다', pct(yoy.j)!]] : [] } } : null)
+  : (w?.monthly && w.deposit ? { nm: '원룸·다가구', v: w.monthly.median, txt: `월 ${w.monthly.median}만`, vs: `보증금 ${amt(w.deposit.median)}`, me: true, tip: { t: '원룸·다가구 월세 시세 · 최근 1년', v: `월 ${w.monthly.median}만 · 보증금 ${amt(w.deposit.median)}`, r: yoy?.w != null ? [['', '1년 전보다', pct(yoy.w)!]] : [] } } : null);
+const blocks = show ? OTHER.flatMap(([c, key, nm]) => (['j', 'w'] as const).map((k) => {
+  const t = a.byType[key]; const h = hRow(k);
+  const o: KcRow | null = !t ? null : k === 'j'
+    ? (t.jeonse?.median ? { nm, v: t.jeonse.median, txt: amt(t.jeonse.median), tip: { t: `${nm} 전세 시세 · 최근 1년`, v: amt(t.jeonse.median) } } : null)
+    : (t.wolse?.monthly && t.wolse.deposit ? { nm, v: t.wolse.monthly.median, txt: `월 ${t.wolse.monthly.median}만`, vs: `보증금 ${amt(t.wolse.deposit.median)}`, tip: { t: `${nm} 월세 시세 · 최근 1년`, v: `월 ${t.wolse.monthly.median}만 · 보증금 ${amt(t.wolse.deposit.median)}` } } : null);
+  if (!h || !o) return null;
+  const rows = [h, o];
+  return { cls: `rm-${c}${k}`, html: kcBars(rows, { lw: 84, max: Math.max(h.v!, o.v!) * 1.45, label: `원룸·다가구와 ${nm} ${k === 'j' ? '전세' : '월세'} 시세` }), k };
+})).filter((x): x is NonNullable<typeof x> => !!x) : [];
+const chgW = pct(yoy?.w), chgJ = pct(yoy?.j);
 ---
-{/* 2026-12-01 사용자 '조금 정신없어': 따로 상자 없이 옅은 한 줄. 자료 한계는 title(마우스)과 화면 읽기 글로만 */}
-{show && parts.length > 0 && (
-  <p class="rh-line" title="번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요."><b>원룸·다가구 참고</b> {parts.join(' · ')}{chg.length > 0 && <span> · 1년 전보다 {chg.join(', ')}</span>}<span class="sr-only"> 번지 일부가 가려진 자료라 대략의 값이에요.</span></p>
+{/* 2026-12-01 '조금 정신없어' → 옅은 한 줄, 2026-12-03 '글보다 그래프' → 막대 2줄(상자 하나). 자료 한계는 title과 화면 읽기 글로 */}
+{blocks.length > 0 && (
+  <div class="rh-box" title="번지 일부가 가려진 자료라 건물별로는 볼 수 없고, 방 크기가 제각각이라 대략의 값이에요.">
+    <p class="rh-t"><b>원룸·다가구도 볼까요?</b><small class="rk-j">{chgJ ? `원룸 전세 1년 전보다 ${chgJ}` : '같은 동 전세 시세'}</small><small class="rk-w">{chgW ? `원룸 월세 1년 전보다 ${chgW}` : '같은 동 월세 시세'}</small></p>
+    {blocks.map((b) => <div class={b.cls} set:html={b.html} />)}
+    <span class="sr-only">번지 일부가 가려진 자료라 대략의 값이에요.</span>
+  </div>
 )}

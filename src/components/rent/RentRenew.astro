@@ -18,6 +18,9 @@ const line = (r?: RenewStats | null) => (r?.jeonse ? `전세 재계약 보통 ${
 /** 막대 네 칸: 내림 · 그대로 · 0~5% 올림 · 5% 넘게 */
 const parts = (d: ChangeDist) => { const up5 = d.n - d.down - d.same - d.over5; return [['내림', d.down], ['그대로', d.same], ['5% 이하로 올림', up5], ['5% 넘게 올림', d.over5]] as const; };
 const pc = (x: number, t: number) => Math.round((x / t) * 100);
+const MINI_C = ['#DCE6E3', '#B7CEC8', '#8FB3AA', '#3B7366'];
+/** 접힌 줄 작은 네 칸(폭 68, 칸 사이 1.5) */
+const mini = (d: ChangeDist) => { let x = 2; const ps = parts(d).map(([, v], i) => ({ v, c: MINI_C[i] })).filter((p) => p.v > 0); const gap = 1.5, W = 68 - gap * (ps.length - 1); return ps.map((p) => { const w = Math.max(2, (p.v / d.n) * W); const o = { x: x.toFixed(1), w: w.toFixed(1), c: p.c }; x += w + gap; return o; }); };
 ---
 {any && (
   <details class="v-trend v-renew">
@@ -27,6 +30,8 @@ const pc = (x: number, t: number) => Math.round((x / t) * 100);
         {rows.map((x) => <span class={`sub rt-${x.k}`}>{line(x.r)}</span>)}
       </span>
       {IS_MOCK && <span class="mock">예시 숫자</span>}
+      {/* 닫혀 있어도 한눈에(2026-12-03): 열면 나오는 네 칸 막대(내림·그대로·5% 이하·5% 넘게)를 작게. 화면 읽기엔 숨김(열면 같은 숫자) */}
+      {rows.map(({ k, r }) => r?.jeonse && <svg class={`mini rt-${k}`} viewBox="0 0 72 26" aria-hidden="true">{mini(r.jeonse).map((m) => <rect x={m.x} y="8" width={m.w} height="10" rx="2" fill={m.c} />)}</svg>)}
       <Icon name="chevron-down" size={18} class="chev" />
     </summary>
     <div class="body">

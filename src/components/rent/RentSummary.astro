@@ -4,6 +4,7 @@
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { amt } from '../../lib/rent-view.ts';
 import { periodText } from '../../lib/rent.ts';
+import { kcBars, kcSeg } from '../../lib/kc.ts';
 interface Props { a: RentArea; place: string; parent?: RentArea; parentName?: string; dongs?: RentArea[] }
 const { a, place, parent, parentName, dongs = [] } = Astro.props;
 const n = (x: number) => x.toLocaleString('ko-KR');
@@ -30,6 +31,34 @@ if (a.n) {
   }
   G.push({ t: '빌라·오피스텔', rows }); // 건수는 뺌(2026-12-01 '그저 데이터')
 }
+// 2026-12-03 '글보다 그래프'(줄인 시안 A): 빌라·오피스텔 묶음은 표 대신 막대. 동·구 막대, 전세:월세·새 계약:갱신 나눈 막대(이름은 칸 안), 넓이 세로 막대.
+// 표 글자(G[0].rows)는 그래프가 못 그려질 때만 쓴다. 그래프마다 aria 글자가 있어 검색·화면 읽기에도 숫자가 남는다.
+type Chart = { k: string; s?: string; html: string };
+const charts: Chart[] = [];
+if (a.n && main) {
+  const [lb, t] = main;
+  const pj = parent?.byType[lb === '빌라' ? 'villa' : 'officetel']?.jeonse?.median;
+  // 비교할 위 지역이 없으면(시·군·구 화면) 막대 하나는 뜻이 없어 숫자 한 줄로
+  if (t.jeonse && !(pj && parentName)) charts.push({ k: '', html: `<dl><div><dt>${lb} 전세 시세</dt><dd><b>${amt(t.jeonse.median)}</b></dd></div></dl>` });
+  else if (t.jeonse) charts.push({ k: `${lb} 전세 시세`, html: kcBars([
+    { nm: place.split(' ').pop() ?? place, v: t.jeonse.median, txt: amt(t.jeonse.median), me: true, tip: { t: `${lb} 전세 시세 · 최근 1년`, v: amt(t.jeonse.median) } },
+    { nm: parentName!, v: pj!, txt: amt(pj!), tip: { t: `${parentName} ${lb} 전세 시세 · 최근 1년`, v: amt(pj!) } },
+  ], { lw: 64, label: `${lb} 전세 시세` }) });
+  const j = t.jeonse?.n ?? 0, w = t.wolse?.n ?? 0;
+  if (j + w) charts.push({ k: '전세와 월세', s: `${lb} 거래`, html: kcSeg([
+    { l: '전세', n: j, c: 0, tip: { t: `${lb} 거래 중 전세`, v: `${Math.round((j / (j + w)) * 100)}%` } },
+    { l: '월세', n: w, c: 3, tip: { t: `${lb} 거래 중 월세`, v: `${Math.round((w / (j + w)) * 100)}%` } },
+  ], { label: `${lb} 거래 중 전세와 월세`, named: true }) });
+  const bands = t.bands.filter((b) => b.n > 0);
+  const bt = bands.reduce((x, b) => x + b.n, 0), bm = Math.max(...bands.map((b) => b.n), 1);
+  const short = (l: string) => l.replace('㎡ 이하', '㎡↓').replace('㎡ 초과', '㎡↑').replace('㎡', '');
+  if (bands.length >= 2) charts.push({ k: '많이 계약된 넓이', s: `${lb} · ㎡`, html: `<div class="sg-cols" role="img" aria-label="${`${lb} 넓이별 거래: ${bands.map((b) => `${b.label} ${Math.round((b.n / bt) * 100)}%`).join(', ')}`.replace(/"/g, '&quot;')}">${bands.map((b) => `<div class="${b.n === bm ? 'on' : ''}" tabindex="0" data-kc="${JSON.stringify({ t: `${lb} ${b.label}`, v: `거래 ${Math.round((b.n / bt) * 100)}%` }).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><i style="height:${Math.max(4, Math.round((b.n / bm) * 44))}px"></i><span>${short(b.label)}</span></div>`).join('')}</div>` });
+  const nr = t.newCount + t.renewCount;
+  if (nr >= 30) { const r = Math.round((t.renewCount / nr) * 100); charts.push({ k: '새 계약과 갱신', s: '계약 구분이 적힌 거래', html: kcSeg([
+    { l: '새로 계약', n: t.newCount, c: 3, tip: { t: `${lb} 거래 중 새 계약`, v: `${100 - r}%` } },
+    { l: '갱신', n: t.renewCount, c: 0, tip: { t: `${lb} 거래 중 갱신`, v: `${r}%` } },
+  ], { label: '새 계약과 갱신', named: true }) }); }
+}
 const ap = a.byType.apt;
 if (ap && ap.n >= 10) G.push({ t: '아파트', rows: [
   ...(ap.jeonse ? [{ k: '전세 시세', v: amt(ap.jeonse.median) }] : []),
@@ -45,10 +74,12 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
 ---
 <section class="v-sum" aria-labelledby="v-sum-h">
   <h2 id="v-sum-h" class="v-cap" style="margin-top:0">숫자로 정리하면 <small>{place} · {periodText()}</small></h2>
-  {G.map((g) => (
+  {G.map((g, gi) => (
     <div class="sg">
       <p class="sg-t">{g.t}{g.n && <span>{g.n}</span>}</p>
-      {g.rows.length > 0 && <dl>{g.rows.map((r) => <div><dt>{r.k}</dt><dd><b>{r.v}</b>{r.s && <small>{r.s}</small>}</dd></div>)}</dl>}
+      {gi === 0 && charts.length > 0
+        ? charts.map((c) => <div class="sg-c">{c.k && <p class="sg-k">{c.k}{c.s && <small>{c.s}</small>}</p>}<Fragment set:html={c.html} /></div>)
+        : g.rows.length > 0 && <dl>{g.rows.map((r) => <div><dt>{r.k}</dt><dd><b>{r.v}</b>{r.s && <small>{r.s}</small>}</dd></div>)}</dl>}
     </div>
   ))}
   {top.length > 0 && (
@@ -66,6 +97,17 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
   .v-sum .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
   .v-sum .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
   .v-sum .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  .v-sum .sg-c { padding: 6px 0 4px; }
+  .v-sum .sg-k { font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  .v-sum .sg-k small { margin-left: 6px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+  .v-sum .kc-rows { margin-top: 4px; }
+  .v-sum .kc-seg { height: 24px; margin-top: 6px; }
+  .v-sum .sg-cols { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 8px; }
+  .v-sum .sg-cols > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; border-radius: 6px; cursor: default; outline-offset: 2px; }
+  .v-sum .sg-cols i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: var(--kc-t); }
+  .v-sum .sg-cols .on i, .v-sum .sg-cols > div:hover i, .v-sum .sg-cols > div.kc-on i { background: var(--kc-b); }
+  .v-sum .sg-cols span { font-size: calc(11px * var(--fs, 1)); color: var(--color-ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .v-sum .sg-cols .on span { font-weight: 700; color: var(--color-ink); }
   .v-sum dl { margin-top: 4px; }
   .v-sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
   .v-sum dt { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
