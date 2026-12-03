@@ -100,7 +100,8 @@ for f in sorted(glob.glob(str(ROOT / 'src/data/geo/emd/*.json'))):
         bz = np.array([z(*b) for b in mine])
         rng = int(round(float(np.percentile(bz, 90) - np.percentile(bz, 10))))
         c = (p['l'][0], p['l'][1])
-        near = [i for i, s in enumerate(stations) if km(c, s) <= WALK_MAX_KM]
+        # 동 가운데 2km 안 역 + 집들 가까이(1km 안) 역(2026-12-03: 큰 동은 가운데가 집들과 멀어 가까운 역이 빠졌다 — 검단 당하동 완정역)
+        near = [i for i, s in enumerate(stations) if km(c, s) <= WALK_MAX_KM or (km(c, s) <= 6 and min(km(b, s) for b in mine) <= 1.0)]
         ups = []
         for i in near:
             ups.append([i, int(round(float(np.median([climb(stations[i], b) for b in mine]))))])
