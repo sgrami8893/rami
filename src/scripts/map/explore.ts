@@ -10,6 +10,10 @@ import { createMap, releaseMap, esc, placeLabels, meIcon, reduced } from './base
 import { netFail, toast } from '../ui/toast.ts';
 import { dv } from '../dv.ts';
 import type { HomeT, Trait } from '../../lib/home-traits.ts';
+import { getMyDong, setMyDong, type MyDong } from '../my-dong.ts';
+import { ICONS } from '../../lib/icons.ts';
+import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
+import holidaysJson from '../../data/holidays.json';
 
 type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null];
@@ -61,6 +65,21 @@ function parse(q: string): { mode: Mode | null; conds: typeof WORDS } {
   return { mode, conds: WORDS.filter((w) => w.re.test(q)) };
 }
 
+const loadIdx = (): Promise<{ sgg: Sg[]; dong: Dg[] }> => fetch(dv('/geo/explore.json')).then((r) => (r.ok ? r.json() : { sgg: [], dong: [] })).catch(() => { netFail(); return { sgg: [], dong: [] }; });
+const ico = (n: keyof typeof ICONS, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+/** 할 일 칩: [주소, 아이콘, PC 글, 폰 글] */
+const DO: [string, keyof typeof ICONS, string, string][] = [
+  ['/pharmacy/', 'pill', '지금 여는 약국', '지금 여는 약국'],
+  ['/kok/', 'navigation', '출퇴근·막차 시간', '출퇴근·막차'],
+  ['/rent/', 'building', '실제 전월세 값', '전월세 값'],
+  ['/parking/', 'square-parking', '공영주차장', '주차장'],
+];
+const HOLI = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
+/** 약국 자료 운영시간 '평일|토요일|공휴일|일요일'(HHMM-HHMM, 빈칸 = 모름) → Hours. pins.ts와 같은 읽기 */
+const hoursOf = (s: string): Hours => {
+  const [wd, sat, hol, sun] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
+  return { weekday: wd, sat, sun: (s || '').split('|').length >= 4 ? sun : hol, holiday: hol };
+};
 const readCand = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
 const writeCand = (v: string[]) => { try { localStorage.setItem(CAND_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
@@ -85,12 +104,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // ── 조작판: 보기 전환 칩 + 말로 찾기 ──
   const ctl = document.createElement('div');
   ctl.className = 'ex-ctl';
-  ctl.innerHTML = `<div class="ex-seg" role="group" aria-label="보기">
+  // 첫 화면 3초(2026-12-03 시안 1·4): 여기서 할 수 있는 일을 칩으로. PC는 제목 아래, 폰은 보기 칩과 같은 줄(옆으로 넘김). 설명 문단·'출퇴근으로 찾기' 버튼 대신
+  // 우리 동네(시안 3·5): 이 기기에 둔 동이 있으면 PC는 한 줄 카드, 폰은 줄 맨 앞 알약
+  ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a><div class="ex-seg" role="group" aria-label="보기">
       <button type="button" data-mode="solo">혼자 살아요</button><button type="button" data-mode="duo">둘이 살아요</button></div>
+    <nav class="ex-do" aria-label="여기서 볼 수 있는 것">${DO.map(([h, i, t, m]) => `<a href="${h}">${ico(i)}<span class="pc">${t}</span><span class="m">${m}</span></a>`).join('')}</nav></div>
+    <div class="ex-mine" hidden></div>
     <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
-    <a class="ex-go" href="/kok/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>출퇴근으로 찾기</a>
     <div class="ex-got" hidden></div>
-    <a class="ex-me" hidden></a>`;
+    <div class="ex-me-w"><a class="ex-me" hidden></a><button type="button" class="ex-me-pin" hidden>우리 동네로 두기</button></div>`;
   const card = document.createElement('div');
   card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
   for (const el of [ctl, card]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
@@ -103,6 +125,51 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const d = idx?.dong.filter((x) => x[4]).reduce<Dg | null>((m, x) => (!m || at.distanceTo([x[0], x[1]]) < at.distanceTo([m[0], m[1]]) ? x : m), null);
     if (!d || at.distanceTo([d[0], d[1]]) > 3000) { meLink.hidden = true; return; }
     meLink.href = d[4]!; meLink.innerHTML = `<span>내 위치에서 가까운 동네</span><b>${esc(d[2])} 화면 보기 ›</b>`; meLink.hidden = false;
+    // 우리 동네로 두기(2026-12-03): 이미 이 동이 우리 동네면 안 보임
+    nearD = d; mePin.hidden = !d[6] || mine?.code === d[6];
+  };
+  const mePin = ctl.querySelector<HTMLButtonElement>('.ex-me-pin')!;
+  let nearD: Dg | null = null;
+  mePin.addEventListener('click', () => {
+    const d = nearD; if (!d?.[6] || !d[4]) return;
+    if (!setMyDong({ code: d[6], name: d[2], href: d[4] })) { toast('이 브라우저에서는 저장할 수 없어요. 사생활 보호 창이면 일반 창에서 해 주세요.'); return; }
+    toast(`다음부터 첫 화면이 ${d[2]}에서 열려요.`);
+    mine = getMyDong(); meLink.hidden = true; mePin.hidden = true; paintMine(); void draw();
+  }, { signal });
+
+  // ── 우리 동네(시안 3·5) ──
+  let mine: MyDong | null = getMyDong();
+  const mineBox = ctl.querySelector<HTMLElement>('.ex-mine')!, minePill = ctl.querySelector<HTMLAnchorElement>('.ex-mine-p')!;
+  const mineD = () => (mine && idx ? idx.dong.find((d) => d[6] === mine!.code) ?? null : null);
+  let pharmN: number | null = null;
+  const paintMine = () => {
+    const d = mineD();
+    if (!mine || !d) { mineBox.hidden = true; minePill.hidden = true; return; }
+    const t = d[7]?.[0];
+    // 약국 목록은 그 구 약국 화면의 이 동 칸으로(동 화면 '지금 여는 약국 보기'와 같은 곳)
+    const ph = mine.href.replace(/^\/kok\/([^/]+)\/([^/]+)\/.*$/, '/pharmacy/$1/$2/') + `#${encodeURIComponent(d[2])}`;
+    const bits = [
+      pharmN == null ? '' : pharmN ? `<a href="${esc(ph)}">지금 여는 약국 <b>${pharmN}곳</b></a>` : '1km 안에 지금 여는 약국은 없어요',
+      t?.st ? `${esc(t.st[0])}역까지 걸어서 <b>${t.st[1]}분</b>` : '',
+    ].filter(Boolean);
+    mineBox.hidden = false;
+    mineBox.innerHTML = `<span class="ex-mine-i">${ico('home', 20)}</span><div class="ex-mine-t"><p>우리 동네<b>${esc(d[2])}</b></p>${bits.length ? `<p class="s">${bits.join(' · ')}</p>` : ''}</div>
+      <div class="ex-mine-a"><a href="${esc(mine.href)}" data-mine-go>동네 화면 ›</a><button type="button" data-mine-off>빼기</button></div>`;
+    minePill.hidden = false; minePill.href = mine.href; minePill.innerHTML = `${ico('home')}우리 동네 ${esc(d[2])} ›`;
+  };
+  mineBox.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t.closest('[data-mine-off]')) { const n = mine?.name ?? ''; setMyDong(null); mine = null; paintMine(); void draw(); toast(`${n}${josa(n, '을', '를')} 우리 동네에서 뺐어요. 다른 동 화면에서 '우리 동네로'를 누르면 바뀌어요.`); return; }
+    const a = t.closest<HTMLAnchorElement>('a[data-mine-go]'); if (a) { e.preventDefault(); go(a.href); }
+  }, { signal });
+  minePill.addEventListener('click', (e) => { e.preventDefault(); go(minePill.href); }, { signal });
+  /** 우리 동네 가운데에서 1km 안, 공개된 운영시간으로 지금 여는 약국 수(자료는 우리 동네를 둔 사람만, 지도를 다 그린 뒤 받는다) */
+  const countPharm = async () => {
+    const d = mineD(); if (!d) return;
+    const rows = await fetch(dv('/geo/pharmacy.json')).then((r) => (r.ok ? (r.json() as Promise<[number, number, string, string, string, string, string, number][]>) : [])).catch(() => []);
+    const at = L.latLng(d[0], d[1]), now = kstNow();
+    pharmN = rows.filter((r) => at.distanceTo([r[0], r[1]]) <= 1000 && (r[7] === 1 || isOpenAt(hoursOf(r[6]), now, HOLI) === true)).length;
+    if (mineD() === d) paintMine();
   };
   wrap.addEventListener('kk:me', (e) => { const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail; showMe(lat, lng); }, { signal });
   const pc = () => matchMedia('(min-width: 1024px)').matches;
@@ -202,7 +269,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let seq = 0;
   const draw = async () => {
     const my = ++seq;
-    idx ??= await fetch(dv('/geo/explore.json')).then((r) => (r.ok ? r.json() : { sgg: [], dong: [] })).catch(() => { netFail(); return { sgg: [], dong: [] }; });
+    idx ??= await loadIdx();
     if (my !== seq) return;
     lbl.clearLayers();
     const z = map.getZoom(), v = map.getBounds().pad(0.1), size = map.getSize();
@@ -224,12 +291,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const mid = size.divideBy(2);
       const list = idx!.dong.filter((d) => v.contains([d[0], d[1]])).map((d) => {
         const on = query?.conds.length ? match(d) : tags(d).length > 0;
-        return { d, on, k: (d === sel ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
+        return { d, on, k: (d === sel || (mine && d[6] === mine.code) ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
       }).sort((a, b) => a.k - b.k);
       for (const { d, on } of list) {
         const tg = on ? shown(d) : [];
         const line = tg.length ? tg.join(' · ') : null;
-        push(label(d[2], line, [d[0], d[1]], d === sel ? 'is-sel' : on ? '' : 'is-plain', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
+        push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : 'is-plain', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
     }
     const sz = todo.map(([el]) => [el.offsetWidth, el.offsetHeight] as const); // 읽기만 한꺼번에(레이아웃 한 번), 숨기기(쓰기)는 그 뒤에
@@ -238,7 +305,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (query?.conds.length && !sel) paintCard();
   };
   map.on('moveend', () => void draw()); // 확대가 끝나면 zoomend·moveend가 둘 다 와서 두 번 그리던 것(2026-12-03 점검) → moveend만
+  // 우리 동네가 있으면 그 동에서 연다(목록을 먼저 받아 자리를 안다)
+  if (mine) { idx = await loadIdx(); const d = mineD(); if (d) map.setView([d[0], d[1]], 14, { animate: false }); else { mine = null; } }
   await draw();
+  paintMine();
+  if (mine) { const run = () => void countPharm(); if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 800); }
 
   let me: ReturnType<typeof L.marker> | null = null;
   return {
