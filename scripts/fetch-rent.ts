@@ -27,7 +27,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { parsePage, redact, type Page } from './lib/parking-api.ts';
 import { LAWD, PROBE_RANGES } from './lib/rent-lawd.ts';
-import { normalizeDeal, missingFields, aggregate, slimItem, type Deal, type HouseType } from './lib/rent.ts';
+import { normalizeDeal, missingFields, aggregate, slimItem, aptRoomsToHouse, APT_ROOM_MAX, type Deal, type HouseType } from './lib/rent.ts';
 import { buildBuildings, neededPlaces, prevCoords, BUILDING_MONTHS, type BuildingFile } from './lib/rent-buildings.ts';
 import { houseTrend } from './lib/rent-house-trend.ts';
 import { houseHist } from './lib/kok-house.ts';
@@ -273,6 +273,8 @@ async function main() {
   { const fr = deals.filter((d) => fresh.has(d.ym.replace('-', '')) && d.renewal === 'renew'); if (fr.length > 100 && !fr.some((d) => d.preDeposit)) console.log(`  ⚠ 최근 갱신 계약 ${fr.length}건에서 종전 계약 금액을 못 읽었어요. npm run fetch-rent -- --sample 로 필드 이름을 확인해 주세요`); }
   if (bad / Math.max(raw, 1) > 0.05 && !flag('--force')) fail(`정규화 실패 ${bad}건(${((bad / raw) * 100).toFixed(1)}%)`);
 
+  // 아파트로 신고된 원룸 건물(가장 큰 집 30㎡ 미만)은 원룸·다가구로(2026-12-03 사용자 결정). 원룸 자료를 받는 실행에서만(안 받으면 원룸 칸이 생기지 않으니 그대로)
+  if (TYPES.includes('house')) { const moved = aptRoomsToHouse(deals); if (moved) console.log(`  아파트로 신고된 원룸 건물 계약 ${moved.toLocaleString('ko-KR')}건을 원룸·다가구로 옮겼어요(가장 큰 집 ${APT_ROOM_MAX}㎡ 미만)`); }
   // 동 통계: 칸·건수는 빌라·오피스텔, 아파트는 byType.apt로 따로 붙는다(aggregate)
   const { stats, unknown } = aggregate(deals, { months: 12 });
   if (existsSync(OUT) && !flag('--force')) {

@@ -315,3 +315,15 @@ export function manwon(v: number | null | undefined) {
   if (!eok) return `${rest.toLocaleString('ko-KR')}만 원`;
   return rest ? `${eok}억 ${rest.toLocaleString('ko-KR')}만 원` : `${eok}억 원`;
 }
+
+/** 아파트로 신고됐지만 가장 큰 집이 이 넓이(전용㎡)보다 작은 건물은 원룸(도시형생활주택)으로 본다(2026-12-03 사용자 결정, 버그 찾기 43번:
+ *  수원 인계동 씨즈더원 13㎡처럼 4~9평 원룸 건물이 아파트 시세·핀을 끌어내렸다). 아파트 통계·건물 핀에서 빼고 원룸·다가구 동 통계로 옮긴다 */
+export const APT_ROOM_MAX = 30;
+export function aptRoomsToHouse(deals: Deal[]): number {
+  const key = (d: Deal) => `${d.code}|${d.dong}|${d.jibun ?? ''}|${d.bname ?? ''}`;
+  const big = new Map<string, number>();
+  for (const d of deals) if (d.type === 'apt' && d.jibun) big.set(key(d), Math.max(big.get(key(d)) ?? 0, d.area));
+  let n = 0;
+  for (const d of deals) if (d.type === 'apt' && d.jibun && (big.get(key(d)) ?? 99) < APT_ROOM_MAX) { d.type = 'house'; d.jibun = null; n++; }
+  return n;
+}
