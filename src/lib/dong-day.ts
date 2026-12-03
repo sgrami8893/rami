@@ -1,0 +1,72 @@
+// '여기 살면 하루' 줄 계산(2026-12-03). 동 화면 카드(DongDay.astro)와 검색 제목·소개 글(개선 33 A안)이 같이 쓴다.
+// 사실 숫자만, 판정·추천 말 없음.
+import { HUBS, hubRows } from './commute-hubs.ts';
+import { CLINIC, PHARM, pharmFacts } from './life-places.ts';
+import { clock } from './lasttrain.ts';
+import { shopsNear, type ShopCover } from './shops.ts';
+import type { RentArea } from './rent.ts';
+
+export type DayProps = {
+  a: RentArea; code: string | null; center: [number, number] | null; cover: ShopCover[];
+  last: { wk: number; st: string; line: string; term: string } | null;
+  water?: { n: string; min: number } | null; park?: { n: string; min: number } | null;
+};
+export type DayRow = { k: string; t: string; v: string; s: string };
+
+export function dayRows({ a, code, center, cover, last, water, park }: DayProps) {
+
+const dong = a.dong!;
+const nf = (v: number) => v.toLocaleString('ko-KR');
+const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${nf(v % 10000)}` : ''}` : nf(v));
+const km = (p: [number, number], q: [number, number]) => Math.hypot((p[0] - q[0]) * 111.32, (p[1] - q[1]) * 111.32 * Math.cos((p[0] * Math.PI) / 180));
+
+// 아침: 큰 직장 거리 15곳 중 가까운 두 곳(45분 안)
+const hubs = code ? HUBS.map((h) => ({ h, r: hubRows(h).find((x) => x.code === code) })).filter((x) => x.r).sort((x, y) => x.r!.min - y.r!.min).slice(0, 2) : [];
+// 저녁: 편의점(집들에서 잰 값)
+const conv = cover.find((c) => c.k === 'conv');
+// 아플 때: 걸어서 15분쯤(1km) 안, 평일 밤 9시 넘어 여는 병원·의원 / 밤 10시 넘어 여는 약국
+const R = 1;
+const lateClinic = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && pharmFacts(c).late).length : 0;
+const sunClinic = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && !!pharmFacts(c).sun).length : 0;
+const latePharm = center ? PHARM.filter((p) => km(center, [p.lat, p.lng]) <= R && p.days.slice(0, 5).some((d) => d && Number(d[1]) >= 2200)).length : 0;
+// 한 달·2년 뒤: 1인 가구가 많이 사는 종류 중 월세 거래 가장 많은 것
+const T = [['villa', '빌라'], ['officetel', '오피스텔'], ['house', '원룸·다가구'], ['apt', '아파트']] as const;
+const pick = T.map(([t, nm]) => ({ t, nm, x: a.byType[t] })).filter((r) => r.x?.wolse?.monthly?.median != null && (r.x.wolse.n ?? 0) >= 10).sort((p, q) => (q.x!.wolse!.n ?? 0) - (p.x!.wolse!.n ?? 0))[0];
+const wol = pick ? { nm: pick.nm, dep: pick.x!.wolse!.deposit?.median ?? null, mon: pick.x!.wolse!.monthly!.median!, n: pick.x!.wolse!.n } : null;
+const rn = pick ? (pick.x as any).renew : null;
+const ren = rn?.wolse ? { k: '월세', ...rn.wolse } : rn?.jeonse ? { k: '전세', ...rn.jeonse } : null;
+const pct = (v: number) => (v > 0 ? `${v}% 올림` : v < 0 ? `${-v}% 내림` : '그대로');
+const walk = water ?? park;
+
+// 생활 편의(상권, 2026-12-03 사용자 '학군 상권도 필요'): 개수 대신 종류마다 가장 가까운 곳까지 걸어서 분(소상공인 상가정보)
+const near = shopsNear(center).filter((x) => ['mart', 'daiso', 'cafe', 'laundry', 'gym'].includes(x.k) && x.min != null).map((x) => `${x.label} ${x.min}분`);
+// 아이 키우기(학군, 2026-12-03 사용자 '학군 상권도 필요'): 초·중학교까지 분·학급당 학생 수는 교육부 학교 위치·학교알리미 공시가 들어오면 칸을 넣는다
+const rows: DayRow[] = [
+  hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
+  conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
+  { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}` },
+  last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역 ${last.line} ${last.term}행` } : null,
+  walk ? { k: 'wkd', t: '주말', v: `${walk.n.replace(/\s*\([^)]*\)/g, '')}까지 걸어서 ${walk.min}분`, s: water && park ? `공원까지 ${park.min}분` : '' } : null,
+  wol ? { k: 'mon', t: '한 달 집값', v: `${wol.nm} 월세 ${amt(wol.dep)}/${wol.mon}만`, s: `최근 12개월 ${nf(wol.n)}건의 가운데 값` } : null,
+  ren ? { k: 'y2', t: '2년 뒤 재계약', v: `보통 ${pct(ren.median)}`, s: `${wol?.nm ?? ''} ${ren.k} 재계약 ${nf(ren.n)}건 · 그대로 ${nf(ren.same)}건 · 5% 넘게 ${nf(ren.over5)}건` } : null,
+].filter((x): x is DayRow => !!x);
+return { rows, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+}
+
+/** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
+export function daySeo(d: ReturnType<typeof dayRows>, dong: string, place: string) {
+  if (d.rows.length < 4) return null;
+  const short = (c: string) => c.replace(/^(밤|새벽|오후) /, '');
+  const head = [d.hub && `출근 ${d.hub.min}분`, d.last && `막차 ${short(clock(d.last.wk))}`, d.wol && `월세 ${d.wol.txt}`].filter(Boolean);
+  if (head.length < 2) return null;
+  const sick = d.lateClinic || d.latePharm ? `밤 9시 넘어 여는 ${[d.lateClinic && `병원 ${d.lateClinic}곳`, d.latePharm && `약국 ${d.latePharm}곳`].filter(Boolean).join('·')}` : '';
+  const facts = [
+    d.hub && `${d.hub.name} ${d.hub.min}분`,
+    d.conv && `편의점 ${d.conv}`,
+    sick,
+    d.last && `막차 평일 ${clock(d.last.wk)}(${d.last.st}역)`,
+    d.walk && `${d.walk.n.replace(/\s*\([^)]*\)/g, '')} 걸어서 ${d.walk.min}분`,
+    d.wol && `${d.wol.nm} 월세 시세 ${d.wol.txt}(최근 12개월 ${d.wol.n.toLocaleString('ko-KR')}건)`,
+  ].filter(Boolean);
+  return { title: `${dong} 살면 하루 | ${head.join('·')}`, description: `${place}에 살면: ${facts.join(', ')}.` };
+}
