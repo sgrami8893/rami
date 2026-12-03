@@ -141,6 +141,8 @@ export async function createMap(canvas: HTMLElement) {
         meMk?.remove();
         meMk = L.circleMarker(ll, { radius: 8, weight: 3, color: '#fff', fillColor: KK, fillOpacity: 1, interactive: false }).addTo(map);
         map.setView(ll, Math.max(map.getZoom(), 15));
+        // 첫 화면은 이 자리에서 가까운 동네 바로 가기 한 줄을 띄운다(map/explore.ts, 2026-12-03). 좌표는 이 브라우저 안에서만
+        map.getContainer().dispatchEvent(new CustomEvent('kk:me', { detail: { lat: ll.lat, lng: ll.lng } }));
       }, () => { loc.classList.remove('is-busy'); toast('위치를 가져오지 못했어요. 브라우저에서 위치 허용을 확인해 주세요.'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
     };
     loc.addEventListener('click', () => { const t = document.querySelector<HTMLButtonElement>('#main [data-near-btn]'); if (!t) { goMe(); return; } if (t.disabled) { toast('내 위치를 찾고 있어요. 잠시만 기다려 주세요.', { key: 'near-busy' }); return; } loc.classList.add('is-busy'); t.click(); setTimeout(() => loc.classList.remove('is-busy'), 1500); });
