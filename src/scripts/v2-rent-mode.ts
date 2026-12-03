@@ -34,12 +34,29 @@ export function setRentType(t: RentModeState['t']) {
   paint(); syncUrl(m);
   document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
 }
+/** 동 화면에서 고른 유형의 거래가 이 동에 없을 때(2026-12-03 버그 찾기 28번: 전에 고른 빌라가 송도동에 남아 지도가 텅 비고 설명이 없었다).
+ *  들어올 때는 거래가 가장 많은 유형으로 바꿔 알리고, 사람이 직접 고른 거면 바꾸지 않고 '없어요'만 알린다 */
+function fitType(clicked: boolean) {
+  const el = document.querySelector<HTMLElement>('#main [data-rt-n]');
+  if (!el?.dataset.rtN) return;
+  const order = ['v', 'o', 'a', 'h'] as const, n = el.dataset.rtN.split(',').map(Number), m = rentMode();
+  if ((n[order.indexOf(m.t)] ?? 0) > 0) return;
+  const has = order.map((t, i) => ({ t, n: n[i] ?? 0 })).filter((x) => x.n > 0 && document.querySelector(`[data-rm-t="${x.t}"]`)).sort((a, b) => b.n - a.n);
+  if (!has.length) return;
+  const name = el.dataset.dongName ?? '이 동네';
+  void import('./ui/toast.ts').then(({ toast }) => {
+    if (clicked) { toast(`${name}엔 최근 12개월 ${T_NAME[m.t]} 거래가 없어요. ${has.map((x) => T_NAME[x.t]).join('·')} 거래는 있어요.`); return; }
+    setRentType(has[0].t);
+    toast(`${name}엔 ${T_NAME[m.t]} 거래가 없어 ${T_NAME[has[0].t]}로 보여 줘요.`);
+  });
+}
 let started = false;
 export function initRentMode() {
   paint();
   if (started) return;
   started = true;
-  document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { paint(); syncUrl(rentMode()); }));
+  requestAnimationFrame(() => fitType(false));
+  document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { paint(); syncUrl(rentMode()); fitType(false); }));
   document.addEventListener('click', (e) => {
     const c = (e.target as Element).closest<HTMLButtonElement>('[data-rm-c]');
     if (c) {
@@ -61,5 +78,6 @@ export function initRentMode() {
     syncUrl(m);
     document.dispatchEvent(new CustomEvent('rent:mode', { detail: m }));
     announce(`${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'} 기준으로 바꿨어요.`);
+    if (b.dataset.rmT) fitType(true);
   });
 }

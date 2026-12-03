@@ -46,10 +46,10 @@ export function sentence(name: string, t: Trait, mode: Mode): string {
 /** 맞으면 이름표에 쓸 말(그 조건의 사실), 안 맞으면 null */
 const WORDS: { re: RegExp; label: string; tag: (t: Trait) => string | null }[] = [
   { re: /역|지하철|전철/, label: '역 가까움', tag: (t) => (t.st && t.st[1] <= 10 ? `역 ${t.st[2] ? '평지 ' : ''}${t.st[1]}분` : null) },
-  { re: /평지|평평|언덕\s*없|오르막\s*없|안\s*가파/, label: '역까지 평지', tag: (t) => (t.st?.[2] ? (t.st[1] <= 10 ? `역 평지 ${t.st[1]}분` : '역까지 평지') : null) },
+  { re: /평지|평평|언덕\s*없|오르막\s*없|안\s*가파/, label: '역까지 평지', tag: (t) => (t.st?.[2] ? `역 평지 ${t.st[1]}분` : null) }, // 분 없이 '역까지 평지'는 멀어도 가까워 보였다(버그 찾기 18번)
   { re: /빨래|세탁/, label: '빨래방', tag: (t) => (t.la ? `빨래방 ${t.la}분` : null) },
   { re: /또래|젊|20대|30대|이십|삼십|청년/, label: '20·30대 많음', tag: (t) => (t.yo ? `20·30대 ${Math.round(t.yo)}%` : null) },
-  { re: /천변|하천|강|공원|산책|러닝|달리|숲|초록/, label: '천변·공원', tag: (t) => (t.gr ? `${t.gr[0].length > 7 ? (/(천|강)$/.test(t.gr[0]) ? '천변' : '공원') : t.gr[0]} ${t.gr[1]}분` : null) },
+  { re: /천변|하천|강|공원|산책|러닝|달리|숲|초록/, label: '천변·공원', tag: (t) => { if (!t.gr) return null; const n = t.gr[0], c = n.replace(/\s+/g, '').replace(/근린공원$/, '공원'); return `${/(천|강)$/.test(n) && n.length > 7 ? '천변' : c.length <= 8 ? c : '가까운 공원'} ${t.gr[1]}분`; } },
   { re: /헬스|운동|짐|gym/i, label: '헬스장', tag: (t) => (t.gy ? `헬스장 ${t.gy}분` : null) },
   { re: /소아과|병원|아기|아이|육아|어린/, label: '소아과·아이', tag: (t) => (t.pe ? `소아과 ${t.pe}분` : t.ki ? `아이 ${Math.round(t.ki)}%` : null) },
   { re: /마트|장\s*보|장보/, label: '마트', tag: (t) => (t.ma ? `마트 ${t.ma}분` : null) },
@@ -282,7 +282,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   card.addEventListener('click', (e) => {
     const t = e.target as Element;
-    if (t.closest('[data-close]')) { sel = null; paintCard(); void draw(); return; }
+    if (t.closest('[data-close]')) { sel = null; paintCard(); void draw(); keepSel(); return; }
     const pk = t.closest<HTMLElement>('[data-pick]'); if (pk && idx) { const d = idx.dong.find((x) => (x[6] ?? x[2]) === pk.dataset.pick); if (d) pick(d, true); return; }
     if (t.closest('[data-cand]') && sel?.[6]) {
       const c = sel[6]; let v = readCand();
@@ -292,8 +292,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     }
     const a = t.closest<HTMLAnchorElement>('a.ex-btn'); if (a) { e.preventDefault(); go(a.href); }
   }, { signal });
+  const keepSel = () => void import('./shell.ts').then((m) => m.noteBackView({ sel: sel ? (sel[6] ?? sel[2]) : null }));
+  // 뒤로 가기로 돌아오면 열어 두었던 동 카드를 다시 연다(shell.ts)
+  const reselect = async (e: Event) => { const k = (e as CustomEvent<string>).detail; idx ??= await loadIdx(); const d = idx?.dong.find((x) => (x[6] ?? x[2]) === k); if (d && d[7]) { sel = d; paintCard(); void draw(); } };
+  document.addEventListener('map:reselect', (e) => void reselect(e), { signal: ac.signal });
   const pick = (d: Dg, fly: boolean) => {
-    sel = d; paintCard(); void draw();
+    sel = d; paintCard(); void draw(); keepSel();
     if (fly) map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() });
     else if (!pc()) map.panTo([d[0], d[1]], { animate: !reduced() });
   };

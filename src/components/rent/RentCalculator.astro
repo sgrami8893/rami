@@ -3,18 +3,20 @@
 // 계산 규칙과 법령 근거: scripts/lib/rent-calc.ts. 기본값은 이 지역 중위값으로 채운다.
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, brokerFee } from '../../../scripts/lib/rent-calc.ts';
 import { manwon } from '../../../scripts/lib/rent.ts';
-interface Props { deposit?: number; monthly?: number; officetel?: boolean; wolse?: { deposit: number; monthly: number }; note?: string; fill?: boolean }
-const { deposit = 10000, monthly = 0, officetel = false, wolse, note = '처음 값은 이 동네 전세 시세 금액이에요. 바꿔서 계산해 보세요.', fill = true } = Astro.props;
+/** by: 유형별(v 빌라·o 오피스텔·a 아파트·h 원룸) 전세 시세·월세 보증금/월세. 있으면 화면에서 고른 유형·전세/월세로 처음 값을 맞춘다(2026-12-03 버그 찾기 59번) */
+type By = Partial<Record<'v' | 'o' | 'a' | 'h', { j: number | null; wd: number | null; wm: number | null }>>;
+interface Props { deposit?: number; monthly?: number; officetel?: boolean; wolse?: { deposit: number; monthly: number }; note?: string; fill?: boolean; by?: By }
+const { deposit = 10000, monthly = 0, officetel = false, wolse, note = '처음 값은 이 동네 전세 시세 금액이에요. 바꿔서 계산해 보세요.', fill = true, by } = Astro.props;
 const first = brokerFee(deposit, monthly, officetel ? 'officetel-qualified' : 'house');
 const rate = conversionRate();
 const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font-semibold text-ink focus:outline-2 focus:outline-ink';
 ---
-<div class="rent-calc" data-base-rate={BASE_RATE}>
-  <p class="text-cap text-ink-3">{note}</p>
+<div class="rent-calc" data-base-rate={BASE_RATE} data-by={by ? JSON.stringify(by) : undefined}>
+  <p class="text-cap text-ink-3 rc-note">{note}</p>
   <!-- 2026-11-26 제미나이 1단계: 열면 이 동네 전세·월세 중위값을 한 번에 채울 수 있게 -->
   {fill && <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="시세로 채우기">
-    <button type="button" data-fill={JSON.stringify({ deposit, monthly: 0 })} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">전세 시세 <span class="num ml-1 text-ink">{manwon(deposit)}</span></button>
-    {wolse && <button type="button" data-fill={JSON.stringify(wolse)} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">월세 시세 <span class="num ml-1 text-ink">{manwon(wolse.deposit).replace(/ 원$/, '')} / {wolse.monthly}만</span></button>}
+    <button type="button" data-fill-k="j" data-fill={JSON.stringify({ deposit, monthly: 0 })} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">전세 시세 <span class="num ml-1 text-ink">{manwon(deposit)}</span></button>
+    {(wolse || by) && <button type="button" data-fill-k="w" data-fill={JSON.stringify(wolse ?? {})} class="flex min-h-11 items-center rounded-xl bg-bg px-3 text-cap font-semibold text-ink-2 hover:text-ink">월세 시세 <span class="num ml-1 text-ink">{wolse ? <>{manwon(wolse.deposit).replace(/ 원$/, '')} / {wolse.monthly}만</> : ''}</span></button>}
   </div>}
   <form class="mt-3 grid gap-3 sm:grid-cols-2" onsubmit="return false">
     <label class="text-cap font-semibold text-ink-2">보증금(만 원)<input name="deposit" type="number" inputmode="numeric" min="0" step="100" value={deposit} class={fld} /></label>
@@ -22,7 +24,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
     <fieldset class="sm:col-span-2">
       <legend class="text-cap font-semibold text-ink-2">집 종류</legend>
       <div class="mt-1 grid gap-1.5">
-        <label class="flex min-h-11 items-center gap-2 rounded-xl bg-bg px-3 text-body text-ink"><input type="radio" name="prop" value="house" checked={!officetel} />빌라·주택</label>
+        <label class="flex min-h-11 items-center gap-2 rounded-xl bg-bg px-3 text-body text-ink"><input type="radio" name="prop" value="house" checked={!officetel} />주택(아파트·빌라·원룸)</label>
         <label class="flex min-h-11 items-center gap-2 rounded-xl bg-bg px-3 text-body text-ink"><input type="radio" name="prop" value="officetel-qualified" checked={officetel} />오피스텔(전용 85㎡ 이하, 부엌·화장실·욕실 모두 있음)</label>
         <label class="flex min-h-11 items-center gap-2 rounded-xl bg-bg px-3 text-body text-ink"><input type="radio" name="prop" value="officetel-other" />오피스텔(그 밖)</label>
       </div>
@@ -66,6 +68,28 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
         out('fee-detail').textContent = `거래금액 ${f.amount.toLocaleString('ko-KR')}만 원 × 상한요율 ${(f.rate * 100).toFixed(1)}%${f.capped ? ` (한도 ${f.capManwon}만 원 적용)` : ''}`;
         out('conv').textContent = `${depositToMonthlyWon(val('convert'), rate).toLocaleString('ko-KR')}원`;
       };
+      // 처음 값은 지금 보는 유형·전세/월세의 시세로(빌라 월세를 보는데 오피스텔·전세로 시작했다, 59번). 사람이 값을 고치기 전까지만 따라간다
+      let typed = false;
+      const by = root.dataset.by ? (JSON.parse(root.dataset.by) as Record<string, { j: number | null; wd: number | null; wm: number | null } | undefined>) : null;
+      const follow = () => {
+        if (!by || typed) return;
+        const d = document.documentElement.dataset, t = d.rt === 'v' || d.rt === 'o' || d.rt === 'h' ? d.rt : 'a', k = d.rk === 'j' ? 'j' : 'w', x = by[t];
+        const prop = root.querySelector<HTMLInputElement>(`[name="prop"][value="${t === 'o' ? 'officetel-qualified' : 'house'}"]`); if (prop) prop.checked = true;
+        const set = (n: string, v: number) => { const el = root.querySelector<HTMLInputElement>(`[name="${n}"]`); if (el) el.value = String(v); };
+        if (x && k === 'w' && x.wd != null && x.wm != null) { set('deposit', x.wd); set('monthly', x.wm); }
+        else if (x && x.j != null) { set('deposit', x.j); set('monthly', 0); }
+        const name = ({ v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const)[t];
+        const nt = root.querySelector('.rc-note'); if (nt) nt.textContent = `처음 값은 이 동네 ${name} ${k === 'w' && x?.wd != null ? '월세' : '전세'} 시세예요. 바꿔서 계산해 보세요.`;
+        const fj = root.querySelector<HTMLButtonElement>('[data-fill-k="j"]'), fw = root.querySelector<HTMLButtonElement>('[data-fill-k="w"]');
+        const man = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+        if (fj) { fj.hidden = x?.j == null; if (x?.j != null) { fj.dataset.fill = JSON.stringify({ deposit: x.j, monthly: 0 }); fj.querySelector('span')!.textContent = `${man(x.j)} 원`; } }
+        if (fw) { fw.hidden = x?.wd == null || x?.wm == null; if (x?.wd != null && x.wm != null) { fw.dataset.fill = JSON.stringify({ deposit: x.wd, monthly: x.wm }); fw.querySelector('span')!.textContent = `${man(x.wd)} / ${x.wm}만`; } }
+        run();
+      };
+      root.addEventListener('input', () => { typed = true; });
+      document.addEventListener('rent:mode', follow);
+      document.addEventListener('dnkk:unmount', () => document.removeEventListener('rent:mode', follow), { once: true });
+      document.addEventListener('dnkk:swap', () => document.removeEventListener('rent:mode', follow), { once: true });
       root.querySelectorAll<HTMLButtonElement>('[data-fill]').forEach((b) => b.addEventListener('click', () => {
         const v = JSON.parse(b.dataset.fill ?? '{}') as { deposit?: number; monthly?: number };
         const set = (n: string, x: number | undefined) => { const el = root.querySelector<HTMLInputElement>(`[name="${n}"]`); if (el && x !== undefined) el.value = String(x); };
@@ -73,6 +97,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
       }));
       root.addEventListener('input', run);
       root.addEventListener('change', run);
+      follow();
     }
   });
 </script>

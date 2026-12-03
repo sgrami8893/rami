@@ -193,6 +193,7 @@ export function initSoftNav() {
     if (keyOf(url) === current) return; // 지도 전체 화면 닫기 등 주소가 같은 뒤로 가기
     if (!cache.has(keyOf(url)) && (!e.state || !e.state.soft)) { location.reload(); return; }
     depth = Number(e.state?.depth) || 0;
+    (window as unknown as { __kkPop?: number }).__kkPop = Date.now(); // 지도가 다시 뜨면 떠날 때 자리로(shell.ts BACK_VIEW)
     void navigate(url, false);
   });
 }

@@ -152,20 +152,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const labels = L.layerGroup().addTo(map);
   let labelItems: { m: Leaflet.Marker; pri: number; w: number; h: number }[] = [];
   // 지역 카드: 이름 + 가격. 지도에서 누를 수 있는 건 카드뿐(2026-12-01 사용자). 누르면 그곳 가운데로 + 다음 단계 확대
-  const cardMarker = (ll: [number, number], html: string, lyr: Leaflet.Path | undefined, isDong: boolean) => {
-    const m = L.marker([ll[0], ll[1]], { interactive: !!lyr, keyboard: !!lyr, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html }) });
+  const cardMarker = (ll: [number, number], html: string, lyr: Leaflet.Path | undefined, isDong: boolean, onClick?: () => void) => {
+    const m = L.marker([ll[0], ll[1]], { interactive: !!lyr || !!onClick, keyboard: !!lyr || !!onClick, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html }) });
     if (lyr) {
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); goArea(lyr, isDong); });
       m.on('mouseover', () => { if (!LG.matches) return; const f = (lyr as unknown as { feature: Feat<SggP | DongP> }).feature; showGhost(f.geometry); ctx.hovered(isDong ? (f.properties as DongP).k : sggKey((f.properties as SggP).f)); });
       m.on('mouseout', () => { showGhost(null); ctx.hovered(null); });
-    }
+    } else if (onClick) m.on('click', (e) => { L.DomEvent.stopPropagation(e); onClick(); });
     return m;
   };
-  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, lyr?: Leaflet.Path, isDong = false, sel = false, bg = false) => {
+  const addLabel = (ll: [number, number], name: string, val: string | null, pri: number, muted = false, lyr?: Leaflet.Path, isDong = false, sel = false, bg = false, onClick?: () => void) => {
     const w = Math.max(name.length, (val ?? '').length) * 13 + 20;
-    const m = cardMarker(ll, `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}${val && !muted && !bg ? ' kk-tl' : ''}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>`, lyr, isDong);
+    const m = cardMarker(ll, `<span class="kk-area${muted || !val ? ' is-muted' : ''}${sel ? ' is-sel' : ''}${bg ? ' is-bg' : ''}${val && !muted && !bg ? ' kk-tl' : ''}"><s>${esc(name)}</s>${val ? `<b>${unit(val)}</b>` : ''}</span>`, lyr, isDong, onClick);
     m.addTo(labels);
     labelItems.push({ m, pri, w, h: val && !bg ? 46 : 24 });
+    return m;
   };
   const layoutLabels = () => {
     const sorted = [...labelItems].sort((a, b) => b.pri - a.pri);
@@ -198,13 +199,28 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const view = map.getBounds().pad(0.1);
     const inView = (ll: [number, number]) => view.contains([ll[0], ll[1]]);
     if (vl() === 'sgg') {
+      // 내 예산으로 찾기 수도권 첫 화면: 서울·인천 구는 좁은 곳에 몰려 이름표가 겹쳐 '성북구 17곳' 하나만 보였다(2026-12-03 버그 찾기 58번).
+      // 멀리서는 시 하나로 묶어 '서울 N곳'으로, 누르면 그 시로 다가간다. 가까이(줌 10+)는 구마다
+      const GROUP: Record<string, string> = { seoul: '서울', incheon: '인천' };
+      const grouped = new Map<string, { n: number; la: number; ln: number; k: number; b: Leaflet.LatLngBounds | null }>();
+      const groupOn = budget && level() === 'home' && map.getZoom() < 10;
       for (const f of sgg.features) {
         const p = f.properties;
+        if (groupOn && GROUP[p.f.split('__')[0]] && !FAR.has(p.f)) {
+          const sd = p.f.split('__')[0], g = grouped.get(sd) ?? { n: 0, la: 0, ln: 0, k: 0, b: null };
+          g.n += counts?.get(p.f) ?? 0; g.la += p.l[0]; g.ln += p.l[1]; g.k++;
+          const bb = (sggByF.get(p.f) as unknown as Leaflet.Polygon | undefined)?.getBounds(); if (bb) g.b = g.b ? g.b.extend(bb) : L.latLngBounds(bb.getSouthWest(), bb.getNorthEast());
+          grouped.set(sd, g); continue;
+        }
         if (!inView(p.l)) continue;
         if (budget && level() === 'home') { const c = counts?.get(p.f) ?? 0; addLabel(p.l, p.nm, c ? `${c}곳` : null, c * 1000 + p.n, !c, sggByF.get(p.f)); continue; }
         const v = outOf(p) ? null : valueOf(p);
         if (v === null) continue; // 가격 조건 밖·거래가 적어 숫자가 없는 곳은 이름표도 띄우지 않는다(2026-11-30 사용자)
         addLabel(p.l, p.nm, valTxt(p, v, k), p.n, false, sggByF.get(p.f));
+      }
+      for (const [sd, g] of grouped) {
+        const ll: [number, number] = [g.la / g.k, g.ln / g.k];
+        addLabel(ll, GROUP[sd], g.n ? `${g.n}곳` : null, 1e9 + g.n, !g.n, undefined, false, false, false, () => { touched = true; if (g.b) map.flyToBounds(g.b, { padding: [24, 24], animate: !reduced() }); });
       }
     } else {
       const bld = vl() === 'bld';
@@ -349,7 +365,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const ft = fc?.features.find((x) => x.properties.k === focus.dong);
       const d = ft ? (L.geoJSON(ft as unknown as GeoJSON.GeoJsonObject) as unknown as Leaflet.Polygon) : null;
       if (d) {
-        const bb = (d as unknown as Leaflet.Polygon).getBounds(), fz = map.getBoundsZoom(bb, false, L.point(64, 64));
+        let bb = (d as unknown as Leaflet.Polygon).getBounds();
+        // 법정동 경계에 강·산이 넓게 들어간 동(망원동: 절반이 한강)은 경계 상자 가운데가 물이었다(2026-12-03 버그 찾기 13번).
+        // 이 동 건물 자리(가운데 80%)로 맞춘다. 건물 파일은 어차피 알약에 쓰므로 먼저 받아 두고, 1.5초 안에 안 오면 경계로
+        if (bsrc && mode().t !== 'h') {
+          const f = fileOf()!;
+          const got = await Promise.race([import('../rent-bld.ts').then((m) => { fns ??= m; return m.loadBld(bsrc, f); }).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+          const pts = got?.list.filter((x) => x.dong === focus.dong && x.lat !== null && x.lng !== null) ?? [];
+          if (pts.length >= 5) {
+            const q = (xs: number[], p: number) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
+            const la = pts.map((x) => x.lat!), ln = pts.map((x) => x.lng!);
+            const pb = L.latLngBounds([q(la, 0.1), q(ln, 0.1)], [q(la, 0.9), q(ln, 0.9)]);
+            if (bb.contains(pb.getCenter())) bb = pb;
+          }
+        }
+        const fz = map.getBoundsZoom(bb, false, L.point(64, 64));
         // 원룸·다가구는 건물 알약이 없으니 동 전체와 옆 동 가격이 함께 보이는 거리(건물 단계 바로 앞, H_DONG~)에서 멈춘다
         map.setView(bb.getCenter(), mode().t === 'h' ? Math.max(H_DONG, Math.min(Z_BLD - 1, fz)) : Math.max(Z_BLD, Math.min(16, fz)), { animate }); return;
       }
@@ -757,7 +787,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h' || kokd()); // 동네 찾기 동 화면: 건물 단계 거리여도 동 카드를 보인다
   keep();
-  document.addEventListener('rent:mode', () => { keep(); lastVl = vl(); document.documentElement.dataset.vl = lastVl; restyle(); activeBld = null; void drawBld(); }, sig);
+  let modeT = mode().t;
+  // 폰: 건물 카드를 연 채 아파트→빌라로 바꾸면 핀은 사라지는데 카드만 남았다(2026-12-03 버그 찾기 40번). 종류가 바뀌면 건물 카드를 닫는다(전세↔월세는 그대로)
+  document.addEventListener('rent:mode', () => { keep(); lastVl = vl(); document.documentElement.dataset.vl = lastVl; restyle(); activeBld = null; if (mode().t !== modeT) { modeT = mode().t; ctx.unpick?.('bld:'); } void drawBld(); }, sig);
   document.addEventListener('rent:cmp', () => {
     // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게
     if (cmpOn() && vl() === 'bld') map.setZoom(Z_DONG + 1, { animate: !reduced() });
@@ -796,7 +828,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:go', (e) => { const d = (e as CustomEvent<[number, number] | { ll: [number, number]; z: number }>).detail; const ll = Array.isArray(d) ? d : d.ll; touched = true; flashAt = ll; map.flyTo(ll, Array.isArray(d) ? Math.max(map.getZoom(), Z_DONG + 1) : d.z ?? Z_DONG, { animate: !reduced(), duration: 0.9, easeLinearity: 0.2 }); }, sig); // 동네 찾기로 찾은 동: 부드럽게 날아가 한 번 번쩍(2026-12-01 사용자)
   document.addEventListener('kok:ask', tellBounds, sig);
   // 담은 동네 나란히: 담은 동네·출퇴근 곳이 한 화면에 다 보이게
-  document.addEventListener('kok:fit', (e) => { const pts = (e as CustomEvent<[number, number][]>).detail; if (!pts.length) return; touched = true; const cm = !!document.documentElement.dataset.kokCmap; /* 폰 나란히 지도 카드가 아래를 가린다 */ map.flyToBounds(L.latLngBounds(pts.map((p) => L.latLng(p[0], p[1]))), { paddingTopLeft: cm ? [24, 110] : [40, 90], paddingBottomRight: cm ? [130, (document.getElementById('kok-cmap')?.offsetHeight ?? 220) + 20] : [150, 40], maxZoom: Z_DONG + 1, animate: !reduced(), duration: 0.8 }); }, sig);
+  // 담은 동네 나란히(주소로 바로 열 때)는 kok:fit이 지도보다 먼저 나가 수도권 전체에 멈춰 있었다(2026-12-03 버그 찾기 39번) → 남겨 둔 점(html[data-kok-fit])을 지도가 뜰 때 읽는다
+  const fitPts = (pts: [number, number][]) => { delete document.documentElement.dataset.kokFit; if (!pts.length) return; touched = true; const cm = !!document.documentElement.dataset.kokCmap; /* 폰 나란히 지도 카드가 아래를 가린다 */ map.flyToBounds(L.latLngBounds(pts.map((p) => L.latLng(p[0], p[1]))), { paddingTopLeft: cm ? [24, 110] : [40, 90], paddingBottomRight: cm ? [130, (document.getElementById('kok-cmap')?.offsetHeight ?? 220) + 20] : [150, 40], maxZoom: Z_DONG + 1, animate: !reduced(), duration: 0.8 }); };
+  document.addEventListener('kok:fit', (e) => fitPts((e as CustomEvent<[number, number][]>).detail), sig);
+  { try { const p = JSON.parse(document.documentElement.dataset.kokFit ?? 'null') as [number, number][] | null; if (kokOn() && p?.length) requestAnimationFrame(() => fitPts(p)); } catch { /* 없음 */ } }
   document.addEventListener('rent:budget', (e) => {
     budget = (e as CustomEvent<Budget | null>).detail;
     void loadCounts().then(() => { restyle(); if (budget) announce('지도 카드를 예산 안 동네 수로 바꿨어요.'); });

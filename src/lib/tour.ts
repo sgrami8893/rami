@@ -1,12 +1,12 @@
 // 동네 둘러보기(2026-12-01): 동 페이지 카드 + 이름 아래 소개 한 줄. 자료는 scripts/fetch-tour.ts(매주 자동, tour-data.yml).
 // 자료 파일이 아직 없으면(활용신청 전) 아무것도 보이지 않는다.
 import { nearest, clipNear, unflat, type StreamRow, type LL } from '../../scripts/lib/streams.ts';
-import { pickForDong, introLine, festDays, walkIntro, pickWalk, walkMin, normName, WALK_MAX, type TourRow, type WalkRow } from '../../scripts/lib/tour.ts';
+import { pickForDong, introLine, festDays, walkIntro, pickWalk, walkMin, normName, tidyRow, WALK_MAX, type TourRow, type WalkRow } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
 const raw = files['../data/life/tour.json']?.default ?? null;
 // 2026-12-01 사용자 '차 있는 사람 많아, 시장은 그냥 빼자'(젊은 1인·신혼부부 세입자): 전통시장은 화면 어디에도 쓰지 않는다
 // 2026-12-03 사용자 '축제는 우리 방향에 안 맞는 듯'(1년에 며칠뿐, 2년 살 집 고르기·동네 홍보 둘 다 약함): 축제도 쓰지 않는다
-const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market' && r.k !== 'fest') };
+const data = raw && { ...raw, rows: raw.rows.filter((r) => r.k !== 'market' && r.k !== 'fest').map(tidyRow) };
 /** 둘러보기 카드·핀·소개 한 줄에 쓸 것(2026-12-03 사용자 '살고 싶은 동네 홍보', '관광지 없으면 아쉽지 않나'): 사는 사람이 매일 누리는 곳 —
  *  공원·천, 걸어서 갈 곳(언덕·길·숲·광장·둘레길·궁 등), 도서관·미술관·박물관. 기념관·관청·묘역·종교시설 같은 곳은 뺀다(동 위 그림에는 그대로 쓴다) */
 const nm0 = (n: string) => n.replace(/\s*[\[(][^\])]*[\])]\s*/g, '').trim();

@@ -57,17 +57,18 @@ export function buildHomeTraits(centers: Map<string, [number, number]>): Map<str
     pe: mk((r) => r.pe, true), ma: mk((r) => r.ma, true), yo: mk((r) => r.yo, false, AGE_ALL.young * 1.2), ki: mk((r) => r.ki, false, AGE_ALL.kids * 1.2),
   };
   const out = new Map<string, HomeT>();
-  const short = (n: string) => (n.length > 7 ? (/(천|강)$/.test(n) ? '천변' : '공원') : n);
+  // 긴 이름은 줄여 쓰되, 이름 없는 '공원 7분'은 쓰지 않는다(2026-12-03 버그 찾기 24번: 어느 공원인지 알 수 없었다). 천·강은 '천변'
+  const short = (n: string) => { if (/(천|강)$/.test(n) && n.length > 7) return '천변'; const c = n.replace(/\s+/g, '').replace(/근린공원$/, '공원'); return c.length <= 8 ? c : null; };
   const cand: { c: string; t: Trait; solo: [number, string][]; duo: [number, string][] }[] = [];
   for (const { c, r } of rows) {
     const t: Trait = {}, solo: [number, string][] = [], duo: [number, string][] = [];
     const ps = P.st(r), pl = P.la(r), pg = P.gy(r), pr = P.gr(r), pp = P.pe(r), pm = P.ma(r), py = P.yo(r), pk = P.ki(r);
     if (ps >= 0 && r.st) { t.st = r.st; const s = `역 ${r.st[2] ? '평지 ' : ''}${r.st[1]}분`; solo.push([ps + (r.st[2] ? 0.15 : 0), s]); duo.push([ps - 0.2, s]); }
-    else if (r.st?.[2]) { t.st = r.st; solo.push([0.5, '역까지 평지']); duo.push([0.5, '역까지 평지']); }
+    else if (r.st?.[2]) { t.st = r.st; const s = `역 평지 ${r.st[1]}분`; solo.push([0.5, s]); duo.push([0.5, s]); } // 분을 붙인다: '역까지 평지'만 보면 14분 걸리는 곳도 가까워 보였다(버그 찾기 18번)
     if (pl >= 0) { t.la = r.la; solo.push([pl, `빨래방 ${r.la}분`]); }
     if (pg >= 0) { t.gy = r.gy; solo.push([pg - 0.35, `헬스장 ${r.gy}분`]); }
     if (py >= 0) { t.yo = r.yo!; solo.push([py - 0.25, `20·30대 ${Math.round(r.yo!)}%`]); }
-    if (pr >= 0 && r.gr) { t.gr = r.gr; const s = `${short(r.gr[0])} ${r.gr[1]}분`; solo.push([pr, s]); duo.push([pr, s]); }
+    if (pr >= 0 && r.gr) { t.gr = r.gr; const nm = short(r.gr[0]); if (nm) { const s = `${nm} ${r.gr[1]}분`; solo.push([pr, s]); duo.push([pr, s]); } }
     if (pp >= 0) { t.pe = r.pe; duo.push([pp, `소아과 ${r.pe}분`]); }
     if (pm >= 0) { t.ma = r.ma; duo.push([pm + 0.05, `마트 ${r.ma}분`]); }
     if (pk >= 0) { t.ki = r.ki!; duo.push([pk, `아이 ${Math.round(r.ki!)}%`]); }

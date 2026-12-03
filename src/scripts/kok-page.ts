@@ -27,7 +27,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const won = (v: number | null) => {
   if (v === null) return '–';
   const e = Math.floor(v / 10000), r = v % 10000;
-  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`;
+  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; // '만' 빠지면 '1억 500원'으로 읽힘(2026-12-03 버그 찾기 32번)
 };
 const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
@@ -159,7 +159,7 @@ function mount(root: HTMLElement) {
       else if (!place) {
         // 출퇴근 곳이 없으면(중요한 것만 고름) 결과 3곳이 한 화면에 다 보이게
         const pts = Object.values((last().info as { pts?: Record<string, [number, number, string]> } | null)?.pts ?? {}).map((x) => [x[0], x[1]] as [number, number]);
-        if (pts.length) { document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts })); }
+        if (pts.length) { (html.kokFit = JSON.stringify(pts), document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts }))); }
       }
       else document.dispatchEvent(new CustomEvent('kok:ask'));
     }
@@ -639,7 +639,7 @@ function mount(root: HTMLElement) {
     const pts = picked.map((r) => r[9]).filter((x): x is [number, number] => !!x);
     for (const x of links) pts.push(x.to);
     if (place) pts.push(place.ll);
-    if (pts.length) document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts }));
+    if (pts.length) (html.kokFit = JSON.stringify(pts), document.dispatchEvent(new CustomEvent('kok:fit', { detail: pts })));
   };
   const renderCand = () => {
     const picked = cand.map((c) => byCode.get(c)).filter((r): r is Row => !!r);
