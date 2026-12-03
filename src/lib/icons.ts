@@ -35,6 +35,7 @@ export const ICONS = {
  "minus": "<path d=\"M5.5 12h13\"/>",
  "share": "<path d=\"M12 15V4M8 7.5 12 3.5l4 4\"/><path d=\"M8 11H7a3 3 0 0 0-3 3v6h13a3 3 0 0 0 3-3v-3a3 3 0 0 0-3-3h-1\"/>",
  "columns-2": "<path d=\"M3.5 20V8a4 4 0 0 1 4-4H10v16Z\"/><path d=\"M14 4h2.5a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H14Z\"/><circle class=\"kd\" cx=\"17.2\" cy=\"12\" r=\"1.5\"/>",
+ "bike": "<circle cx=\"6\" cy=\"16\" r=\"3.5\" /><circle cx=\"18\" cy=\"16\" r=\"3.5\" /><path d=\"M6 16l4-7h5l3 7M10 9 8.5 6H7M15 9l-1.5-3H16\" />",
  "list-check": "<path d=\"M3.5 5.5l1.5 1.5l2.5 -2.5\" /><path d=\"M3.5 11.5l1.5 1.5l2.5 -2.5\" /><path d=\"M3.5 17.5l1.5 1.5l2.5 -2.5\" /><path d=\"M11 6l9 0\" /><path d=\"M11 12l9 0\" /><path d=\"M11 18l9 0\" />",
  "truck": "<path d=\"M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /><path d=\"M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5\" />",
  "home": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /> <path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /> <path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />",

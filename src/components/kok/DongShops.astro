@@ -6,7 +6,7 @@ import { SHOP_IC } from '../../../scripts/lib/shops.ts';
 import type { ShopNear, ShopCover, KidsNight } from '../../lib/shops.ts';
 interface Props { list: ShopNear[]; cover?: ShopCover[]; homes?: number; night?: KidsNight | null }
 const { list, cover = [], homes = 0, night = null } = Astro.props;
-// 밤·휴일 아이 진료(2026-12-03, 서울만): 걸어서 갈 거리가 아니라서 걷는 분 대신 거리 km + 진료 시간 그대로
+// 밤·휴일 아이 진료(2026-12-03, 수도권 국립중앙의료원 자료): 걸어서 갈 거리가 아니라서 걷는 분 대신 거리 km + 진료 시간 그대로
 const nightHref = night ? `https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}` : '';
 const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURIComponent(s.n!)},${s.lat},${s.lng}`;
 ---
@@ -33,7 +33,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
         </li>
       )}
     </ul>
-    <details class="kok-fold mt-2"><summary>어떻게 쟀어요?</summary><p class="kok-note">이 동에서 최근 3년 전월세 거래가 있던 집(건물) {homes.toLocaleString('ko-KR')}곳마다 가장 가까운 가게까지 직선거리로 걸어서 몇 분인지 어림했어요. 막대는 그 시간 안에 닿는 집의 비율이에요. 지도에는 동 가운데에서 가장 가까운 곳이 점으로 떠요. 소상공인시장진흥공단 상가정보{cover.some((c) => c.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{cover.some((c) => c.k === 'lib') && ' 도서관은 문화체육관광부 전국도서관표준데이터의 공공도서관이에요(작은도서관 빼고).'} 마트는 자료에 빠진 곳이 많아 넣지 않았어요.{cover.some((c) => c.k === 'bike') && ' 따릉이는 서울시 공공자전거 대여소 정보예요.'}{night && ' 밤·휴일 아이 진료는 서울시 서울형 소아의료체계(달빛어린이병원 등)에서 이 동 집들 가운데와 가장 가까운 곳까지 직선거리예요. 진료 시간은 바뀔 수 있으니 가기 전에 전화로 확인하세요.'}</p></details>
+    <details class="kok-fold mt-2"><summary>어떻게 쟀어요?</summary><p class="kok-note">이 동에서 최근 3년 전월세 거래가 있던 집(건물) {homes.toLocaleString('ko-KR')}곳마다 가장 가까운 가게까지 직선거리로 걸어서 몇 분인지 어림했어요. 막대는 그 시간 안에 닿는 집의 비율이에요. 지도에는 동 가운데에서 가장 가까운 곳이 점으로 떠요. 소상공인시장진흥공단 상가정보{cover.some((c) => c.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{cover.some((c) => c.k === 'lib') && ' 도서관은 문화체육관광부 전국도서관표준데이터의 공공도서관이에요(작은도서관 빼고).'} 마트는 자료에 빠진 곳이 많아 넣지 않았어요.{night && ' 밤 소아과는 국립중앙의료원 병·의원 자료에서 소아청소년과가 있고 평일 밤 9시 넘어·일요일·공휴일 중 하루라도 여는 곳 가운데, 이 동 집들 가운데와 가장 가까운 곳까지 직선거리예요. 진료 시간은 바뀔 수 있으니 가기 전에 전화로 확인하세요.'}</p></details>
   </section>
 ) : list.length > 0 && (
   <section class="mt-5" aria-labelledby="kokd-shops">
@@ -47,7 +47,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
       })}
       {night && <li><a class="ds-i" href={nightHref} target="_blank" rel="noopener"><span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span><span class="ds-k">밤 소아과</span><b class="ds-m">약 {night.km}km</b><span class="ds-n">{night.n}{night.hours && ` · ${night.hours}`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>}
     </ul>
-    <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼와 이름에 '마트'가 든 동네 마트, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 상가정보의 수의업 가게예요.'}{list.some((s) => s.k === 'lib') && ' 도서관은 문화체육관광부 전국도서관표준데이터의 공공도서관이에요.'}{night && ' 밤·휴일 아이 진료는 서울시 서울형 소아의료체계(달빛어린이병원 등)예요. 진료 시간은 가기 전에 전화로 확인하세요.'}</p></details>
+    <details class="kok-fold mt-2"><summary>걸리는 시간은 어림한 값이에요</summary><p class="kok-note">동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 소상공인시장진흥공단 상가정보{list.some((s) => s.k === 'kids') && '·건강보험심사평가원 병원정보'} 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼와 이름에 '마트'가 든 동네 마트, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 상가정보의 수의업 가게예요.'}{list.some((s) => s.k === 'lib') && ' 도서관은 문화체육관광부 전국도서관표준데이터의 공공도서관이에요.'}{night && ' 밤 소아과는 국립중앙의료원 병·의원 자료에서 소아청소년과가 있고 밤 9시 넘어·일요일·공휴일에 여는 곳이에요. 진료 시간은 가기 전에 전화로 확인하세요.'}</p></details>
   </section>
 )}
 <style>

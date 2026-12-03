@@ -3083,6 +3083,20 @@ html.has-mine a[data-mine-nav][hidden] { display: flex; }
 .kokd-prog-full .sub { margin-top: 4px; font-size: calc(13.5px * var(--fs, 1)); color: #6B7684; }
 .kokd-prog-full ul { margin-top: 10px; }
 .kokd-prog-full li { border-top: 1px solid #EEF1F3; }
+
+/* 서울 더 보기(2026-12-03 통일성 규칙): 서울만 공개하는 칸(따릉이·무료 프로그램)을 동 화면 아래 한 곳에. '오늘 우리 동네' 줄 모양을 그대로 쓴다 */
+.kokd-seoul ul { margin-top: 4px; }
+.kokd-seoul li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #EEF1F3; }
+.kokd-seoul > ul > li:first-child { border-top: 0; }
+.kokd-seoul li[hidden] { display: none; }
+.kokd-seoul .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #F3F7F5; color: #3B7366; }
+.kokd-seoul .x { flex: 1; min-width: 0; }
+.kokd-seoul .l { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: #6B7684; }
+.kokd-seoul .v { margin-top: 1px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; line-height: 1.4; color: #1B1F26; }
+.kokd-seoul .v s { text-decoration: none; font-weight: 500; color: #4E5968; }
+.kokd-seoul .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; }
+.kokd-seoul button.go { background: none; border: 0; padding: 0; cursor: pointer; }
+.kokd-seoul .kokd-prog li { display: block; padding: 0; }
 .kokd-prog-full li a { padding: 13px 0; }
 .kokd-prog-full .n { font-size: calc(16px * var(--fs, 1)); }
 /* 메인 갈림길(2026-12-03 사용자 ㄱㄱ, 시안 N-1~5): 우리 동네 보기 · 이사 갈 동네 찾기 · 담은 동네. PC는 카드 둘, 폰은 지도 위 알약 */

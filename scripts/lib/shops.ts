@@ -10,7 +10,8 @@ export const MART = /^(?!.*(이마트24|마트24|하이마트|스마트|아이�
 // 다이소는 뺀다(2026-12-02 확인: 상가정보에 다이소 이름 가게가 수도권 136곳뿐, 마포는 0 → '15분 안에 없어요'가 틀린 말이 됨)
 // 동물병원(2026-12-03 반려 세입자): 상가정보 업종 이름에 '수의'·'동물병원'이 든 소분류
 // 따릉이(2026-12-03): 서울 열린데이터광장 대여소 정보(서울만). 서울 밖은 자료가 없으니 '없어요'라고 하지 않고 줄을 뺀다(ONLY_NEAR)
-export const SHOP_ORDER: ShopKind[] = ['conv', 'mart', 'laundry', 'gym', 'cafe', 'kids', 'vet', 'lib', 'bike'];
+// 따릉이(bike)는 서울만이라 동 화면 본문 목록에서 뺌(2026-12-03 통일성 규칙) → '서울 더 보기'(bikeNear)
+export const SHOP_ORDER: ShopKind[] = ['conv', 'mart', 'laundry', 'gym', 'cafe', 'kids', 'vet', 'lib'];
 /** 가까이 있을 때만 보여 주는 종류(자료가 일부 지역뿐) */
 export const ONLY_NEAR = new Set<ShopKind>(['bike']);
 /** 동물병원 업종: 상가정보 소분류 이름으로 찾는다(코드를 외워 두지 않아 분류가 바뀌어도 따라감) */

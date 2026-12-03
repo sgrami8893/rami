@@ -42,7 +42,7 @@ export function kokCmp() {
       lt: lt ? [lt.wk, lt.st, lt.line] : null,
       nt: nt ? [nt.n, nt.km, nt.hours, nt.lat, nt.lng] : null,
       g: g ? [g.n, g.lat, g.lng, g.min] : null,
-      cv: (['conv', 'laundry', 'gym', 'bike'] as const).map((k) => shareIn(homes, k, 5)),
+      cv: (['conv', 'laundry', 'gym'] as const).map((k) => shareIn(homes, k, 5)),
       ph: phSg.has(`${a.sido}|${a.sigungu}`) ? `${pharmPath(a.sido as SidoSlug, a.sigungu)}#${encodeURIComponent(a.dong)}` : null,
     };
   }

@@ -9,7 +9,7 @@ import Icon from '../../../../../components/Icon.astro';
 import DongTour from '../../../../../components/kok/DongTour.astro';
 import DongArt from '../../../../../components/kok/DongArt.astro';
 import DongShops from '../../../../../components/kok/DongShops.astro';
-import { shopsNear, shopsCover, shopSources, kidsNight } from '../../../../../lib/shops.ts';
+import { shopsNear, shopsCover, shopSources, kidsNight, bikeNear } from '../../../../../lib/shops.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
@@ -47,6 +47,7 @@ const homeT = main && main.t !== 'house' ? main.k : 'v';
 const nb = neighbors(code);
 const pk = parkingOf(sido, a.sigungu, dong);
 const progs = progsOf(sido, a.sigunguName); // 서울만, 구 단위(2026-12-03)
+
 // 생활 자료(2026-12-01): 인구·세대(행안부 주민등록), 약국 수. 1인 세대 어림값·공중화장실 수·무인발급기는 2026-12-03 사용자 '빈약한 데이터는 과감히 버리자'로 뺌
 const life = lifeOf(code);
 // 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
@@ -61,8 +62,10 @@ const shops = shopsNear(center);
 // 걸어서 닿는 생활(2026-12-03): 이 동 집들(전월세 거래 건물)에서 잰 값. 집이 적으면 빈 배열 → 동 가운데 방식
 const homes = (buildingRows(fileOf(sido, a.sigungu))?.rows ?? []).filter((r) => r[1] === dong && r[6] && r[7]).map((r) => [r[6], r[7]] as [number, number]);
 const cover = shopsCover(homes);
-// 밤·휴일 아이 진료(2026-12-03, 서울만): 집들 가운데(없으면 동 가운데)에서 가장 가까운 곳
+// 밤·휴일 아이 진료(2026-12-03, 수도권 국립중앙의료원 자료): 집들 가운데(없으면 동 가운데)에서 가장 가까운 곳
 const night = kidsNight(homes.length >= 10 ? [homes.reduce((a, h) => a + h[0], 0) / homes.length, homes.reduce((a, h) => a + h[1], 0) / homes.length] : center);
+// 따릉이(서울만): '서울 더 보기'에만. 집들 가운데(없으면 동 가운데)
+const bike = sido === 'seoul' ? bikeNear(homes.length >= 10 ? [homes.reduce((a, h) => a + h[0], 0) / homes.length, homes.reduce((a, h) => a + h[1], 0) / homes.length] : center) : null;
 // 지도 핀: 생활 가게(종류마다 가장 가까운 곳) 먼저, 그다음 천·공원·볼거리·축제
 const shopPts = shops.filter((x) => x.n).map((x) => ({ n: x.label, ic: x.k, k: 'shop' as const, lat: x.lat!, lng: x.lng!, t: `${x.min}분`, href: `https://map.kakao.com/link/map/${encodeURIComponent(x.n!)},${x.lat},${x.lng}`, ext: true }));
 const placePts = tour.walk ? tour.list.slice(0, 20).map((r) => ({ n: r.k === 'fest' ? shortFest(r.n) : r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ic: r.k === 'fest' ? festKind(r.n) : undefined, k: r.k === 'sight' && /공원$/.test(r.n.trim()) ? 'park' as const : r.k, lat: r.lat, lng: r.lng, t: r.k === 'fest' ? festDays(r.s, r.e) : `${r.min}분`, href: r.k === 'fest' ? festLink(r).href : `https://map.kakao.com/link/map/${encodeURIComponent(r.n)},${r.lat},${r.lng}`, ext: true })) : [];
@@ -126,9 +129,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
           {last && <li data-today-last data-wk={clock(last.wk)} data-hol={last.hol != null ? clock(last.hol) : ''}><span class="i"><Icon name="moon" size={18} /></span><div class="x"><p class="l">오늘 막차</p><p class="v"><b></b><s> · {last.st}역 {last.line} {last.term}행</s></p></div></li>}
           {night && <li><span class="i"><Icon name="clock" size={18} /></span><div class="x"><p class="l">밤·휴일 아이 진료 · 약 {night.km}km</p><p class="v">{night.n}{night.hours && <s> · {night.hours}</s>}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}`} target="_blank" rel="noopener">지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
           {pk.lots.length > 0 && <li><span class="i"><Icon name="square-parking" size={18} /></span><div class="x"><p class="l">공영주차장</p><p class="v">{pk.lots.length}곳 · {pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면</p></div>{pk.href && <a class="go" href={pk.href}>보기 ›</a>}</li>}
-          {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-src={PROG_SOURCE} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
         </ul>
-        {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}
         <p class="kokd-today-m">이사 생각이 있다면 <a href="#kokd-pr">집값·출퇴근은 아래에 있어요 ↓</a></p>
       </section>
     )}
@@ -195,6 +196,18 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <a class="kokd-link mt-2" href="/rent/move/">계약하고 꼭 할 일 3가지<Icon name="chevron-right" size={18} /></a>
     </section>
     <DongTour cards={tour.cards} hasTourApi={tour.hasTourApi} place={place} walk={tour.walk} />
+    {/* 서울 더 보기(2026-12-03 사용자 '통일성은 필요하니'): 경기·인천 자료를 못 찾은 칸(따릉이·무료 프로그램)은 본문에서 빼고 서울 동에만 여기 한 곳에 모은다 */}
+    {(bike || progs.length > 0) && (
+      <section class="kokd-seoul mt-5" aria-labelledby="kokd-seoul-h" data-seoul-more>
+        <h2 id="kokd-seoul-h" class="kokd-h">서울 더 보기 <small>서울시만 공개하는 자료예요</small></h2>
+        <ul class="kokd-today-l">
+          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener">지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+          {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-src={PROG_SOURCE} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
+        </ul>
+        {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}
+        <details class="kok-fold mt-2"><summary>왜 서울만 있어요?</summary><p class="kok-note">따릉이는 서울시 공공자전거 대여소 정보, 무료 프로그램은 서울시 공공서비스예약 자료예요. 경기·인천은 같은 자료를 공개하지 않아서 이 칸은 서울 동에만 보여요. 찾게 되면 본문으로 옮길게요.</p></details>
+      </section>
+    )}
     {/* 우리 동네 화면이면 출퇴근·집값·집 구경을 여기로 내린다(kok-dong.ts todayMine) */}
     <div data-mine-below hidden></div>
     <DongVote code={code} />
