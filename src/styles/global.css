@@ -1705,7 +1705,7 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
   body { padding-left: 80px; }
   .v-hd, .v-hd { position: fixed; left: 0; top: 0; bottom: 0; width: 80px; height: auto; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 16px 0 14px; background: #F5F7F6; border: 0; }
   .v-hd .v-logo { flex-direction: column; gap: 5px; margin: 0 0 12px; }
-  .v-hd .v-logo .wm svg { width: 60px; height: auto; }
+  .v-hd .v-logo .wm svg { width: 52px; height: auto; } /* 2026-12-03 사용자 "글씨 너무 크지 않나": 60 → 52(새싹 판 44px와 폭 맞춤) */
   .v-hd .v-logo .v-logo-tile { display: inline-grid; --s: 44px !important; }
   .v-tools { flex: none; flex-direction: column; gap: 4px; margin: 0; }
   .v-tools a, .v-rail-end > * { flex-direction: column; justify-content: center; gap: 4px; width: 64px; min-height: 64px; padding: 8px 0; border-radius: 16px; font-size: 12.5px; font-weight: 600; color: #5F6B78; }
