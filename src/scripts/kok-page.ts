@@ -598,7 +598,7 @@ function mount(root: HTMLElement) {
   const lines = (): Line[] => {
     const ti = TI[CT()], yr = new Date().getFullYear(), kn = CK() === 'j' ? '전세' : '월세';
     const L: Line[] = [
-      { k: 'price', g: `집값 · ${TN[CT()]} ${kn} 최근 12개월`, l: `${kn} 가운데`, map: true, f: (r) => { const m = r[5][ti]; if (CK() === 'j') return m?.[0] == null ? { t: '거래 적음' } : { t: won(m[0]), lab: won(m[0]) }; return m?.[3] == null ? { t: '거래 적음' } : { t: `${m[3]}만`, s: `보증금 ${won(m[2])}`, lab: `${m[3]}만` }; } },
+      { k: 'price', g: `집값 · ${TN[CT()]} ${kn} 최근 12개월`, l: `${kn} 가운데`, map: true, f: (r) => { const m = r[5][ti]; if (CK() === 'j') return m?.[0] == null ? { t: '거래 적음' } : { t: won(m[0]), lab: won(m[0]) }; const dd = m?.[2] == null ? '' : m[2] >= 10000 ? `${Math.round(m[2] / 1000) / 10}억/` : `${m[2].toLocaleString('ko-KR')}/`; return m?.[3] == null ? { t: '거래 적음' } : { t: `${dd}${m[3]}만`, s: '보증금/월세', lab: `${dd}${m[3]}만` }; } },
       { k: 'age', g: '', l: '건물 나이', f: (r) => { const y = more?.d[r[0]]?.y[CT()]; return y ? { t: `${yr - y}년`, s: `${y}년쯤 지음` } : { t: '–' }; } },
     ];
     if (st.dep && CK() === st.k && CT() === st.t) L.push(

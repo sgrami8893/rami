@@ -79,6 +79,8 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     const my = ++seq;
     cams.clearLayers();
     const ts = TOOLS.filter((x) => on.has(x.k)).map((x) => x.k);
+    // 여러 종류를 같이 켜고 멀리서 볼 땐 아이콘 대신 종류 색 점(빽빽함 줄이기, 2026-12-03 사용자 '모두 색이 같은 것도 불편')
+    map.getContainer().classList.toggle('lo-far', ts.length > 1 && map.getZoom() < 17);
     if (!ts.length) { drop(pins.keys()); return; }
     if (map.getZoom() < SYNC_Z.dong) {
       drop(pins.keys());
@@ -90,7 +92,11 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     const cctv = on.has('cctv') ? await cctvIn(b) : [];
     if (my !== seq) return;
     if (fresh) { fresh = false; arm(map); }
-    for (const c of cctv) if (b.contains([c[0], c[1]])) L.circleMarker([c[0], c[1]], { renderer: dots, pane: 'lifePane', radius: 3.5, weight: 1, color: '#fff', fillColor: '#3B7366', fillOpacity: 0.85, interactive: false }).addTo(cams);
+    // CCTV(2026-12-03 사용자 'CCTV도 아이콘 안 되나'): 가까이(17+)는 다른 생활 편의와 같은 잎 아이콘, 멀리선 산딸기색 점(수가 많아 빽빽하지 않게)
+    { const near = map.getZoom() >= 17; let k = 0;
+      for (const c of cctv) { if (!b.contains([c[0], c[1]])) continue;
+        if (near && k++ < 400) L.marker([c[0], c[1]], { icon: icon('cctv'), interactive: false, keyboard: false, pane: 'markerPane' }).addTo(cams);
+        else L.circleMarker([c[0], c[1]], { renderer: dots, pane: 'lifePane', radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#8A4B5C', fillOpacity: 0.9, interactive: false }).addTo(cams); } }
     const want = new Set<string>();
     ts.forEach((t, i) => {
     if (t === 'cctv') return;

@@ -179,7 +179,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
   const dw = (dep: number | null | undefined, mon: number) => `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`;
-  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && k === 'w' && mode().t === 'h' ? dw(p.m[idx() + 1], v) : fmt(v, k));
+  // 월세는 보증금 없이 볼 수 없다(2026-12-03 사용자): 모든 유형 '보증금/월세'
+  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
   // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
   const addCard = (ll: [number, number], name: string, rows: [string, string][], pri: number, sel: boolean, lyr: Leaflet.Path) => {
     const w = 150, h = 30 + rows.length * 19;
