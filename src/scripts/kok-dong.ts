@@ -134,6 +134,7 @@ function todayMine(root: HTMLElement) {
     const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
     const last = box.querySelector<HTMLElement>('[data-today-last]');
     if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; last.querySelector('.l')!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
+    progLine(box);
     const ph = box.querySelector<HTMLElement>('[data-today-ph]');
     const c = JSON.parse(box.dataset.center || 'null') as [number, number] | null;
     if (!ph || !c) return;
@@ -158,6 +159,46 @@ function todayMine(root: HTMLElement) {
   paint();
   const ac = new AbortController();
   document.addEventListener('dnkk:mydong', () => { if (!root.isConnected) { ac.abort(); return; } paint(); }, { signal: ac.signal });
+}
+
+/** 지금 신청할 수 있는 무료 프로그램(2026-12-03 사용자 'ㅇㅇ'): 서울 구 단위, 마감 지난 줄은 여기서 한 번 더 거른다.
+ *  한 줄 = 마감이 가장 가까운 것. '모두 보기': PC는 그 자리에서 펼치고, 폰은 전체 화면 목록(뒤로 가기로 닫힘) */
+function progLine(box: HTMLElement) {
+  const li = box.querySelector<HTMLElement>('[data-today-prog]'), list = box.querySelector<HTMLElement>('[data-today-prog-list]');
+  if (!li || !list) return;
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const far = new Date(Date.now() + (9 * 3600e3) + 180 * 86400e3).toISOString().slice(0, 10);
+  const rows = (JSON.parse(li.dataset.rows || '[]') as [string, string, string, string, string][]).filter((r) => r[2] >= today);
+  if (!rows.length) { li.hidden = true; list.hidden = true; return; }
+  const gu = li.dataset.gu ?? '';
+  const when = (d: string) => (d > far ? '상시 신청' : `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일까지 신청`);
+  li.querySelector('.l')!.textContent = `${gu}에서 지금 신청할 수 있는 무료 프로그램 · ${rows.length}개`;
+  li.querySelector('.v')!.innerHTML = `${esc(rows[0][0])}<s> · ${esc(when(rows[0][2]))}</s>`;
+  li.hidden = false;
+  const items = rows.map(([n, pl, d, who, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener"><span class="n">${esc(n)}</span><span class="m">${esc(pl)}${pl ? ' · ' : ''}<b>${esc(when(d))}</b>${who ? ` · ${esc(who)}` : ''}</span><span class="sr-only">(서울시 예약, 새 창)</span></a></li>`).join('');
+  const src = `<p class="src">자료: ${esc(li.dataset.src ?? '')} · 매주 새로 받아요. 신청은 서울시 예약 화면에서 해요.</p>`;
+  const btn = li.querySelector<HTMLButtonElement>('button')!;
+  const pc = matchMedia('(min-width: 1024px)');
+  let sheet: HTMLElement | null = null;
+  const closeSheet = () => { sheet?.remove(); sheet = null; btn.setAttribute('aria-expanded', 'false'); btn.focus(); };
+  btn.onclick = () => {
+    if (pc.matches) {
+      const open = list.hidden; list.hidden = !open;
+      if (open) list.innerHTML = `<ul>${items}</ul>${src}`;
+      btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? '접기 ⌃' : '모두 보기 ›';
+      return;
+    }
+    sheet = document.createElement('div');
+    sheet.className = 'kokd-prog-full'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'kokd-prog-h');
+    const dn = document.querySelector('h1')?.textContent?.trim() || '뒤로';
+    sheet.innerHTML = `<button type="button" class="bk">‹ ${esc(dn)}</button><h2 id="kokd-prog-h">${esc(gu)}에서 지금 신청할 수 있는<br>무료 프로그램 ${rows.length}개</h2><p class="sub">신청 마감이 가까운 순서예요</p><ul>${items}</ul>${src}`;
+    document.body.appendChild(sheet); btn.setAttribute('aria-expanded', 'true');
+    history.pushState({ kkProg: 1 }, '');
+    sheet.querySelector<HTMLButtonElement>('.bk')!.onclick = () => history.back();
+    sheet.querySelector<HTMLButtonElement>('.bk')!.focus();
+    sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') history.back(); });
+    addEventListener('popstate', closeSheet, { once: true });
+  };
 }
 
 /** '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에. 다시 누르면 풀린다. 다른 동이 우리 동네였으면 이 동으로 바뀐다 */
