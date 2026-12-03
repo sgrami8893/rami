@@ -20,8 +20,10 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
     {kid && (
       <details class="dkid" data-kid>
         <summary>아이가 있다면</summary>
-        <p class="v">{kid.v}</p>
-        <p class="s">{kid.s}</p>
+        {kid.v && <p class="v">{kid.v}</p>}
+        {kid.s && <p class="s">{kid.s}</p>}
+        {kid.kv && <p class="v kv">{kid.kv}</p>}
+        {kid.ks && <p class="s">{kid.ks}</p>}
       </details>
     )}
     <p class="dday-n">거리·시간은 {dong} 가운데(집이 모인 곳)에서 잰 실제 기록이에요. 집마다 달라요.</p>
@@ -42,6 +44,7 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .dkid summary::after { content: '▸'; transition: transform .15s; }
   .dkid[open] summary::after { transform: rotate(90deg); }
   .dkid .v { margin-top: 2px; }
+  .dkid .kv { margin-top: 8px; }
   .dday { margin: 14px 0 6px; padding: 16px 18px 12px; border-radius: 16px; background: #F3F7F5; border: 1px solid #DCE6E3; }
   .dday-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; margin-bottom: 10px; }
   .dday-n { margin-top: 8px; font-size: 12px; color: #6B7280; }
