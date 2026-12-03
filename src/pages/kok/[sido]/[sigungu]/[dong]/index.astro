@@ -189,7 +189,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       {lifeM.length > 0 && <div class={`kc-meters${lifeM.length > 1 ? ' two' : ''}`} set:html={lifeM.join('')} />}
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
-        {last && <li><Icon name="moon" size={20} /><span>역 막차</span><b>평일 {clock(last.wk)}<small> · {last.st}역 {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small></b></li>}
+        {last && <li><Icon name="moon" size={20} /><span>가까운 역에서 떠나는 막차</span><b>평일 {clock(last.wk)}<small> · {last.st}역 {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small></b></li>}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
         {/* 약국은 개수 대신 '지금 여는 곳'으로 이어 줌(2026-12-03 사용자 추천안, 그저 데이터 원칙). 한 곳도 없으면 '없음'만 */}
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span>{life.pharm && phHref ? <a href={phHref}>지금 여는 약국 보기</a> : <b>{life.pharm ? '있음' : '없음'}</b>}</li>}

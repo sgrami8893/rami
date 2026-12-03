@@ -79,6 +79,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   map.setView([37.553, 126.95], 13, { animate: false });
   const lbl = L.layerGroup().addTo(map);
   let idx: { sgg: Sg[]; dong: Dg[] } | null = null;
+  // 이름표 자료는 지도가 뜨기 전부터 받기 시작하고, 받는 동안 지도 위에 한 줄(2026-12-03 버그 26: 폰 첫 화면이 몇 초 동안 이름표 없는 지도였다)
+  const idxP = loadIdx();
+  const ld = document.createElement('p'); ld.className = 'ex-load'; ld.setAttribute('role', 'status'); ld.textContent = '동네 이름표를 불러오는 중이에요';
+  wrap.append(ld);
+  void idxP.then((v) => { idx ??= v; ld.remove(); });
+  signal.addEventListener('abort', () => ld.remove());
   let mode: Mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'duo' ? 'duo' : 'solo'; } catch { return 'solo'; } })();
   let sel: Dg | null = null;
   let query: { text: string; conds: typeof WORDS } | null = null;
@@ -190,6 +196,23 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if ((e.target as Element).closest('[data-q-clear]')) { input.value = ''; query = null; paintGot(); paintCard(); void draw(); }
   }, { signal });
 
+  // 동 이름 찾기(2026-12-03 버그 6): '망원동'·'수원 중동'·'수원시 중동'·'팔달구 중동'·'중동'(같은 이름 여럿이면 고르게)
+  const ns = (x: string) => x.replace(/\s/g, '');
+  const findDongs = (text: string, loose = false): Dg[] => {
+    const nm = ns(text); if (!nm || !idx) return [];
+    const all = idx.dong;
+    const exact = all.filter((d) => d[2] === nm || ns(`${d[5]}${d[2]}`) === nm);
+    if (exact.length) return exact;
+    const pre = all.filter((d) => {
+      if (!nm.endsWith(d[2]) || nm.length <= d[2].length) return false;
+      const p = nm.slice(0, -d[2].length), full = ns(d[5]), short = d[5].split(/\s+/).map((t) => t.replace(/(특별시|광역시|시|군|구)$/, '')).join('');
+      return full.includes(p) || short.includes(p) || short.includes(p.replace(/(시|군|구)$/, ''));
+    });
+    if (pre.length || !loose || nm.length < 2) return pre;
+    return all.filter((d) => d[2].startsWith(nm) || ns(`${d[5]}${d[2]}`).includes(nm)).slice(0, 6);
+  };
+  const sugRow = (d: Dg, attr: string) => `<button type="button" ${attr}="${esc(d[6] ?? d[2])}"><b>${esc(d[2])}</b><small>${esc(d[5])}</small></button>`;
+
   // ── 우리 동네 보기(시안 N-2): 그 자리에서 '사는 동네가 어디예요?' → 동네 이름 또는 내 위치 → 우리 동네로 두고 그 동 화면(오늘 우리 동네)으로 ──
   const askBox = ctl.querySelector<HTMLElement>('.ex-ask')!, askIn = askBox.querySelector<HTMLInputElement>('input')!, askL = askBox.querySelector<HTMLElement>('.ex-ask-l')!;
   const openAsk = (on: boolean) => {
@@ -206,20 +229,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   askBox.querySelector('form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nm = askIn.value.replace(/\s/g, ''); if (!nm) return;
-    idx ??= await loadIdx();
-    const ok = idx.dong.filter((d) => d[4] && d[6]);
-    const exact = ok.filter((d) => d[2] === nm || `${d[5]}${d[2]}` === nm || `${d[5]}${d[2]}`.endsWith(nm) && nm.length > d[2].length);
-    const list = exact.length ? exact : ok.filter((d) => d[2].startsWith(nm.replace(/동$/, '')) || `${d[5]}${d[2]}`.includes(nm)).slice(0, 6);
+    idx ??= await idxP;
+    const list = findDongs(nm, true).filter((d) => d[4] && d[6]);
     if (list.length === 1) { pinGo(list[0]); return; }
     askL.hidden = false;
     askL.innerHTML = list.length ? `<p>어느 동네예요?</p>${list.map((d) => `<button type="button" data-ask-pick="${esc(d[6]!)}"><b>${esc(d[2])}</b><small>${esc(d[5])}</small></button>`).join('')}` : '<p>그 이름의 동네를 못 찾았어요. 서울·경기·인천 동 이름으로 써 주세요(예: 망원동).</p>';
+  }, { signal });
+  // 쓰는 동안 고를 수 있게(2026-12-03 사용성 ③: 추천이 안 떠 Enter를 눌러야 하는지 망설였다)
+  askIn.addEventListener('input', async () => {
+    const nm = askIn.value.trim();
+    if (ns(nm).length < 2) { askL.hidden = true; askL.innerHTML = ''; return; }
+    idx ??= await idxP;
+    const list = findDongs(nm, true).filter((d) => d[4] && d[6]).slice(0, 6);
+    askL.hidden = !list.length;
+    askL.innerHTML = list.length ? `<p>눌러서 골라요</p>${list.map((d) => sugRow(d, 'data-ask-pick')).join('')}` : '';
   }, { signal });
   const askLoc = () => {
     if (!navigator.geolocation) { toast('이 브라우저는 위치를 쓸 수 없어요. 동네 이름으로 써 주세요.'); return; }
     const b = askBox.querySelector<HTMLButtonElement>('[data-ask-loc]')!; b.disabled = true;
     // 좌표는 이 브라우저 안에서 가장 가까운 동을 고르는 데만 쓰고 저장·전송하지 않는다
     navigator.geolocation.getCurrentPosition(async (pos) => {
-      b.disabled = false; idx ??= await loadIdx();
+      b.disabled = false; idx ??= await idxP;
       const at = L.latLng(pos.coords.latitude, pos.coords.longitude);
       const d = idx.dong.filter((x) => x[4] && x[6]).reduce<Dg | null>((m, x) => (!m || at.distanceTo([x[0], x[1]]) < at.distanceTo([m[0], m[1]]) ? x : m), null);
       if (!d || at.distanceTo([d[0], d[1]]) > 3000) { toast('가까운 수도권 동네를 못 찾았어요. 동네 이름으로 써 주세요.'); return; }
@@ -241,11 +271,27 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const text = input.value.trim(); if (!text) { query = null; paintGot(); paintCard(); void draw(); return; }
     // 동 이름이면 그 동네로
     const nm = text.replace(/\s/g, '');
-    const hit = idx?.dong.find((d) => d[2] === nm || `${d[5]}${d[2]}` === nm) ?? (nm.length >= 2 ? idx?.dong.find((d) => d[2].startsWith(nm) && d[7]) : undefined);
+    const found = findDongs(text);
+    const hit = found.length === 1 ? found[0] : found.length ? undefined : (nm.length >= 2 ? idx?.dong.find((d) => d[2].startsWith(nm) && d[7]) : undefined);
     const p = parse(text);
     if (hit && !p.conds.length) { query = null; paintGot(); pick(hit, true); return; }
+    if (found.length > 1 && !p.conds.length) { query = null; sel = null; paintGot(); got.hidden = false; got.innerHTML = `<span class="ex-got-t">어느 동네예요?</span>${found.slice(0, 6).map((d) => sugRow(d, 'data-sug')).join('')}`; return; }
     if (p.mode) { mode = p.mode; try { localStorage.setItem(MODE_KEY, mode); } catch { /* 그대로 */ } }
     query = { text, conds: p.conds }; sel = null; paintGot(); paintCard(); void draw();
+  }, { signal });
+  // 동 이름을 쓰는 동안 바로 고르기(2026-12-03 버그 6). 조건 말(역·평지…)이면 아무것도 안 띄운다
+  input.addEventListener('input', async () => {
+    const text = input.value.trim();
+    if (ns(text).length < 2 || parse(text).conds.length) { if (!query) { got.hidden = true; got.innerHTML = ''; } return; }
+    idx ??= await idxP;
+    const list = findDongs(text, true).slice(0, 5);
+    if (!list.length) { if (!query) { got.hidden = true; got.innerHTML = ''; } return; }
+    got.hidden = false; got.innerHTML = `<span class="ex-got-t">동네</span>${list.map((d) => sugRow(d, 'data-sug')).join('')}`;
+  }, { signal });
+  got.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-sug]'); if (!b || !idx) return;
+    const d = idx.dong.find((x) => (x[6] ?? x[2]) === b.dataset.sug); if (!d) return;
+    input.value = d[2]; query = null; got.hidden = true; got.innerHTML = ''; pick(d, true);
   }, { signal });
   // 폰은 검색창 하나(2026-12-02 사용자 시안 1·2 적용): 위 '찾기' 칸에 "역 가깝고 평지"처럼 쓰면 여기 말로 찾기로 넘긴다(SearchSheet가 kkAsk를 부른다)
   type Ask = { labels: (t: string) => string[]; run: (t: string) => void };
@@ -259,13 +305,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // ── 카드: 고른 동 한 문단 / 말로 찾기 결과 ──
   const paintCard = () => { paintCard0(); wrap.classList.toggle('ex-carding', !card.hidden); };
   const paintCard0 = () => {
-    if (sel?.[7]) {
-      const d = sel, t = d[7]!, cand = readCand(), on = !!d[6] && cand.includes(d[6]);
+    if (sel) {
+      const d = sel, t = d[7], cand = readCand(), on = !!d[6] && cand.includes(d[6]);
+      // 동 화면이 없는 동(거래가 적은 47곳, 2026-12-03 버그 16): 가장 가까운 동 화면으로 잇는다
+      const nb = d[4] || !idx ? null : idx.dong.filter((x) => x[4]).reduce<Dg | null>((m, x) => (!m || Math.hypot(x[0] - d[0], x[1] - d[1]) < Math.hypot(m[0] - d[0], m[1] - d[1]) ? x : m), null);
       card.hidden = false;
       card.innerHTML = `<div class="ex-card-h"><h2>${esc(d[2])}<small>${esc(d[5])}</small></h2><button type="button" class="ex-x" data-close aria-label="닫기">✕</button></div>
-        <p class="ex-card-p">${sentence(d[2], t[0], mode)}</p>
-        <p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료 가운데 수도권 다른 동과 견줘 눈에 띄는 숫자만 적었어요 · 걸어서 분은 어림</p>
-        <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
+        ${t ? `<p class="ex-card-p">${sentence(d[2], t[0], mode)}</p>` : '<p class="ex-card-p">이 동은 수도권 다른 동과 견줘 눈에 띄는 숫자가 아직 없어요.</p>'}
+        ${d[4] ? '' : `<p class="ex-card-src">전월세 거래가 적어 이 동만 정리한 화면은 아직 없어요.</p>`}
+        ${t ? '<p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료 가운데 수도권 다른 동과 견줘 눈에 띄는 숫자만 적었어요 · 걸어서 분은 어림</p>' : ''}
+        <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : nb?.[4] ? `<a class="ex-btn is-p" href="${esc(nb[4])}">가까운 ${esc(nb[2])} 화면</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
       return;
     }
     if (query?.conds.length && idx) {
@@ -307,7 +356,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let seq = 0;
   const draw = async () => {
     const my = ++seq;
-    idx ??= await loadIdx();
+    idx ??= await idxP;
     if (my !== seq) return;
     lbl.clearLayers();
     const z = map.getZoom(), v = map.getBounds().pad(0.1), size = map.getSize();
