@@ -8,7 +8,7 @@ function wordmark(fontPath,opt={}){const font=load(fontPath);const size=100,trac
  const gy=ktop-size*.05;
  if(mk==='dots') kx.forEach(cx=>extra+=`<circle cx="${cx.toFixed(1)}" cy="${(gy-size*.09).toFixed(1)}" r="${size*.065}" fill="${col}"/>`);
  if(mk==='leaves') kx.forEach((cx,i)=>extra+=`<path transform="rotate(${i?30:-30} ${cx.toFixed(1)} ${gy.toFixed(1)})" d="${leafD(+cx.toFixed(1),+gy.toFixed(1),size*.17,size*.07)}" fill="${col}"/>`);
- if(mk==='sprout'){const cx=(kx[0]+kx[1])/2,by=gy+size*.02;extra+=`<path d="M${cx} ${by}V${by-size*.08}" stroke="${col}" stroke-width="${size*.04}" stroke-linecap="round"/><path transform="rotate(-50 ${cx} ${by-size*.07})" d="${leafD(cx,by-size*.07,size*.17,size*.07)}" fill="${col}"/><path transform="rotate(50 ${cx} ${by-size*.07})" d="${leafD(cx,by-size*.07,size*.2,size*.08)}" fill="${col}"/>`;}
- const W=x-track*size,pad=8,top=minY-pad-(mk==='none'?0:size*.3);
+ if(mk==='sprout'){const cx=(kx[0]+kx[1])/2-size*.01,by=ktop+size*.01,sh=size*.13;extra+=`<path d="M${cx} ${by}V${by-sh}" stroke="${col}" stroke-width="${size*.06}" stroke-linecap="round"/><path transform="rotate(-58 ${cx} ${by-sh+1})" d="${leafD(cx,by-sh+1,size*.2,size*.085)}" fill="${col}"/><path transform="rotate(52 ${cx} ${by-sh-1})" d="${leafD(cx,by-sh-1,size*.27,size*.105)}" fill="${col}"/>`;}
+ const W=x-track*size,pad=8,top=minY-pad-(mk==='none'?0:size*.42);
  return `<svg viewBox="${-pad} ${top.toFixed(1)} ${(W+pad*2).toFixed(1)} ${(maxY-top+pad).toFixed(1)}" height="H"><g fill="${col}">${body}</g>${extra}</svg>`;}
 module.exports={wordmark};
