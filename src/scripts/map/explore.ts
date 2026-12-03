@@ -86,7 +86,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ctl = document.createElement('div');
   ctl.className = 'ex-ctl';
   ctl.innerHTML = `<div class="ex-seg" role="group" aria-label="보기">
-      <button type="button" data-mode="solo">혼자 살 집</button><button type="button" data-mode="duo">둘이 살 집</button></div>
+      <button type="button" data-mode="solo">혼자 살아요</button><button type="button" data-mode="duo">둘이 살아요</button></div>
     <form class="ex-q" role="search"><label class="ex-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">말로 찾기</span><input type="search" autocomplete="off" enterkeyhint="search" placeholder="말로 찾기 · 예: 역 가깝고 평지인 동네" /></label></form>
     <a class="ex-go" href="/kok/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>출퇴근으로 찾기</a>
     <div class="ex-got" hidden></div>`;
