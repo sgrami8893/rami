@@ -48,7 +48,12 @@ function setup(box: HTMLElement) {
     const k = key();
     const rs = rows();
     rs.sort((a, b) => {
-      if (k === 'n') { const t = rentMode().t, f = t === 'a' && a.dataset.na !== undefined ? 'na' : t === 'h' && a.dataset.nh !== undefined ? 'nh' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]); }
+      if (k === 'n') {
+        // 지금 보는 종류·전월세 값이 없는 동('거래 적음')은 아래로(2026-12-03 버그 81: 고양시 빌라 월세 '거래 많은 순' 1등이 '거래 적음')
+        const x = valOf(a), y = valOf(b);
+        if ((x === null) !== (y === null)) return x === null ? 1 : -1;
+        const t = rentMode().t, f = t === 'a' && a.dataset.na !== undefined ? 'na' : t === 'h' && a.dataset.nh !== undefined ? 'nh' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]);
+      }
       if (k === 'nm') return ko(a.dataset.nm ?? '', b.dataset.nm ?? '');
       if (k === 'lo' || k === 'hi') {
         const x = valOf(a), y = valOf(b);

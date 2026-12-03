@@ -11,7 +11,7 @@ const n = (x: number) => x.toLocaleString('ko-KR');
 const v = a.byType.villa, o = a.byType.officetel;
 // 2026-12-01 사용자 '가독성 최악'(숫자가 문단에 줄줄이) → 묶음별 짧은 줄(이름 왼쪽, 숫자 오른쪽). 말은 '전세 시세'로 통일. 문장 아닌 표라도 검색엔진은 그대로 읽는다
 type Row = { k: string; v: string; s?: string };
-type Group = { t: string; n?: string; rows: Row[] };
+type Group = { t: string; n?: string; rows: Row[]; g?: string };
 const G: Group[] = [];
 const main = v && (!o || v.n >= o.n) ? ['빌라', v] as const : o ? ['오피스텔', o] as const : null;
 if (a.n) {
@@ -29,7 +29,7 @@ if (a.n) {
     const nr = t.newCount + t.renewCount;
     if (nr >= 30) rows.push({ k: '갱신 계약', v: `${Math.round((t.renewCount / nr) * 100)}%`, s: '계약 구분이 적힌 거래 중' });
   }
-  G.push({ t: '빌라·오피스텔', rows }); // 건수는 뺌(2026-12-01 '그저 데이터')
+  G.push({ t: '빌라·오피스텔', rows, g: main?.[0] === '오피스텔' ? 'o' : 'v' }); // 건수는 뺌(2026-12-01 '그저 데이터')
 }
 // 2026-12-03 '글보다 그래프'(줄인 시안 A): 빌라·오피스텔 묶음은 표 대신 막대. 동·구 막대, 전세:월세·새 계약:갱신 나눈 막대(이름은 칸 안), 넓이 세로 막대.
 // 표 글자(G[0].rows)는 그래프가 못 그려질 때만 쓴다. 그래프마다 aria 글자가 있어 검색·화면 읽기에도 숫자가 남는다.
@@ -60,13 +60,13 @@ if (a.n && main) {
   ], { label: '새 계약과 갱신', named: true }) }); }
 }
 const ap = a.byType.apt;
-if (ap && ap.n >= 10) G.push({ t: '아파트', rows: [
+if (ap && ap.n >= 10) G.push({ t: '아파트', g: 'a', rows: [
   ...(ap.jeonse ? [{ k: '전세 시세', v: amt(ap.jeonse.median) }] : []),
   ...(ap.wolse?.monthly && ap.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ap.wolse.deposit.median)} / 월 ${ap.wolse.monthly.median}만` }] : []),
 ] });
 // 동 화면엔 RentHouseLine(참고 한 줄)이 따로 있어서 시·군·구 화면에서만
 const ho = a.byType.house;
-if (ho && ho.n >= 10 && !parent) G.push({ t: '원룸·다가구(참고)', rows: [
+if (ho && ho.n >= 10 && !parent) G.push({ t: '원룸·다가구(참고)', g: 'h', rows: [
   ...(ho.jeonse ? [{ k: '전세 시세', v: amt(ho.jeonse.median) }] : []),
   ...(ho.wolse?.monthly && ho.wolse.deposit ? [{ k: '월세 시세', v: `${amt(ho.wolse.deposit.median)} / 월 ${ho.wolse.monthly.median}만` }] : []),
 ] });
@@ -75,7 +75,7 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
 <section class="v-sum" aria-labelledby="v-sum-h">
   <h2 id="v-sum-h" class="v-cap" style="margin-top:0">숫자로 정리하면 <small>{place} · {periodText()}</small></h2>
   {G.map((g, gi) => (
-    <div class="sg">
+    <div class="sg" data-g={g.g}>
       <p class="sg-t">{g.t}{g.n && <span>{g.n}</span>}</p>
       {gi === 0 && charts.length > 0
         ? charts.map((c) => <div class="sg-c">{c.k && <p class="sg-k">{c.k}{c.s && <small>{c.s}</small>}</p>}<Fragment set:html={c.html} /></div>)
@@ -94,6 +94,12 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
   .v-sum { margin-top: 28px; padding: 16px 18px 6px; border-radius: 16px; background: var(--color-bg); }
   .v-sum h2 small { margin-left: 6px; font-weight: 500; color: var(--color-ink-3); }
   .v-sum .sg { padding: 10px 0; }
+  /* 지금 보는 집 종류 묶음을 맨 위로(2026-12-03 버그 82: 아파트 탭인데 첫 줄이 오피스텔 숫자). html[data-rmt]는 v2-rent-mode.ts가 단다 */
+  .v-sum { display: flex; flex-direction: column; }
+  html[data-rmt=a] .v-sum .sg[data-g=a], html[data-rmt=h] .v-sum .sg[data-g=h] { order: -1; }
+  .v-sum > h2 { order: -2; }
+  html[data-rmt=a] .v-sum .sg[data-g=a], html[data-rmt=h] .v-sum .sg[data-g=h] { border-top: 0; }
+  html[data-rmt=a]:has(.v-sum .sg[data-g=a]) .v-sum > div.sg:first-of-type, html[data-rmt=h]:has(.v-sum .sg[data-g=h]) .v-sum > div.sg:first-of-type { border-top: 1px solid rgb(25 31 40 / .06); }
   .v-sum .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
   .v-sum .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
   .v-sum .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
