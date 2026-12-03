@@ -9,8 +9,10 @@
     동시 세션 30개 제한 → 3개씩.
 GitHub Actions에서만 돈다(클라우드 개발 환경은 공공데이터포털 막힘). 키는 비밀값 DATA_GO_KR_KEY.
 
-나오는 것: scripts/geo/bus-src/raw.json.gz (이어 받기용으로 있으면 읽고 모자란 것만 받음)
-  {"at": "YYYY-MM-DD", "r": {노선키: {"no": 번호, "tp": 유형, "hw": 배차분|null, "s": [[이름, 위도, 경도], ...]}}}
+나오는 것: scripts/geo/bus-src/raw.json.gz (이어 받기용으로 있으면 읽고 모자란 것·오래된 것만 받음)
+  {"at": "YYYY-MM-DD", "r": {노선키: {"no": 번호, "tp": 유형, "hw": 배차분|null, "d": 받은 날, "s": [[이름, 위도, 경도], ...]}}}
+  매달 갱신(2026-12-03): 받은 지 STALE_DAYS일 넘은 노선은 정류장·배차를 다시 받고(오래된 것부터),
+  지금 목록에 없는 노선(폐선)은 지운다. 다시 받다 실패하면 예전 값을 그대로 둔다.
   노선키: 서울 "S<busRouteId>", 경기·인천 "<routeid>"(GGB…/ICB…)
 """
 import gzip, json, os, sys, time, urllib.parse, urllib.request, datetime
@@ -23,6 +25,10 @@ SEOUL_MAX = int(os.environ.get('SEOUL_MAX', '950'))
 # 서울 노선 유형: 1 공항 2 마을 3 간선 4 지선 5 순환 6 광역 7 인천 8 경기 9 폐지 0 공용
 # 7·8(인천·경기 버스)은 TAGO에서 받으니 뺀다(하루 1,000번 아끼기). 9 폐지도 뺀다.
 SEOUL_SKIP_TP = {'7', '8', '9'}
+STALE_DAYS = int(os.environ.get('STALE_DAYS', '25'))
+TODAY = datetime.date.today().isoformat()
+STALE_BEFORE = (datetime.date.today() - datetime.timedelta(days=STALE_DAYS)).isoformat()
+fresh = lambda v: bool(v and v.get('s')) and (v.get('d') or '') >= STALE_BEFORE
 CAPITAL_TAGO = lambda c: c == 23 or 31000 <= c < 32000
 
 
@@ -117,20 +123,30 @@ if __name__ == '__main__':
             tps[r['routeType']] = tps.get(r['routeType'], 0) + 1
         print('서울 노선', len(lst), '유형별', dict(sorted(tps.items())), flush=True)
         todo = []
+        now = set()
         for r in lst:
             if r['routeType'] in SEOUL_SKIP_TP:
                 continue
             k = 'S' + r['busRouteId']
+            now.add(k)
             meta = {'no': r['busRouteNm'], 'tp': 'S' + r['routeType'], 'hw': num(r.get('term'))}
             if k in R and R[k].get('s'):
-                R[k].update(meta)
-            else:
+                R[k].update(meta)  # 번호·배차는 목록에서 바로 새로
+            if not fresh(R.get(k)):
                 todo.append((k, r['busRouteId'], meta))
+        if len(now) > 300:  # 목록을 제대로 받았을 때만 폐선 지우기
+            gone = [k for k in R if k.startswith('S') and k not in now]
+            for k in gone:
+                del R[k]
+            print(f'서울 없어진 노선 {len(gone)}곳 지움', flush=True)
+        todo.sort(key=lambda t: (t[0] in R, (R.get(t[0]) or {}).get('d') or ''))  # 없는 것 먼저, 그다음 오래된 것
         print(f'서울 받을 노선 {len(todo)}곳 (이번엔 {min(len(todo), SEOUL_MAX)}곳)', flush=True)
         bad = 0
         for n, (k, rid, meta) in enumerate(todo[:SEOUL_MAX], 1):
             try:
-                R[k] = {**meta, 's': seoul_route(rid)}
+                st = seoul_route(rid)
+                if st or not (R.get(k) or {}).get('s'):  # 빈 응답으로 예전 정류장을 덮지 않기
+                    R[k] = {**meta, 'd': TODAY, 's': st}
                 bad = 0
             except Exception as e:  # noqa: BLE001
                 print('  서울 실패', k, e, flush=True)
@@ -145,6 +161,7 @@ if __name__ == '__main__':
     if 'tago' in want:
         cities = [c['citycode'] for c in items(tago('getCtyCodeList', numOfRows=500)) if CAPITAL_TAGO(int(c['citycode']))]
         routes = {}
+        list_ok = bool(cities)
         for c in cities:
             page = 1
             while True:
@@ -157,6 +174,7 @@ if __name__ == '__main__':
                         j = tago('getRouteNoList', cityCode=c, numOfRows=500, pageNo=page)
                     except Exception as e2:  # noqa: BLE001
                         print('  다시 실패', c, page, e2, flush=True)
+                        list_ok = False
                         break
                 its = items(j)
                 for r in its:
@@ -166,19 +184,26 @@ if __name__ == '__main__':
                     break
                 page += 1
         print(f'경기·인천 도시 {len(cities)}곳, 노선 {len(routes)}곳 ({time.time() - t0:.0f}s)', flush=True)
-        todo = [(rid, *v) for rid, v in routes.items() if not (rid in R and R[rid].get('s'))]
+        if list_ok and len(routes) > 1000:  # 목록을 다 받았을 때만 폐선 지우기
+            gone = [k for k in R if not k.startswith('S') and k not in routes]
+            for k in gone:
+                del R[k]
+            print(f'경기·인천 없어진 노선 {len(gone)}곳 지움', flush=True)
+        todo = [(rid, *v) for rid, v in routes.items() if not fresh(R.get(rid))]
+        todo.sort(key=lambda t: (t[0] in R, (R.get(t[0]) or {}).get('d') or ''))
+        print(f'경기·인천 받을 노선 {len(todo)}곳', flush=True)
 
         def one(t):
             rid, c, no, tp = t
             try:
                 hw, s = tago_route(c, rid)
-                return rid, {'no': no, 'tp': tp, 'hw': hw, 's': s}
+                return rid, {'no': no, 'tp': tp, 'hw': hw, 'd': TODAY, 's': s}
             except Exception as e:  # noqa: BLE001
                 print('  TAGO 실패', rid, e, flush=True)
                 return rid, None
         with ThreadPoolExecutor(3) as ex:
             for n, (rid, v) in enumerate(ex.map(one, todo), 1):
-                if v:
+                if v and (v['s'] or not (R.get(rid) or {}).get('s')):  # 빈 응답으로 예전 정류장을 덮지 않기
                     R[rid] = v
                 if n % 200 == 0:
                     print(f'  TAGO {n}/{len(todo)} ({time.time() - t0:.0f}s)', flush=True)
