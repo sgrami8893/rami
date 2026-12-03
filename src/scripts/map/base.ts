@@ -305,6 +305,8 @@ export async function createMap(canvas: HTMLElement) {
       dropGhost();
       const g = under.cloneNode(true) as HTMLElement;
       g.classList.add('kk-naver-ghost'); g.style.transition = 'none';
+      // 복사본 안 NAVER 로고·저작권 글씨는 뺀다(축소 때 줄어드는 복사본을 따라 두 번째 로고가 지도 가운데 떠 보였음, 2026-12-03). 진짜 로고는 아래 판에 그대로
+      for (const el of [...g.querySelectorAll<HTMLElement>('a, div, span')]) if (el.tagName === 'A' || (el.childElementCount <= 2 && /NAVER|©/.test(el.textContent ?? '') && (el.textContent ?? '').length < 80)) el.remove();
       under.after(g); ghost = g;
       const oz = nz, oc = nc, c0 = map.getCenter(), z0 = map.getZoom();
       fitEl(g, c0, z0, oz, oc);
