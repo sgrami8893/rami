@@ -30,6 +30,7 @@ export function shopSources(list: ShopNear[]) {
   const date = SHOP_AT ?? '미상';
   return [
     { name: '소상공인시장진흥공단 상가(상권)정보(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('상가(상권)정보'), label: '수집일', date },
+    nights.length > 0 && list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 서울형 소아의료체계 구축 현황', url: 'https://data.seoul.go.kr/dataList/OA-23002/S/1/datasetView.do', label: '수집일', date },
     list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 공공자전거 대여소 정보', url: 'https://data.seoul.go.kr/dataList/OA-21235/S/1/datasetView.do', label: '수집일', date },
     list.some((s) => s.k === 'kids') && { name: '건강보험심사평가원 병원정보서비스(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('병원정보서비스'), label: '수집일', date },
   ].filter(Boolean) as { name: string; url: string; label: string; date: string }[];
@@ -68,4 +69,15 @@ export function shopsCover(homes: [number, number][]): ShopCover[] {
     }
     return { k, label: SHOP_NAME[k], t, share, text, far: note };
   }).filter((x): x is ShopCover => x != null);
+}
+
+/** 밤·휴일 아이 진료(2026-12-03, 서울만): 서울형 소아의료체계 기관 중 가장 가까운 곳. 5km 넘으면 null(서울 밖은 자료가 없어 줄을 뺀다) */
+export type KidsNight = { n: string; km: number; hours: string | null; lat: number; lng: number };
+const nights = (data?.rows ?? []).filter((r) => r[0] === 'knight');
+export function kidsNight(c: [number, number] | null | undefined): KidsNight | null {
+  if (!c) return null;
+  let best: ShopRow | null = null, bd = Infinity;
+  for (const r of nights) { const d = meters(c, [r[2], r[3]]); if (d < bd) { bd = d; best = r; } }
+  if (!best || bd > 5000) return null;
+  return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] || null, lat: best[2], lng: best[3] };
 }
