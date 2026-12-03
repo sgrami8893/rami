@@ -12,8 +12,8 @@ import { dv } from '../dv.ts';
 import type { HomeT, Trait } from '../../lib/home-traits.ts';
 import { getMyDong, setMyDong, type MyDong } from '../my-dong.ts';
 import { ICONS } from '../../lib/icons.ts';
-import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
-import holidaysJson from '../../data/holidays.json';
+import { isOpenNow, hoursFromCol } from '../open-now.ts';
+import { kstNow } from '../../../scripts/lib/hours.ts';
 
 type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null];
@@ -74,12 +74,6 @@ const DO: [string, keyof typeof ICONS, string, string][] = [
   ['/rent/', 'building', '실제 전월세 값', '전월세 값'],
   ['/parking/', 'square-parking', '공영주차장', '주차장'],
 ];
-const HOLI = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
-/** 약국 자료 운영시간 '평일|토요일|공휴일|일요일'(HHMM-HHMM, 빈칸 = 모름) → Hours. pins.ts와 같은 읽기 */
-const hoursOf = (s: string): Hours => {
-  const [wd, sat, hol, sun] = (s || '').split('|').map((x) => (x ? (x.split('-').map((t) => `${t.slice(0, 2)}:${t.slice(2)}`) as [string, string]) : undefined));
-  return { weekday: wd, sat, sun: (s || '').split('|').length >= 4 ? sun : hol, holiday: hol };
-};
 const readCand = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
 const writeCand = (v: string[]) => { try { localStorage.setItem(CAND_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
@@ -168,7 +162,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const d = mineD(); if (!d) return;
     const rows = await fetch(dv('/geo/pharmacy.json')).then((r) => (r.ok ? (r.json() as Promise<[number, number, string, string, string, string, string, number][]>) : [])).catch(() => []);
     const at = L.latLng(d[0], d[1]), now = kstNow();
-    pharmN = rows.filter((r) => at.distanceTo([r[0], r[1]]) <= 1000 && (r[7] === 1 || isOpenAt(hoursOf(r[6]), now, HOLI) === true)).length;
+    pharmN = rows.filter((r) => at.distanceTo([r[0], r[1]]) <= 1000 && (r[7] === 1 || isOpenNow(hoursFromCol(r[6]), now) === true)).length;
     if (mineD() === d) paintMine();
   };
   wrap.addEventListener('kk:me', (e) => { const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail; showMe(lat, lng); }, { signal });

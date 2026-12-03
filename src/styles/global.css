@@ -1915,6 +1915,8 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
   .v-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font-size: calc(12px * min(var(--fs, 1), 1.15)); font-weight: 600; color: #6B7684; white-space: nowrap; }
   .v-tab a svg { color: #8B95A1; }
   .v-tab a[aria-current] { color: var(--kk-act); font-weight: 800; }
+  html.has-mine .v-tab { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* 우리 동네 칸이 있으면 5칸(2026-12-03) */
+  .v-tab a[hidden] { display: none; }
   .v-tab a[aria-current] svg { color: var(--kk-act); }
   .v-tab a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -4px; border-radius: 12px; }
   /* 지도 없는 화면: 본문 끝이 메뉴 줄에 가리지 않게 */
@@ -2970,3 +2972,24 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
   html.msheet:not([data-sheet="full"]) body .map-pane .leaflet-top .leaflet-control { margin-top: 126px; }
   html.msheet:not([data-sheet="full"]) body .mv-nopins, html.msheet:not([data-sheet="full"]) body .mv-legend-pins { top: 126px; }
 }
+
+.v-tools a[hidden] { display: none; }
+/* 우리 동네 칸: 첫 그림부터 자리를 잡게(머리 인라인 스크립트가 has-mine을 먼저 붙임). 주소는 my-dong.ts가 채운다 */
+html.has-mine a[data-mine-nav][hidden] { display: flex; }
+/* 오늘 우리 동네(2026-12-03 사용자 시안 A): 우리 동네로 둔 동 화면 맨 위 */
+.kokd-today { margin: 18px 0 4px; padding: 16px 16px 4px; border-radius: 16px; background: #F3F7F5; }
+.kokd-today[hidden] { display: none; }
+.kokd-today h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
+.kokd-today h2 small { font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; color: #6B7684; }
+.kokd-today ul { margin-top: 6px; }
+.kokd-today li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgb(59 115 102 / .12); }
+.kokd-today li:first-child { border-top: 0; }
+.kokd-today li[hidden] { display: none; }
+.kokd-today .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #fff; color: #3B7366; }
+.kokd-today .x { flex: 1; min-width: 0; }
+.kokd-today .l { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: #6B7684; }
+.kokd-today .v { margin-top: 1px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; line-height: 1.4; color: #1B1F26; }
+.kokd-today .v s { text-decoration: none; font-weight: 500; color: #4E5968; }
+.kokd-today .go { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; text-decoration: underline; text-underline-offset: 3px; }
+.kokd-today-m { margin: 2px 0 10px; font-size: calc(13px * var(--fs, 1)); color: #6B7684; }
+.kokd-today-m a { color: #3B7366; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
