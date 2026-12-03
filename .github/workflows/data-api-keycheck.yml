@@ -29,3 +29,21 @@ jobs:
           check '대학 기숙사 수용 현황(15161344)' "$B/getUnivDormAccomStat?pageNo=1&numOfRows=3&putYear=2025&type=json"
           check 'LH 분양임대 공고문(15058530)' "https://apis.data.go.kr/B552555/lhLeaseNoticeInfo1/lhLeaseNoticeInfo1?PG_SZ=3&PAGE=1&UPP_AIS_TP_CD=06&PAN_NT_ST_DT=$(date -d '-60 day' +%Y.%m.%d)&CLSG_DT=$(date -d '+60 day' +%Y.%m.%d)"
           check '전국도서관 표준데이터(15013109)' 'https://api.data.go.kr/openapi/tn_pubr_public_lbrry_api?pageNo=1&numOfRows=2&type=json'
+      - name: 서울 열린데이터광장 키 확인
+        env:
+          SKEY: ${{ secrets.SEOUL_KEY }}
+        run: |
+          echo "### 서울 열린데이터광장" >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$SKEY" ] || { echo "- SEOUL_KEY 없음" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          for id in OA-21235 OA-15493 OA-23002; do
+            echo "== $id 소개 페이지에서 서비스 이름 찾기"
+            curl -s -m 30 "https://data.seoul.go.kr/dataList/$id/S/1/datasetView.do" -o page.html || true
+            grep -oE '<title>[^<]*' page.html | head -1
+            grep -oE '8088/[^"<> ]*' page.html | sed "s/$SKEY/KEY/g" | sort -u | head -5
+            grep -oE "(infSvcNm|serviceNm|svcNm|서비스명)[^<]{0,80}" page.html | head -5
+          done
+          for svc in bikeStationMaster tbCycleStationInfo bikeList; do
+            curl -s -m 30 "http://openapi.seoul.go.kr:8088/$SKEY/json/$svc/1/2/" -o b.json || true
+            head=$(head -c 300 b.json | sed "s/$SKEY/KEY/g" | tr '\n' ' ')
+            echo "== $svc: $head"; echo "- $svc: \`$(echo "$head" | head -c 120)\`" >> "$GITHUB_STEP_SUMMARY"
+          done
