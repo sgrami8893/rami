@@ -1,0 +1,48 @@
+# 응급실 받기(2026-12-03 개선 10). 국립중앙의료원 병·의원 찾기(DATA_GO_KR_KEY) → src/data/life/er.json.
+# 응급실 지정은 자주 바뀌지 않아 매달 6일 05:51(한국 시각). PR에서는 받아서 그 PR 브랜치에 커밋한다(시안에 실제 자료를 쓰게).
+name: 응급실 자료 받기
+on:
+  schedule:
+    - cron: '51 20 5 * *' # 매달 5일 20:51 UTC = 6일 05:51 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-er.ts', '.github/workflows/er-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('er-pr-{0}', github.ref) || 'er-data' }}
+  cancel-in-progress: false
+jobs:
+  er:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/fetch-er.ts 2>&1 | tee er.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/er.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 응급실 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 응급실 자료' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 10 er.log >> "$GITHUB_STEP_SUMMARY" || true
