@@ -29,7 +29,7 @@ export function lastOf(center: [number, number] | null) {
   const opp = rows.filter((x) => x.line === top.line && x.r[0] !== top.r[0] && S[x.r[0]][0] !== S[top.r[0]][0]);
   const o = opp.length ? opp.reduce((a, b) => (b.r[2] > a.r[2] ? b : a)) : null;
   return {
-    st: nm, line: top.line, term: S[top.r[1]][0], wk: top.r[2], hol: top.r[3] >= 0 ? top.r[3] : null,
+    st: nm, km: Math.round(bd * 10) / 10, line: top.line, term: S[top.r[1]][0], wk: top.r[2], hol: top.r[3] >= 0 ? top.r[3] : null,
     back: o ? { term: S[o.r[1]][0], wk: o.r[2], hol: o.r[3] >= 0 ? o.r[3] : null } : null,
   };
 }

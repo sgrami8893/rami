@@ -31,7 +31,7 @@ const has = (k: string) => cards.some((r) => r.k === k);
   <button type="button" class="dt-nav dt-next" data-dir="1" aria-label="둘러보기 다음 카드 보기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <ul class="dt-list" tabindex="0" aria-label="동네 둘러보기(옆으로 밀어 볼 수 있어요)">
     {cards.map((r) => (
-      <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`}>
+      <li data-end={r.k === 'fest' ? r.e ?? r.s : undefined}><a href={map(r)} target="_blank" rel="noopener" class={`dt dt-${r.k}`} data-pc={JSON.stringify({ n: r.n, t: r.min != null ? `걸어서 약 ${r.min}분` : '', lat: r.lat, lng: r.lng, k: r.k })}>
         {r.img
           ? <img class="dt-img" src={r.img} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="160" height="100" />
           : <span class="dt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={r.k === 'fest' ? FEST_IC[festKind(r.n)] : ICON[r.k]} /></span>}

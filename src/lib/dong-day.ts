@@ -10,7 +10,7 @@ import { erNear } from './er.ts';
 
 export type DayProps = {
   a: RentArea; code: string | null; center: [number, number] | null; cover: ShopCover[];
-  last: { wk: number; st: string; line: string; term: string } | null;
+  last: { wk: number; st: string; km?: number; line: string; term: string } | null;
   water?: { n: string; min: number } | null; park?: { n: string; min: number } | null;
   homes?: [number, number][];
 };
@@ -51,10 +51,10 @@ const ke = kids.find((x) => x.k === 'e');
 const hc: [number, number] | null = homes.length >= 10 ? [homes.reduce((x, h) => x + h[0], 0) / homes.length, homes.reduce((x, h) => x + h[1], 0) / homes.length] : center;
 const er = erNear(hc);
 const rows: DayRow[] = [
-  hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
+  hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
   conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
-  { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
-  last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역 ${last.line} ${last.term}행` } : null,
+  { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `동 가운데서 걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
+  last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역에서 ${last.line} ${last.term}행 · 동 가운데서 가장 가까운 역${last.km != null ? `(직선 ${last.km}km)` : ''}` } : null,
   walk ? { k: 'wkd', t: '주말', v: `${walk.n.replace(/\s*\([^)]*\)/g, '')}까지 걸어서 ${walk.min}분`, s: water && park ? `공원까지 ${park.min}분` : '' } : null,
   wol ? { k: 'mon', t: '한 달 집값', v: `${wol.nm} 월세 ${amt(wol.dep)}/${wol.mon}만`, s: `최근 12개월 ${nf(wol.n)}건의 가운데 값` } : null,
   ren ? { k: 'y2', t: '2년 뒤 재계약', v: `보통 ${pct(ren.median)}`, s: `${wol?.nm ?? ''} ${ren.k} 재계약 ${nf(ren.n)}건 · 그대로 ${nf(ren.same)}건 · 5% 넘게 ${nf(ren.over5)}건` } : null,

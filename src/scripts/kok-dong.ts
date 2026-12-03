@@ -158,7 +158,7 @@ function todayMine(root: HTMLElement) {
     const now = kstNow(), day = todayKey(now);
     const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
     const last = box.querySelector<HTMLElement>('[data-today-last]');
-    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; const b2 = last.querySelector('.v2 b'); if (b2) b2.textContent = (day !== 'weekday' && last.dataset.hol2 ? last.dataset.hol2 : last.dataset.wk2) ?? ''; last.querySelector('.l')!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
+    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; const b2 = last.querySelector('.v2 b'); if (b2) b2.textContent = (day !== 'weekday' && last.dataset.hol2 ? last.dataset.hol2 : last.dataset.wk2) ?? ''; (last.querySelector('[data-l]') ?? last.querySelector('.l'))!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
     const ph = box.querySelector<HTMLElement>('[data-today-ph]');
     const c = JSON.parse(box.dataset.center || 'null') as [number, number] | null;
     if (!ph || !c) return;

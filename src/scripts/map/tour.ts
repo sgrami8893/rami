@@ -109,6 +109,32 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     pop.once('remove', () => { if (document.activeElement === document.body || !document.activeElement) from.focus({ preventScroll: true }); });
   };
   map.on('zoomend moveend', () => requestAnimationFrame(place));
+  // 핀·목록을 누르면 바로 카카오맵으로 나가지 않고 우리 카드 먼저(2026-12-03 사용자 '누르면 바로 카카오맵으로 가는데').
+  // 카드: 이름 · 거리/시간 · 작은 링크(새 탭). Ctrl·⌘·가운데 누르기는 브라우저 그대로
+  const KIND: Record<string, string> = { pill: '약국', clinic: '병원', market: '시장', park: '공원', sight: '볼거리', fest: '축제', water: '천' };
+  const card = (c: { n: string; t: string; lat: number; lng: number; href: string; k?: string; ic?: string }, fly: boolean) => {
+    const kind = KIND[c.ic ?? ''] ?? KIND[c.k ?? ''] ?? '';
+    const out = c.k === 'fest' ? '축제 안내 보기' : '카카오맵에서 위치 보기';
+    const html = `<div class="tp-card"><b>${esc(c.n)}</b>${kind || c.t ? `<span>${esc([kind, c.t].filter(Boolean).join(' · '))}</span>` : ''}<a href="${esc(c.href)}" target="_blank" rel="noopener">${out} ↗<span class="sr-only">(새 창)</span></a></div>`;
+    document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' }));
+    if (fly) map.setView([c.lat, c.lng], Math.max(map.getZoom(), 16), { animate: !reduced() });
+    L.popup({ className: 'tp-pop', offset: [0, -14], autoPanPadding: [24, 84], maxWidth: 260 }).setLatLng([c.lat, c.lng]).setContent(html).openOn(map);
+  };
+  const plain = (e: MouseEvent) => e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+  document.addEventListener('click', (e) => {
+    if (!plain(e)) return;
+    const t = e.target as Element;
+    // 지도 위 핀(바깥 주소만. 우리 사이트 안 주소는 그대로 넘어감)
+    const a = t.closest<HTMLAnchorElement>('a.tp');
+    if (a && /^https?:/.test(a.getAttribute('href') ?? '')) {
+      const p = cur?.pts.find((x) => x.href === a.getAttribute('href'));
+      if (p) { e.preventDefault(); card(p, false); }
+      return;
+    }
+    // 동 화면 목록(생활 가게·둘러보기·밤 진료): data-pc 줄은 지도에서 그 자리 + 카드
+    const r = t.closest<HTMLAnchorElement>('a[data-pc]');
+    if (r) { try { const c = JSON.parse(r.dataset.pc!); e.preventDefault(); card({ ...c, href: r.href }, true); } catch {} }
+  }, { signal });
   // 걸어서 10분 원 자리 옮기기(2026-12-03): html[data-spot="1"]일 때 지도를 누른 자리를 알린다(dong-near.ts). 좌표는 이 기기 밖으로 나가지 않는다
   map.on('click', (e: Leaflet.LeafletMouseEvent) => { if (document.documentElement.dataset.spot === '1') document.dispatchEvent(new CustomEvent('map:spot', { detail: [e.latlng.lat, e.latlng.lng] })); });
   document.addEventListener('map:tour', draw, { signal });

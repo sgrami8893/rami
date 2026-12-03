@@ -253,6 +253,7 @@ const kinds = [
       const done = box.querySelector<HTMLElement>('[data-fb-done]')!;
       done.querySelector<HTMLElement>('[data-fb-done-s]')!.textContent = email ? '확인하고 적어 주신 이메일로 답장할게요.' : '확인하고 고칠게요.';
       done.hidden = false;
+      try { localStorage.setItem('kk-fb-sent', '1'); } catch {} // 의견 한마디 줄(fb-nudge.ts)을 다시 안 띄움
       done.focus();
     } finally {
       const s = st(box);
