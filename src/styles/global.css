@@ -3282,3 +3282,6 @@ html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 .ex-load { position: absolute; left: 50%; top: 45%; z-index: 500; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / .94); box-shadow: 0 1px 4px rgb(16 18 22 / .16); font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: #4E5968; white-space: nowrap; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .ex-load { animation: ex-load 1.2s ease-in-out infinite alternate; } }
 @keyframes ex-load { from { opacity: .65; } }
+/* 집값 막대 값: 글자를 크게 하면 '보증금 …'이 잘리던 것(2026-12-03 버그 53) → 보증금은 통째로 아랫줄로 */
+.kc-bar .v { min-width: 0; white-space: normal; line-height: 1.25; }
+.kc-bar .v small { display: inline-block; white-space: nowrap; }
