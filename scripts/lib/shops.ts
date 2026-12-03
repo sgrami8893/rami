@@ -31,6 +31,7 @@ export type ShopRow = [ShopKind, string, number, number] | [ShopKind, string, nu
 export function closeLabel(t: string | undefined): string | null {
   const m = /^(\d{1,2}):(\d{2})/.exec(t ?? ''); if (!m) return null;
   const h = Number(m[1]), mi = Number(m[2]); if (!h || h > 24) return null;
+  if (h === 24 || (h === 23 && mi >= 59)) return '자정';
   const w = h >= 21 ? '밤' : h >= 18 ? '저녁' : '오후', hh = h > 12 ? h - 12 : h;
   return `${w} ${hh}시${mi ? ` ${mi}분` : ''}`;
 }
