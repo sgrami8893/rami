@@ -86,7 +86,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 혼자/둘이·출퇴근·첫 계약 10걸음은 동네 찾기 안으로. 그 아래 생활 칩(말로 찾기 칸은 2026-12-03 사용자 결정으로 뺌, 찾기는 위 검색창 하나). 우리 동네가 있으면 맨 위 한 줄 + '이사 갈 동네 찾기'·'담은 동네 N곳'.
   // PC는 왼쪽 판에 카드·갈림길·찾기·칩 순서(.ex-row는 풀어서 순서만), 폰은 지도 위 한 줄(옆으로 넘김)
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
-    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·혼자/둘이로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div>
+    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div>
     <nav class="ex-do" aria-label="여기서 볼 수 있는 것">${DO.map(([h, i, t, m]) => `<a href="${h}">${ico(i)}<span class="pc">${t}</span><span class="m">${m}</span></a>`).join('')}</nav></div>
     <div class="ex-mine" hidden></div>
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>

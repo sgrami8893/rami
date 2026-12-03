@@ -213,12 +213,12 @@ function mount(root: HTMLElement) {
     else { st.pr = [...st.pr, k]; announce(`${st.pr.length}번째로 ${n}.`); }
     paintPri(); setUrl();
   });
-  // 혼자/둘이(2026-12-03 첫 화면에서 옮겨 옴): 이 기기에 기억. 둘이면 '넓게'·'아이 키우기' 칸이 앞으로(CSS #kok[data-who])
+  // 같이 사는 사람 곳(2026-12-03 A안, 혼자/둘이 칩 대신): '＋ 같이 사는 사람 회사·학교도 넣기'를 누르면 duo. 이 기기에 기억(예전 '둘이' 저장값 그대로 이어짐)
   const WHO_KEY = 'dnkk:home:mode:v1';
   let duoHook: (() => void) | null = null; // 둘이 칸 다시 그리기(아래에서 정한다)
   const paintWho = (w: string) => { root.dataset.who = w; if (w !== 'duo' && place2) { place2 = null; st.to2 = ''; setCommute(); } duoHook?.(); root.querySelectorAll<HTMLButtonElement>('[data-who]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.who === w))); };
   paintWho(P.get('who') === '2' ? 'duo' : (() => { try { return localStorage.getItem(WHO_KEY) === 'duo' ? 'duo' : 'solo'; } catch { return 'solo'; } })());
-  root.querySelectorAll<HTMLButtonElement>('[data-who]').forEach((b) => b.addEventListener('click', () => { const w = b.dataset.who!; paintWho(w); try { localStorage.setItem(WHO_KEY, w); } catch { /* 그대로 */ } pressBudget(); setUrl(); }));
+  const setWho = (w: string) => { paintWho(w); try { localStorage.setItem(WHO_KEY, w); } catch { /* 그대로 */ } pressBudget(); setUrl(); };
   $('[data-pri-go]').addEventListener('click', () => {
     st.sort = st.pr.length ? 'pri' : place ? 'near' : 'many'; st.shown = PAGE;
     // 출퇴근을 뺐어도 이미 넣은 회사는 그대로 둔다(카드에 회색 한 줄로)
@@ -290,16 +290,16 @@ function mount(root: HTMLElement) {
     const box = $('.kok-duo'); box.hidden = !duo();
     if (!duo()) { slot = 1; return; }
     const one = (n: 1 | 2, p: Place | null, empty: string) => { const b = $(`[data-slot="${n}"]`); b.setAttribute('aria-pressed', String(slot === n)); b.querySelector('.kok-duo-n')!.textContent = p ? p.n : empty; };
-    one(1, place, '아직 안 넣었어요'); one(2, place2, '넣으면 두 사람 시간을 같이 봐요');
-    $('[data-slot-x]').hidden = !place2;
-    q.placeholder = slot === 2 ? '함께 사는 사람이 자주 오가는 곳' : '건물 이름·주소·역·동 (예: 강남역, 영통동)';
+    one(1, place, '아직 안 넣었어요'); one(2, place2, '넣어 주세요');
+    $('[data-slot-x]').textContent = place2 ? '빼기' : '접기';
+    q.placeholder = slot === 2 ? '같이 사는 사람이 자주 오가는 곳' : '건물 이름·주소·역·동 (예: 강남역, 영통동)';
   };
   duoHook = paintDuo;
   const choose = (p: Place) => {
     const second = duo() && slot === 2;
     if (second) { place2 = p; st.to2 = p.id; } else { place = p; st.to = p.id; }
     skipTo = false; st.ar = []; q.value = ''; find(); setCommute();
-    announce(second ? `함께 사는 사람이 오가는 곳을 ${eun(p.n)}로 정했어요.` : `${eun(p.n)} 출퇴근하는 곳으로 정했어요.`);
+    announce(second ? `같이 사는 사람이 오가는 곳을 ${eun(p.n)}로 정했어요.` : `${eun(p.n)} 출퇴근하는 곳으로 정했어요.`);
     if (duo() && !second && !place2 && st.step === 'to') { slot = 2; paintDuo(); showKeep(); setUrl(); q.focus(); return; }
     slot = 1; paintDuo();
     go(st.dep ? 'list' : 'price');
@@ -314,7 +314,9 @@ function mount(root: HTMLElement) {
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
     const sb = t.closest<HTMLButtonElement>('[data-slot]'); if (sb) { slot = Number(sb.dataset.slot) as 1 | 2; paintDuo(); q.focus(); return; }
-    if (t.closest('[data-slot-x]')) { place2 = null; st.to2 = ''; slot = 2; setCommute(); showKeep(); setUrl(); announce('함께 사는 사람이 오가는 곳을 뺐어요.'); }
+    if (t.closest('[data-duo-add]')) { slot = place ? 2 : 1; setWho('duo'); showKeep(); q.focus(); return; }
+    // 빼기: 둘째 곳이 있으면 그것만, 없으면 두 칸을 접고 한 칸으로(예전 '혼자'로)
+    if (t.closest('[data-slot-x]')) { if (!place2) { slot = 1; setWho('solo'); showKeep(); $<HTMLButtonElement>('[data-duo-add]').focus(); return; } place2 = null; st.to2 = ''; slot = 2; setCommute(); showKeep(); setUrl(); announce('같이 사는 사람이 오가는 곳을 뺐어요.'); }
   });
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-quick]');
