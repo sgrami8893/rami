@@ -45,9 +45,9 @@ function initVote() {
       li.querySelectorAll<HTMLElement>('[data-c]').forEach((e) => { e.textContent = r.yes == null ? `지금 ${r.n}명` : `${r.n}명`; });
       if (r.yes != null) {
         const y = li.querySelector<HTMLElement>('[data-y]')!, n = li.querySelector<HTMLElement>('[data-n]')!;
-        y.textContent = `그래요 ${r.yes}%`; n.textContent = `아니에요 ${100 - r.yes}%`;
+        y.textContent = `맞아요 ${r.yes}%`; n.textContent = `아니에요 ${100 - r.yes}%`;
         y.classList.toggle('me', a === 'y'); n.classList.toggle('me', a === 'n');
-        res.setAttribute('role', 'img'); res.setAttribute('aria-label', `그래요 ${r.yes}%, 아니에요 ${100 - r.yes}%, ${r.n}명${a ? `, 내 표는 ${a === 'y' ? '그래요' : '아니에요'}` : ''}`);
+        res.setAttribute('role', 'img'); res.setAttribute('aria-label', `맞아요 ${r.yes}%, 아니에요 ${100 - r.yes}%, ${r.n}명${a ? `, 내 표는 ${a === 'y' ? '맞아요' : '아니에요'}` : ''}`);
         requestAnimationFrame(() => { li.querySelector<HTMLElement>('.dv-bar span')!.style.width = `${r.yes}%`; });
       }
     });

@@ -16,7 +16,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
     <div class="kok-intro">
       <p class="kok-lead">내가 중요하게 여기는 것과 집값으로 이사 갈 동네를 찾아요.</p>
       {/* 혼자/둘이(2026-12-03 사용자 '혼자/둘이는 동네 찾기로'): 첫 화면에서 옮겨 옴. 묻지 않고 처음은 '혼자'. 둘이면 '같은 돈에 넓게'·'아이 키우기'를 앞으로, 동 카드 문장도 따름(dnkk:home:mode:v1) */}
-      <div class="kok-who" role="group" aria-label="누구와 살아요"><button type="button" data-who="solo" aria-pressed="true">혼자 살아요</button><button type="button" data-who="duo" aria-pressed="false">둘이 살아요</button></div>
+      <div class="kok-who" role="group" aria-label="누구와 살아요?"><button type="button" data-who="solo" aria-pressed="true">혼자 살아요</button><button type="button" data-who="duo" aria-pressed="false">둘이 살아요</button></div>
     </div>
 
     <!-- ⓪ 중요한 것(2026-12-02 사용자 '나한테 우선순위를 물었으면' → 시안 A). 누른 순서가 ①②③. 다음은 늘 회사·학교 질문(출퇴근 없이 보기는 그 화면에서 작게) -->
@@ -37,7 +37,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       <h2 class="v-h1" id="kok-to-h">자주 오가는 곳은 어디예요?</h2>
       <p class="kok-note mt-1">회사·학교, 부모님 집처럼 가까이 살고 싶은 곳이면 돼요.</p>
       {/* 둘이 살아요(2026-12-03 버그 5): 두 사람 곳을 따로. 찾기 칸은 눌린 칸을 채운다(kok-page.ts paintDuo) */}
-      <div class="kok-duo mt-3" role="group" aria-label="누구의 곳을 넣을까요" hidden>
+      <div class="kok-duo mt-3" role="group" aria-label="누가 오가는 곳이에요?" hidden>
         <button type="button" data-slot="1" aria-pressed="true"><i>나</i><span class="kok-duo-n"></span></button>
         <div class="kok-duo-2"><button type="button" data-slot="2" aria-pressed="false"><i>함께 사는 사람</i><span class="kok-duo-n"></span></button><button type="button" class="kok-duo-x" data-slot-x hidden>빼기</button></div>
       </div>
@@ -73,7 +73,7 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
     <!-- ② 집값 -->
     <section class="kok-step" data-step="price" aria-labelledby="kok-pr-h" hidden>
       <button type="button" class="kok-back" data-go="to" data-price-back><Icon name="chevron-left" size={18} /><span class="kok-back-t">출퇴근</span></button>
-      <h2 class="v-h1" id="kok-pr-h">집값은 얼마까지요?</h2>
+      <h2 class="v-h1" id="kok-pr-h">집값은 얼마까지 괜찮아요?</h2>
       <!-- 집 종류를 결과 아래 '집 종류' 접힘에 숨겨 두면 처음 온 사람은 빌라 기준인 줄 모른다 → 집값과 함께 고른다(기본 빌라, 누르는 횟수 그대로) -->
       <div class="kok-seg mt-3" role="group" aria-label="집 종류">
         <button type="button" data-t="v" aria-pressed="true">빌라</button>
