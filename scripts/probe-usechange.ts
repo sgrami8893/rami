@@ -36,34 +36,31 @@ async function get(base: string, op: string, q: Record<string, string>) {
 const itemsOf = (t: string): any[] => { try { const j = JSON.parse(t); const it = j?.response?.body?.items?.item; return it ? (Array.isArray(it) ? it : [it]) : []; } catch { return []; } };
 
 
-// 1) 건축인허가 기능별 필드
-const t0 = pick[0].q;
-for (const op of ['getApBasisOulnInfo', 'getApDongOulnInfo', 'getApFlrOulnInfo', 'getApHoOulnInfo', 'getApImprprInfo', 'getApHoExposPubuseAreaInfo', 'getApExposPubuseAreaInfo']) {
-  const { status, t } = await get('ArchPmsHubService', op, t0);
-  const its = itemsOf(t);
-  console.log(`${op} → HTTP ${status} ${its.length ? '' : t.replace(/\s+/g, ' ').slice(0, 200)}`);
-  if (its[0]) console.log('   필드:', JSON.stringify(its[0]).slice(0, 1500));
-  await sleep(200);
-}
-// 2) 기본개요로 표본 돌기: 건축구분 세기, 용도변경 기록 모으기
-const tally: Record<string, Record<string, number>> = { 업무시설: {}, 숙박시설: {}, 공동주택: {} };
-const bldWith: Record<string, number> = {}; const per: Record<string, number> = {};
-const hits: string[] = []; let blocked = '';
-for (const s of pick) {
+
+// 오피스텔(지금 업무시설) 전부: 인허가 기록들의 '주용도' 흐름을 보고, 예전에 다른 주용도(숙박 등)였다가 바뀐 곳을 센다
+const all = [...offi, ...stay];
+let n = 0, withRec = 0, chg = 0, chgWhole = 0; const fromUse: Record<string, number> = {}; const ex: string[] = [];
+for (const s of all) {
   const { status, t } = await get('ArchPmsHubService', 'getApBasisOulnInfo', s.q);
-  if (status !== 200) { blocked = t.slice(0, 200); break; }
-  const its = itemsOf(t); per[s.use] = (per[s.use] ?? 0) + 1;
-  const kinds = new Set<string>();
-  for (const it of its) {
-    const g = String(it.archGbCdNm ?? it.archGbCd ?? '?'); kinds.add(g);
-    tally[s.use] ??= {}; tally[s.use][g] = (tally[s.use][g] ?? 0) + 1;
-    if (/용도/.test(g) && hits.length < 60) hits.push(`${s.name} [지금 ${s.use}, 승인 ${s.year}] ${JSON.stringify(Object.fromEntries(Object.entries(it).filter(([k, v]) => v && !/naRoad|naBjdong|naUgrnd|naMain|naSub|rnum|sigungu|bjdong|platGb|^bun$|^ji$|splot|block|lot/.test(k))))}`.slice(0, 900));
+  if (status !== 200) { console.log('막힘', t.slice(0, 200)); break; }
+  n++;
+  const its = itemsOf(t).map((it) => ({ g: String(it.archGbCdNm ?? '').trim(), u: String(it.mainPurpsCdNm ?? '').trim(), d: String(it.archPmsDay ?? it.crtnDay ?? '').trim(), a: Number(it.totArea ?? 0), ho: Number(it.hoCnt ?? 0), nm: String(it.bldNm ?? '').trim() }));
+  if (!its.length) { await sleep(100); continue; }
+  withRec++;
+  its.sort((a, b) => a.d.localeCompare(b.d));
+  const uses = [...new Set(its.filter((i) => i.u).map((i) => i.u))];
+  const changes = its.filter((i) => i.g === '용도변경');
+  if (changes.length) chg++;
+  // 예전 주용도가 지금(s.use)과 다른 기록이 있고, 용도변경 기록이 있으면 '주용도가 바뀐 건물' 후보
+  const other = its.filter((i) => i.u && i.u !== s.use);
+  const late = changes.filter((c) => c.u === s.use);
+  if (other.length && late.length) {
+    chgWhole++;
+    for (const u of new Set(other.map((o) => o.u))) fromUse[u] = (fromUse[u] ?? 0) + 1;
+    if (ex.length < 40) ex.push(`${s.name} 지금 ${s.use}(승인 ${s.year}) ← 기록: ${its.map((i) => `${i.d.slice(0, 6)} ${i.g || '-'}:${i.u}${i.ho ? `(${i.ho}호)` : ''}`).join(' | ')}`.slice(0, 700));
   }
-  for (const g of kinds) { const key = `${s.use}|${g}`; bldWith[key] = (bldWith[key] ?? 0) + 1; }
-  await sleep(120);
+  await sleep(110);
 }
-if (blocked) console.log('막힘:', blocked);
-console.log('\n표본 수:', JSON.stringify(per));
-console.log('건축구분별 기록 수:', JSON.stringify(tally, null, 1));
-console.log('건축구분이 있는 건물 수:', JSON.stringify(bldWith, null, 1));
-console.log('\n용도변경 기록 예:\n' + hits.join('\n'));
+console.log(`\n표본 ${n}곳(업무시설 ${offi.length}+숙박 ${stay.length}) · 인허가 기록 있음 ${withRec} · 용도변경 기록 있음 ${chg} · 예전 다른 주용도→지금 주용도로 용도변경 ${chgWhole}`);
+console.log('예전 주용도:', JSON.stringify(fromUse));
+console.log(ex.join('\n'));
