@@ -1,0 +1,29 @@
+---
+// '알고 보면' 한 줄(2026-12-03 사용자 시안 A): 이 동만 두드러지는 사실 하나 + 옆 동 사실 한 줄(누르면 그 동).
+// 계산 규칙은 src/lib/dong-fact.ts 한 곳. 사실이 없는 동은 상자째 없다. 옆 동 줄은 사실이 있는 가장 가까운 옆 동.
+import { factOf } from '../../lib/dong-fact.ts';
+interface Props { code: string | null; nb: { c: string; n: string; href: string }[] }
+const { code, nb } = Astro.props;
+const f = factOf(code);
+const n = nb.map((x) => ({ ...x, f: factOf(x.c) })).find((x) => x.f);
+---
+{f && (
+  <section class="fx" aria-label="알고 보면" data-fact={f.k}>
+    <p class="fx-k"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>알고 보면</p>
+    <p class="fx-v">{f.v}</p>
+    {f.s && <p class="fx-s">{f.s}</p>}
+    {n && <a class="fx-nb" href={n.href} data-keep-q><b>옆 동 {n.n}</b><span>{n.f!.v}</span><i aria-hidden="true">›</i></a>}
+  </section>
+)}
+<style>
+  .fx { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1.5px solid #3B7366; }
+  .fx-k { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #3B7366; }
+  .fx-k svg { flex: none; }
+  .fx-v { margin-top: 4px; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: #1B1F26; line-height: 1.4; letter-spacing: -0.02em; }
+  .fx-s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: #4B5563; line-height: 1.45; }
+  .fx-nb { display: flex; align-items: center; gap: 6px; margin-top: 9px; padding-top: 9px; min-height: 44px; border-top: 1px dashed #B7CEC8; font-size: calc(13.5px * var(--fs, 1)); color: #1B1F26; line-height: 1.4; text-decoration: none; }
+  .fx-nb b { color: #3B7366; font-weight: 800; white-space: nowrap; }
+  .fx-nb span { flex: 1; min-width: 0; }
+  .fx-nb i { font-style: normal; color: #3B7366; font-weight: 800; }
+  .fx-nb:hover span, .fx-nb:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+</style>
