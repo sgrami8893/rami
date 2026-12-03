@@ -43,6 +43,9 @@ let kokHit: Record<string, number> | null = null;
 // 동네 찾기 결과(2026-12-01 다듬기): 동 카드엔 출퇴근 시간(lab), 맨 위 3곳은 번호·강조(top), 출퇴근 곳 핀(dest). 지도로 바로 답이 보이게
 type KokInfo = { lab: Record<string, string> | null; top: string[]; dest: { ll: [number, number]; n: string } | null; dest2?: { ll: [number, number]; n: string } | null; only?: Record<string, [number, number, string]>; pts?: Record<string, [number, number, string]>; links?: { from: [number, number]; to: [number, number]; n: string; t: string; i: number }[] };
 let kokInfo: KokInfo | null = null;
+// 내 월세 기준(2026-12-03, dong-near.ts 'map:myrent'): 동 화면 지도의 동 이름표를 '한 달 +5만'(그 동 같은 집 보통 한 달 값 − 내 값)으로. 동 코드 → 글자, 없으면 '거래 적음'
+// 지도가 늦게 뜨면 이미 지나간 알림을 window.kkMyLab에서 읽는다
+const W_ML = window as unknown as { kkMyLab?: Record<string, string> | null };
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
 type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M };
 type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; hb?: [string, number, number | null, number | null, number | null][] };
@@ -245,6 +248,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           const ti = kokInfo.top.indexOf(p.c), t = kokInfo.lab?.[p.c];
           if (t || ti >= 0) { addLabel(p.l, ti >= 0 ? `${'①②③'[ti]} ${p.k}` : p.k, t ?? (outOf(p) ? null : valueOf(p) === null ? null : valTxt(p, valueOf(p)!, k)), (ti >= 0 ? 2e9 - ti : 0) + p.n, false, lyr, true, ti >= 0); continue; }
         }
+        const myLab = W_ML.kkMyLab; if (myLab && kokd() && !bld && !chgOn()) { const t = myLab[p.c]; addLabel(p.l, p.k, t ?? null, (mine ? 1e9 : 0) + p.n + (t ? 1e6 : 0), !t, lyr, true, mine && !!t); continue; }
         const v = outOf(p) ? null : valueOf(p);
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
@@ -871,6 +875,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 처음 맞춤(fit)이 끝난 뒤에 남겨 둔 출퇴근 곳 자리로(맞춤이 날아가던 자리를 덮어썼다)
   { const h = document.documentElement.dataset; const at = h.kokAt?.split(',').map(Number); delete h.kokAt; if (kokOn() && at?.length === 3 && at.every(Number.isFinite)) { touched = true; map.setView([at[0], at[1]], at[2], { animate: false }); } }
   tellBounds();
+  document.addEventListener('map:myrent', () => drawLabels(), { signal: ac.signal });
   mountTour(L, map, ac.signal); // 둘러보기·축제 핀(켜져 있을 때만 그린다, 처음 맞춤 뒤에)
 
   return {
