@@ -5,8 +5,6 @@ on:
   schedule:
     - cron: '43 20 * * 0' # 매주 월 05:43(한국 시각)
   workflow_dispatch:
-  push:
-    branches: ['claude/project-thread-7mz3vx'] # 임시: 첫 자료를 이 브랜치에 넣기, 병합 전에 지운다
 permissions:
   contents: write
 concurrency:
@@ -35,10 +33,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A src/data/life/programs.json
           if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
-          B="${GITHUB_REF_NAME}"
-          git commit -q -m "무료 프로그램 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)$([ "$B" != main ] && echo ' [CF-Pages-Skip]')"
+          git commit -q -m "무료 프로그램 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           for i in 1 2 3; do
-            git pull -q --rebase origin "$B" && git push -q origin HEAD:"$B" && exit 0
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
             sleep 10
           done
           exit 1
