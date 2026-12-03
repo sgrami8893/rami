@@ -13,10 +13,13 @@ const logo = (s, r = 0.24) => `<span style="display:inline-grid;place-items:cent
 const LOCK = fs.readFileSync(path.join(__dirname, 'lockup.svg'), 'utf8').replace('<svg ', '<svg height="84" ');
 const tileCss = '';
 const pill = (x, y, a, b, on) => `<div class="pl${on ? ' on' : ''}" style="left:${x}px;top:${y}px">${a ? `<s>${a}</s>` : ''}<b>${b}</b><i></i></div>`;
+// 장소 핀(2026-12-03 '모든 지도 핀을 잎 하나로'): 작은 잎 칩 + 초록 동그라미 아이콘 + 값 하나. 무료만 꽉 찬 유칼립투스
+const PK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 16V8h2.667C13.403 8 14 8.895 14 10s-.597 2-1.333 2H10"/></svg>';
+const chip = (x, y, b, cls = '', ic = PK) => `<div class="pc ${cls}" style="left:${x}px;top:${y}px">${ic ? `<i>${ic}</i>` : ''}<b>${b}</b></div>`;
 const SC = {
   rent: pill(40, 70, '59㎡', '2.3<small>억</small>') + pill(250, 46, '33㎡', '1.6<small>억</small>') + pill(150, 190, '46㎡', '2.0<small>억</small>', 1) + pill(36, 330, '26㎡', '1.2<small>억</small>') + pill(270, 300, '84㎡', '5.1<small>억</small>'),
-  parking: pill(46, 70, 'P', '무료') + pill(240, 50, 'P', '2시간 2,400<small>원</small>') + pill(120, 196, 'P', '2시간 1,200<small>원</small>', 1) + pill(60, 336, 'P', '무료') + pill(270, 300, 'P', '2시간 3,000<small>원</small>'),
-  muin: pill(46, 70, '', '24시간') + pill(250, 50, '', '발급기') + pill(140, 196, '', '24시간', 1) + pill(50, 336, '', '발급기') + pill(270, 300, '', '24시간'),
+  parking: chip(46, 80, '무료', 'free') + chip(236, 54, '150<small>원/5분</small>', 'k') + chip(110, 206, '100<small>원/5분</small>', 'k') + chip(56, 350, '무료', 'free') + chip(250, 310, '300<small>원/5분</small>', 'k'),
+  muin: chip(46, 80, '24시간', '', '') + chip(250, 54, '~22시', '', '') + chip(140, 206, '24시간', '', '') + chip(50, 350, '~18시', '', '') + chip(270, 310, '24시간', '', ''),
 };
 const PAGES = [
   ['og', '세입자 편에서 보는<br><span class="hl">동네 지도</span>', '출퇴근 시간 · 실제 전월세 값 · 동네의 좋은 점', ['동네 찾기', '전월세', '생활 지도'], 'rent'],
@@ -34,7 +37,11 @@ h1{margin-top:40px;font-size:58px;line-height:1.18;white-space:nowrap;font-weigh
 .pl{position:absolute;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:34px 5px 34px 5px/40px 5px 40px 5px;background:#E6F1EC;color:#191F28;filter:drop-shadow(0 6px 12px rgba(25,31,40,.18))}
 .pl s{display:block;text-decoration:none;text-align:center;padding:5px 18px 4px;background:#3B7366;color:#fff;font-size:16px;font-weight:600;letter-spacing:0}.pl b{padding:6px 20px 9px;text-align:center;font-size:26px;font-weight:800;letter-spacing:-.01em}.pl small{font-size:.7em;margin-left:1px}
 .pl i{display:none}
-.pl.on{transform:scale(1.1);transform-origin:0 100%}.pl.on s{background:#2E5C51}`;
+.pl.on{transform:scale(1.1);transform-origin:0 100%}.pl.on s{background:#2E5C51}
+.pc{position:absolute;display:flex;align-items:center;gap:10px;padding:7px 22px 7px 8px;border-radius:28px 5px 28px 5px/32px 5px 32px 5px;background:#E6F1EC;color:#1F3D36;filter:drop-shadow(0 6px 12px rgba(25,31,40,.18));white-space:nowrap}
+.pc i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#3B7366;color:#fff}.pc.k i{background:#1F3D36}
+.pc b{font-size:27px;font-weight:800;letter-spacing:-.01em}.pc small{font-size:.66em;font-weight:700;color:#4F7A6E;margin-left:2px}
+.pc.free{background:#3B7366;color:#fff}.pc.free i{background:#fff;color:#3B7366}`;
 const roads = '<div class="pk" style="left:300px;top:150px;width:140px;height:110px"></div><div class="rd" style="left:-20px;top:150px;width:520px;height:16px;transform:rotate(-12deg)"></div><div class="rd" style="left:200px;top:-20px;width:14px;height:540px;transform:rotate(14deg)"></div><div class="rd" style="left:-20px;top:300px;width:520px;height:10px;transform:rotate(5deg)"></div><div class="rd" style="left:100px;top:-20px;width:9px;height:540px;transform:rotate(-6deg)"></div>';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });

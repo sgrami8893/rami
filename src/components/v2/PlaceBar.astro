@@ -1,4 +1,5 @@
 ---
+import Wordmark from '../Wordmark.astro';
 // ① 위치 줄 v2.1(2026-11-26 사용자 '셀렉트창 길게 나열하면 금방 찾겠냐? 3×3으로 목록 주면서 검색 가능하게').
 // 예: 서울 ▾ › 마포구 ▾ › 망원동 ▾. 단계를 누르면 '고르기 판'이 열린다.
 // - 모바일: 아래에서 올라오는 시트(화면 80%까지), PC: 420px 팝오버.
@@ -14,7 +15,7 @@ const NAME = ['시·도', '시·군·구', '동'];
 ---
 <nav class="v-place" aria-label={label} data-place>
   {/* 구조 v3: 폰 지도 화면에선 이 줄이 맨 위 둥근 칸(로고 + 동네 + 찾기). 로고는 폰에서만, 찾기는 늘 보임 */}
-  <a href="/" class="pl-logo" aria-label="동네콕콕 처음으로"><Logo size={32} /></a>
+  <a href="/" class="pl-logo" aria-label="동네콕콕 처음으로"><Logo size={32} /><span class="wm" aria-hidden="true"><Wordmark height={19} /></span></a>
   {levels.map((lv, i) => (
     <>
       {i > 0 && <span class="sep" aria-hidden="true">›</span>}
