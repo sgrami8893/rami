@@ -1,4 +1,5 @@
-// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원(2026-12-03 반려).
+// 생활 가게 받기(2026-12-01 사용자 '젊은 1인·신혼부부 세입자 위주'): 편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원(2026-12-03 반려)·도서관(2026-12-03, 공공도서관만).
+//   문화체육관광부 전국도서관표준데이터 API(15013109, api.data.go.kr tn_pubr_public_lbrry_api): 전국을 받아 수도권 공공도서관만. 평일 문 닫는 시각을 5번째 칸에.
 // 자료(둘 다 공공데이터포털, 키 DATA_GO_KR_KEY = GitHub 비밀값, 2026-12-02 활용신청 승인):
 //   소상공인시장진흥공단_상가(상권)정보_API(B553077 sdsc2): 업종 소분류 코드로 시·도마다 받는다. 분기마다 새로 나옴.
 //   건강보험심사평가원_병원정보서비스(B551182 hospInfoServicev2): 진료과목 11(소아청소년과), 이름에 '소아'·'어린이'가 든 곳만.
@@ -6,7 +7,7 @@
 //   npm run fetch-shops              # 수도권 전체(20분쯤)
 //   npm run fetch-shops -- --probe   # 업종 코드 목록·응답 모양만(저장 안 함)
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { SHOP_KIND, MART, VET_NAME, type ShopKind } from './lib/shops.ts';
+import { SHOP_KIND, MART, VET_NAME, type ShopKind, type ShopRow } from './lib/shops.ts';
 
 const KEY = process.env.DATA_GO_KR_KEY ?? '';
 if (!KEY) throw new Error('DATA_GO_KR_KEY가 없어요');
@@ -46,7 +47,7 @@ async function stores(sido: string, q: Record<string, string>, divId = 'ctprvnCd
   return out;
 }
 
-const rows: [ShopKind, string, number, number][] = [];
+const rows: ShopRow[] = [];
 const r5 = (v: unknown) => Math.round(Number(v) * 1e5) / 1e5;
 const nm = (s: Store) => `${s.bizesNm ?? ''}${s.brchNm ? ` ${s.brchNm}` : ''}`.trim();
 if (process.argv.includes('--probe')) {
@@ -67,6 +68,30 @@ const add = (k: ShopKind, n: string, lat: unknown, lng: unknown) => {
   if (!n || !a || !b || a < 36 || a > 39 || b < 125 || b > 128.5) return;
   rows.push([k, n, a, b]); count[k] = (count[k] ?? 0) + 1;
 };
+
+// 도서관(2026-12-03): 전국 표준데이터를 1,000줄씩 받아 수도권 '공공도서관'만(작은도서관은 아파트 주민 전용이 많아 뺌)
+{
+  const SIDO_NM = /^(서울특별시|인천광역시|경기도)/;
+  let n = 0, all = 0;
+  for (let page = 1; page < 50; page++) {
+    const j = await getJson(`https://api.data.go.kr/openapi/tn_pubr_public_lbrry_api?serviceKey=${encodeURIComponent(KEY)}&type=json&numOfRows=1000&pageNo=${page}`);
+    const code = String(j.response?.header?.resultCode ?? j.header?.resultCode ?? '');
+    if (code === '03') break;
+    if (code !== '00') throw new Error(`도서관 오류 ${code}`);
+    const body = j.response?.body ?? j.body ?? {};
+    const items = (body.items?.item ?? body.items ?? []) as Store[];
+    all += items.length;
+    for (const it of items) {
+      if (!SIDO_NM.test(String(it.ctprvnNm ?? '')) || String(it.lbrrySe ?? '') !== '공공도서관') continue;
+      const a = r5(it.latitude), b = r5(it.longitude);
+      if (!a || !b || a < 36 || a > 39 || b < 125 || b > 128.5) continue;
+      rows.push(['lib', String(it.lbrryNm ?? '').trim(), a, b, String(it.weekdayOperColseHhmm ?? '').trim()]); count.lib = (count.lib ?? 0) + 1; n++;
+    }
+    if (items.length < 1000 || all >= Number(body.totalCount ?? 0)) break;
+    await sleep(200);
+  }
+  console.log(`도서관: 전국 ${all}줄 → 수도권 공공도서관 ${n}`);
+}
 
 // 동물병원 업종 코드(2026-12-03): 소분류 목록에서 이름으로 찾는다
 const vetCodes: string[] = ((await sdsc('smallUpjongList', {})).body?.items ?? []).filter((it: Store) => VET_NAME.test(String(it.indsSclsNm ?? ''))).map((it: Store) => String(it.indsSclsCd));
@@ -107,7 +132,7 @@ for (const [, sido] of SIDO) {
 }
 
 console.log(`전체 ${rows.length}: ${JSON.stringify(count)}`);
-for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids', 'vet']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
+for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids', 'vet', 'lib']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
 mkdirSync('src/data/life', { recursive: true });
 const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 writeFileSync('src/data/life/shops.json', JSON.stringify({ at, rows }));

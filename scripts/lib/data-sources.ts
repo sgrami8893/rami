@@ -130,11 +130,18 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/streams.json')?.at),
   },
   {
-    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원)',
+    id: 'shops', name: '생활 가게(편의점·마트·코인빨래방·헬스장·카페·소아과·동물병원·도서관)',
     files: ['src/data/life/shops.json'],
     origin: '소상공인시장진흥공단 상가(상권)정보 API, 건강보험심사평가원 병원정보서비스(공공데이터포털)', cycle: '분기(상가정보), 수시(병원)',
     mode: 'auto', how: 'shop-data.yml 매달 5일 06:13', maxAgeDays: 40,
     asOf: (c) => d10(c.json('src/data/life/shops.json')?.at),
+  },
+  {
+    id: 'dorm', name: '대학 기숙사 수용 현황(대학 통학 페이지)',
+    files: ['src/data/dorm.json'],
+    origin: '한국사학진흥재단 대학별 기숙사 수용 현황 조회 서비스(공공데이터포털 15161344)', cycle: '매년(조사년도)',
+    mode: 'auto', how: 'dorm-data.yml 매달 7일 06:41', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/dorm.json')?.at),
   },
   {
     id: 'holidays', name: '공휴일(영업 중 표시)',

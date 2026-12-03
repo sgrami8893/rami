@@ -1,0 +1,64 @@
+---
+// 대학 통학 페이지(2026-12-03 새내기 대학생·부모). 출퇴근지 페이지(/kok/to/)와 같은 틀: 학교 가까운 역에서 대중교통 45분 안 동네, 통학 짧은 순 + 기숙사 한 줄.
+// 계산은 동네 찾기와 같은 값(src/lib/commute-hubs.ts → kok-transit.ts). 사실 숫자만: 좋다·나쁘다·추천·순위 없음.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import MapView from '../../../components/v2/MapView.astro';
+import MapPill from '../../../components/v2/MapPill.astro';
+import Icon from '../../../components/Icon.astro';
+import { RENT_MAP, RENT_SOURCES, periodText } from '../../../lib/rent.ts';
+import { MAX_MIN, hubRows, hubLL, hubKokHref } from '../../../lib/commute-hubs.ts';
+import { UNIS, type Uni } from '../../../lib/uni-list.ts';
+import { dormOf, inTen, DORM_YEAR } from '../../../lib/dorm.ts';
+export function getStaticPaths() { return UNIS.filter((h) => hubLL(h)).map((h) => ({ params: { uni: h.slug }, props: { h } })); }
+const { h } = Astro.props as { h: Uni };
+const dorm = dormOf(h);
+const rows = hubRows(h);
+const SHOW = 30;
+const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}` : ''}` : v.toLocaleString('ko-KR'));
+// 가운데값 보증금은 끝자리를 덜어 읽기 쉽게(2026-12-02 실사이트 점검 '6,025/57만'): 1억 아래 100만, 1억부터 1,000만 단위
+const tidy = (v: number) => (v >= 10000 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100);
+const w = (x: { dep: number | null; mon: number } | null) => (x ? `${x.dep != null ? `${amt(tidy(x.dep))}/` : ''}${x.mon}만` : null);
+const facts = (r: (typeof rows)[number]) => [['원룸', w(r.room)], ['빌라', w(r.villa)], ['오피스텔', w(r.off)]].filter((x): x is [string, string] => !!x[1]).slice(0, 2);
+const n30 = rows.filter((r) => r.min <= 30).length;
+const ll = hubLL(h)!;
+const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: `${h.short} 통학`, href: `/kok/uni/${h.slug}/` }];
+// 검색어(2026-12-03): '연세대 자취방 동네', '한양대 근처 원룸 월세'처럼 새내기·부모가 집을 정하기 전에 치는 말에 맞춤. 판정 말 없이.
+const title = `${h.short} 자취방 동네 정리 | 통학 ${MAX_MIN}분 안 ${rows.length}곳과 월세 실거래${dorm ? '·기숙사' : ''}`;
+const description = `${h.name}(${h.about})에 다니면 어느 동네에서 자취할 수 있을까요? ${h.st}역에서 지하철·버스로 ${MAX_MIN}분 안 서울·경기·인천 동네 ${rows.length}곳을 통학 짧은 순으로 정리했어요. 동마다 원룸·빌라·오피스텔 월세 실거래 가운데값(보증금/월세)을 같이 적었어요.${dorm ? ` 기숙사는 재학생의 ${dorm.rate}%가 들어갈 수 있어요(${DORM_YEAR}년 조사).` : ''}`;
+const map = { hub: `${h.st}역`, ll, lab: Object.fromEntries(rows.map((r) => [r.code, `${r.min}분`])) };
+const others = UNIS.filter((x) => x.slug !== h.slug && hubLL(x));
+---
+<BaseLayout title={title} description={description} crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
+  <div id="hub" data-sheet-start="half" data-map={JSON.stringify(map)}>
+    <p class="hub-crumb"><a href="/kok/">동네 찾기</a> › 대학 통학</p>
+    <h1 class="v-h1">{h.short} 통학,<br class="hub-br" /> 동네별로 보기</h1>
+    <p class="hub-sub">{h.st}역에서 대중교통 {MAX_MIN}분 안 동네 <b>{rows.length.toLocaleString('ko-KR')}곳</b> · 30분 안 {n30}곳 · 통학 짧은 순<br /><small>동마다 월세 실거래 가운데값(보증금/월세)</small></p>
+    {dorm && (
+      <p class="uni-dorm"><Icon name="home" size={18} /><span><b>기숙사</b> 재학생 {inTen(dorm.rate)} 들어갈 수 있어요 <small>(수용률 {dorm.rate}%{dorm.comp > 0 ? ` · 자리 하나에 ${(dorm.comp / 100).toFixed(1)}명 지원` : ''} · {DORM_YEAR}년 조사)</small></span></p>
+    )}
+    <ol class="hub-list">
+      {rows.map((r, i) => (
+        <li class="hub-it" data-c={r.code} hidden={i >= SHOW}>
+          <a class="hub-go" href={r.href}><b>{r.dong}</b><span>{r.sgg}</span></a>
+          <p class="hub-t"><b>{r.min}분</b><small>{r.route || r.how}</small></p>
+          <p class="hub-f">
+            {facts(r).length ? facts(r).map(([k, v]) => <span>{k} <b>{v}</b></span>) : <span class="hub-none">월세 거래 적음</span>}
+          </p>
+        </li>
+      ))}
+    </ol>
+    {rows.length > SHOW && <button type="button" class="hub-more v-btn" data-more>{`나머지 ${rows.length - SHOW}곳 더 보기`}</button>}
+    <a class="hub-cta" href={hubKokHref(h)}><span>내 예산·중요한 것 넣어 다시 보기</span><Icon name="chevron-right" size={18} /></a>
+    <p class="hub-note">통학은 동 가운데에서 {h.st}역까지 지하철·버스를 섞어 어림한 값이에요(기다림·갈아타기 포함). 월세는 최근 12개월{periodText() ? `(${periodText()})` : ''} 국토교통부 실거래 가운데값(보증금/월세, 거래 5건 이상만)이고, 보증금은 1억 아래는 100만, 1억부터는 1,000만 단위로 어림했어요. {dorm && ' 기숙사는 한국사학진흥재단 대학별 기숙사 수용 현황(재학생 대비 수용 인원, 지원자 ÷ 수용 인원)이에요.'} 좋고 나쁨이 아니라 숫자예요.</p>
+    <nav class="hub-other" aria-label="다른 대학">
+      <h2>다른 대학</h2>
+      <p>{others.map((x) => <a href={`/kok/uni/${x.slug}/`}>{x.short}</a>)}</p>
+    </nav>
+  </div>
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title={`${h.short} 통학 지도`} />}
+</BaseLayout>
+<script>
+  import { initHubPage } from '../../../scripts/hub-page.ts';
+  initHubPage();
+</script>

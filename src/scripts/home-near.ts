@@ -92,27 +92,32 @@ export function nearLine(near: Near | null, place: Place | null, com: string | n
   return el;
 }
 
+/** 지번 주소(시·군·구 + 동 + 지번) */
+export const addrOf = (b: Pick<Bld, 'dong' | 'jibun'>, sg = '') => `${sg ? `${sg} ` : ''}${b.dong} ${b.jibun}`.trim();
 /** 부동산 앱으로 넘기는 주소(그 건물이 가운데 오게 크게 확대한 지도). 매물은 그 앱에서 본다.
  *  건물 페이지로 바로는 못 건다(2026-12-03 사용자 질문): 두 앱 모두 자체 번호를 공개하지 않고, 번호를 얻으려면 수집이 필요해 약관상 위험 → 지도 + '주소 복사' */
-export function outLinks(b: Pick<Bld, 't' | 'lat' | 'lng'>): { n: string; href: string }[] {
+// 호갱노노는 좌표 주소가 없고 모든 이동이 건물 단위 → 검색 주소에 지번 주소를 넣어 연다(2026-12-03 사용자가 찾은 hogangnono.com/search?q=안양시 관양동 1815)
+// 호갱노노는 건물 이름으로 찾을 때 가장 정확(2026-12-03 사용자) → 이름이 있으면 '동 + 건물 이름', 없으면 지번 주소
+export const hgQuery = (b: Pick<Bld, 'dong' | 'jibun' | 'name'>, sg = '') => { const nm = (b.name || '').replace(/\([^)]*\)/g, '').trim(); return nm && nm !== b.dong ? `${b.dong} ${nm}` : addrOf(b, sg); };
+export function outLinks(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun' | 'name'>, sg = ''): { n: string; href: string }[] {
   if (b.lat == null || b.lng == null) return [];
   const ll = `${b.lat.toFixed(5)},${b.lng.toFixed(5)}`;
   const naver = b.t === 2 ? `https://new.land.naver.com/complexes?ms=${ll},18&a=APT&e=RETAIL` : b.t === 1 ? `https://new.land.naver.com/offices?ms=${ll},18&a=OPST&e=RETAIL` : `https://new.land.naver.com/houses?ms=${ll},18&a=VL&e=RETAIL`;
   return [
     { n: '네이버부동산', href: naver },
-    { n: '호갱노노', href: `https://hogangnono.com/?lat=${b.lat.toFixed(5)}&lng=${b.lng.toFixed(5)}&zoom=18` },
+    { n: '호갱노노', href: `https://hogangnono.com/search?q=${encodeURIComponent(hgQuery(b, sg)).replace(/%20/g, '+')}` },
   ];
 }
 /** 건물 화면 '지금 나와 있는 집은 부동산 앱에서 봐요' */
-export function goBox(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun'>, sg = ''): HTMLElement | null {
-  const ls = outLinks(b);
+export function goBox(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun' | 'name'>, sg = ''): HTMLElement | null {
+  const ls = outLinks(b, sg);
   if (!ls.length) return null;
   const box = h('section', 'home-go');
-  box.append(h('h4', 'home-go-h', '지금 나와 있는 집은 부동산 앱에서 봐요'), h('p', 'home-go-p', '이 집 근처 지도로 열려요. 다른 사이트로 넘어가요.'));
+  box.append(h('h4', 'home-go-h', '지금 나와 있는 집은 부동산 앱에서 봐요'), h('p', 'home-go-p', '이 집 근처로 열려요. 다른 사이트로 넘어가요.'));
   const row = h('div', 'home-go-b');
   for (const l of ls) { const a = h('a', '', `${l.n}에서 보기`); a.href = l.href; a.target = '_blank'; a.rel = 'noopener'; a.append(h('span', 'sr-only', ' (새 창)')); row.append(a); }
   // 주소 복사: 앱 검색창에 붙여 넣어 바로 찾게(지번 주소, 시·군·구 + 동 + 지번)
-  const addr = `${sg ? `${sg} ` : ''}${b.dong} ${b.jibun}`.trim();
+  const addr = addrOf(b, sg);
   const cp = h('button', 'home-go-c'); cp.type = 'button';
   cp.append(h('b', '', addr), h('span', '', '주소 복사'));
   cp.setAttribute('aria-label', `${addr} 주소 복사`);
