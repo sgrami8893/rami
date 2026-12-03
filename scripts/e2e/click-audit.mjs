@@ -14,7 +14,7 @@ const BASE = process.env.BASE ?? 'http://localhost:4321';
 const PAGES = [
   '/', '/rent/', '/rent/seoul/', '/rent/seoul/mapo-gu/', '/rent/seoul/mapo-gu/망원동/', '/rent/gyeonggi/seongnam-si/',
   '/parking/', '/parking/seoul/', '/parking/seoul/mapo-gu/', '/parking/gyeonggi/seongnam-si/', '/parking/seoul/free/',
-  '/muin/', '/muin/seoul/', '/muin/seoul/gangnam-gu/', '/about/', '/guide/',
+  '/about/', '/guide/', // /muin/은 없어짐(개선 26)
   '/kok/', '/kok/seoul/mapo-gu/망원동/', '/pharmacy/', '/toilet/', '/rent/compare/', '/privacy/', '/contact/',
 ];
 const SIZES = [{ name: 'phone', width: 375, height: 780, mobile: true }, { name: 'pc', width: 1280, height: 800, mobile: false }];
@@ -204,6 +204,8 @@ async function pillsAll(ctx, size) {
       if (pt === null || pt === 'off') continue;
       if (typeof pt === 'string') { if (!/map-float|map-note|split-main|v-mapf|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
       await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(1600);
+      // 폰은 #313부터 핀을 누르면 작은 카드가 먼저 뜬다: 카드의 '3년 이력 보기'(같은 자리 묶음이면 첫 줄)를 눌러야 이력이 열림
+      if (size === 'phone') { const c = page.locator('[data-pc-act="hist"], [data-pc-act="b0"]').first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1600); } else { add(size, url, '알약 누르기', `${nm}: 눌러도 카드가 안 뜸`); bad++; continue; } }
       const got = await page.evaluate(() => document.querySelector('#rent-bld h3')?.textContent?.trim() ?? '');
       if (got !== nm && !(nm === '이름 없는 건물' && got)) { add(size, url, '알약 누르기', `${nm}: 눌러도 이력이 안 열림(열린 것: ${got || '없음'})`); bad++; }
       if (decodeURIComponent(new URL(page.url()).pathname) !== url) { await page.goto(BASE + encodeURI(url), { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await setView(view); }

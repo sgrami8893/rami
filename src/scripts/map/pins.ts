@@ -1,4 +1,4 @@
-// 장소 핀 지도 v2(주차장 등). 핀 = 핵심 사실 한 가지를 적은 작은 알약(무료·300원/5분·24시간), 가까운 핀은 개수 묶음.
+// 장소 핀 지도 v2(주차장 등). 핀 = 핵심 사실 한 가지를 적은 작은 알약(무료·1시간 600원·24시간), 가까운 핀은 개수 묶음.
 // 지도에서 핀을 누르는 것 = 목록 줄을 누르는 것(PC는 상세로 이동, 모바일은 카드). 목록 필터(list:filtered)와 같은 핀만 보인다.
 // 상세 화면(data-focus-id)은 그 핀을 크게 표시하고 그 자리로 맞춘다.
 import { dv } from '../dv.ts';
@@ -65,8 +65,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const n = kids.length;
     const free = kids.filter((o) => o.tone === 'free').length;
     // 묶음도 가격이 기본(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 안에서 가장 싼 곳의 요금 + '+N'(나머지 개수). 무료가 있으면 '무료'
-    const fees = kids.flatMap((o) => { const m = /^([\d,]+)원\/(\d+)분/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) / Number(m[2]) }] : []; }).sort((x, y) => x.v - y.v);
-    // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(5분 기준).
+    const fees = kids.flatMap((o) => { const m = /^1시간 ([\d,]+)원/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) }] : []; }).sort((x, y) => x.v - y.v);
+    // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(낱개 핀과 같은 '1시간 N원', 버그 79).
     // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
     const mid = fees[Math.floor((fees.length - 1) / 2)];
     const tn = new Set(kids.map((o) => o.tone));
@@ -74,7 +74,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 발급기 묶음: 절반 이상 24시간이면 '24시간', 아니면 안에서 가장 늦게까지 여는 시각(예: ~22시) — '발급기'만으론 정보가 없었다(2026-12-01)
     const lateEnd = Math.max(0, ...kids.map((o) => { const t = o.tag ?? ''; if (t.endsWith('자정')) return 24; const d = /새벽 (\d+)시/.exec(t); if (d) return 24 + Number(d[1]); const m = /~(\d+)(?::(\d+))?시?$/.exec(t); return m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : 0; }));
     const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', clinic: '병원', sports: '체육관', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
-    const rep = T === 'sports' ? (kids.filter((o) => o.tag === '수영장').length * 2 > n ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+    const rep = T === 'sports' ? (kids.filter((o) => o.tag === '수영장').length * 2 > n ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? mid.t : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
     return { rep, free };
   };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({

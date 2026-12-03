@@ -93,7 +93,9 @@ const { tool } = Astro.props;
     if (v.length < 1 || !rows) { res.replaceChildren(); document.getElementById('v-s-addr')?.setAttribute('hidden', ''); msg.hidden = false; if (rows) msg.textContent = TIP; return; }
     const ch = isCho(v);
     const pref = TOOL_KEY[root.dataset.tool || ''] ?? 'r';
-    const hits = rows.filter(([n, c, k]) => (ch ? cho(norm(n)).includes(v) : norm(`${n}${c}${k}`).includes(v)))
+    // 띄어 쓴 말은 낱말마다 찾는다: '부천 원미구'·'인천 서구'·'수원 영통구'(시 이름 사이에 '시'·시도가 끼어 통째로는 안 맞음, 95번)
+    const toks = q.value.trim().split(/\s+/).map(norm).filter(Boolean);
+    const hits = rows.filter(([n, c, k]) => { if (ch) return cho(norm(n)).includes(v); const all = norm(`${n}${c}${k}`); return all.includes(v) || (toks.length > 1 && toks.every((t) => all.includes(t))); })
       .sort((a, b) => Number(!norm(a[0]).startsWith(v)) - Number(!norm(b[0]).startsWith(v)) || a[0].length - b[0].length).slice(0, 30);
     if (sheet.dataset.juso) void import('../../scripts/addr-search.ts').then((m) => m.addrSearch(q.value, rows!, pref, LABEL, hits.length));
     msg.hidden = hits.length > 0;

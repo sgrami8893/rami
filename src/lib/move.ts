@@ -50,7 +50,8 @@ export function parkingOf(sido: SidoSlug, sigungu: string, dong: string) {
   const list = parkingLots.filter((l) => l.sido === sido && l.sigungu === sigungu && l.dong === dong);
   const hasDongPage = pDongs.some((x) => x.sido === sido && x.sigungu === sigungu && x.dong === dong);
   const sgOk = parkingRegionsOf(sido).some((r) => r.sigungu === sigungu);
-  return { lots: list, href: hasDongPage ? `${parkingPath(sido, sigungu)}${dong}/` : sgOk ? parkingPath(sido, sigungu) : null };
+  // 동 페이지가 없으면 시·군·구 목록의 그 동 묶음(#동이름)으로 — 시 전체 59곳에서 다시 찾지 않게(버그 80, 약국 '보기'와 같게)
+  return { lots: list, href: hasDongPage ? `${parkingPath(sido, sigungu)}${dong}/` : sgOk ? `${parkingPath(sido, sigungu)}${list.length ? `#${encodeURIComponent(dong)}` : ''}` : null };
 }
 /** 이 동 주소의 무인민원발급기(동 이름이 같은 곳). 목록 주소는 시·군·구 */
 export function kiosksOf(sido: SidoSlug, sigungu: string, dong: string) {

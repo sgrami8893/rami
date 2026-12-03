@@ -82,7 +82,7 @@ const xl = tr ? [0, 4, 8, 11].map((i) => ({ i, t: i === 11 ? tr.ranges[11].repla
               </div>
               <p class="tr-read num" data-tr-read><b>{m.read[m.g.last.i][0]}</b><span>{m.read[m.g.last.i][1]}</span></p>
               <svg class="tr-svg" data-kc-own viewBox={`0 0 ${W} ${H}`} role="img" aria-label={m.alt}>
-                {m.g.ticks.map((v) => <g class="grid"><line x1={L} x2={R} y1={m.g.y(v)} y2={m.g.y(v)} /><text x={L} y={m.g.y(v) - 4}>{short(m.kk, v)}</text></g>)}
+                {m.g.ticks.map((v) => <g class="grid"><line x1={L} x2={R} y1={m.g.y(v)} y2={m.g.y(v)} />{v > 0 && <text x={L} y={m.g.y(v) - 4}>{short(m.kk, v)}</text>}</g>)}
                 {xl.map(({ i, t }) => <text class="xl" x={m.g.x(i)} y={H - 16} text-anchor={i === 0 ? 'start' : i === 11 ? 'end' : 'middle'}>{t}</text>)}
                 {m.c && <path class="ln cmp" d={m.g.cd} />}
                 {m.g.clone.map(({ p, i }) => <circle class="pt cmp" cx={m.g.x(i)} cy={m.g.y(p.v!)} r="2.5" />)}

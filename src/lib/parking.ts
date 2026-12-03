@@ -7,6 +7,7 @@ import type { ParkingLot, DayHours, DayKey } from '../../scripts/lib/parking.ts'
 import { freeHubIndexable, regionIndexable, lotIndexable, lotTwin, dedupeLots, withAmbiguousDays } from '../../scripts/lib/parking.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 import { PARKING_PREVIEW, TOOLS } from '../config.ts';
+import { calcFee } from '../../scripts/lib/parking-fee.ts';
 
 export type { ParkingLot };
 export { freeHubIndexable, regionIndexable, lotIndexable, lotTwin };
@@ -55,8 +56,8 @@ export const toPoint = (l: ParkingLot) => ({
   id: l.id, name: l.name, lat: l.lat as number, lng: l.lng as number, href: lotPath(l), badge: FEE_LABEL[l.fee.type],
   meta: [`평일 ${dayText(l, 'weekday')}`, l.spaces !== null ? `${l.spaces}칸` : ''].filter(Boolean).join(' · '),
   addr: l.roadAddress || l.jibunAddress || undefined,
-  // 핀 알약(2026-11-26 사용자 '핀·클러스터 맘에 안 듦'): 무료 / 기본요금(300원/5분) / 유료
-  tag: l.fee.type === 'free' ? '무료' : l.fee.baseFee && l.fee.baseMin ? `${l.fee.baseFee.toLocaleString('ko-KR')}원/${l.fee.baseMin}분` : l.fee.type === 'paid' || l.fee.type === 'mixed' ? '유료' : '요금 확인',
+  // 핀 알약: 무료 / '1시간 N원' / 유료. 기본요금(300원/5분·600원/30분)은 곳마다 단위가 달라 견주기 어려워 1시간 값 하나로 맞춘다(개선 12·버그 79)
+  tag: l.fee.type === 'free' ? '무료' : (() => { const r = calcFee(l, 60); return r.status === 'ok' ? `1시간 ${r.amount.toLocaleString('ko-KR')}원` : l.fee.type === 'paid' || l.fee.type === 'mixed' ? '유료' : '요금 확인'; })(),
   tone: l.fee.type,
 });
 /** 세 요일 묶음(평일·토·공휴일)이 모두 24시간으로 확인된 곳('확인 필요'로 바꾼 00:00~00:00은 제외) */
