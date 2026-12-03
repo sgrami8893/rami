@@ -254,7 +254,9 @@ function mount(root: HTMLElement) {
     aTimer = window.setTimeout(async () => {
       const got = await jusoFind(raw.replace(/[%=><[\]]/g, ''));
       if (my !== aSeq) return;
-      addrs = got.list.filter((a) => OURS.test(a.siNm)).slice(0, 6);
+      // 같은 건물 이름·도로명이 여러 줄이면 한 줄만(버그 102: '삼성전자(주) 평택캠퍼스'가 네 줄)
+      const seen = new Set<string>();
+      addrs = got.list.filter((a) => OURS.test(a.siNm)).filter((a) => { const k = `${bdName(a)}|${a.sggNm}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
       paint(addrs.map(addrRow).join(''), got.err === 'net' ? '주소 검색 서버에 연결하지 못했어요. 역이나 동 이름으로 찾아 주세요.' : '');
     }, 350);
   };
