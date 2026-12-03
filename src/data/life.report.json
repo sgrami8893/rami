@@ -73,5 +73,15 @@
   "fromRi": 28,
   "at": "2026-12-02",
   "sec": 1572
+ },
+ "clinic": {
+  "count": 3552,
+  "seen": 41711,
+  "otherDiv": 19920,
+  "dayOnly": 18239,
+  "noXY": 0,
+  "noDong": 0,
+  "at": "2026-12-03",
+  "sec": 58
  }
 }
