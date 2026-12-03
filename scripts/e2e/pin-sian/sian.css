@@ -87,9 +87,8 @@ html[data-pin="A"] .kk-area.is-zero, html[data-pin="A"] .kk-area.is-muted { --p-
 html[data-pin="B"] { --p-bg: var(--p-eu); --p-fg: #fff; --p-fs: rgb(255 255 255 / .76); --p-line: rgb(255 255 255 / .2); --p-dot: #fff; --p-dotc: var(--p-eu); --p-on-bg: #1C3A33; --p-ib: rgb(255 255 255 / .16); --p-ic: #fff; }
 html[data-pin="B"] .mv-bpin-wrap .kk-pin.kk-b2::before, html[data-pin="B"] .map-hit .kk-grp::before, html[data-pin="B"] .map-hit .kk-pin::before { background: var(--p-eu) !important; }
 html[data-pin="B"] .kk-b2:has(.kk-more), html[data-pin="B"] .kk-grp:has(.kk-more) { box-shadow: 3px -3px 0 -.5px #fff, 3px -3px 0 0 rgb(59 115 102 / .55), var(--p-sh) !important; }
-/* 넓은 구역(시군구·동)은 흰 카드로 나눠 '자리 핀'과 헷갈리지 않게 */
-html[data-pin="B"] .mv-lbl-wrap .kk-area:not(.is-sel) { --p-bg: #fff; --p-fg: var(--p-ink); --p-fs: var(--p-sub); }
-html[data-pin="B"] .mv-lbl-wrap .kk-area.kk-tl:not(.is-sel) > b { color: var(--p-eu-d) !important; }
+/* 넓은 구역도 같은 유칼립투스(값 없는 동·이웃 동만 흰 카드) */
+html[data-pin="B"] .mv-lbl-wrap .kk-area.is-zero:not(.is-sel), html[data-pin="B"] .mv-lbl-wrap .kk-area.is-muted, html[data-pin="B"] .mv-lbl-wrap .kk-area.is-bg:not(.is-sel) { --p-bg: rgb(255 255 255 / .94); --p-fg: var(--p-ink); --p-fs: var(--p-sub); }
 
 /* ════ C안 점 + 글자(상자 없이, 지도 글씨처럼) ════ */
 html[data-pin="C"] { --p-bg: transparent; --p-fg: var(--p-ink); --p-fs: #4E5968; --p-line: #EEF0F2; --p-dot: var(--p-eu); --p-dotc: var(--p-eu); --p-on-bg: var(--p-eu); --p-ib: var(--p-eu); --p-ic: #fff; }
@@ -107,3 +106,20 @@ html[data-pin="C"] .map-hit:not(:hover) .kk-grp .kk-bdg { display: none !importa
 html[data-pin="C"] .map-hit:not(:hover) .kk-grp::before { width: 12px !important; height: 12px !important; margin-top: -6px; left: -6px !important; }
 /* .map-hit 겉 칸은 44×44(가운데가 자리) → 안쪽 모서리를 가운데에 */
 html[data-pin] .map-hit > .kk-grp, html[data-pin] .map-hit > .kk-pin { left: 50% !important; top: 50% !important; }
+
+/* ── 첫 화면 동 이름표(.ex-lbl): 같은 카드, 한 줄 [동 이름 · 두드러진 점] ── */
+html[data-pin] .ex-wrap .ex-lbl {
+  display: flex !important; flex-direction: row !important; align-items: baseline; gap: 6px; padding: 5px 9px 5px !important; border-radius: var(--p-r) !important;
+  transform: translate(0, -100%) !important; transform-origin: 0 100% !important; background: var(--p-bg) !important; box-shadow: var(--p-sh) !important; line-height: 1.15 !important; }
+html[data-pin] .ex-wrap .ex-lbl::after { display: none !important; }
+html[data-pin] .ex-wrap .ex-lbl b, html[data-pin] .ex-wrap .ex-lbl s { -webkit-text-stroke: 0 !important; text-shadow: none !important; padding: 0 !important; background: none !important; }
+html[data-pin] .ex-wrap .ex-lbl b { font-size: 13.5px !important; font-weight: 700 !important; letter-spacing: -.03em; color: var(--p-fg) !important; }
+html[data-pin] .ex-wrap .ex-lbl s { margin: 0 !important; text-decoration: none; font-size: 12px !important; font-weight: 500 !important; color: var(--p-fs2, var(--p-fs)) !important; }
+html[data-pin] .ex-wrap .ex-lbl.is-plain { --p-bg: rgb(255 255 255 / .9); box-shadow: 0 0 0 .5px rgb(17 24 39 / .08) !important; padding: 3px 7px !important; }
+html[data-pin] .ex-wrap .ex-lbl.is-plain b { font-size: 12px !important; font-weight: 600 !important; color: #6B7684 !important; }
+html[data-pin] .ex-wrap:hover .ex-lbl:not(.is-plain), html[data-pin] .ex-wrap .ex-lbl.is-sel { --p-bg: var(--p-on-bg); --p-fg: #fff; --p-fs2: rgb(255 255 255 / .8); box-shadow: var(--p-sh-on) !important; }
+html[data-pin="A"] .ex-wrap .ex-lbl { --p-fs2: var(--p-eu-d); }
+html[data-pin="C"] .ex-wrap .ex-lbl:not(.is-sel) { background: none !important; box-shadow: none !important; padding: 0 0 0 10px !important; transform: translate(-1px, -50%) !important; }
+html[data-pin="C"] .ex-wrap .ex-lbl:not(.is-sel)::after { display: block !important; content: ''; position: absolute; left: -4px; top: 50%; bottom: auto !important; width: 8px; height: 8px; margin: -4px 0 0 !important; border-radius: 50%; background: var(--p-eu); box-shadow: 0 0 0 2px #fff; }
+html[data-pin="C"] .ex-wrap .ex-lbl:not(.is-sel) b, html[data-pin="C"] .ex-wrap .ex-lbl:not(.is-sel) s { -webkit-text-stroke: 3px #fff !important; paint-order: stroke fill; }
+html[data-pin="C"] .ex-wrap .ex-lbl:not(.is-sel) s { color: var(--p-eu-d) !important; font-weight: 600 !important; }
