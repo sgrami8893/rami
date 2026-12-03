@@ -6,7 +6,7 @@
 // 결과 src/data/life/shops.json: { at, rows: [[종류, 이름, 위도, 경도], …] }. 좌표는 5자리(약 1m).
 //   npm run fetch-shops              # 수도권 전체(20분쯤)
 //   npm run fetch-shops -- --probe   # 업종 코드 목록·응답 모양만(저장 안 함)
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { SHOP_KIND, MART, VET_NAME, type ShopKind, type ShopRow } from './lib/shops.ts';
 
 const KEY = process.env.DATA_GO_KR_KEY ?? '';
@@ -93,6 +93,33 @@ const add = (k: ShopKind, n: string, lat: unknown, lng: unknown) => {
   console.log(`도서관: 전국 ${all}줄 → 수도권 공공도서관 ${n}`);
 }
 
+// 따릉이 대여소(2026-12-03): 서울 열린데이터광장(SEOUL_KEY) 1,000줄씩. 키가 없거나 실패하면 따릉이만 빼고 나머지는 저장
+const SEOUL_KEY = process.env.SEOUL_KEY ?? '';
+if (SEOUL_KEY) {
+  try {
+    let n = 0;
+    for (let s0 = 1; s0 < 20000; s0 += 1000) {
+      const j = await getJson(`http://openapi.seoul.go.kr:8088/${SEOUL_KEY}/json/tbCycleStationInfo/${s0}/${s0 + 999}/`);
+      const o = j.stationInfo ?? {};
+      const code = String(o.RESULT?.CODE ?? j.RESULT?.CODE ?? '');
+      if (code === 'INFO-200') break;
+      if (code !== 'INFO-000') throw new Error(`따릉이 오류 ${code} ${o.RESULT?.MESSAGE ?? j.RESULT?.MESSAGE ?? ''}`);
+      const items = (o.row ?? []) as Store[];
+      for (const it of items) {
+        const keys = Object.keys(it);
+        const la = keys.find((x) => /LAT/i.test(x)), lo = keys.find((x) => /LONG|LOT|LNG/i.test(x));
+        const name = String(it.RENT_NM ?? '').replace(/^\d+\.\s*/, '').trim();
+        const before = count.bike ?? 0;
+        add('bike', name, la ? it[la] : null, lo ? it[lo] : null);
+        n += (count.bike ?? 0) - before;
+      }
+      if (items.length < 1000 || s0 + 999 >= Number(o.list_total_count ?? 0)) break;
+      await sleep(200);
+    }
+    console.log(`따릉이 대여소: ${n}`);
+  } catch (e) { console.log(`따릉이 받기 실패(따릉이만 빼고 저장): ${(e as Error).message.replace(SEOUL_KEY, 'KEY')}`); }
+} else console.log('SEOUL_KEY 없음 → 따릉이 건너뜀');
+
 // 동물병원 업종 코드(2026-12-03): 소분류 목록에서 이름으로 찾는다
 const vetCodes: string[] = ((await sdsc('smallUpjongList', {})).body?.items ?? []).filter((it: Store) => VET_NAME.test(String(it.indsSclsNm ?? ''))).map((it: Store) => String(it.indsSclsCd));
 console.log(`동물병원 업종: ${vetCodes.join(', ') || '못 찾음'}`);
@@ -133,6 +160,10 @@ for (const [, sido] of SIDO) {
 
 console.log(`전체 ${rows.length}: ${JSON.stringify(count)}`);
 for (const k of ['conv', 'cafe', 'laundry', 'gym', 'mart', 'kids', 'vet', 'lib']) if ((count[k] ?? 0) < 20) throw new Error(`${k}가 너무 적어요(${count[k] ?? 0}). 저장하지 않아요`);
+// 따릉이가 이번에 안 받아졌으면 예전 자료의 따릉이를 그대로 둔다(받은 만큼 저장)
+if (!count.bike) {
+  try { const old = JSON.parse(readFileSync('src/data/life/shops.json', 'utf8')).rows as ShopRow[]; const kept = old.filter((r) => r[0] === 'bike'); rows.push(...kept); console.log(`따릉이 예전 자료 ${kept.length}곳 유지`); } catch { /* 처음 */ }
+}
 mkdirSync('src/data/life', { recursive: true });
 const at = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 writeFileSync('src/data/life/shops.json', JSON.stringify({ at, rows }));
