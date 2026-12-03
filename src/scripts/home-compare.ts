@@ -5,6 +5,7 @@
 // 값은 지금 고른 전세/월세와 가격 필터(있으면) 기준으로 자료에서 다시 계산한다. 주소 끝 #homes로 열어 '뒤로'가 닫기.
 import { readHomes, removeHome, tipsBlock, type HomeCand } from './home-cand.ts';
 import type { Seen } from './home-seen.ts';
+import { visitSummary } from './visit-check.ts';
 import { loadBld, fitInfo, builtYear, easy, ymKo, type Bld, type BldFile } from './rent-bld.ts';
 import { rentMode, T_NAME } from './v2-rent-mode.ts';
 import { priceRange } from './rent-filter.ts';
@@ -105,7 +106,16 @@ export async function openCompare(from?: HTMLElement) {
       const go = i.b ? outLinks(i.b) : [];
       const goP = go.length ? h('p', 'home-card-go') : null;
       go.forEach((l) => { const g = h('a', '', `${l.n} ↗`); g.href = l.href; g.target = '_blank'; g.rel = 'noopener'; g.setAttribute('aria-label', `${i.c.name || '이 집'} 근처 ${l.n}에서 보기(새 창)`); goP!.append(g); });
-      li.append(th, a, meta, val, ...(nearP ? [nearP] : []), ...(seenP ? [seenP] : []), ...(goP ? [goP] : []), x);
+      // 집 볼 때 체크리스트(2026-12-03): 본 개수 + '걸려요' 누른 항목 이름만(판정 없음) + 메모
+      const vs = visitSummary(i.c.id);
+      const visitP = h('p', 'home-card-s vc-sum');
+      if (vs) {
+        visitP.append(document.createTextNode(`집 볼 때 ${vs.total}개 중 ${vs.seen}개`));
+        if (vs.flagged.length) vs.flagged.forEach((f) => visitP.append(h('span', 'vc-tag', f)));
+        else if (vs.seen) visitP.append(h('span', 'vc-tag ok', '걸린 것 없음'));
+        if (vs.memo) visitP.append(h('span', 'vc-memo-s', `메모: ${vs.memo}`));
+      } else visitP.textContent = '집 볼 때 체크리스트: 아직 안 봤어요';
+      li.append(th, a, meta, val, ...(nearP ? [nearP] : []), ...(seenP ? [seenP] : []), visitP, ...(goP ? [goP] : []), x);
       cards.append(li);
     }
     parts.push(cards, tipsBlock(), h('p', 'home-note', '최근 3년 국토교통부 실거래예요. 층·호수는 보여 주지 않아요. 지금 나와 있는 집은 부동산 앱에서 찾아봐요.'));
