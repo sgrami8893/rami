@@ -14,8 +14,8 @@ import EmptyState from '../ui/EmptyState.astro';
   <form class="rb-form grid gap-3" onsubmit="return false">
     <div class="flex flex-wrap gap-2">
       <fieldset class="v-seg"><legend class="sr-only">전세·월세</legend>
-        <label><input type="radio" name="rb-kind" value="j" checked class="sr-only" />전세</label>
-        <label><input type="radio" name="rb-kind" value="w" class="sr-only" />월세</label>
+        <label><input type="radio" name="rb-kind" value="j" class="sr-only" />전세</label>
+        <label><input type="radio" name="rb-kind" value="w" checked class="sr-only" />월세</label>
       </fieldset>
       <fieldset class="v-seg"><legend class="sr-only">주택 유형</legend>
         <label><input type="radio" name="rb-type" value="a" checked class="sr-only" />전체</label>
@@ -26,18 +26,18 @@ import EmptyState from '../ui/EmptyState.astro';
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
       <div>
-        <label for="rb-dep" class="rb-dep-label text-cap font-semibold text-ink-2">전세 보증금 상한</label>
+        <label for="rb-dep" class="rb-dep-label text-cap font-semibold text-ink-2">월세 보증금 상한</label>
         <div class="relative mt-1">
-          <input id="rb-dep" name="dep" type="number" inputmode="numeric" min="0" max="300000" step="500" value="20000" aria-describedby="rb-dep-won" class={fld} />
+          <input id="rb-dep" name="dep" type="number" inputmode="numeric" min="0" max="300000" step="500" value="1000" aria-describedby="rb-dep-won" class={fld} />
           <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-cap text-ink-3" aria-hidden="true">만 원</span>
         </div>
-        <p id="rb-dep-won" class="num mt-1 text-cap text-ink-3">2억 원</p>
+        <p id="rb-dep-won" class="num mt-1 text-cap text-ink-3">1,000만 원</p>
         <div class="rb-qs mt-2 flex flex-wrap gap-1.5" role="group" aria-label="보증금 빠르게 고르기">
-          {[[5000, '5천'], [10000, '1억'], [15000, '1.5억'], [20000, '2억'], [30000, '3억']].map(([v, t]) => <button type="button" class="v-chip rb-q" data-k="j" data-set={`dep:${v}`}>{t}</button>)}
-          {[[500, '500만'], [1000, '1천'], [2000, '2천'], [3000, '3천'], [5000, '5천']].map(([v, t]) => <button type="button" class="v-chip rb-q" data-k="w" data-set={`dep:${v}`} hidden>{t}</button>)}
+          {[[5000, '5천'], [10000, '1억'], [15000, '1.5억'], [20000, '2억'], [30000, '3억']].map(([v, t]) => <button type="button" class="v-chip rb-q" data-k="j" data-set={`dep:${v}`} hidden>{t}</button>)}
+          {[[500, '500만'], [1000, '1천'], [2000, '2천'], [3000, '3천'], [5000, '5천']].map(([v, t]) => <button type="button" class="v-chip rb-q" data-k="w" data-set={`dep:${v}`}>{t}</button>)}
         </div>
       </div>
-      <div class="rb-mon" hidden>
+      <div class="rb-mon">
         <label for="rb-mon" class="text-cap font-semibold text-ink-2">월세 상한</label>
         <div class="relative mt-1">
           <input id="rb-mon" name="mon" type="number" inputmode="numeric" min="0" max="1000" step="5" value="60" aria-describedby="rb-mon-won" class={fld} />
@@ -99,7 +99,8 @@ import EmptyState from '../ui/EmptyState.astro';
 
     const init = parse(location.search);
     const q0 = new URLSearchParams(location.search);
-    let b: Budget = init ?? { ...DEFAULT };
+    // 처음엔 월세(2026-12-03 사용자 '기본값 월세', #254). 전월세 화면에서 전세를 골라 둔 사람(html[data-rk=j])만 전세로(버그 찾기 57번: '전세 2억'으로 열렸다)
+    let b: Budget = init ?? (document.documentElement.dataset.rk === 'j' ? { ...DEFAULT } : { ...DEFAULT, kind: 'w', dep: DEFAULT_W_DEP });
     const deps = { j: b.kind === 'j' ? b.dep : DEFAULT.dep, w: b.kind === 'w' ? b.dep : DEFAULT_W_DEP };
     let on = Boolean(init);
     let shown = PAGE;

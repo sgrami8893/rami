@@ -10,7 +10,8 @@ export const SHOP_AT = data?.at ?? null;
 const grid = new Map<string, ShopRow[]>();
 const cellOf = (lat: number, lng: number) => `${Math.floor(lat * 100)}|${Math.floor(lng * 100)}`;
 // 마트 이름 규칙이 바뀌면 받기 전 자료도 같은 규칙으로(예: 이마트24는 편의점)
-for (const r of data?.rows ?? []) { if (r[0] === 'mart' && !MART.test(r[1].replace(/\s/g, ''))) continue; const c = cellOf(r[2], r[3]); (grid.get(c) ?? grid.set(c, []).get(c)!).push(r); }
+// 가게 이름에 쉼표로 붙은 두 번째 이름('중국마트,원창무역')은 앞 이름만(2026-12-03 버그 찾기 37번)
+for (const r0 of data?.rows ?? []) { const r = (r0[1].includes(',') ? [r0[0], r0[1].split(',')[0].trim(), ...r0.slice(2)] : r0) as typeof r0; if (r[0] === 'mart' && !MART.test(r[1].replace(/\s/g, ''))) continue; const c = cellOf(r[2], r[3]); (grid.get(c) ?? grid.set(c, []).get(c)!).push(r); }
 const meters = (a: [number, number], b: [number, number]) => { const k = Math.cos((a[0] * Math.PI) / 180); return Math.hypot(b[0] - a[0], (b[1] - a[1]) * k) * 111_320; };
 export type ShopNear = { k: ShopKind; label: string; n: string | null; min: number | null; lat?: number; lng?: number; close?: string | null };
 /** 종류마다 가장 가까운 곳(WALK_MAX분 안). 없으면 n·min null */

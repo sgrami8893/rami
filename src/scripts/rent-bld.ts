@@ -354,8 +354,10 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     }));
     const ds = band === null ? inPer : inPer.filter((d) => bandOf(d.dep) === band);
     ansL.textContent = `${m2py(area)} ${kind === 'j' ? '전세' : '월세'} 시세`;
-    ansV.textContent = !ds.length ? '-' : kind === 'j' ? amt(med(ds.map((d) => d.dep))) : `${short(med(ds.map((d) => d.dep)))} / 월 ${med(ds.map((d) => d.mon))}만`;
-    ansS.textContent = ds.length ? `최근 ${y}년 실제 계약 가운데 값${ds.length < 5 ? ' · 거래가 적어 참고만' : ''}` : '';
+    // 월세는 지도 알약과 같은 방식(가운데 계약 한 건 그대로)으로: 보증금·월세 가운데를 따로 내면 핀 값과 달랐다(2026-12-03 버그 찾기 50번 성원2 5,000/130 vs 5,500/113)
+    ansV.textContent = !ds.length ? '-' : kind === 'j' ? amt(med(ds.map((d) => d.dep))) : (() => { const d = midDeal(ds); return `${short(d.dep)} / 월 ${d.mon}만`; })();
+    // '가운데 값'은 어려운 말(52번). 몇 건으로 낸 값인지 적어, 건물 전체 건수와 헷갈리지 않게(50번 '3년 29건'인데 '거래가 적어')
+    ansS.textContent = ds.length ? `최근 ${y}년 이 넓이 ${kind === 'j' ? '전세' : '월세'} ${ds.length}건의 보통 값${ds.length < 5 ? ' · 건수가 적어 참고만' : ''}` : '';
     if (!ds.length) { { const e = emptyBox({ art: 'nodata', size: 'inline', title: `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요`, desc: kind === 'j' ? '월세로 바꿔 보거나 다른 면적을 골라 보세요.' : '전세로 바꿔 보거나 다른 면적을 골라 보세요.' }); e.classList.add('mt-3'); body.replaceChildren(e); } return; }
     const table = h('table', 'v-tbl mt-3');
     table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
@@ -486,9 +488,11 @@ function mountTab() {
         nl = homeOn() ? nearLine(b.near, place, comT.get(b.id) ?? null, keys[0], wantKids()) : null;
         v.append(document.createTextNode(x.text));
       } else {
-        t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${b.recent ? ` · 최근 3개월 ${b.recent}건` : ''}`));
         // 고른 종류(월세/전세)의 가장 최근 계약을 먼저(2026-12-03 버그 찾기: 월세를 골라도 전세가 보였다). 그 종류가 없을 때만 다른 종류
         const kNow = rentMode().k, mine = kindDeals(b.units.flatMap((u) => u.deals), kNow);
+        // '최근 3개월 N건'도 고른 종류로 센다: 전세까지 센 수 옆에 1년 전 월세 계약이 나와 맞지 않았다(51번)
+        const rec = mine.filter((d) => d.m > f!.span - 3).length;
+        t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${rec ? ` · 최근 3개월 ${kNow === 'j' ? '전세' : '월세'} ${rec}건` : ''}`));
         const d = mine.length ? mine.reduce((a, c) => (c.m > a.m || (c.m === a.m && c.dep > a.dep) ? c : a)) : lastDeal(b);
         v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, d.m)} 계약${mine.length ? '' : ` · ${kNow === 'j' ? '전세' : '월세'} 없음`}`));
       }

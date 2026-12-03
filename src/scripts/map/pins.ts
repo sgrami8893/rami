@@ -317,6 +317,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (wantDong && again) await sync(false);
   };
   map.on('moveend', () => { clearTimeout(tmr); tmr = window.setTimeout(() => void sync(), 160); });
+  // 메뉴로 넘어오며 보던 지도 자리를 이어 붙였으면(shell.ts) 위 칸·주소도 그 지역으로(2026-12-03 버그 찾기 14번: 신림동에서 생활 지도로 가면 지도는 신림동인데 '수도권 전체')
+  const onCarried = () => { touched = true; void sync(); };
+  document.addEventListener('map:carried', onCarried);
+  document.addEventListener('dnkk:unmount', () => document.removeEventListener('map:carried', onCarried), { once: true });
   const nameLayer = L.layerGroup();
   type Nm = { l: [number, number]; nm: string; n: number; f: string; g: GeoJSON.Geometry };
   let names: Nm[] | null = null;
