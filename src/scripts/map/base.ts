@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { toast } from '../ui/toast.ts';
 import glCss from 'maplibre-gl/dist/maplibre-gl.css?url'; // 예비 지도 쓸 때만 <link>로 붙인다
+import { arm, mountMotion } from './motion.ts';
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
 // 동쪽을 넉넉히(129.6): 넓은 PC 화면에서 지도 범위 제한 때문에 수도권이 오른쪽으로 밀리던 문제(2026-11-27)
@@ -47,7 +48,7 @@ export function releaseMap(map: Leaflet.Map) {
 }
 export async function createMap(canvas: HTMLElement) {
   const had = keptOf(canvas);
-  if (had) { had.map.invalidateSize(); return { L: had.L, map: had.map }; }
+  if (had) { had.map.invalidateSize(); arm(had.map); return { L: had.L, map: had.map }; }
   const cfg = JSON.parse(canvas.dataset.cfg || '{}') as Cfg;
   const { default: L } = await import('leaflet');
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
@@ -392,6 +393,7 @@ export async function createMap(canvas: HTMLElement) {
   if (/^#at=/.test(location.hash)) { const later = () => { clearTimeout(settle); settle = window.setTimeout(() => { map.off('moveend', later); goAt(); }, 450); }; map.on('moveend', later); later(); }
   addEventListener('hashchange', goAt);
   map.on('unload', () => removeEventListener('hashchange', goAt));
+  mountMotion(L, map); // 핀 움직임(처음 나타날 때·누를 때)
   // 여기부터 붙는 이벤트는 지도 종류(전월세·핀·둘러보기)의 것: releaseMap이 뗄 수 있게 적어 둔다
   const kept: Kept = { L, map, tiles, track: [] };
   (canvas as unknown as { __kk?: Kept }).__kk = kept;

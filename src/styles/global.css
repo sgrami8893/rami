@@ -3186,3 +3186,28 @@ html body .ex-wrap .ex-lbl.is-sel:not(.is-plain):not(:has(s)) b { padding: 4px 1
 }
 /* 폰 건물 상세: 본문 위 여백(12px) 때문에 고정 머리가 12px 내려와 붙어, 그 틈으로 스크롤한 내용(전세·월세 칩 등)이 비쳤다(2026-12-03 사용자 캡처) */
 @media (max-width: 1023px) { html.msheet.m-full #main { padding-top: 0 !important; } }
+
+/* ── 핀 움직임(2026-12-03 사용자 '지도 레이어·핀에 애니메이션', src/scripts/map/motion.ts) ──
+   처음 나타날 때(지도 열기·확대 단계 바뀜·레이어 켜고 끔)만 자리(꼭짓점)에서 톡 커지며, 가운데에서 가까운 것부터 차례로.
+   누르면 그 핀만 살짝 통. 핀 자리(--kk-o = 마커 점)는 고정, 원래 transform(--kk-t)은 그대로 두고 크기만 얹는다. 끄거나 바뀌어 사라지는 핀은 스르륵. */
+@keyframes kk-pop { 0% { opacity: 0; transform: var(--kk-t) scale(.4); } 65% { opacity: 1; transform: var(--kk-t) scale(1.06); } 100% { opacity: 1; transform: var(--kk-t) scale(1); } }
+@keyframes kk-tap { 0% { transform: var(--kk-t) scale(1); } 40% { transform: var(--kk-t) scale(1.12); } 100% { transform: var(--kk-t) scale(1); } }
+html .leaflet-map-pane .leaflet-marker-icon > .kk-pop { transform-origin: var(--kk-o); animation: kk-pop .22s cubic-bezier(.3, .7, .4, 1) var(--kk-d, 0ms) both; }
+html .leaflet-map-pane .leaflet-marker-icon > .kk-tap { transform-origin: var(--kk-o); animation: kk-tap .26s ease-out both; }
+html .leaflet-map-pane .leaflet-marker-icon.kk-out { opacity: 0; transition: opacity .2s ease-in; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { html .leaflet-map-pane .leaflet-marker-icon > .kk-pop, html .leaflet-map-pane .leaflet-marker-icon > .kk-tap { animation: none; } html .leaflet-map-pane .leaflet-marker-icon.kk-out { transition: none; } }
+
+/* ── 핀 카드(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절', src/scripts/map/pin-card.ts): 값 한 줄 + 작은 설명 + 버튼 줄(.pd-act) ── */
+.pc-v { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+.pc-v b { font-size: calc(20px * var(--fs, 1)); font-weight: 800; color: #1F3D36; letter-spacing: -.01em; }
+.pc-v b small { margin-left: 1px; font-size: .72em; font-weight: 700; color: #4F7A6E; }
+.pc-v > small { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-2); }
+.pc-s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+.pc-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.pc-list li + li { border-top: 1px solid rgb(25 31 40 / .07); }
+.pc-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; }
+.pc-list span { flex: 1; min-width: 0; font-weight: 700; font-size: calc(14.5px * var(--fs, 1)); }
+.pc-list span small { display: block; font-weight: 500; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-2); }
+.pc-list b { font-weight: 800; color: #1F3D36; white-space: nowrap; }
+.pc-list b small { font-size: .74em; color: #4F7A6E; }
+.pc-list svg { flex: none; color: #8AA39C; }

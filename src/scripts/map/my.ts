@@ -7,6 +7,7 @@ import type Leaflet from 'leaflet';
 import type { Ctx, Layer, Focus } from './shell.ts';
 import { createMap, releaseMap, esc, reduced, meIcon, KK, LG } from './base.ts';
 import { dv } from '../dv.ts';
+import * as pin from './pin-card.ts';
 import { readHomes } from '../home-cand.ts';
 import { loadMyIndex, readCand } from '../my-data.ts';
 
@@ -24,7 +25,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   const add = (key: string, ll: [number, number], html: string, aria: string, cls: string, anchor: [number, number], pick: Parameters<Ctx['pick']>[0]) => {
     const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) });
-    m.on('click', () => ctx.pick(pick));
+    // 바로 넘기지 않고 카드 먼저(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 카드 안 '동네 화면 보기'·'건물 이력 보기'(+ 집은 길찾기)
+    const card: Parameters<Ctx['pick']>[0] = pick.href && !pick.detail ? { ...pick, detail: (body) => {
+      body.innerHTML = pin.acts([{ label: pick.linkLabel ?? '자세히 보기', icon: 'chevron-right', pri: true, href: pick.href! }, ...(key.startsWith('h:') ? [pin.wayAct(pick.title, ll[0], ll[1])] : [])]);
+    } } : pick;
+    m.on('click', () => ctx.pick(card));
     m.on('mouseover', () => ctx.hovered(key)); m.on('mouseout', () => ctx.hovered(null));
     const label = () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', aria); };
     m.on('add', label);

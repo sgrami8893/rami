@@ -7,6 +7,7 @@ import type * as Leaflet from 'leaflet';
 import { ICONS } from '../../lib/icons.ts';
 import { dv } from '../dv.ts';
 import { SYNC_Z } from './base.ts';
+import { arm } from './motion.ts';
 import { toast, josa } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 
@@ -66,31 +67,46 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   document.addEventListener('dnkk:swap', seat, { signal }); // 전월세끼리 옮겨 가면 본문(칩 줄)이 새로 바뀌어 다시 앉힌다
 
   const icon = (t: Tool) => L.divIcon({ className: 'lo-wrap', iconSize: [0, 0], html: `<span class="lo-pin lo-${t}">${svg(TOOLS.find((x) => x.k === t)!.icon, 13)}</span>` });
-  let seq = 0;
+  let seq = 0, fresh = false; // fresh: 레이어를 막 켜고 껐음 → 이번에 붙는 핀만 톡
+  // 핀은 자리마다 하나를 두고 다시 쓴다(끌 때마다 지우고 새로 만들지 않음 → 움직임이 반복되지 않음).
+  // 레이어를 끄면 그 핀은 스르륵 사라지고, 켜면 새 핀이 톡(motion.ts, 2026-12-03)
+  const cams = L.layerGroup().addTo(layer);
+  const pins = new Map<string, Leaflet.Marker>();
+  const drop = (ks: Iterable<string>) => { for (const k of [...ks]) { const m = pins.get(k); if (!m) continue; pins.delete(k);
+    const el = m.getElement(); if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { layer.removeLayer(m); continue; }
+    el.classList.add('kk-out'); setTimeout(() => layer.removeLayer(m), 220); } };
   const draw = async () => {
     const my = ++seq;
-    layer.clearLayers();
+    cams.clearLayers();
     const ts = TOOLS.filter((x) => on.has(x.k)).map((x) => x.k);
-    if (!ts.length) return;
+    if (!ts.length) { drop(pins.keys()); return; }
     if (map.getZoom() < SYNC_Z.dong) {
+      drop(pins.keys());
       if (!hinted) { hinted = true; { const w = ts.length > 1 ? '생활 편의 시설' : TOOLS.find((x) => x.k === ts[0])!.label; toast(`조금 더 크게 확대하면 ${w}${josa(w, '이', '가')} 보여요`, { key: 'lo-zoom' }); } }
       return;
     }
     const b = map.getBounds().pad(0.1);
     const lists = await Promise.all(ts.map((t) => (t === 'cctv' ? Promise.resolve([] as Pt[]) : load(t))));
-    const cams = on.has('cctv') ? await cctvIn(b) : [];
+    const cctv = on.has('cctv') ? await cctvIn(b) : [];
     if (my !== seq) return;
-    for (const c of cams) if (b.contains([c[0], c[1]])) L.circleMarker([c[0], c[1]], { renderer: dots, pane: 'lifePane', radius: 3.5, weight: 1, color: '#fff', fillColor: '#3B7366', fillOpacity: 0.85, interactive: false }).addTo(layer);
+    if (fresh) { fresh = false; arm(map); }
+    for (const c of cctv) if (b.contains([c[0], c[1]])) L.circleMarker([c[0], c[1]], { renderer: dots, pane: 'lifePane', radius: 3.5, weight: 1, color: '#fff', fillColor: '#3B7366', fillOpacity: 0.85, interactive: false }).addTo(cams);
+    const want = new Set<string>();
     ts.forEach((t, i) => {
     if (t === 'cctv') return;
     let n = 0;
     for (const p of lists[i]) {
       if (!b.contains([p.lat, p.lng])) continue;
       if (++n > MAX) break;
+      const k = `${t}|${p.href}|${p.lat},${p.lng}`;
+      want.add(k);
+      if (pins.has(k)) continue;
       const m = L.marker([p.lat, p.lng], { pane: 'lifePane', icon: icon(t), keyboard: true, alt: p.name, title: p.name }).addTo(layer);
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); open(t, p, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
+      pins.set(k, m);
     }
     });
+    drop([...pins.keys()].filter((k) => !want.has(k)));
   };
   // 카드: 생활 지도의 자세한 화면은 링크로만, 여기선 짧게
   const open = (t: Tool, p: Pt, kb: boolean) => {
@@ -117,6 +133,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     // CCTV를 켜면 건물 시세 핀을 흐리게(2026-12-03 사용자 '추천대로': 핀에 점이 가려서)
     map.getContainer().classList.toggle('kk-cctv', on.has('cctv'));
     hinted = false;
+    fresh = true;
     void draw();
   }, { signal });
   let tm = 0;
