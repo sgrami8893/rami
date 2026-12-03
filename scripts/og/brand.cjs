@@ -1,4 +1,5 @@
-// 공통·도구별 공유 미리보기 이미지와 홈 화면 아이콘(2026-12-01 포인트 색 유칼립투스 #3B7366, 로고 A1 정사각형 '동네/콕콕'+방점 확정).
+// 공통·도구별 공유 미리보기 이미지와 홈 화면 아이콘(포인트 색 유칼립투스 #3B7366).
+// 2026-12-03 새 로고: 판 = 언덕에서 돋은 흰 새싹(V3), 글자 = 주아 '동네콕콕' + 두 '콕' 사이 새싹(lockup.svg = 새싹 아이콘 + 글자 가로 로고). 지도 핀은 잎 카드(초록 띠 + 연한 초록 속).
 // 실행(색·문구를 바꿀 때만): node scripts/og/brand.cjs → public/og.png, og-rent.png, og-parking.png, og-muin.png, apple-touch-icon.png
 // 2026-12-01 코랄 제거(사용자 '코랄 안 어울림'): 알약은 지도 핀과 같은 '모서리 콕'(왼쪽 아래만 각짐)·짙은 유칼립투스, 고른 것·첫 칩은 활성색 #3B7366.
 // 숫자(건수·시세)는 넣지 않는다: 데이터가 바뀌어도 이미지가 틀리지 않게. 위험·추천 같은 판정 말 없이 사실만.
@@ -7,8 +8,10 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const font = 'file://' + path.join(ROOT, 'src/styles/fonts/pretendard/pretendard.css');
 // 로고 A1(src/components/Logo.astro와 같은 비율): r = 판 반지름 비율(앱 아이콘은 0, iOS가 알아서 둥글게 자름)
-const logo = (s, r = 0.24) => `<span style="display:inline-grid;place-items:center;flex:none;width:${s}px;height:${s}px;border-radius:${s * r}px;background:#3B7366"><span style="display:grid;grid-template-columns:1fr 1fr;row-gap:${s * 0.12}px;font-size:${s * 0.29}px;font-weight:760;line-height:1;letter-spacing:-.01em;color:#fff;text-align:center"><b class="t">동</b><b class="t">네</b><b class="t d">콕</b><b class="t d">콕</b></span></span>`;
-const tileCss = '.t{position:relative;display:block;font-weight:inherit}.t.d::before{content:"";position:absolute;left:50%;top:-.22em;width:.13em;height:.13em;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}';
+const V3 = '<g transform="translate(-2 -4)"><path d="M50 72V52" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 56C50 46 43 39 31 39C31 51 38 57 50 56Z" fill="#fff"/><path d="M50 52C50 33 61 19 82 18C82 39 70 52 50 52Z" fill="#fff"/><path d="M22 90C30 76 70 76 78 90Z" fill="#fff"/></g>';
+const logo = (s, r = 0.24) => `<span style="display:inline-grid;place-items:center;flex:none;width:${s}px;height:${s}px;border-radius:${s * r}px;background:#3B7366"><svg viewBox="0 0 100 100" style="width:78%;height:78%;display:block">${V3}</svg></span>`;
+const LOCK = fs.readFileSync(path.join(__dirname, 'lockup.svg'), 'utf8').replace('<svg ', '<svg height="84" ');
+const tileCss = '';
 const pill = (x, y, a, b, on) => `<div class="pl${on ? ' on' : ''}" style="left:${x}px;top:${y}px">${a ? `<s>${a}</s>` : ''}<b>${b}</b><i></i></div>`;
 const SC = {
   rent: pill(40, 70, '59㎡', '2.3<small>억</small>') + pill(250, 46, '33㎡', '1.6<small>억</small>') + pill(150, 190, '46㎡', '2.0<small>억</small>', 1) + pill(36, 330, '26㎡', '1.2<small>억</small>') + pill(270, 300, '84㎡', '5.1<small>억</small>'),
@@ -23,21 +26,21 @@ const PAGES = [
 ];
 const css = `*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;font-family:"Pretendard Variable",sans-serif;letter-spacing:-.035em;color:#191F28;background:radial-gradient(900px 560px at 100% 0%,#E2EDEA 0%,rgba(226,237,234,0) 70%),#fff}
 .wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}.brand{display:flex;align-items:center;gap:18px}
-.wm{font-size:50px;font-weight:850;letter-spacing:-.02em;padding-top:10px}.wm b{color:#3B7366;font-weight:inherit}.wm i{position:relative;font-style:normal}.wm i::before{content:'';position:absolute;left:50%;top:-.06em;width:.2em;height:.2em;border-radius:50%;background:#3B7366;transform:translate(-50%,-50%)}h1{margin-top:40px;font-size:58px;line-height:1.18;white-space:nowrap;font-weight:850;letter-spacing:-.045em}
+h1{margin-top:40px;font-size:58px;line-height:1.18;white-space:nowrap;font-weight:850;letter-spacing:-.045em}
 .hl{background:linear-gradient(transparent 62%,#D8E7E3 62%,#D8E7E3 92%,transparent 92%)}.sub{margin-top:22px;font-size:29px;font-weight:600;color:#4E5968}
 .chips{margin-top:auto;display:flex;gap:12px}.chip{height:52px;padding:0 22px;display:flex;align-items:center;border-radius:26px;background:#F2F4F6;font-size:24px;font-weight:700;color:#333D4B}.chip.k{background:#3B7366;color:#fff}
 .scene{position:absolute;right:56px;top:70px;width:460px;height:490px;border-radius:36px;overflow:hidden;background:#EEF1F4;box-shadow:0 30px 60px rgba(59,115,102,.14),0 4px 14px rgba(25,31,40,.06)}
 .rd{position:absolute;background:#fff}.pk{position:absolute;border-radius:28px;background:#DCEBD5}
-.pl{position:absolute;display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:14px 14px 14px 3px;background:#24483F;color:#fff;box-shadow:0 6px 16px rgba(25,31,40,.2)}
-.pl s{text-decoration:none;font-size:16px;font-weight:600;opacity:.75}.pl b{font-size:26px;font-weight:800}.pl small{font-size:.7em;margin-left:1px}
+.pl{position:absolute;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:34px 5px 34px 5px/40px 5px 40px 5px;background:#E6F1EC;color:#191F28;filter:drop-shadow(0 6px 12px rgba(25,31,40,.18))}
+.pl s{display:block;text-decoration:none;text-align:center;padding:5px 18px 4px;background:#3B7366;color:#fff;font-size:16px;font-weight:600;letter-spacing:0}.pl b{padding:6px 20px 9px;text-align:center;font-size:26px;font-weight:800;letter-spacing:-.01em}.pl small{font-size:.7em;margin-left:1px}
 .pl i{display:none}
-.pl.on{background:#3B7366;transform:scale(1.12);box-shadow:0 10px 24px rgba(25,31,40,.22)}`;
+.pl.on{transform:scale(1.1);transform-origin:0 100%}.pl.on s{background:#2E5C51}`;
 const roads = '<div class="pk" style="left:300px;top:150px;width:140px;height:110px"></div><div class="rd" style="left:-20px;top:150px;width:520px;height:16px;transform:rotate(-12deg)"></div><div class="rd" style="left:200px;top:-20px;width:14px;height:540px;transform:rotate(14deg)"></div><div class="rd" style="left:-20px;top:300px;width:520px;height:10px;transform:rotate(5deg)"></div><div class="rd" style="left:100px;top:-20px;width:9px;height:540px;transform:rotate(-6deg)"></div>';
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
   const tmp = path.join(ROOT, 'public', '.og-tmp.html');
   for (const [name, h1, sub, chips, sc] of PAGES) {
-    fs.writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${font}"><style>${css}${tileCss}</style></head><body><div class="wrap"><div class="brand"><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></div><h1>${h1}</h1><p class="sub">${sub}</p><div class="chips">${chips.map((c, i) => `<span class="chip${i ? '' : ' k'}">${c}</span>`).join('')}</div></div><div class="scene">${roads}${SC[sc]}</div></body></html>`);
+    fs.writeFileSync(tmp, `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${font}"><style>${css}${tileCss}</style></head><body><div class="wrap"><div class="brand">${LOCK}</div><h1>${h1}</h1><p class="sub">${sub}</p><div class="chips">${chips.map((c, i) => `<span class="chip${i ? '' : ' k'}">${c}</span>`).join('')}</div></div><div class="scene">${roads}${SC[sc]}</div></body></html>`);
     await p.goto('file://' + tmp); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(ROOT, 'public', `${name}.png`) }); console.log(name);
   }
