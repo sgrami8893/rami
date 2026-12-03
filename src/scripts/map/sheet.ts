@@ -23,7 +23,7 @@ export function mountSheet(o: Opts) {
   let before: SheetState = 'peek'; // 카드를 닫으면 돌아갈 단
   const main = () => document.getElementById('main')!;
   // 아래 고정된 것들 높이: 상세 길찾기 바 + 폰 메뉴 줄(구조 v4). 시트는 그 위에 앉는다
-  const bb = () => (document.querySelector<HTMLElement>('#v-bottom [data-bottom-bar]')?.offsetHeight ?? 0) + (document.querySelector<HTMLElement>('.v-tab')?.offsetHeight ?? 0);
+  const bb = () => (document.querySelector<HTMLElement>('#v-bottom [data-bottom-bar]')?.offsetHeight ?? 0) + (document.querySelector<HTMLElement>('.v-tab')?.offsetHeight ?? 0) + (document.querySelector<HTMLElement>('html.has-nt #kk-nt')?.offsetHeight ?? 0); // 폰 공지 한 줄 띠(메뉴 줄 바로 위)
 
   // 지도 화면(peek)은 본문 0, 목록 화면(full)은 메뉴 줄 위 전체
   const heights = () => {

@@ -16,6 +16,7 @@ import { JUSO, MAP, NAVER_MAP, SITE_NAME, SITE_URL, ADSENSE, DATA_SOURCES, TOOLS
 import Logo from '../components/Logo.astro';
 import Wordmark from '../components/Wordmark.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import SiteNotice from '../components/SiteNotice.astro';
 import SearchSheet from '../components/v2/SearchSheet.astro';
 import { kiosks } from '../lib/data.ts';
 import { PARKING_DATE } from '../lib/parking.ts';
@@ -150,6 +151,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       <button type="button" class="v-hsearch" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={18} />{JUSO.enabled ? '동네·주소·건물 찾기' : '동네·지역 이름으로 찾기'}</button>
       <button type="button" class="v-hbtn s" data-sheet-open aria-controls="v-sheet" aria-label="동네·주소 찾기"><Icon name="search" size={22} /></button>
     </header>
+    {/* 공지 한 줄 띠(src/notice.ts가 비면 아무것도 없음). 본문 밖 한 번만: 화면 이동 때 바뀌지 않게 */}
+    <SiteNotice />
     {split ? (
     <div class="split-shell lg:grid lg:grid-cols-[420px_minmax(0,1fr)]">
       <main id="main" tabindex="-1" class="split-main min-w-0 px-5 pb-6 pt-4 tabular-nums focus:outline-none lg:border-r lg:border-line lg:px-6 lg:pt-5">

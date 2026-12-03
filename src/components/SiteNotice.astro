@@ -1,0 +1,20 @@
+---
+// 공지 한 줄 띠. 문구·켜고 끄기는 src/notice.ts 한 곳. 닫으면 localStorage 'dnkk:nt:v1'에 그 공지 id를 적고 다시 안 띄운다.
+// 화면 이동(soft-nav)은 #main만 바꾸므로 이 띠는 본문 밖에 한 번만 둔다. 자리는 CSS(global.css '공지 한 줄 띠')가 화면마다 정한다.
+import Icon from './Icon.astro';
+import { NOTICE } from '../notice.ts';
+interface Props { preview?: { id: string; text: string; link?: string; linkText?: string; until?: string } }
+const n = Astro.props.preview ?? NOTICE;
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const on = !!n.text?.trim() && !!n.id?.trim() && !(n.until && n.until < today);
+---
+{on && (
+  <aside id="kk-nt" class="kk-nt" aria-label="알림" data-id={n.id} data-until={n.until || undefined} hidden>
+    <div class="kk-nt-in">
+      <Icon name="info" size={18} class="kk-nt-ic" />
+      <p>{n.text}{n.link && <> <a href={n.link}>{n.linkText || '자세히'}<Icon name="chevron-right" size={14} /></a></>}</p>
+      <button type="button" class="kk-nt-x" aria-label="이 알림 닫기"><Icon name="x" size={18} /></button>
+    </div>
+  </aside>
+  <script is:inline>(function(){var e=document.getElementById('kk-nt');if(!e)return;var D=document.documentElement,K='dnkk:nt:v1',id=e.dataset.id,u=e.dataset.until;try{if(localStorage.getItem(K)===id)return e.remove()}catch(x){}if(u&&new Date(Date.now()+324e5).toISOString().slice(0,10)>u)return e.remove();e.hidden=false;D.classList.add('has-nt');var h=function(){D.style.setProperty('--nt-h',e.offsetHeight+'px')};h();if(window.ResizeObserver)new ResizeObserver(h).observe(e);e.querySelector('.kk-nt-x').addEventListener('click',function(){var f=e.contains(document.activeElement);try{localStorage.setItem(K,id)}catch(x){}e.remove();D.classList.remove('has-nt');D.style.removeProperty('--nt-h');dispatchEvent(new Event('resize'));if(f){var m=document.getElementById('main');m&&m.focus({preventScroll:true})}})})()</script>
+)}

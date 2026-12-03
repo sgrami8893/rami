@@ -2857,6 +2857,33 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
 .kok-dest { font-size: 14px; font-weight: 800; }
 .kok-dest b { display: block; padding: 4px 16px 6px 20px; font-weight: 800; }
 
+/* ==== 공지 한 줄 띠(2026-12-03 사용자: 팝업 말고 꼭 알려야 할 때만, 닫으면 다시 안 보임). src/notice.ts · SiteNotice.astro ====
+   지도를 가리지 않는다: PC 지도 화면 = 왼쪽 판 맨 위(판 본문이 그만큼 내려감), 지도 없는 PC 화면 = 맨 위 한 줄,
+   폰 = 아래 메뉴 줄 바로 위(지도·목록·버튼이 그만큼 위로 올라감, --tb·시트 bb()에 높이 더함). 높이는 --nt-h(스크립트가 잼) */
+.kk-nt { background: #E6F1EC; color: #1F3D36; }
+.kk-nt[hidden] { display: none; }
+.kk-nt-in { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 4px 4px 16px; }
+.kk-nt-ic { color: #3B7366; }
+.kk-nt p { flex: 1; min-width: 0; margin: 0; padding: 6px 0; font-size: calc(14.5px * var(--fs, 1)); line-height: 1.45; font-weight: 600; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+.kk-nt a { display: inline-flex; align-items: center; gap: 1px; color: #2F5F54; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.kk-nt a svg { margin-top: 1px; }
+.kk-nt-x { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: #3B7366; cursor: pointer; }
+.kk-nt-x:hover { background: rgb(59 115 102 / .1); color: #1F3D36; }
+.kk-nt a:focus-visible, .kk-nt-x:focus-visible { outline: 2px solid #1F3D36; outline-offset: 2px; border-radius: 8px; }
+@media (forced-colors: active) { .kk-nt { border-bottom: 1px solid CanvasText; } }
+@media (min-width: 1024px) {
+  html:not(.app-split) .kk-nt-in { max-width: 896px; margin: 0 auto; padding-left: 20px; }
+  /* 지도 화면: 왼쪽 판(420px) 맨 위에 붙는다. 판은 안에서 스크롤되므로 띠는 그대로 남고 본문만 그 아래로 */
+  html.app-split .kk-nt { position: fixed; z-index: 40; top: 0; left: 80px; width: 420px; }
+  html.app-split.has-nt .split-main { padding-top: calc(var(--nt-h, 48px) + 20px); }
+}
+@media (max-width: 1023px) {
+  .kk-nt { position: fixed; z-index: 55; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 rgb(25 31 40 / .05); }
+  .kk-nt-in { padding-left: 16px; }
+  html.has-nt { --tb: calc(58px + env(safe-area-inset-bottom) + var(--nt-h, 48px)); }
+  html.has-nt .v-tab { height: calc(58px + env(safe-area-inset-bottom)); }
+  html.has-nt .kk-nt { bottom: calc(58px + env(safe-area-inset-bottom)); }
+}
 .v-place .pl-logo .wm { display: inline-flex; align-items: center; margin-left: 6px; color: #1F3D36; }
 .v-place .pl-logo .wm svg { height: 19px; width: auto; }
 .v-place .pl-logo { align-items: center; }
