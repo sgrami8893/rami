@@ -1,0 +1,43 @@
+/* 잎 핀 시안 F1·F2·F3(2026-12-03 사용자 "잎 좋다, 로고랑 접목", "점 말고 진짜 잎사귀 끝처럼").
+   점 대신 유칼립투스 잎의 휘어진 끝(물방울 끝)이 정확한 자리를 찌른다. 모서리: 잎 옆구리 둘(왼쪽 위·오른쪽 아래)은 둥글게, 잎자루 쪽(오른쪽 위)은 조금만.
+   F1 흰 잎: 위 띠 유칼립투스 + 흰 몸, 끝도 흰색(고르면 유칼립투스로)
+   F2 로고 잎: 로고 판처럼 통째 유칼립투스 + 흰 글자, 끝도 유칼립투스
+   F3 새싹 잎: F1 + 띠 앞에 두 잎 새싹(로고의 방점 두 개를 새싹으로. 꽃말 '재생' = 새 동네에서 다시 뿌리내림) */
+html[data-shape^="F"] { --d-tx: 9px; --d-ty: 13px; --lf-tip: #fff; --lf-r: 14px 4px 14px 0;
+  --lf-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath d='M8 0C9.6 7.6 6.6 14.4 0.4 20.6C7.2 16.2 13.6 10.4 21 8.6V0Z'/%3E%3C/svg%3E"); }
+html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2,
+html[data-shape^="F"] .map-hit > .kk-grp, html[data-shape^="F"] .map-hit > .kk-pin {
+  border-radius: var(--lf-r) !important; transform: translate(9px, calc(-100% - 13px)) !important; transform-origin: 0 100% !important; filter: none !important; }
+html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2:is(.is-on, :hover) { border-radius: var(--lf-r) !important; transform: translate(9px, calc(-100% - 13px)) !important; }
+html[data-shape^="F"] .map-hit { filter: drop-shadow(0 0 .5px rgb(17 24 39 / .4)) drop-shadow(0 1px 1px rgb(17 24 39 / .10)) drop-shadow(0 3px 5px rgb(17 24 39 / .15)); }
+html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2::before,
+html[data-shape^="F"] .map-hit > .kk-grp::before, html[data-shape^="F"] .map-hit > .kk-pin::before {
+  content: '' !important; display: block !important; position: absolute !important; left: -9px !important; bottom: -13px !important; top: auto !important; right: auto !important;
+  width: 21px !important; height: 21px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; clip-path: none !important; transform: none !important;
+  background: var(--lf-tip) !important; -webkit-mask: var(--lf-mask) no-repeat 0 0 / 100% 100%; mask: var(--lf-mask) no-repeat 0 0 / 100% 100%; }
+html[data-shape^="F"] .kk-b2 > s { border-radius: 14px 0 0 0 !important; padding-left: 11px !important; }
+html[data-shape^="F"] .kk-b2 > .kk-more { border-radius: 0 4px 0 0 !important; padding-right: 8px !important; }
+html[data-shape^="F"] .kk-b2:not(:has(> .kk-more)) > s { border-radius: 14px 4px 0 0 !important; padding-right: 10px !important; }
+html[data-shape^="F"] .kk-b2 > b { padding: 4px 12px 6px 11px !important; text-align: left !important; }
+html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2 > .kk-x { left: -9px; transform: none; border-radius: 14px 4px 14px 4px; }
+/* 고름·올림: 잎이 짙어지고 끝도 같은 색 */
+html[data-shape^="F"] .mv-bpin-wrap:hover .kk-pin.kk-b2, html[data-shape^="F"] .mv-bpin-wrap .kk-pin.kk-b2.is-on,
+html[data-shape^="F"] .map-hit:hover > .kk-grp, html[data-shape^="F"] .map-hit.is-active > .kk-pin { --lf-tip: #3B7366; }
+html[data-shape^="F"] .kp-dot .kk-pin, html[data-shape^="F"] .kp-dot .kk-grp { transform: translate(-50%, -50%) !important; }
+html[data-shape^="F"] .kp-dot .kk-pin::before, html[data-shape^="F"] .kp-dot .kk-grp::before { display: none !important; }
+
+/* ── F2 로고 잎: 통째 유칼립투스 ── */
+html[data-shape="F2"] { --lf-tip: #3B7366; }
+html[data-shape="F2"] .mv-bpin-wrap .kk-pin.kk-b2, html[data-shape="F2"] .map-hit > .kk-grp, html[data-shape="F2"] .map-hit > .kk-pin { background: #3B7366 !important; color: #fff !important; --p-ib: #fff; --p-ic: #3B7366; }
+html[data-shape="F2"] .kk-b2 > s, html[data-shape="F2"] .kk-b2 > .kk-more { background: transparent !important; color: rgb(255 255 255 / .8) !important; padding-bottom: 0 !important; }
+html[data-shape="F2"] .kk-b2 > b { color: #fff !important; padding-top: 1px !important; }
+html[data-shape="F2"] .map-hit .kk-more, html[data-shape="F2"] .map-hit b { color: #fff !important; }
+html[data-shape="F2"] .mv-bpin-wrap:hover .kk-pin.kk-b2, html[data-shape="F2"] .mv-bpin-wrap .kk-pin.kk-b2.is-on,
+html[data-shape="F2"] .map-hit:hover > .kk-grp, html[data-shape="F2"] .map-hit.is-active > .kk-pin { --lf-tip: #1F3F37; background: #1F3F37 !important; }
+html[data-shape="F2"] .mv-bpin-wrap:hover .kk-b2 > :is(s, .kk-more), html[data-shape="F2"] .kk-b2.is-on > :is(s, .kk-more) { background: transparent !important; }
+
+/* ── F3 새싹 잎: 띠 앞 두 잎 새싹 ── */
+html[data-shape="F3"] .kk-b2 > s { position: relative; padding-left: 23px !important; }
+html[data-shape="F3"] .kk-b2 > s::before { content: ''; position: absolute; left: 9px; top: 50%; width: 11px; height: 11px; margin-top: -6px; background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 11.5V6.2M6 6.2C6 3 3.6 1.2.6 1.4.6 4.4 2.8 6.4 6 6.2ZM6 6.2C6.2 3.4 8.4 1.6 11.4 1.8 11.2 4.6 9.2 6.4 6 6.2Z' fill='%23000' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 11.5V6.2M6 6.2C6 3 3.6 1.2.6 1.4.6 4.4 2.8 6.4 6 6.2ZM6 6.2C6.2 3.4 8.4 1.6 11.4 1.8 11.2 4.6 9.2 6.4 6 6.2Z' fill='%23000' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain; }
