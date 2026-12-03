@@ -155,7 +155,7 @@ export function nearBox(b: Bld, near: Near | null, range: string | null, kids: b
 
 const dist = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.max(10, Math.round(m / 10) * 10)}m`);
 /** '창밖·밤길'(2026-12-03 사용자 B안 — 1호선 철길 옆 월세집, 노래바가 많은 줄 몰랐던 경험): 판정 없이 직선거리·개수만. 업소 이름·자리는 보여 주지 않는다 */
-export function nightPart(n: Night, at: string): HTMLElement {
+export function nightPart(n: Night, _at: string): HTMLElement {
   const [rm, rn, , , dm, dn, bars] = n;
   const sec = h('div', 'home-nb-n');
   const hd = h('h5', 'home-nb-nh', '창밖·밤길'); hd.append(h('small', '', '집에서 직선거리'));
@@ -165,7 +165,6 @@ export function nightPart(n: Night, at: string): HTMLElement {
     row('큰 도로', dm ? dist(dm) : '500m 밖', dm ? dn || '고속도로·자동차 전용도로' : '고속도로·자동차 전용도로'));
   if (bars >= 0) sec.append(row('유흥·단란주점', bars ? `${bars}곳` : '없어요', '200m 안 · 영업 중인 곳'));
   sec.append(h('p', 'home-nb-x', '소리는 층·창 방향·이중창에 따라 크게 달라요. 계약 전에 저녁에 한 번 더 가 보면 좋아요.'));
-  const ym = at ? ` · ${at.slice(0, 7).replace('-', '.')} 기준` : '';
-  sec.append(h('p', 'home-nb-src', `철길·도로 © OpenStreetMap 기여자 · 업소 행정안전부 인허가${ym}`));
+  // 출처는 카드에 붙이지 않고 지도 '자료 출처'·소개 페이지에(2026-12-03 사용자 '이런 거 꼭 콘텐츠에 바로 붙여야 할까')
   return sec;
 }

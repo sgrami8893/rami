@@ -2342,7 +2342,6 @@ html.home-on .home-sr { position: absolute; width: 1px; height: 1px; overflow: h
 .home-nb-n { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-line); }
 .home-nb-nh { font-size: calc(14.5px * var(--fs, 1)); font-weight: 800; margin-bottom: 2px; }
 .home-nb-nh small { margin-left: 6px; font-size: calc(12px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
-.home-nb-src { margin-top: 4px; font-size: calc(11.5px * var(--fs, 1)); color: var(--color-ink-3); }
 /* 지도: 건물에서 가장 가까운 지상 철길까지 선 + 거리 이름표 */
 .kk-night-d { background: #fff; border: 1.5px solid var(--color-brand); border-radius: 999px; padding: 1px 8px; color: var(--color-brand); font-weight: 800; font-size: 12.5px; box-shadow: none; }
 .kk-night-d::before { display: none; }
