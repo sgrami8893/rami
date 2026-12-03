@@ -9,6 +9,8 @@ import { loadSubway, fromPlace, carMin } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit } from './kok-transit.ts';
 import { parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
 import type { Bld } from './rent-bld.ts';
+import type { Night } from '../../scripts/lib/night.ts';
+export type { Night };
 
 export type Near = [number, string, number, number, number, number];
 export type Place = { n: string; ll: [number, number]; car: boolean };
@@ -127,8 +129,8 @@ export function goBox(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun' | 'nam
 }
 
 /** 건물 화면 '이 집에서': 출퇴근 + 걸어서 역·편의점·빨래방·헬스장(·소아과), 동네 집들 범위 한 줄 */
-export function nearBox(b: Bld, near: Near | null, range: string | null, kids: boolean): HTMLElement | null {
-  if (!near && b.lat == null) return null;
+export function nearBox(b: Bld, near: Near | null, range: string | null, kids: boolean, nightAt = ''): HTMLElement | null {
+  if (!near && b.lat == null && !b.night) return null;
   const box = h('section', 'home-nb');
   const hd = h('h4', 'home-nb-h', '이 집에서'); hd.append(h('small', '', '가장 가까운 곳 · 어림'));
   box.append(hd);
@@ -146,5 +148,23 @@ export function nearBox(b: Bld, near: Near | null, range: string | null, kids: b
     for (const [l, v, s] of items) box.append(row(l, v ? `${v}분` : '15분 밖', s));
   }
   if (range) box.append(h('p', 'home-nb-x', range));
+  const nt = b.night ? nightPart(b.night, nightAt) : null;
+  if (nt) box.append(nt);
   return box;
+}
+
+const dist = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.max(10, Math.round(m / 10) * 10)}m`);
+/** '창밖·밤길'(2026-12-03 사용자 B안 — 1호선 철길 옆 월세집, 노래바가 많은 줄 몰랐던 경험): 판정 없이 직선거리·개수만. 업소 이름·자리는 보여 주지 않는다 */
+export function nightPart(n: Night, _at: string): HTMLElement {
+  const [rm, rn, , , dm, dn, bars] = n;
+  const sec = h('div', 'home-nb-n');
+  const hd = h('h5', 'home-nb-nh', '창밖·밤길'); hd.append(h('small', '', '집에서 직선거리'));
+  const row = (l: string, v: string, s: string) => { const d = h('div', 'home-nb-r'); d.append(h('span', '', l), h('b', '', v), h('small', '', s)); return d; };
+  sec.append(hd,
+    row('지상 철길', rm ? dist(rm) : '500m 밖', rm ? rn || '철길' : ''),
+    row('큰 도로', dm ? dist(dm) : '500m 밖', dm ? dn || '고속도로·자동차 전용도로' : '고속도로·자동차 전용도로'));
+  if (bars >= 0) sec.append(row('유흥·단란주점', bars ? `${bars}곳` : '없어요', '200m 안 · 영업 중인 곳'));
+  sec.append(h('p', 'home-nb-x', '소리는 층·창 방향·이중창에 따라 크게 달라요. 계약 전에 저녁에 한 번 더 가 보면 좋아요.'));
+  // 출처는 카드에 붙이지 않고 지도 '자료 출처'·소개 페이지에(2026-12-03 사용자 '이런 거 꼭 콘텐츠에 바로 붙여야 할까')
+  return sec;
 }
