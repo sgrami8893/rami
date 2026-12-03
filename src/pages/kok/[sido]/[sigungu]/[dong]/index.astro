@@ -115,7 +115,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {(life?.pop != null || tour.walk) && (
-      <ul class="kokd-facts" aria-label="이 동네 한눈에">
+      <ul class="kokd-facts" aria-label="이 동네에서 가까운 것">
         {life?.pop != null && <li>{nf0(life.pop)}명이 살아요</li>}
         {near.water && <li>{near.water.n}까지 걸어서 약 {near.water.min}분</li>}
         {near.park && <li>공원까지 걸어서 약 {near.park.min}분</li>}
@@ -229,7 +229,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <a class="kokd-first" href="/guide/first/">계약이 처음이라면 · 처음 집 구하는 10걸음<Icon name="chevron-right" size={16} /></a>
       </div>
     </section>
-    <details class="kok-fold mt-4"><summary>집값은 최근 실거래 가운데 값이에요</summary><p class="kok-note">전월세는 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요. 좋고 나쁨이 아니라 숫자예요.</p></details>
+    <details class="kok-fold mt-4"><summary>집값은 최근 실거래 가운데 값이에요</summary><p class="kok-note">전월세는 실거래({periodText()}), '수도권 동 가운데'는 거래 10건 이상인 서울·경기·인천 동의 가운데값을 다시 가운데로 모은 값이에요.</p></details>
   </div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 지도`} />}

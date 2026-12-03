@@ -24,27 +24,21 @@ const AGE = { young: 26.4, kids: 5.7 }; // 수도권 사람 전체 비율(life.t
 
 const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
 
-/** 동 한 문단: 두드러진 점만 사람 말로(판정 없음) */
+/** 동 한 문단: 두드러진 점만 사람 말로(판정 없음). 고른 무리에 맞는 사실이 없으면 다른 무리 사실로라도 채워 빈 문장을 만들지 않는다 */
 export function sentence(name: string, t: Trait, mode: Mode): string {
   const b = (x: string | number) => `<b>${esc(String(x))}</b>`;
-  const out: string[] = [];
   const st = t.st ? `${esc(t.st[0])}역까지 ${t.st[2] ? `${b('오르막 없이')} ` : ''}걸어서 ${b(`${t.st[1]}분`)}쯤이에요.` : '';
   const gr = t.gr ? `${esc(t.gr[0])}까지 ${mode === 'duo' ? '유모차로' : '걸어서'} ${t.gr[1]}분이에요.` : '';
-  if (mode === 'solo') {
-    const shops = [t.la && `코인빨래방 ${b(`${t.la}분`)}`, t.gy && `헬스장 ${t.gy}분`].filter(Boolean);
-    const first = st || (shops.length ? `${shops.join(', ')} 거리예요.` : gr);
-    out.push(`${esc(name)}${josa(name, '은', '는')} ${first}`);
-    if (st && shops.length) out.push(`${shops.join(', ')} 거리예요.`);
-    if (t.yo) out.push(`주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`);
-    if (gr && first !== gr) out.push(gr);
-  } else {
-    const shops = [t.ma && `마트 ${b(`${t.ma}분`)}`, t.pe && `소아과 ${b(`${t.pe}분`)}`].filter(Boolean);
-    const first = shops.length ? `${shops.join(', ')} 거리예요.` : gr || st;
-    out.push(`${esc(name)}${josa(name, '은', '는')} ${first}`);
-    if (t.ki) out.push(`주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`);
-    if (gr && first !== gr) out.push(gr);
-    if (st && first !== st) out.push(st);
-  }
+  const list = (xs: (string | 0 | undefined | false)[]) => xs.filter(Boolean) as string[];
+  const soloShops = list([t.la && `코인빨래방 ${b(`${t.la}분`)}`, t.gy && `헬스장 ${t.gy}분`]);
+  const duoShops = list([t.ma && `마트 ${b(`${t.ma}분`)}`, t.pe && `소아과 ${b(`${t.pe}분`)}`]);
+  const yo = t.yo ? `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).` : '';
+  const ki = t.ki ? `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).` : '';
+  const shops = (xs: string[]) => (xs.length ? `${xs.join(', ')} 거리예요.` : '');
+  let out = mode === 'solo' ? list([st, shops(soloShops), yo, gr]) : list([shops(duoShops), gr, st, ki]);
+  if (!out.length) out = list(mode === 'solo' ? [shops(duoShops), ki] : [shops(soloShops), yo]);
+  if (!out.length) return `${esc(name)}${josa(name, '은', '는')} 아직 견줄 자료가 적어요. '이 동네 자세히'에서 다른 숫자를 볼 수 있어요.`;
+  out[0] = `${esc(name)}${josa(name, '은', '는')} ${out[0]}`;
   return out.join(' ');
 }
 
@@ -270,7 +264,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       card.hidden = false;
       card.innerHTML = `<div class="ex-card-h"><h2>${esc(d[2])}<small>${esc(d[5])}</small></h2><button type="button" class="ex-x" data-close aria-label="닫기">✕</button></div>
         <p class="ex-card-p">${sentence(d[2], t[0], mode)}</p>
-        <p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료를 묶어 수도권 동 가운데 값보다 나은 것만 썼어요 · 걸어서 분은 어림</p>
+        <p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료 가운데 수도권 다른 동과 견줘 눈에 띄는 숫자만 적었어요 · 걸어서 분은 어림</p>
         <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
       return;
     }

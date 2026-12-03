@@ -14,7 +14,7 @@ const MORE = [
 ];
 const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
 ---
-<BaseLayout title={`담은 곳 | ${SITE_NAME}`} description="이 브라우저에 담아 둔 동네와 집을 지도에서 한눈에 봐요. 로그인 없이 이 브라우저에만 저장돼요." noindex>
+<BaseLayout title={`담은 곳 | ${SITE_NAME}`} description="이 브라우저에 담아 둔 동네와 집을 지도에 모아 봐요. 로그인 없이 이 브라우저에만 저장돼요." noindex>
   <div id="my" class="my" data-sheet-start="full" data-steps={JSON.stringify(steps)}>
     <h1 class="text-title font-bold text-ink">담은 곳</h1>
     <p class="my-sub">이 브라우저에만 저장돼요. 로그인도, 서버 전송도 없어요.</p>
