@@ -28,6 +28,7 @@ function mount(root: HTMLElement) {
   const code = root.dataset.code!, name = root.dataset.name!;
   const P = new URLSearchParams(location.search);
   const qs = location.search;
+  fitRt(root);
   // 목록·옆 동네로 갈 때 조건을 그대로
   root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
   // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
@@ -312,9 +313,23 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
   document.addEventListener('dnkk:swap', off);
 }
 
+/** 이 동에 거래가 없는 집 종류로 지도가 열리지 않게(2026-12-03 버그 찾기 104번: 송도동이 '빌라 월세'로 열려 숫자가 없었다).
+ *  고른 종류 거래가 0건이면 이 화면에서만 거래가 가장 많은 종류로 지도를 보여 주고, 떠나면 되돌린다(저장값은 안 바꿈) */
+let rtBack: string | null = null;
+function fitRt(root: HTMLElement) {
+  const D = document.documentElement.dataset, n = (root.dataset.rtN ?? '').split(',').map(Number), order = ['v', 'o', 'a', 'h'];
+  const pref = rtBack ?? D.rt ?? 'a';
+  const best = order.map((t, i) => ({ t, n: n[i] ?? 0 })).filter((x) => x.n > 0 && x.t !== 'h').sort((a, b) => b.n - a.n)[0];
+  const want = n.length < 4 || (n[order.indexOf(pref)] ?? 0) > 0 || !best ? pref : best.t;
+  rtBack = want === pref ? null : pref;
+  if (D.rt === want) return;
+  D.rt = want;
+  document.dispatchEvent(new CustomEvent('rent:mode'));
+}
 export function initKokDong() {
   onPage(() => {
     const root = document.getElementById('kokd');
+    if (!root && rtBack != null) { document.documentElement.dataset.rt = rtBack; rtBack = null; document.dispatchEvent(new CustomEvent('rent:mode')); }
     // 지도가 옆 동으로 따라갈 때 전월세 화면 대신 콕보기 동 페이지로(map/rent.ts sync)
     if (root) document.documentElement.dataset.kokd = '1'; else delete document.documentElement.dataset.kokd;
     if (root && !root.dataset.ready) mount(root);
