@@ -36,6 +36,8 @@ export type Ctx = {
   pick(p: Pick, viaKeyboard?: boolean): void;
   /** 지도 칸에 마우스가 올라갔다(목록 줄 강조) */
   hovered(key: string | null): void;
+  /** 이 이름으로 시작하는 카드가 열려 있으면 닫는다(전월세 종류를 바꿔 그 건물이 지도에서 빠질 때) */
+  unpick?(prefix: string): void;
 };
 
 let inited = false;
@@ -56,6 +58,13 @@ if (!(window as unknown as { __kkMenuView?: 1 }).__kkMenuView) { (window as unkn
   document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href]'); const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
     if (!a || !m || !m.getContainer().isConnected) return; const c = m.getCenter();
     try { sessionStorage.setItem(MENU_VIEW, JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: new URL(a.href, location.href).pathname })); } catch { /* 없음 */ } }, true); }
+// 뒤로 가기로 돌아오면 떠날 때 보던 지도 자리와 열어 둔 카드를 되살린다(2026-12-03 버그 찾기 12번: 홈 → 아현동 → 이 동네 자세히 → 뒤로 하면
+// 카드가 사라지고 지도가 처음 자리로 돌아갔다). 지도가 멈출 때마다 이 주소의 자리를 적어 둔다. 카드(동 코드)는 둘러보기 지도가 적는다(explore.ts)
+export const BACK_VIEW = 'dnkk:bv:';
+type BackView = { lat: number; lng: number; z: number; sel?: string | null };
+const isBackNav = () => { const w = window as unknown as { __kkPop?: number; __kkBackUsed?: 1 }; if (w.__kkPop && Date.now() - w.__kkPop < 8000) return true;
+  if (w.__kkBackUsed) return false; w.__kkBackUsed = 1; return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward'; };
+export function noteBackView(v: Partial<BackView>) { try { const k = BACK_VIEW + location.pathname; const o = JSON.parse(sessionStorage.getItem(k) ?? '{}') as Partial<BackView>; sessionStorage.setItem(k, JSON.stringify({ ...o, ...v })); } catch { /* 없음 */ } }
 const rowsOf = () => [...document.querySelectorAll<HTMLElement>('#main [data-key], #main [data-map-id]')];
 const keyOf = (r: HTMLElement) => r.dataset.key ?? r.dataset.mapId ?? '';
 
@@ -117,6 +126,7 @@ function setup() {
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
     },
+    unpick(prefix) { if (cardKey?.startsWith(prefix) && !card?.hidden) closeCard(); },
     hovered(key) {
       hoverRow?.classList.remove('is-hover'); hoverRow = null;
       if (!key || !LG.matches) return;
@@ -136,8 +146,15 @@ function setup() {
     try { const v = JSON.parse(sessionStorage.getItem(MENU_VIEW) ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string } | null;
       sessionStorage.removeItem(MENU_VIEW);
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void } }).kkMap;
-      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const go = () => m.setView([v.lat, v.lng], v.z, { animate: false }); requestAnimationFrame(go); setTimeout(go, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
+      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const go = () => m.setView([v.lat, v.lng], v.z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
     } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }
+    try {
+      const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getCenter: () => { lat: number; lng: number }; getZoom: () => number; on: (e: string, f: () => void) => void; off: (e: string, f: () => void) => void } }).kkMap;
+      const bv = isBackNav() ? JSON.parse(sessionStorage.getItem(BACK_VIEW + location.pathname) ?? 'null') as BackView | null : null;
+      if (m && bv && Number.isFinite(bv.lat)) { const go = () => m.setView([bv.lat, bv.lng], bv.z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); if (bv.sel) document.dispatchEvent(new CustomEvent('map:reselect', { detail: bv.sel })); }, 700); }
+      if (m) { let at = location.pathname; const onSw = (e: Event) => { if (!(e as CustomEvent<{ remount?: boolean }>).detail?.remount) at = location.pathname; }; document.addEventListener('dnkk:swap', onSw); /* 뒤로 가기 중(주소가 이미 바뀜) 떠나는 지도의 움직임은 적지 않는다 */
+        const save = () => { if (m === (window as unknown as { kkMap?: unknown }).kkMap && location.pathname === at) { const c = m.getCenter(); noteBackView({ lat: c.lat, lng: c.lng, z: m.getZoom() }); } }; m.on('moveend', save); document.addEventListener('dnkk:unmount', () => { m.off('moveend', save); document.removeEventListener('dnkk:swap', onSw); }, { once: true }); }
+    } catch { /* 없음 */ }
     canvas.querySelector('.map-loading')?.remove(); // 경계·핀까지 다 그린 뒤에 치운다
     if (pendingFilter !== undefined) l.filter?.(pendingFilter);
     if (pendingMe) { l.focus(pendingMe.focus); l.me?.(pendingMe.pt); pendingMe = null; }

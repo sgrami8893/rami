@@ -16,7 +16,7 @@ import { kstNow } from '../../scripts/lib/hours.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
-const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
+const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; }; // '만' 빠짐 고침(버그 찾기 32번)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 type Hist = { d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Row = [string, string, string, string, string, unknown, unknown, unknown, unknown, [number, number] | null];
@@ -87,9 +87,10 @@ function mount(root: HTMLElement) {
         // 버스+지하철(2026-12-02): 버스를 타는 길이 가장 짧으면 그 길을 쓰고, 지하철만 타거나 걷는 길이면 아래 지하철 칸(오르막·막차·붐빔)을 그대로
         let tx: { min: number; mode: 'walk' | 'bus' | 'sub' | 'mix'; legs: Parameters<typeof legText>[0] } | null = null;
         if (by !== 'c' && g && (bus = await loadBus().catch(() => null))) { const x = fromPlaceTransit(g, bus, place.ll)(self[9]); if (x.min !== null && !x.walk && x.mode !== 'sub') tx = x; }
-        if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
+        if (to === `d${code}`) txt = '이 동네 안'; // 출퇴근 곳이 이 동이면 '걸어서 0분' 대신(2026-12-03 버그 29)
+        else if (by === 'c') { const [a, b] = carMin(self[9], place.ll); txt = `자차 ${a}~${b}분`; }
         else if (tx) txt = `${modeLabel(tx.mode)} ${tx.min}분<small>${esc(legText(tx.legs))} · 어림</small>`;
-        else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${x.min}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
+        else if (g) { const x = fromPlace(g, place.ll)(self[9]); txt = x.min === null ? `가까운 역 ${x.near}km` : x.walk ? `걸어서 ${Math.max(1, x.min)}분` : `지하철 ${x.min}분`; if (x.min !== null && !x.walk) {
             // 역까지 오르막(2026-12-02): 그 길에 타는 역에서 이 동 집들까지(src/data/elev.json, 5m 안쪽은 적지 않음)
             const up = (JSON.parse(root.dataset.elev || '[]') as [number, number][]).find((e) => e[0] === x.si)?.[1];
             // 막차(2026-12-02): 도착지 쪽 역에서 이 길에 타는 역(x.si)까지 열차로 오는 가장 늦은 평일 출발(시각표, /geo/late.json)
@@ -105,12 +106,26 @@ function mount(root: HTMLElement) {
               const st = esc(g.s[cw.at][0]), dir = esc(place.n.replace(/역$/, ''));
               crowdHtml = `<div class="kokd-me-i kokd-cw"><span>출근길 붐빔 <small>평일 아침, ${st}역에서 ${dir} 쪽</small></span><div class="kokd-cw-g" role="img" aria-label="${st}역 ${dir} 방향 평일 아침 붐빔(정원 대비): ${cw.row.map((v, i) => `${cw.slots[i]} ${v}%`).join(', ')}"><span class="kokd-cw-full" style="bottom:${19 + Math.round((100 / mx) * 64)}px">정원</span>${bars}</div>${cw.topAt !== cw.at && cw.top > cw.board ? `<small>가는 길 가장 붐빌 때 ${esc(g.s[cw.topAt][0])} ${cw.top}%</small>` : ''}</div>`;
             }
-            const ex = [lt ? `<span class="kokd-last">${esc(lt.st)}역 막차 ${clock(lt.min)}</span>(평일)` : ''].filter(Boolean);
+            // 동 화면 '역 막차'(이 동 가까운 역에서 떠나는 마지막 열차)와 다른 숫자라 말을 나눈다(2026-12-03 버그 22: 막차가 두 번, 시간이 달랐다)
+            const ex = [lt ? `<span class="kokd-last">${esc(lt.st)}역에서 돌아오는 막차 ${clock(lt.min)}</span>(평일)` : ''].filter(Boolean);
             txt += `<small>${esc(x.st!)}역에서${up != null && up >= 5 ? ` · 역에서 오르막 약 ${up}m` : ''} · 어림</small>${ex.length ? `<small class="kokd-me-x">${ex.join(' · ')}</small>` : ''}`;
           } }
         if (crowdHtml) lines.splice(0, 0, crowdHtml);
         lines.unshift(`<div class="kokd-me-i"><span>${esc(place.n)}까지</span><b>${txt}</b>${by === 'c' ? `<small>직선 ${km(self[9], place.ll).toFixed(1)}km · 출근 시간 어림</small>` : ''}</div>`);
         const r = me.querySelector<HTMLAnchorElement>('[data-route]')!; r.hidden = false; r.href = routeLinks(`${root.dataset.sg} ${name}`, place.n).kakao;
+        // 둘이 살아요: 함께 사는 사람이 오가는 곳(to2, 2026-12-03 버그 5). 시간 한 줄만
+        const to2 = P.get('to2') ?? '';
+        let p2: { n: string; ll: [number, number] } | null = null;
+        if (to2[0] === 'd') { const x = rows.d.find((y) => y[0] === to2.slice(1)); if (x?.[9]) p2 = { n: x[1], ll: x[9] }; }
+        if (to2[0] === 's' && g) { const [nm, lat] = to2.slice(1).split('@'); const x = g.s.find((y) => y[0] === nm && y[2].toFixed(3) === lat); if (x) p2 = { n: `${x[0]}역`, ll: [x[2], x[3]] }; }
+        const am2 = !p2 && to2.match(/^a(-?\d+\.\d+),(-?\d+\.\d+),(.+)$/); if (am2) p2 = { n: am2[3], ll: [Number(am2[1]), Number(am2[2])] };
+        if (p2) {
+          let t2 = '';
+          if (to2 === `d${code}`) t2 = '이 동네 안';
+          else if (by === 'c') { const [a, b] = carMin(self[9], p2.ll); t2 = `자차 ${a}~${b}분`; }
+          else if (g) { const x = bus ? fromPlaceTransit(g, bus, p2.ll)(self[9]) : null; const y = x && x.min !== null ? x : null; if (y) t2 = y.walk ? `걸어서 ${Math.max(1, y.min)}분` : `${modeLabel(y.mode)} ${y.min}분`; else { const z = fromPlace(g, p2.ll)(self[9]); t2 = z.min === null ? `가까운 역 ${z.near}km` : z.walk ? `걸어서 ${Math.max(1, z.min)}분` : `지하철 ${z.min}분`; } }
+          if (t2) lines.splice(1, 0, `<div class="kokd-me-i"><span>${esc(p2.n)}까지 <small>함께 사는 사람</small></span><b>${t2}<small>어림</small></b></div>`);
+        }
       }
     }
     me.querySelector('.kokd-me-t')!.textContent = '내 조건으로';

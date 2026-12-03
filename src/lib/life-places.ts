@@ -20,19 +20,29 @@ export const LIFE_SIDOS: SidoSlug[] = ['seoul', 'gyeonggi', 'incheon'];
 const DAYS = ['월', '화', '수', '목', '금', '토', '일', '공휴일'];
 const t = (s: string) => `${s.slice(0, 2)}:${s.slice(2)}`;
 /** 'HHMM-HHMM|…' → 요일별 [시작, 끝] (없으면 null) */
-const days = (h: string) => Array.from({ length: 8 }, (_, i) => { const x = (h || '').split('|')[i]; return x ? (x.split('-') as [string, string]) : null; });
+// 원자료 시간 다듬기(2026-12-03 버그 찾기 41·42번): 자정 넘어 닫는 '0900-0100'은 '2500'(새벽 1시)으로 바꿔 '~새벽 1시'로 읽히게.
+// 닫는 시각이 여는 시각보다 앞이거나 같은 것('0900-0730', '0900-0900')은 잘못 적힌 자료라 시간을 보이지 않는다(odd → '전화로 확인')
+const fixDay = (x: string): [string, string] | false => { const [a, b] = x.split('-'); const s = Number(a), e = Number(b); if (!/^\d{4}$/.test(a ?? '') || !/^\d{4}$/.test(b ?? '')) return false;
+  // 하루를 다 덮는 '0000-2400'·'0600-3000'은 24시간으로(2026-12-03 버그 찾기 77번: '~자정'·'~새벽 6시'로 보였다)
+  if ((s === 0 && (e === 2400 || e === 0)) || e - s >= 2400) return ['0000', '2400'];
+  if (e > s || e === 2400 || (e === 0 && s > 0)) return [a, b]; if (e > 0 && e <= 600) return [a, String(e + 2400)]; return false; };
+const days = (h: string) => Array.from({ length: 8 }, (_, i) => { const x = (h || '').split('|')[i]; if (!x) return null; const d = fixDay(x); return d === false ? 'odd' as const : d; });
+const clean = (h: string) => { const d = days(h); return d.includes('odd') ? { days: d.map(() => null), odd: true } : { days: d as ([string, string] | null)[], odd: false }; };
 const end = (r: [string, string] | null) => (r ? Number(r[1]) : 0);
-export interface Pharmacy { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; days: ([string, string] | null)[] }
-export const PHARM: Pharmacy[] = pharmacies().flatMap(([id, name, lat, lng, code, addr, tel, h]) => {
+export interface Pharmacy { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; days: ([string, string] | null)[]; /** 원자료 시간이 맞지 않음 */ odd?: boolean }
+// 같은 이름·같은 자리인데 코드만 다른 중복(약국 45쌍·병원 7곳, 버그 찾기 76번)은 하나만: 요일 시간이 더 많이 적힌 것을 남긴다
+const filled = (h: string) => (h || '').split('|').filter(Boolean).length;
+const dedupe = <T extends unknown[]>(rows: T[]) => { const best = new Map<string, T>(); for (const r of rows) { const k = `${String(r[1]).replace(/\s/g, '')}|${Number(r[2]).toFixed(4)}|${Number(r[3]).toFixed(4)}`; const o = best.get(k); if (!o || filled(String(r[7])) > filled(String(o[7]))) best.set(k, r); } return rows.filter((r) => best.get(`${String(r[1]).replace(/\s/g, '')}|${Number(r[2]).toFixed(4)}|${Number(r[3]).toFixed(4)}`) === r); };
+export const PHARM: Pharmacy[] = dedupe(pharmacies()).flatMap(([id, name, lat, lng, code, addr, tel, h]) => {
   const w = where.get(code); if (!w) return [];
-  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h) }];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, ...clean(h) }];
 });
 /** 밤·주말 병원(2026-12-03): 약국과 같은 모양 + 진료과목. 시간 글자·핀 글자는 약국 함수를 같이 쓴다 */
 /** dept: 진료과목 '내과,소아청소년과'(받은 4개 과 중 그 병원에 있는 것) */
 export interface Clinic extends Pharmacy { dept: string }
-export const CLINIC: Clinic[] = clinics().flatMap(([id, name, lat, lng, code, addr, tel, h, dept]) => {
+export const CLINIC: Clinic[] = dedupe(clinics()).flatMap(([id, name, lat, lng, code, addr, tel, h, dept]) => {
   const w = where.get(code); if (!w) return [];
-  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, days: days(h), dept }];
+  return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, ...clean(h), dept }];
 });
 /** 체육관·수영장(2026-12-03): 공공·운영 중. 운영시간은 자료에 없어 시설 전화·홈페이지로 넘긴다 */
 export interface Sport { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; kind: string }
@@ -42,23 +52,27 @@ export const SPORT: Sport[] = sportsRows().flatMap(([id, name, lat, lng, code, a
 });
 /** 평일(월~금) 가장 흔한 시간 */
 const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };
-const range = (r: [string, string] | null) => (r ? `${t(r[0])}~${Number(r[1]) > 2400 ? `새벽 ${t(String(Number(r[1]) - 2400).padStart(4, '0'))}` : t(r[1])}` : '쉼');
+const range = (r: [string, string] | null) => (r?.[0] === '0000' && r[1] === '2400' ? '24시간' : r ? `${t(r[0])}~${Number(r[1]) > 2400 ? `새벽 ${t(String(Number(r[1]) - 2400).padStart(4, '0'))}` : t(r[1])}` : '쉼');
+/** 밤 시간만 적힌 곳(공공심야약국 22~01시, 버그 찾기 78번): 낮에 닫힌 것처럼 보이지 않게 따로 적는다 */
+export const pharmNightOnly = (p: Pharmacy) => { const ds = p.days.filter((d): d is [string, string] => !!d); return ds.length > 0 && ds.every((d) => Number(d[0]) >= 2000); };
 export const pharmFacts = (p: Pharmacy) => ({
   weekday: weekday(p), sat: p.days[5], sun: p.days[6], hol: p.days[7],
   /** 평일 밤 9시 넘어서까지 */ late: p.days.slice(0, 5).some((d) => end(d) >= 2100),
   /** 공휴일 */ holiday: !!p.days[7],
 });
-export const pharmHoursText = (p: Pharmacy) => { const f = pharmFacts(p); return `평일 ${range(f.weekday)} · 토 ${range(f.sat)} · 일 ${range(f.sun)}${f.hol ? ` · 공휴일 ${range(f.hol)}` : ''}`; };
+export const pharmHoursText = (p: Pharmacy) => { if (p.odd) return '운영시간 자료가 맞지 않아요 · 전화로 확인해 주세요'; const f = pharmFacts(p); if (pharmNightOnly(p)) return `공공심야약국 밤 시간 ${range(f.weekday)} · 낮 시간은 자료에 없어 전화로 확인해 주세요`; return `평일 ${range(f.weekday)} · 토 ${range(f.sat)} · 일 ${range(f.sun)}${f.hol ? ` · 공휴일 ${range(f.hol)}` : ''}`; };
 /** 핀 글자: 평일 문 닫는 시각(~22시), 자정 넘으면 '~자정' */
 export const pharmTag = (p: Pharmacy) => {
-  const w = pharmFacts(p).weekday; if (!w) return '시간 확인';
+  const w = pharmFacts(p).weekday; if (!w || p.odd) return '시간 확인';
   const e = Number(w[1]), h = Math.floor(e / 100), m = e % 100;
+  if (w[0] === '0000' && e === 2400) return '24시간';
+  if (pharmNightOnly(p)) return `심야 ~${e > 2400 ? `새벽 ${h - 24}시` : '자정'}`;
   if (e === 0 || e === 2400) return '~자정';
   if (e > 2400) return `~새벽 ${h - 24}시${m ? `${m}분` : ''}`;
   return m ? `~${h}:${String(m).padStart(2, '0')}` : `~${h}시`;
 };
 /** 지도 운영시간('평일|토요일|공휴일|일요일', 발급기와 같은 모양) */
-export const pharmHours = (p: Pharmacy) => { const f = pharmFacts(p); return [f.weekday, f.sat, f.hol, f.sun].map((r) => (r ? r.join('-') : '')).join('|'); };
+export const pharmHours = (p: Pharmacy) => { const f = pharmFacts(p); return [f.weekday, f.sat, f.hol, f.sun].map((r) => (r ? `${r[0]}-${Number(r[1]) > 2400 ? String(Number(r[1]) - 2400).padStart(4, '0') : r[1]}` : '')).join('|'); }; // 지금 여는지 계산은 자정 넘김을 '닫는 시각 < 여는 시각'으로 읽는다(hours.ts)
 export const DAY_NAMES = DAYS;
 
 // ───────── 공중화장실 ─────────
@@ -81,8 +95,15 @@ export function toiletTag(open: string) {
 }
 export interface Toilet { id: string; name: string; kind: string; addr: string; code: string; sido: SidoSlug; sg: string; dong: string; open: string; flags: string; tel: string; lat: number | null; lng: number | null }
 const tRows = toilets.all;
+// 원자료 정리(2026-12-03 버그 찾기 44번): 이름의 줄바꿈·겹친 빈칸은 한 칸으로, '(공사중)'·'폐쇄'는 빼고, 이름·주소가 같은 중복(916곳)은 하나만
+const tSeen = new Set<string>();
 export const TOILET: Toilet[] = tRows.flatMap((r) => {
-  const [id, name, kind, addr, code, open, flags, tel] = r as string[];
+  const [id, name0, kind, addr, code, open, flags, tel] = r as string[];
+  const name = String(name0 ?? '').replace(/\s+/g, ' ').trim();
+  if (/공사\s*중|폐쇄|폐업/.test(name)) return [];
+  const key = `${name.replace(/\s/g, '')}|${String(addr ?? '').replace(/\s/g, '')}`;
+  if (tSeen.has(key)) return [];
+  tSeen.add(key);
   const w = where.get(code) ?? null;
   // 동 코드가 없으면(도로명만 있는 주소) 주소 앞머리로 시·군·구만
   if (!w) return [];

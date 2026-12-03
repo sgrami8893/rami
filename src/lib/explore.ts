@@ -1,18 +1,19 @@
 // 첫 화면 '동네 알아 가기 지도'(2026-12-02 사용자 D안: '메인만의 얼굴', 동마다 좋은 점 한 줄, 가격 없음).
 // 시·군·구: 이름 + 이번 달 축제가 있으면 'N월 축제'. 동: 걸어서 15분 안 이번 달 축제, 없으면 공원·볼거리 하나.
 // 전통시장은 쓰지 않는다(2026-12-02 사용자 '시장은 빼자'). 모든 동네 같은 방식, 순위·판정 없음.
-import type { TourRow } from '../../scripts/lib/tour.ts';
+import { tidyRow, type TourRow } from '../../scripts/lib/tour.ts';
 import { walkOf } from './tour.ts';
 import { KOK_PAGES, kokPath } from './kok.ts';
 import { DONG_PAGES, rentPath, stats } from './rent.ts';
 import { fileOf } from './rent-geo.ts';
+import { liveCenter, dongCode } from './move.ts';
 import { buildHomeTraits, type HomeT } from './home-traits.ts';
 
 type Geo = { features: { properties: Record<string, unknown> }[] };
 const emd = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
 const sgg = import.meta.glob<Geo>('../data/geo/sgg.json', { eager: true, import: 'default' });
 const tour = import.meta.glob<{ default: { rows: TourRow[] } }>('../data/life/tour.json', { eager: true });
-const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market' && r.k !== 'fest'); // 축제도 뺌(2026-12-03 사용자)
+const rows = (Object.values(tour)[0]?.default.rows ?? []).filter((r) => r.k !== 'market' && r.k !== 'fest').map(tidyRow); // 축제도 뺌(2026-12-03 사용자)
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const monthEnd = `${kst.slice(0, 8)}31`;
 const MON = Number(kst.slice(5, 7));
@@ -46,7 +47,7 @@ export function exploreIndex() {
   // [위도, 경도, 동 이름, 한 줄, 동네 화면 주소, 시·군·구 이름(찾기 칸에서 같은 이름 동 구별), 동 코드(담기), 두드러진 점(home-traits.ts)]
   const dong: [number, number, string, string | null, string | null, string, string | null, HomeT | null][] = [];
   const centers = new Map<string, [number, number]>();
-  for (const g of Object.values(emd)) for (const f of g.features) { const { c, l } = f.properties as { c: string; l: [number, number] }; if (c && l) centers.set(c, l); }
+  for (const [p, g] of Object.entries(emd)) for (const f of g.features) { const { c, l, k } = f.properties as { c: string; l: [number, number]; k: string }; if (c && l) centers.set(c, liveCenter(p.split('/').pop()!.replace(/\.json$/, ''), k, l)!); } // 큰 동은 집들 가운데(move.ts liveCenter, 동 화면과 같은 자리)
   const traits = buildHomeTraits(centers);
   const sgName = (sido: string, slug: string) => stats.areas.find((a) => a.dong === null && a.sido === sido && a.sigungu === slug)?.sigunguName ?? slug;
   for (const [p, g] of Object.entries(emd)) {
@@ -56,9 +57,12 @@ export function exploreIndex() {
       const { k, c, l } = f.properties as { k: string; c: string; l: [number, number] };
       if (!k || !l) continue;
       if (c) sgCode.set(file, c.slice(0, 5));
+      // 같은 시·군·구에 같은 이름 동이 둘이면(화성 능동 41595103·41597101, 2026-12-03 버그 17) 동 화면과 같은 코드 하나만
+      const pc = dongCode(sido, sg, k); if (c && pc && c !== pc) continue;
       const key = `${file}|${k}`;
       const href = kok.has(key) ? kokPath(sido, sg, k) : rent.has(key) ? rentPath(sido as never, sg, k) : null;
-      dong.push([l[0], l[1], k, dongLine(l), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null]);
+      const lc = liveCenter(file, k, l) ?? l; // 큰 동은 이름표도 집들 가운데에(2026-12-03 신림동 이름표가 서울대 옆 산 위였다)
+      dong.push([lc[0], lc[1], k, dongLine(lc), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null]);
     }
   }
   // [위도, 경도, 시·군·구 이름, 한 줄]

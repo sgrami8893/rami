@@ -18,7 +18,7 @@ const uni = UNIS.filter((h) => hubLL(h)).map((h) => row(h, `/kok/uni/${h.slug}/`
 const groups = [{ id: 'work', t: '회사 거리', items: work }, { id: 'uni', t: '대학가', items: uni }];
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: '출퇴근지·대학가', href: '/kok/to/' }];
 const title = `회사·대학 가까운 자취·신혼집 동네 정리 | 출퇴근지 ${work.length}곳·대학가 ${uni.length}곳`;
-const description = `강남역·여의도·판교 같은 회사 거리 ${work.length}곳과 수도권 대학 ${uni.length}곳마다, 지하철·버스로 ${MAX_MIN}분 안 동네와 월세 실거래 가운데값을 정리했어요. 가는 곳을 골라 보세요.`;
+const description = `강남역·여의도·판교 같은 회사 거리 ${work.length}곳과 수도권 대학 ${uni.length}곳마다, 지하철·버스로 ${MAX_MIN}분 안 동네와 월세 실거래 가운데 값을 정리했어요. 가는 곳을 골라 보세요.`;
 ---
 <BaseLayout title={title} description={description} crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
   <div id="hubx" data-sheet-start="half">
@@ -40,7 +40,7 @@ const description = `강남역·여의도·판교 같은 회사 거리 ${work.le
         </ul>
       </section>
     ))}
-    <p class="hub-note">곳 수는 동 가운데에서 그 역까지 지하철·버스를 섞어 어림한 {MAX_MIN}분 안 동 개수예요. 목록은 지역 순서로 놓았어요.</p>
+    <p class="hub-note">곳 수는 동 가운데에서 그 역까지 지하철·버스를 섞어 어림한 {MAX_MIN}분 안 동 개수예요. 숫자가 많고 적음으로 줄 세우지 않았어요.</p>
   </div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" keepView title="출퇴근지·대학가 지도" />}

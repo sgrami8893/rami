@@ -157,7 +157,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         <a href="/about/"><Icon name="info" size={22} /><span>소개</span></a>
       </div>
       <button type="button" class="v-hsearch" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={18} />{JUSO.enabled ? '동네·주소·건물 찾기' : '동네·지역 이름으로 찾기'}</button>
-      <button type="button" class="v-hbtn s" data-sheet-open aria-controls="v-sheet" aria-label="동네·주소 찾기"><Icon name="search" size={22} /></button>
+      <button type="button" class="v-hbtn s" data-sheet-open aria-controls="v-sheet" aria-label="동네·주소·건물 찾기"><Icon name="search" size={22} /></button>
     </header>
     {/* 공지 한 줄 띠(src/notice.ts가 비면 아무것도 없음). 본문 밖 한 번만: 화면 이동 때 바뀌지 않게 */}
     <SiteNotice />

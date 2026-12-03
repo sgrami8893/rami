@@ -6,6 +6,10 @@ export type TourKind = (typeof TOUR_KINDS)[number] | 'water';
 export interface TourRow { k: TourKind; id: string; n: string; sub: string; lat: number; lng: number; d: string; s?: string; e?: string; img?: string; u?: string; c?: string }
 
 /** 같은 곳 비교용: 공백·괄호 속 글자·특수문자 제거 */
+/** 원천 자료의 글자 사이 띄어쓰기('양  재', '물 푸 레')를 붙이고 겹친 공백을 하나로(2026-12-03 버그 찾기 15번) */
+export const tidyName = (n: string) => { const t = String(n ?? '').replace(/\s*\/\s*/g, '·').replace(/\s+/g, ' ').trim(); /* '예술/효원공원' → '예술·효원공원'(54번) */ const w = t.split(' '); return w.length > 1 && w.every((x) => /^[가-힣]$/.test(x)) ? w.join('') : t; };
+/** 공원 이름이 '양재'처럼 구분 없이 오면 '양재 근린공원'으로(볼거리 자료의 '양재근린공원'과 같은 이름으로 묶이게) */
+export const tidyRow = <T extends { k: string; n: string; sub: string }>(r: T): T => { const n = tidyName(r.n); return { ...r, n: r.k === 'park' && !/(공원|마당|숲|광장|동산|정원|길|천)$/.test(n) && /공원$/.test(r.sub) ? `${n} ${r.sub}` : n }; };
 export const normName = (s: string) => String(s ?? '').replace(/\([^)]*\)/g, '').replace(/[\s·.,'"\-]/g, '').toLowerCase();
 /** 공원 구분: 동네를 소개할 만한 것만(어린이공원·소공원은 수가 많고 작아서 뺀다) */
 export const parkKeep = (kind: string) => !!kind && !/어린이|소공원/.test(kind);
@@ -62,7 +66,8 @@ export function walkIntro(list: WalkRow[]): string | null {
   const water = ok.find((r) => r.k === 'water');
   const P = parks[0] ?? green[0] ?? sight[0];
   // 공원 이름이 '궁동'처럼 동 이름만이면 동네로 읽힌다(2026-12-02 점검 '홍제천과 궁동이…') → 끝에 '공원'을 붙인다
-  const nm = (r: WalkRow) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return r.k === 'park' && !/(공원|숲|정원|광장|마당|쉼터|놀이터|동산|산)$/.test(n) ? `${n}공원` : n; };
+  // '예술/효원공원'처럼 빗금으로 이름을 둘 적은 곳은 마지막 이름만(2026-12-03 버그 54)
+  const nm = (r: WalkRow) => { const n = r.n.replace(/\s*\([^)]*\)\s*/g, ' ').split('/').pop()!.trim(); return r.k === 'park' && !/(공원|숲|정원|광장|마당|쉼터|놀이터|동산|산)$/.test(n) ? `${n}공원` : n; };
   const two = [market, water, P, sight.find((r) => r !== P)].filter(Boolean).map((r) => nm(r!));
   const u = [...new Set(two)].slice(0, 2);
   if (!u.length) return null;

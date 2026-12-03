@@ -4,6 +4,7 @@
 import { DONG_PAGES, stats, allN, rentPath, sidoShort, periodText, type RentArea } from './rent.ts';
 import { fileOf } from './rent-geo.ts';
 import { trendOf } from './rent-trend.ts';
+import { buildingRows } from './rent-buildings.ts';
 import { lots as parkingLots, parkingPath, regionsOf as parkingRegionsOf } from './parking.ts';
 import { parkingDongs } from '../../scripts/lib/parking.ts';
 import { kiosks, regionsIn, regionPath } from './data.ts';
@@ -19,8 +20,29 @@ for (const [p, g] of Object.entries(emdFiles)) {
   codes.set(p.split('/').pop()!.replace(/\.json$/, ''), m);
 }
 export const dongCode = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.c ?? null;
-/** 동 칸 가운데(이름표 자리, 경계 파일 l). 비교 화면의 '가까운 동네' 고르기용. 사용자 위치 아님 */
-export const dongCenter = (sido: string, sigungu: string, dong: string) => codes.get(fileOf(sido, sigungu))?.get(dong)?.l ?? null;
+/** 동 숫자를 재는 자리. 보통은 동 칸 가운데(이름표 자리, 경계 파일 l).
+ *  큰 동(2026-12-03 사용자 '둘 다 방안대로', 신림동이 서울대 한가운데서 재지던 버그): 전월세 거래 건물이 LIVE_MIN곳 이상이고
+ *  그 집들 가운데(위도·경도 각각 가운데값)가 동 칸 가운데와 LIVE_KM 넘게 떨어지면 '집들 가운데'에서 잰다(약 180곳).
+ *  약국·막차·오르막·출퇴근·옆 동네·첫 화면 두드러진 점이 모두 이 한 자리를 쓴다. 사용자 위치 아님 */
+export const LIVE_MIN = 10, LIVE_KM = 1;
+let homesBy: Map<string, Map<string, [number, number][]>> | null = null;
+const homesOf = (file: string, dong: string) => {
+  homesBy ??= new Map();
+  let m = homesBy.get(file);
+  if (!m) { m = new Map(); for (const r of buildingRows(file)?.rows ?? []) { if (!r[6] || !r[7]) continue; const a = m.get(r[1]) ?? []; a.push([r[6], r[7]]); m.set(r[1], a); } homesBy.set(file, m); }
+  return m.get(dong) ?? [];
+};
+const midOf = (v: number[]) => { const a = [...v].sort((x, y) => x - y); return a[a.length >> 1]; };
+/** file(시도__시군구)·동 이름·동 칸 가운데 → 재는 자리 */
+export function liveCenter(file: string, dong: string, l: [number, number] | null): [number, number] | null {
+  if (!l) return l;
+  const h = homesOf(file, dong);
+  if (h.length < LIVE_MIN) return l;
+  const m: [number, number] = [midOf(h.map((x) => x[0])), midOf(h.map((x) => x[1]))];
+  const d = Math.hypot(m[0] - l[0], (m[1] - l[1]) * Math.cos((l[0] * Math.PI) / 180)) * 111;
+  return d > LIVE_KM ? [Math.round(m[0] * 1e5) / 1e5, Math.round(m[1] * 1e5) / 1e5] : l;
+}
+export const dongCenter = (sido: string, sigungu: string, dong: string) => liveCenter(fileOf(sido, sigungu), dong, codes.get(fileOf(sido, sigungu))?.get(dong)?.l ?? null);
 
 /** 이 동의 공영주차장(동 페이지가 있으면 그 주소, 없으면 시·군·구) */
 const pDongs = parkingDongs(parkingLots);
