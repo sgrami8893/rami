@@ -1,7 +1,7 @@
 # 배포(2026-12-03 사용자 '모아 두었다가 한 번에 배포 + 빌드는 GitHub에서').
 # Cloudflare 무료 요금은 Git 빌드가 한 달 500번이고 한 번에 하나씩만 해서 줄이 섰다. 그래서
 #   - 모든 작업 PR과 자료 자동 갱신은 dev 브랜치로 모은다.
-#   - 하루 두 번(13:07·21:07 한국 시각) dev를 main으로 한꺼번에 올리고(묶음 배포), 여기서 빌드해 Cloudflare에 직접 올린다(wrangler pages deploy).
+#   - 하루 세 번(12:00·18:30·23:00 한국 시각) dev를 main으로 한꺼번에 올리고(묶음 배포), 여기서 빌드해 Cloudflare에 직접 올린다(wrangler pages deploy).
 #     직접 올리기는 Git 빌드 500번에 세지 않는다.
 #   - dev에 무언가 병합될 때마다 미리보기 주소(https://dev.dongnekokkok.pages.dev, 검색 차단)에 올려 미리 볼 수 있다.
 #   - 누군가 main에 바로 병합해도 그 커밋을 여기서 빌드해 사이트에 올린다(Git 빌드 한도와 상관없음).
@@ -16,8 +16,9 @@ on:
   push:
     branches: [main, dev]
   schedule:
-    - cron: '7 4 * * *' # 13:07 한국 시각 묶음 배포
-    - cron: '7 12 * * *' # 21:07 한국 시각 묶음 배포
+    - cron: '0 3 * * *' # 12:00 한국 시각 묶음 배포(점심)
+    - cron: '30 9 * * *' # 18:30 한국 시각 묶음 배포(퇴근 후)
+    - cron: '0 14 * * *' # 23:00 한국 시각 묶음 배포(밤 작업은 아침 전에)
   workflow_dispatch:
     inputs:
       what:
