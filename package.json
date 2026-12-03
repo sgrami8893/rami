@@ -31,6 +31,7 @@
     "build-cctv": "node scripts/build-cctv.ts",
     "geo-toilets": "node --max-old-space-size=6144 scripts/geo-toilets.ts",
     "data-freshness": "node scripts/data-freshness.ts",
+    "check-built": "node scripts/check-built.ts",
     "check-consistency": "node --max-old-space-size=4096 scripts/check-consistency.ts",
     "fetch-loan": "node scripts/fetch-loan.ts",
     "pc-refresh": "node --env-file-if-exists=.env scripts/pc-refresh.ts",
