@@ -4,7 +4,7 @@ import { dv } from './dv.ts';
 import { onPage, noteUrl } from './soft-nav.ts';
 import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
-import { countIn, pyIn, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
+import { countIn, pyIn, budgetShare, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { ICONS } from '../lib/icons.ts';
 import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, fromPlace, carMin, km, routeLinks, type Subway } from './kok-commute.ts';
@@ -33,12 +33,7 @@ const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; re
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 const star = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.star}</svg>`;
 // 예산 안 거래의 몫을 '10건 중 N건'으로(2026-12-01 '그저 데이터' 빼기: 큰 동일수록 커지는 건수 대신 동끼리 견줄 수 있는 몫)
-const share = (h: number, all: number) => {
-  if (!all || !h) return '예산 안 거래 없음';
-  if (all < 5) return `거래 ${all}건 중 <b>${h}건</b> 예산 안`;
-  const n = Math.round((h / all) * 10);
-  return n < 1 ? '예산 안 집이 <b>드물어요</b>' : `10건 중 <b>${n}건</b> 예산 안`;
-};
+const share = budgetShare;
 const kokHref = (r: Row) => { const p = r[4].split('/').filter(Boolean); return p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : null; };
 
 let rowsP: Promise<{ period: string; d: Row[] }> | null = null;

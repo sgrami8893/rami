@@ -63,3 +63,11 @@ export function pyIn(m: KokMore | null, code: string, t: KokType, k: 'j' | 'w', 
   const v = a.w[di * MORE_WM.length + mi];
   return v ? { py: v, approx: false } : null;
 }
+
+/** 예산 안 거래의 몫 한 마디(동네 찾기 목록·카드·동 화면이 같은 말을 쓰게, 개선 15). '10건 중 N건'. 거래 5건 미만이면 건수 그대로 */
+export function budgetShare(h: number, all: number) {
+  if (!all || !h) return '예산 안 거래 없음';
+  if (all < 5) return `거래 ${all}건 중 <b>${h}건</b> 예산 안`;
+  const n = Math.round((h / all) * 10);
+  return n < 1 ? '예산 안 집이 <b>드물어요</b>' : `10건 중 <b>${n}건</b> 예산 안`;
+}
