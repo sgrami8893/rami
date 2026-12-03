@@ -66,7 +66,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: strin
 /** 만원 → '1억 3,000만' */
 const amt = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
 const short = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
-const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
+export const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
 const lastDeal = (b: Bld) => b.units.flatMap((u) => u.deals).filter((d) => d.m === b.last).sort((a, c) => c.dep - a.dep)[0];
 const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${short(d.dep)}/${d.mon}` : `전세 ${amt(d.dep)}`);
 

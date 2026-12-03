@@ -1,15 +1,13 @@
 ---
-// 동네콕콕 로고(2026-12-01 사용자 확정 'A1'): 유칼립투스 정사각형 판에 흰 글자 '동네 / 콕콕' 2×2, 콕콕 위 흰 방점 두 개.
-// 비율 고정: 모서리 반지름 = 한 변의 24%, 글자 크기 29%, 줄 사이 12%, 굵기 760, 방점 지름 0.13em(글자 위 0.22em).
-// 16px 파비콘은 글자가 안 읽혀서 방점 두 점만(public/favicon.svg). 머리말은 이름이 두 번 나오지 않게 가로 글자 + 방점(BaseLayout .wm).
+// 동네콕콕 로고(2026-12-03 사용자 확정 'V3 언덕에서 돋음'): 유칼립투스 둥근 판 가운데에 흰 새싹(작은 잎 + 큰 잎)이 작은 언덕에서 돋음.
+// 꽃말 '재생'처럼 새 동네에 다시 뿌리내린다는 뜻. 새싹 그림 범위(x 22~82, y 18~90)를 판 가운데로 옮겨 정렬(translate -2 -4).
+// 비율 고정: 모서리 반지름 = 한 변의 24%, 새싹 = 한 변의 78%. 파비콘(public/favicon.svg)·홈 화면 아이콘(scripts/og/brand.cjs)도 같은 그림.
 // 피할 것: ㅋ 한 글자 로고(타사와 겹침), 얼굴·말풍선·집 모양.
 interface Props { size?: number; class?: string }
 const { size = 48, class: cls = '' } = Astro.props;
 ---
-<span class={`kk-tile ${cls}`} aria-hidden="true" style={`--s:${size}px`}><span><b>동</b><b>네</b><b class="d">콕</b><b class="d">콕</b></span></span>
+<span class={`kk-tile ${cls}`} aria-hidden="true" style={`--s:${size}px`}><svg viewBox="0 0 100 100" focusable="false"><g transform="translate(-2 -4)"><path d="M50 72V52" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 56C50 46 43 39 31 39C31 51 38 57 50 56Z" fill="#fff"/><path d="M50 52C50 33 61 19 82 18C82 39 70 52 50 52Z" fill="#fff"/><path d="M22 90C30 76 70 76 78 90Z" fill="#fff"/></g></svg></span>
 <style>
   .kk-tile { display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .24); background: #3B7366; }
-  .kk-tile > span { display: grid; grid-template-columns: 1fr 1fr; row-gap: calc(var(--s) * .12); font-size: calc(var(--s) * .29); font-weight: 760; line-height: 1; letter-spacing: -0.01em; color: #fff; text-align: center; }
-  .kk-tile b { position: relative; display: block; font-weight: inherit; }
-  .kk-tile b.d::before { content: ''; position: absolute; left: 50%; top: -.22em; width: .13em; height: .13em; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+  .kk-tile > svg { display: block; width: 78%; height: 78%; }
 </style>

@@ -14,6 +14,7 @@ import '../styles/global.css';
 import fontPreload from '../styles/fonts/pretendard/PretendardVariable.subset.91.woff2?url';
 import { JUSO, MAP, NAVER_MAP, SITE_NAME, SITE_URL, ADSENSE, DATA_SOURCES, TOOLS, NOINDEX_ALL, SITE_VERIFICATION, type ToolSlug } from '../config.ts';
 import Logo from '../components/Logo.astro';
+import Wordmark from '../components/Wordmark.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SearchSheet from '../components/v2/SearchSheet.astro';
 import { kiosks } from '../lib/data.ts';
@@ -133,7 +134,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
   <body class="min-h-screen bg-card text-ink antialiased">
     <a href="#main" class="sr-only z-[90] rounded-xl bg-ink px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">본문 바로가기</a>
     <header class="v-hd">
-      <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm">동네<b><i>콕</i><i>콕</i></b></span></a>
+      <a href="/" class="v-logo" aria-label={`${SITE_NAME} 처음으로`}><Logo size={30} class="v-logo-tile" /><span class="wm"><Wordmark height={30} /></span></a>
       <nav aria-label="도구" class="v-tools">
         {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
         <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>

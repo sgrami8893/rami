@@ -398,6 +398,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 화면 넓이에 비례(PC 1280×760 기준 32개, 폰은 10개 안팎): 작은 화면에 알약이 빽빽하지 않게
   const bldCap = () => { const z = map.getSize(); return Math.max(10, Math.round((32 * z.x * z.y) / (1280 * 760))); };
   let bldSpan = 36;
+  let bldFrom = '';
   type Fns = typeof import('../rent-bld.ts');
   let fns: Fns | null = null;
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
@@ -406,7 +407,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 폰(마우스 올리기 없음)은 알약 위 줄에 건물 이름도(2026-12-03 사용자 '모바일은 핀에 이름도'). 괄호 지번은 빼고 7자까지, 이름이 지번뿐이면 안 붙임
   const touch = () => matchMedia('(hover: none)').matches;
   const nameOf = (b: B) => { const n = (b.name || '').replace(/\([^)]*\)/g, '').trim(); return !n ? '' : n.length > 7 ? `${n.slice(0, 6)}…` : n; };
-  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label), p.area.length * 8 + 22, touch() ? Math.max(nameOf(b).length * 12 + 22, p.area.length * 7 + p.label.length * 10 + 30) : 0); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
+  const pillW = (b: B) => { const p = pillOf(b); return Math.max(estW(p.label) + 4, p.area.length * 8 + 34, touch() ? nameOf(b).length * 12 + 34 : 0); }; // 면적 줄 '59㎡·18평'이 더 길 수 있음
   // 알약 v4: 숫자는 진하게, 단위(억·만·곳·건)는 작고 옅게
   // 알약은 다시 배치할 때 그대로인 것은 그 자리에 두고(깜빡임 없음), 새로 생긴 것만 살짝 커지며 나타나고 빠지는 것은 흐려지며 사라진다
   // (2026-11-30 사용자 '전월세도 주차장처럼 애니메이션으로 접히고 펼쳐지게')
@@ -416,7 +417,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let ownerLL = new Map<string, Leaflet.LatLng>();
   const markerId = new WeakMap<Leaflet.Marker, string>();
   const slide = (m: Leaflet.Marker, from: Leaflet.LatLng, to: Leaflet.LatLng, out: boolean) => {
-    const pin = m.getElement()?.querySelector<HTMLElement>('.kk-pin');
+    const pin = m.getElement()?.querySelector<HTMLElement>('.kk-lf');
     if (!pin) return false;
     const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
     const d = out ? b.subtract(a) : a.subtract(b);
@@ -438,6 +439,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (to && slide(m, m.getLatLng(), to, true)) { el.style.pointerEvents = 'none'; setTimeout(() => bldGroup.removeLayer(m), 320); continue; }
     el.classList.add('kk-out'); setTimeout(() => bldGroup.removeLayer(m), 320);
   } };
+  // 잎 핀(2026-12-03 사용자 Y2): 맨 위 초록 띠(보통 = 넓이, 올림·고름 = 이름 · 3년 N건 · +N ›) + 큰 값 + 올림 때만 '넓이 · 최근 거래'.
+  // 폰은 마우스 올리기가 없으니 띠에 이름, 값 아래에 넓이(2026-12-03 '모바일은 핀에 이름도')
+  const leafHtml = (g: { items: B[] }, one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string, nMore: number, on: boolean) => {
+    const t = touch(), nm = one ? nameOf(b) : '';
+    const head = one ? (t && nm ? esc(nm) : pl.area) : `같은 자리 ${g.items.length}곳`;
+    const hov = one ? `${esc(b.name || '이름 없는 건물')} · 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳`;
+    const last = one && bldFrom && Number.isFinite(b.last) ? `최근 거래 <b>${fns?.ymText(bldFrom, b.last) ?? ''}</b>` : '';
+    const sub = !one ? '' : t ? (nm ? pl.area : '') : [pl.area, last].filter(Boolean).join(' · ');
+    return `<span class="kk-lf kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${head}</span><span class="kk-h2">${hov}</span>${nMore ? `<em class="kk-more" aria-hidden="true">+${nMore}</em>` : ''}<i class="kk-ar" aria-hidden="true">›</i></span><b class="kk-v">${unit(label)}</b>${sub ? `<small class="kk-s">${sub}</small>` : ''}</span></span>`;
+  };
   const layoutBld = () => {
     ol?.draw(bldList, activeBld);
     const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
@@ -448,9 +459,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
     type G = { pt: Leaflet.Point; w: number; items: B[]; up?: boolean };
     // 한 건물 알약은 점 위로 서고(말풍선), 묶음은 점 가운데에 놓인다 → 겹침 판정은 실제 그려지는 가운데로(2026-11-30 겹침 수정)
-    const cy = (g: G) => g.pt.y - (g.up ? 34 : 0);
+    // 잎 핀은 왼쪽 아래 끝이 자리라 카드가 점의 오른쪽 위에 놓인다(가운데 = 점 + (너비/2, -24))
+    const cy = (g: G) => g.pt.y - 24, cx = (g: G) => g.pt.x + g.w / 2;
     const boxes: G[] = [];
-    const hit = (pt: Leaflet.Point, w: number, one = true) => { const y = pt.y - (one ? 34 : 0); return boxes.some((x) => Math.abs(x.pt.x - pt.x) < (x.w + w) / 2 + 18 && Math.abs(cy(x) - y) < 50); }; // +N 배지 자리까지
+    const hit = (pt: Leaflet.Point, w: number) => { const x0 = pt.x + w / 2, y = pt.y - 24; return boxes.some((x) => Math.abs(cx(x) - x0) < (x.w + w) / 2 + 10 && Math.abs(cy(x) - y) < 54); };
     const rest: { b: B; pt: Leaflet.Point }[] = [];
     // 고른 종류(전세/월세) 거래가 없는 건물은 찍지 않는다: 알약은 늘 '가격' 한 형식(2026-11-30 사용자 '어떤 건 돈, 어떤 건 건수')
     const vis = bldList.filter((b) => view.contains([b.lat!, b.lng!]) && (b.id === activeBld || (!pillOf(b).dim && pillOf(b).ok))); // 가격 범위 밖 건물도 찍지 않음
@@ -487,7 +499,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const old = prev.get(key);
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
-        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: `<span class="kk-pin kk-b2 kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-x" aria-hidden="true"><b>${esc(one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${g.items.length}곳`)}</b>${one ? `<small>${esc(b.dong)} ${esc(b.jibun)} · 3년 ${b.n}건</small>` : ''}</span>${one && nameOf(b) ? `<u class="kk-nm">${esc(nameOf(b))}</u>` : ''}${one && pl.area ? `<s>${pl.area}</s>` : ''}<b>${unit(label)}</b>${more.length ? `<em class="kk-more" aria-hidden="true">+${more.length}</em>` : ''}<i class="kk-d"></i></span>` }) });
+        icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: leafHtml(g, one, b, pl, label, more.length, on) }) });
       m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
       m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
@@ -566,7 +578,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       raf = 0;
       if (my !== bldSeq || vl() !== 'bld') return;
       const ok = got.filter((x): x is NonNullable<typeof x> => !!x);
-      if (ok.length) bldSpan = ok[0].span;
+      if (ok.length) { bldSpan = ok[0].span; bldFrom = ok[0].from; }
       bldList = ok.flatMap((x) => x.list).filter((b) => b.t === t && b.lat !== null && b.lng !== null).sort((a, b) => b.recent - a.recent || b.n - a.n);
       layoutBld();
     };
