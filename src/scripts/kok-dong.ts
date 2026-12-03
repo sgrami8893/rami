@@ -3,13 +3,14 @@
 import { dv } from './dv.ts';
 import { onPage } from './soft-nav.ts';
 import { announce } from './copy.ts';
-import { toast } from './ui/toast.ts';
+import { toast, josa } from './ui/toast.ts';
 import { setTour, type TourPt } from './map/tour.ts';
 import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { clock } from '../lib/clock.ts';
 import { kcSeg, esc as kesc } from '../lib/kc.ts';
+import { getMyDong, setMyDong } from './my-dong.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -26,7 +27,10 @@ function mount(root: HTMLElement) {
   const P = new URLSearchParams(location.search);
   const qs = location.search;
   // 목록·옆 동네로 갈 때 조건을 그대로
-  root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-kok-back], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
+  root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
+  // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
+  const back = root.querySelector<HTMLAnchorElement>('[data-kok-back]');
+  if (back && P.toString()) { back.href = `/kok/${qs}`; const t = back.querySelector('span'); if (t) t.textContent = '동네 찾기'; }
   // 담기 버튼은 둘(내 조건 칸, 맨 아래 '끝까지 봤어요' 칸): 같은 상태로 함께 바뀐다
   const adds = [...root.querySelectorAll<HTMLButtonElement>('[data-add]')];
   let cand: string[] = [];
@@ -40,6 +44,7 @@ function mount(root: HTMLElement) {
     try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 그대로 */ }
     paintAdd();
   }));
+  mineBtn(root, code, name);
   tourSeg(root);
   kcToggle(root);
   homeLink(root, P);
@@ -111,6 +116,22 @@ function mount(root: HTMLElement) {
 
 /** '이 동네 집 구경하기'(2026-12-02 B안): 동네 찾기 조건(ht·k·dep·mon)을 전월세 화면의 유형(t)·가격 범위(pj 또는 pd·pm)로 바꿔 넘긴다.
  *  동네 찾기 조건(to·by·pr…)도 그대로 붙여 그 화면의 '바꾸기'가 동네 찾기로 돌아오게. 원룸·다가구는 건물별 자료가 없어 카드를 숨긴다 */
+/** '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에. 다시 누르면 풀린다. 다른 동이 우리 동네였으면 이 동으로 바뀐다 */
+function mineBtn(root: HTMLElement, code: string, name: string) {
+  const b = root.querySelector<HTMLButtonElement>('[data-mine]');
+  if (!b || !code) return;
+  const label = b.querySelector('span')!;
+  const paint = () => { const on = getMyDong()?.code === code; b.setAttribute('aria-pressed', String(on)); label.textContent = on ? '우리 동네' : '우리 동네로'; };
+  paint();
+  b.addEventListener('click', () => {
+    const was = getMyDong();
+    if (was?.code === code) { if (setMyDong(null)) toast(`${name}${josa(name, '을', '를')} 우리 동네에서 뺐어요. 첫 화면은 처음 모습으로 열려요.`); }
+    else if (!setMyDong({ code, name, href: location.pathname })) { toast('이 브라우저에서는 저장할 수 없어요. 사생활 보호 창이면 일반 창에서 해 주세요.'); return; }
+    else toast(was ? `우리 동네를 ${name}${josa(name, '으로', '로')} 바꿨어요. 다음부터 첫 화면이 ${name}에서 열려요.` : `다음부터 첫 화면이 ${name}에서 열려요. 다시 누르면 풀려요.`);
+    paint();
+  });
+}
+
 function homeLink(root: HTMLElement, P: URLSearchParams) {
   const a = root.querySelector<HTMLAnchorElement>('[data-home]');
   if (!a) return;

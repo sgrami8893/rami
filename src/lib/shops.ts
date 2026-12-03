@@ -1,6 +1,6 @@
 // 걸어서 닿는 생활 가게(2026-12-02): 동 가운데에서 종류마다 가장 가까운 곳 + 걸어서 약 N분(어림). 자료 scripts/fetch-shops.ts(매달, shop-data.yml).
 // 개수는 세지 않는다('그저 데이터' 원칙). 15분 안에 없으면 없다고 사실대로. 파일이 없으면 칸이 사라진다.
-import { SHOP_ORDER, SHOP_NAME, MART, shopName, closeLabel, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
+import { SHOP_ORDER, ONLY_NEAR, SHOP_NAME, MART, shopName, closeLabel, type ShopKind, type ShopRow } from '../../scripts/lib/shops.ts';
 import { walkMin, WALK_MAX } from '../../scripts/lib/tour.ts';
 const files = import.meta.glob<{ default: { at?: string; rows: ShopRow[] } }>('../data/life/shops.json', { eager: true });
 const data = files['../data/life/shops.json']?.default ?? null;
@@ -20,7 +20,7 @@ export function shopsNear(c: [number, number] | null | undefined): ShopNear[] {
     const d = meters(c, [r[2], r[3]]), b = best.get(r[0]);
     if (!b || d < b.d) best.set(r[0], { r, d });
   }
-  return SHOP_ORDER.map((k) => {
+  return SHOP_ORDER.filter((k) => !ONLY_NEAR.has(k) || (best.has(k) && walkMin(best.get(k)!.d) <= WALK_MAX)).map((k) => {
     const b = best.get(k), min = b ? walkMin(b.d) : null;
     return b && min! <= WALK_MAX ? { k, label: SHOP_NAME[k], n: k === 'lib' ? b.r[1] : shopName(b.r[1]), min, lat: b.r[2], lng: b.r[3], close: k === 'lib' ? closeLabel(b.r[4]) : null } : { k, label: SHOP_NAME[k], n: null, min: null };
   });
@@ -30,6 +30,8 @@ export function shopSources(list: ShopNear[]) {
   const date = SHOP_AT ?? '미상';
   return [
     { name: '소상공인시장진흥공단 상가(상권)정보(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('상가(상권)정보'), label: '수집일', date },
+    nights.length > 0 && list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 서울형 소아의료체계 구축 현황', url: 'https://data.seoul.go.kr/dataList/OA-23002/S/1/datasetView.do', label: '수집일', date },
+    list.some((s) => s.k === 'bike') && { name: '서울 열린데이터광장 공공자전거 대여소 정보', url: 'https://data.seoul.go.kr/dataList/OA-21235/S/1/datasetView.do', label: '수집일', date },
     list.some((s) => s.k === 'kids') && { name: '건강보험심사평가원 병원정보서비스(공공데이터포털)', url: 'https://www.data.go.kr/tcs/dss/selectDataSetList.do?keyword=' + encodeURIComponent('병원정보서비스'), label: '수집일', date },
   ].filter(Boolean) as { name: string; url: string; label: string; date: string }[];
 }
@@ -48,8 +50,9 @@ export type ShopCover = { k: ShopKind; label: string; t: number; share: number; 
 export const COVER_MIN_HOMES = 10;
 export function shopsCover(homes: [number, number][]): ShopCover[] {
   if (!data || homes.length < COVER_MIN_HOMES) return [];
-  return SHOP_ORDER.filter((k) => k !== 'mart' && k !== 'daiso').map((k) => {
+  return SHOP_ORDER.filter((k) => k !== 'mart' && k !== 'daiso' && k !== 'cafe').map((k): ShopCover | null => {
     const ms = homes.map((h) => nearestMin(k, h));
+    if (ONLY_NEAR.has(k) && !ms.some((m) => m != null && m <= WALK_MAX)) return null;
     const pct = (t: number) => Math.round((100 * ms.filter((m) => m != null && m <= t).length) / ms.length);
     const t = pct(5) >= 50 ? 5 : pct(10) >= 50 ? 10 : 15;
     const share = pct(t);
@@ -65,5 +68,16 @@ export function shopsCover(homes: [number, number][]): ShopCover[] {
       if (n?.n) note = `가까운 곳 ${n.n}${n.close ? ` · 평일 ${n.close}까지` : ''}`;
     }
     return { k, label: SHOP_NAME[k], t, share, text, far: note };
-  });
+  }).filter((x): x is ShopCover => x != null);
+}
+
+/** 밤·휴일 아이 진료(2026-12-03, 서울만): 서울형 소아의료체계 기관 중 가장 가까운 곳. 5km 넘으면 null(서울 밖은 자료가 없어 줄을 뺀다) */
+export type KidsNight = { n: string; km: number; hours: string | null; lat: number; lng: number };
+const nights = (data?.rows ?? []).filter((r) => r[0] === 'knight');
+export function kidsNight(c: [number, number] | null | undefined): KidsNight | null {
+  if (!c) return null;
+  let best: ShopRow | null = null, bd = Infinity;
+  for (const r of nights) { const d = meters(c, [r[2], r[3]]); if (d < bd) { bd = d; best = r; } }
+  if (!best || bd > 5000) return null;
+  return { n: best[1], km: Math.round(bd / 100) / 10, hours: best[4] ? String(best[4]).replace(/토일공/g, '토·일·공휴일').replace(/(^|[^·])일공/g, '$1일·공휴일') : null, lat: best[2], lng: best[3] };
 }
