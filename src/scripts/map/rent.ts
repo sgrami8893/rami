@@ -723,7 +723,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
       L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
-    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i>${esc(d.n)}</span>` }) }).addTo(map);
+    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
   }, sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
