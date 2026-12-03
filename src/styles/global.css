@@ -930,7 +930,7 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg:first-child { flex: none; }
 }
 .v-place .pop-grid a .pop-hd { margin-top: 1px; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--color-brand); }
-.kk-cctv .mv-bpin-wrap:not(.kk-out):not(:hover):not(:focus-within) { opacity: .3; transition: opacity .2s; } /* CCTV 켤 때 점이 보이게 */
+/* (2026-12-03) CCTV 켤 때 건물 값 핀을 30%로 흐리게 하던 것 뺌: CCTV가 가까이선 잎 아이콘이라 건물 핀에 묻히지 않는다 */
 .mv-bpin-wrap.kk-out { opacity: 0; transition: opacity .3s ease-in; pointer-events: none; }
 /* 고른 주차장: 면 색은 범례 그대로(잉크 + 요금 구분 배지), 고른 표시는 흰 틈 + 살구 고리(2026-11-30 사용자 '누르면 색이 달라 범례와 안 맞음') */
 html .map-hit.is-active .kk-pin.kk-p:not(.is-grp):not(.is-dim) { --kk-bg: #1D2026; --kk-stem: #1D2026; background: #1D2026; color: #fff;
@@ -3218,3 +3218,48 @@ html .leaflet-map-pane .leaflet-marker-icon.kk-out { opacity: 0; transition: opa
   html.msheet[data-sheet="full"]:not(:has(#main .v-place)) .v-hd { visibility: visible; }
   html.msheet[data-sheet="full"]:not(:has(#main .v-place)) #main { padding-top: calc(72px + env(safe-area-inset-top)); }
 }
+
+/* ── 두 줄 잎 핀(2026-12-03 사용자 '핀들 한 줄짜리는 웬만하면 두 줄로'): 첫 화면 이름표(.ex-lbl)와 같은 틀.
+   윗줄 유칼립투스 띠 = 이름(동·시군구·가게), 아랫줄 연초록 속 = 핵심 값. 고르거나 올리면 띠만 진해짐 ── */
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x):not(.kk-card) { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden;
+  border-radius: 18px 3px 18px 3px / 22px 3px 22px 3px; background: #E6F1EC; color: #1F3D36; box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px rgb(20 40 34 / .2)) drop-shadow(0 3px 6px rgb(20 40 34 / .13)); }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x):not(.kk-card) > s { display: block; padding: 3px 12px 2px 14px; background: #3B7366; color: #fff; text-align: left; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; letter-spacing: 0; opacity: 1; white-space: nowrap; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x):not(.kk-card) > b { display: block; padding: 3px 12px 4px 12px; text-align: center; font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: #1F3D36; white-space: nowrap; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x):not(.kk-card) > b small { color: #4F7A6E; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x):not(.kk-card):not(:has(> b)) > s { padding: 4px 12px 5px 14px; }
+html body .mv-lbl-wrap.leaflet-interactive:hover .kk-area.kk-tl:not(#kk-x):not(.kk-card) > s, html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-sel:not(.kk-card) > s { background: #1F4A40; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) { background: #fff; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > s { background: #8A9A95; }
+html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > b { color: #6B7684; }
+html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
+/* 생활 지도 장소 핀: 윗줄 = 이름(묶음은 'N곳'), 아랫줄 = 아이콘 + 값 */
+.map-hit .kk-pl { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 0; padding: 0; overflow: hidden; border-radius: 16px 3px 16px 3px / 20px 3px 20px 3px; max-width: 190px; }
+.map-hit .kk-pl > .nm, .map-hit .kk-pl > .nm[class] { display: block; order: -1; grid-column: 1 / -1; width: max-content; min-width: 100%; max-width: 170px; box-sizing: border-box; padding: 3px 12px 2px 12px; background: #3B7366; color: #fff; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.map-hit .kk-pl > .kk-pi { width: 20px; height: 20px; margin: 4px 5px 4px 6px; }
+.map-hit .kk-pl > b { margin: 0 12px 0 0; text-align: left; }
+.map-hit .kk-pl > em { display: none; }
+.map-hit .kk-pl.kk-free > .nm { background: #1F4A40; }
+.map-hit.is-active .kk-pl { background: #E6F1EC; }
+.map-hit.is-active .kk-pl > .nm { background: #1F4A40; color: #fff; }
+.map-hit.is-active .kk-pl b, .map-hit.is-active .kk-pl b small { color: #1F3D36; }
+.map-hit.is-active .kk-pl .kk-pi { background: #3B7366; color: #fff; }
+@media (hover: hover) { .map-hit:hover .kk-pl > .nm { background: #1F4A40; } }
+/* 아이콘 버튼 말풍선(src/scripts/ui/icon-tip.ts): 숲 초록 판 + 흰 글자, 둥근 모서리, 짧게 떠오름 */
+.kk-itip { position: fixed; left: 0; top: 0; z-index: 3000; pointer-events: none; padding: 6px 10px; border-radius: 10px; background: #1F3D36; color: #fff;
+  font-size: calc(13px * min(var(--fs, 1), 1.15)); font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 4px 14px rgb(20 40 34 / .22);
+  opacity: 0; transition: opacity .08s ease; }
+.kk-itip.is-on { opacity: 1; }
+.kk-itip::after { content: ''; position: absolute; width: 8px; height: 8px; background: #1F3D36; transform: rotate(45deg); }
+.kk-itip[data-side="l"]::after { right: -3px; top: 50%; margin-top: -4px; border-radius: 0 2px 0 0; }
+.kk-itip[data-side="b"]::after { top: -3px; left: 50%; margin-left: -4px; }
+.kk-itip[data-side="t"]::after { bottom: -3px; left: 50%; margin-left: -4px; }
+@media (prefers-reduced-motion: reduce) { .kk-itip { transition: none; } }
+/* 폰 지도 오른쪽 동그라미 버튼 사이를 띄움(2026-12-03 사용자 '너무 붙어 있다') */
+@media (max-width: 1023px) { .map-pane .mv-tools { gap: 12px; } .map-pane .mv-tools .mv-t + .mv-t { margin-top: 0; } }
+/* 생활 편의 겹쳐 보기 종류별 색(파랑 없이 유칼립투스와 어울리게): 약국 유칼립투스 · 주차장 보랏빛 회색 · 화장실 황토 · CCTV 산딸기 */
+.lo-pin.lo-pharmacy { background: #3B7366; } .lo-pin.lo-parking { background: #5C5470; } .lo-pin.lo-toilet { background: #9A6A2A; } .lo-pin.lo-cctv { background: #8A4B5C; }
+.map-pane .lo-btn[data-lo="pharmacy"] svg { color: #3B7366; } .map-pane .lo-btn[data-lo="parking"] svg { color: #5C5470; } .map-pane .lo-btn[data-lo="toilet"] svg { color: #9A6A2A; } .map-pane .lo-btn[data-lo="cctv"] svg { color: #8A4B5C; }
+.lo-far .lo-pin { width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; filter: none; }
+.lo-far .lo-pin svg { display: none; }
+.lo-far .lo-pin::before { content: ''; position: absolute; inset: -7px; }
