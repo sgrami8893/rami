@@ -39,7 +39,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
   <section class="mt-5" aria-labelledby="kokd-shops">
     <h2 id="kokd-shops" class="kokd-h">걸어서 닿는 생활 <small>동 가운데에서 · 가장 가까운 곳 · 어림</small></h2>
     <ul class="ds mt-2">
-      {list.map((s) => {
+      {list.filter((s) => s.k !== 'cafe').map((s) => {
         const ic = <span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC[s.k]} /></span>;
         return s.n
           ? <li><a class="ds-i" href={href(s)} target="_blank" rel="noopener">{ic}<span class="ds-k">{s.label}</span><b class="ds-m">{s.min}분</b><span class="ds-n">{s.n}{s.close && ` · 평일 ${s.close}까지`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>

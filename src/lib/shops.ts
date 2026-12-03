@@ -50,7 +50,7 @@ export type ShopCover = { k: ShopKind; label: string; t: number; share: number; 
 export const COVER_MIN_HOMES = 10;
 export function shopsCover(homes: [number, number][]): ShopCover[] {
   if (!data || homes.length < COVER_MIN_HOMES) return [];
-  return SHOP_ORDER.filter((k) => k !== 'mart' && k !== 'daiso').map((k): ShopCover | null => {
+  return SHOP_ORDER.filter((k) => k !== 'mart' && k !== 'daiso' && k !== 'cafe').map((k): ShopCover | null => {
     const ms = homes.map((h) => nearestMin(k, h));
     if (ONLY_NEAR.has(k) && !ms.some((m) => m != null && m <= WALK_MAX)) return null;
     const pct = (t: number) => Math.round((100 * ms.filter((m) => m != null && m <= t).length) / ms.length);
