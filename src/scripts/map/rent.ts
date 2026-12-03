@@ -638,15 +638,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 창밖·밤길(2026-12-03 B안): 건물을 열면 200m 원(걸어서 3분)과 가장 가까운 지상 철길까지 선·거리. 업소 자리는 그리지 않는다
   const nightL = L.layerGroup().addTo(map);
   if (!map.getPane('kk-night')) { const pn = map.createPane('kk-night'); pn.style.zIndex = '435'; pn.style.pointerEvents = 'none'; } // 건물 칠(410~430) 위
-  type NightT = [number, string, number, number, number, string, number];
+  type NightT = [number, string, number, number, number, string, number, number?, number?];
   const drawNight = (d: { lat: number | null; lng: number | null; night?: NightT | null } | null) => {
     nightL.clearLayers();
     if (d?.lat != null && d.lng != null && d.night) {
-      const c: [number, number] = [d.lat, d.lng], [rm, , rla, rln] = d.night;
+      const c: [number, number] = [d.lat, d.lng], [rm, , rla, rln, , , , fla, fln] = d.night;
       L.circle(c, { pane: 'kk-night', radius: 200, interactive: false, color: '#3B7366', weight: 1.5, opacity: 0.8, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.05 }).addTo(nightL);
       if (rm && rm <= 300) {
-        const q: [number, number] = [rla, rln], mid: [number, number] = [(c[0] + q[0]) / 2, (c[1] + q[1]) / 2];
-        L.polyline([c, q], { pane: 'kk-night', interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9 }).addTo(nightL);
+        const o: [number, number] = fla != null && fln != null ? [fla, fln] : c, q: [number, number] = [rla, rln], mid: [number, number] = [(o[0] + q[0]) / 2, (o[1] + q[1]) / 2];
+        L.polyline([o, q], { pane: 'kk-night', interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9 }).addTo(nightL);
         L.circleMarker(q, { pane: 'kk-night', interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(nightL);
         L.marker(mid, { interactive: false, keyboard: false, zIndexOffset: 1200, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-night-d" style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap">철길 ${rm >= 1000 ? (rm / 1000).toFixed(1) + 'km' : Math.max(10, Math.round(rm / 10) * 10) + 'm'}</span>` }) }).addTo(nightL);
       }

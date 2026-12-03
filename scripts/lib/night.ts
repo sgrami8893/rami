@@ -40,8 +40,10 @@ export function tm5174(x: number, y: number): LL {
 }
 
 // ===== OSM 선 고르기 =====
-/** 땅 밑(터널·덮개·지하)은 창밖 소리와 상관없어 뺀다 */
-export const underground = (t: Record<string, string | undefined>) => (!!t.tunnel && t.tunnel !== 'no') || (!!t.covered && t.covered !== 'no') || t.location === 'underground' || Number(t.layer || 0) < 0;
+/** 땅 밑(터널·덮개·지하)은 창밖 소리와 상관없어 뺀다.
+ *  layer가 음수인 것만으로는 빼지 않는다: 땅을 파낸 길(굴착)·고가 아래를 지나는 지상 철길도 layer=-1로 그린다
+ *  (2026-12-03 사용자 확인: 안양역~명학역 1호선(경부선)이 layer=-1이라 빠져서 '500m 밖'으로 나왔다). 지하철만 layer 음수를 땅 밑으로 본다 */
+export const underground = (t: Record<string, string | undefined>) => (!!t.tunnel && t.tunnel !== 'no') || (!!t.covered && t.covered !== 'no') || t.location === 'underground' || (t.railway === 'subway' && Number(t.layer || 0) < 0);
 /** 지상 철길: 일반 철도·지하철 지상 구간·경전철. 차량기지 옆선(service)·폐선은 뺀다 */
 export const keepRail = (t: Record<string, string | undefined>) => /^(rail|subway|light_rail)$/.test(t.railway || '') && !t.service && !underground(t);
 /** 큰 도로: 고속도로·자동차 전용도로(motorway·trunk, 연결로 제외) */
@@ -107,8 +109,28 @@ export class PointIndex {
 }
 export const RAIL_MAX = 500, ROAD_MAX = 500, BAR_R = 200;
 /** 건물 '창밖·밤길' 칸: [철길 m, 철길 이름, 철길 점 위도, 경도, 큰 도로 m, 도로 이름, 200m 안 유흥·단란주점 수]. 500m 밖이면 m = 0 */
-export type Night = [number, string, number, number, number, string, number];
-export function nightOf(ix: { rail: LineIndex; road: LineIndex; bars: PointIndex | null }, lat: number, lng: number): Night {
-  const r = ix.rail.nearest(lat, lng, RAIL_MAX), d = ix.road.nearest(lat, lng, ROAD_MAX);
-  return [r ? Math.max(1, r[0]) : 0, r ? r[1] : '', r ? r[2] : 0, r ? r[3] : 0, d ? Math.max(1, d[0]) : 0, d ? d[1] : '', ix.bars ? ix.bars.count(lat, lng, BAR_R) : -1];
+/** [철길 m, 철길 이름, 철길 점 위도, 경도, 큰 도로 m, 도로 이름, 200m 안 업소 수(-1 = 자료 없음), 철길에 가장 가까운 건물 외곽 점 위도, 경도(외곽선 있을 때)] */
+export type Night = [number, string, number, number, number, string, number, number?, number?];
+/** 외곽선 꼭짓점 사이를 약 step m마다 채운 점들([위도, 경도, …]). 선분 가운데가 철길에 가장 가까울 수도 있어서 */
+export function densify(ring: [number, number][], step = 8): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length]; out.push(a);
+    const [ax, ay] = xy(a[0], a[1]), [bx, by] = xy(b[0], b[1]), n = Math.floor(Math.hypot(bx - ax, by - ay) / step);
+    for (let k = 1; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}
+/** 거리는 건물 외곽선(있으면)에서 잰다(2026-12-03 사용자: 철길·도로 거리는 폴리곤 기준, 200m 원·업소 수는 건물 가운데 점 기준) */
+export function nightOf(ix: { rail: LineIndex; road: LineIndex; bars: PointIndex | null }, lat: number, lng: number, shape?: [number, number][][]): Night {
+  const pts = shape?.length ? shape.flatMap((r) => densify(r)) : [];
+  const near = (li: LineIndex, max: number) => {
+    let best: [number, string, number, number] | null = null, from: [number, number] | null = null;
+    for (const [la, lo] of pts.length ? pts : [[lat, lng] as [number, number]]) { const r = li.nearest(la, lo, max); if (r && (!best || r[0] < best[0])) { best = r; from = [la, lo]; } }
+    return { best, from };
+  };
+  const { best: r, from } = near(ix.rail, RAIL_MAX), { best: d } = near(ix.road, ROAD_MAX);
+  const out: Night = [r ? Math.max(1, r[0]) : 0, r ? r[1] : '', r ? r[2] : 0, r ? r[3] : 0, d ? Math.max(1, d[0]) : 0, d ? d[1] : '', ix.bars ? ix.bars.count(lat, lng, BAR_R) : -1];
+  if (r && from && pts.length) out.push(Math.round(from[0] * 1e5) / 1e5, Math.round(from[1] * 1e5) / 1e5);
+  return out;
 }
