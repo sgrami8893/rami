@@ -12,7 +12,12 @@ import { dormOf, inTen, DORM_YEAR } from '../../../lib/dorm.ts';
 export function getStaticPaths() { return UNIS.filter((h) => hubLL(h)).map((h) => ({ params: { uni: h.slug }, props: { h } })); }
 const { h } = Astro.props as { h: Uni };
 const dorm = dormOf(h);
-const rows = hubRows(h);
+const all = hubRows(h);
+const ll0 = hubLL(h);
+// 캠퍼스 있는 동(본관 주소의 법정동)을 맨 위로: 역에서 재면 캠퍼스 바로 옆 동이 멀게 나왔다(버그 86). 같은 이름 다른 동을 막으려 역에서 4km 안만
+const near = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 88) < 4;
+const isCamp = (r: (typeof all)[number]) => !!h.camp && r.dong === h.camp && !!ll0 && near(r.ll, ll0);
+const rows = [...all.filter(isCamp), ...all.filter((r) => !isCamp(r))];
 const SHOW = 30;
 // 보증금/월세 한 줄은 지도와 같게 '1.2억/60만'·'6,000/57만'(2026-12-03 버그 찾기 32번: '1억 2,000/60만'은 '만'이 빠져 보였다)
 const amt = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : v.toLocaleString('ko-KR'));
@@ -26,14 +31,14 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
 // 검색어(2026-12-03): '연세대 자취방 동네', '한양대 근처 원룸 월세'처럼 새내기·부모가 집을 정하기 전에 치는 말에 맞춤. 판정 말 없이.
 const title = `${h.short} 자취방 동네 정리 | 통학 ${MAX_MIN}분 안 ${rows.length}곳과 월세 실거래${dorm ? '·기숙사' : ''}`;
 const description = `${h.name}(${h.about})에 다니면 어느 동네에서 자취할 수 있을까요? ${h.st}역에서 지하철·버스로 ${MAX_MIN}분 안 서울·경기·인천 동네 ${rows.length}곳을 통학 짧은 순으로 정리했어요. 동마다 원룸·빌라·오피스텔 월세 실거래 가운데 값(보증금/월세)을 같이 적었어요.${dorm ? ` 기숙사는 재학생의 ${dorm.rate}%가 들어갈 수 있어요(${DORM_YEAR}년 조사).` : ''}`;
-const map = { hub: `${h.st}역`, ll, lab: Object.fromEntries(rows.map((r) => [r.code, `${r.min}분`])) };
+const map = { hub: `${h.st}역`, ll, lab: Object.fromEntries(rows.map((r) => [r.code, isCamp(r) ? '캠퍼스' : `${r.min}분`])) };
 const others = UNIS.filter((x) => x.slug !== h.slug && hubLL(x));
 ---
 <BaseLayout title={title} description={description} crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
   <div id="hub" data-sheet-start="half" data-map={JSON.stringify(map)}>
     <p class="hub-crumb"><a href="/kok/">동네 찾기</a> › 대학 통학</p>
     <h1 class="v-h1">{h.short} 통학,<br class="hub-br" /> 동네별로 보기</h1>
-    <p class="hub-sub">{h.st}역에서 대중교통 {MAX_MIN}분 안 동네 <b>{rows.length.toLocaleString('ko-KR')}곳</b> · 30분 안 {n30}곳 · 통학 짧은 순<br /><small>동마다 월세 실거래 가운데 값(보증금/월세)</small></p>
+    <p class="hub-sub">{h.st}역에서 대중교통 {MAX_MIN}분 안 동네 <b>{rows.length.toLocaleString('ko-KR')}곳</b> · 30분 안 {n30}곳 · 통학 짧은 순<br /><small>통학 시간은 학교가 아니라 {h.st}역까지예요 · 동마다 월세 실거래 가운데 값(보증금/월세)</small></p>
     {/* 2026-12-03 '글보다 그래프': 기숙사는 사람 10명 중 자리 있는 만큼 진하게. 지원 경쟁률은 말풍선으로(한 줄로 줄임) */}
     {dorm && (
       <div class="uni-dorm" tabindex="0" data-kc={JSON.stringify({ t: `${h.short} 기숙사 · ${DORM_YEAR}년 조사`, v: `재학생의 ${dorm.rate}%`, r: dorm.comp > 0 ? [['', '자리 하나에 지원', `${(dorm.comp / 100).toFixed(1)}명`]] : [] })}>
@@ -45,7 +50,7 @@ const others = UNIS.filter((x) => x.slug !== h.slug && hubLL(x));
       {rows.map((r, i) => (
         <li class="hub-it" data-c={r.code} hidden={i >= SHOW}>
           <a class="hub-go" href={r.href}><b>{r.dong}</b><span>{r.sgg}</span></a>
-          <p class="hub-t"><b>{r.min}분</b><small>{r.route || r.how}</small></p>
+          {isCamp(r) ? <p class="hub-t"><b>캠퍼스</b><small>이 동에 있어요</small></p> : <p class="hub-t"><b>{r.min}분</b><small>{r.route || r.how}</small></p>}
           <p class="hub-f">
             {facts(r).length ? facts(r).map(([k, v]) => <span>{k} <b>{v}</b></span>) : <span class="hub-none">월세 거래 적음</span>}
           </p>
