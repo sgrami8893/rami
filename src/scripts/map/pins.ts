@@ -69,7 +69,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 발급기 묶음: 절반 이상 24시간이면 '24시간', 아니면 안에서 가장 늦게까지 여는 시각(예: ~22시) — '발급기'만으론 정보가 없었다(2026-12-01)
     const lateEnd = Math.max(0, ...kids.map((o) => { const t = o.tag ?? ''; if (t.endsWith('자정')) return 24; const d = /새벽 (\d+)시/.exec(t); if (d) return 24 + Number(d[1]); const m = /~(\d+)(?::(\d+))?시?$/.exec(t); return m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : 0; }));
     const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', clinic: '병원', sports: '체육관', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
-    const rep = T === 'sports' ? (kids.some((o) => o.tag === '수영장') ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+    const rep = T === 'sports' ? (kids.filter((o) => o.tag === '수영장').length * 2 > n ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? `${Math.round((mid.v * 5) / 10) * 10 || 10}원/5분` : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
     return { rep, free };
   };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({

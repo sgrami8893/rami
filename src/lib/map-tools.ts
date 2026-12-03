@@ -10,7 +10,7 @@ import type { SidoSlug } from '../../scripts/lib/regions.ts';
 export type ToolKey = 'rent' | 'parking' | 'muin' | 'pharmacy' | 'clinic' | 'sports' | 'toilet';
 type Table = { root: string; sido: Record<string, string>; sgg: Record<string, string> };
 const live = new Set<string>(TOOLS.filter((t) => t.status === 'live').map((t) => t.slug));
-export const TOOL_LABEL: Record<ToolKey, string> = { rent: '전월세', parking: '주차장', muin: '발급기', pharmacy: '약국', clinic: '병원', sports: '체육관·수영장', toilet: '화장실' };
+export const TOOL_LABEL: Record<ToolKey, string> = { rent: '전월세', parking: '주차장', muin: '발급기', pharmacy: '약국', clinic: '병원', sports: '체육관', toilet: '화장실' };
 /** 생활 지도 한 칸으로 묶는 도구(2026-12-01 사용자 '메뉴 묶을 수 있는 건 묶으면서'): 안에서 칩으로 고른다 */
 export const LIFE_TOOLS: ToolKey[] = ['pharmacy', 'clinic', 'sports', 'parking', 'toilet', 'muin']; // 약국 먼저(2026-12-03 사용자), 밤·주말 병원은 약국 옆, 체육관·수영장은 병원 옆(2026-12-03)
 

@@ -229,7 +229,8 @@ const SPORT_KIND: Record<string, string> = { 생활체육관: '체육관', 구�
 async function fetchSports() {
   const { items } = await all((page, n) => SRC.sports(page, n), 1000, 300);
   const rows: (string | number)[][] = [];
-  let notMetro = 0, notPub = 0, closed = 0, otherKind = 0, noXY = 0, noDong = 0;
+  const seenKey = new Set<string>(); // 같은 시설이 두 번 올라온 곳(이름·자리 같음, 2026-12-03 염리생활체육관)은 한 번만
+  let dup = 0, notMetro = 0, notPub = 0, closed = 0, otherKind = 0, noXY = 0, noDong = 0;
   for (const it of items) {
     const sido = pick(it, 'addr_ctpv_nm') || (pick(it, 'faci_road_addr') || pick(it, 'faci_addr')).split(' ')[0];
     if (!/^(서울|경기|인천)/.test(sido)) { notMetro++; continue; }
@@ -241,10 +242,12 @@ async function fetchSports() {
     if (!(lat > 33 && lng > 124)) { noXY++; continue; }
     const dong = idx.find(lat, lng);
     if (!dong) { noDong++; continue; }
+    const key = `${pick(it, 'faci_nm').replace(/\s+/g, '')}@${lat.toFixed(3)},${lng.toFixed(3)}`;
+    if (seenKey.has(key)) { dup++; continue; } seenKey.add(key);
     rows.push([pick(it, 'faci_cd').slice(0, 12), pick(it, 'faci_nm').trim(), r6(lat), r6(lng), dong.c, pick(it, 'faci_road_addr') || pick(it, 'faci_addr'), pick(it, 'faci_tel_no'), kind]);
   }
   rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
-  return { rows, count: rows.length, seen: items.length, notMetro, notPub, closed, otherKind, noXY, noDong };
+  return { rows, count: rows.length, seen: items.length, dup, notMetro, notPub, closed, otherKind, noXY, noDong };
 }
 
 // ───────── 응답 형식 확인 ─────────
