@@ -21,8 +21,8 @@
 | `CF_ANALYTICS_TOKEN`(또는 `CLOUDFLARE_API_TOKEN`에 권한 추가), `CLOUDFLARE_ACCOUNT_ID` | 매주 숫자: Cloudflare Web Analytics 방문 수(권한 Account Analytics Read) | Cloudflare → My Profile → API Tokens | GitHub 비밀값(2026-12-03) | 만료 없음(토큰에 기간을 걸면 그때까지) | 승인(docs/weekly-numbers.md) |
 | `GSC_SA_JSON` | 매주 숫자: 구글 서치 콘솔 검색 실적·URL 검사(읽기 전용 서비스 계정) | Google Cloud 콘솔 서비스 계정 키 + 서치 콘솔 사용자 추가 | GitHub 비밀값(2026-12-03) | 만료 없음. URL 검사 하루 2,000번 중 매주 100번 | 승인 |
 | `SCHOOLINFO_KEY` | 학교알리미 공시 Open API(학교기본정보·학년별 학급별 학생수) — 동 화면 아이 학교 | [schoolinfo.go.kr](https://www.schoolinfo.go.kr) 공시정보 Open API → 인증키 발급(개발계정) | GitHub 비밀값(2026-12-03) | 학교알리미 '나의 정보'에서 확인 | 승인·작업 중(개선 32) |
-| `CHILDCARE_KEY` | 어린이집정보공개포털 Open API(어린이집 위치·정원) — 동 화면 '아이가 있다면' 어린이집 거리(개선 11) | [info.childcare.go.kr](https://info.childcare.go.kr) → 공공데이터 개방(Open API) → 인증키 신청 | 받으면 GitHub 비밀값 | 받은 뒤 확인 | **신청 필요** |
-| `KINDER_KEY` | 유치원알리미 Open API(유치원 기본현황·위치) — 동 화면 '아이가 있다면' 유치원 거리(개선 11) | [e-childschoolinfo.moe.go.kr](https://e-childschoolinfo.moe.go.kr) → 공시정보 Open API → 인증키 신청 | 받으면 GitHub 비밀값 | 받은 뒤 확인 | **신청 필요** |
+| `CHILDCARE_KEY` | 어린이집정보공개포털 Open API(어린이집 위치·정원) — 동 화면 '아이가 있다면' 어린이집 거리(개선 11) | [info.childcare.go.kr](https://info.childcare.go.kr) → 공공데이터 개방(Open API) → '어린이집별 기본정보 조회' 신청 | 받으면 GitHub 비밀값 | 받은 뒤 확인 | **대기**(2026-12-03 신청, 승인 심의 중) |
+| `KINDER_KEY` | 유치원알리미 Open API(유치원 기본현황·위치) — 동 화면 '아이가 있다면' 유치원 거리(개선 11) | [e-childschoolinfo.moe.go.kr](https://e-childschoolinfo.moe.go.kr) → 공시정보 Open API → 인증키 신청(바로 발급) | GitHub 비밀값(2026-12-03) | 유치원알리미 마이페이지 확인 | 승인(일반현황 basicInfo2.do만 씀, kinder-data.yml 매달 5일, #359) |
 | `CHECK_ADMIN_KEY` | 운영자 키(정보 확인 목록, 동네 찾기 통계). 매주 숫자에도 같은 값 | 직접 정한 긴 글자 | Cloudflare Pages 비밀, GitHub 비밀값(매주 숫자용) | 만료 없음 | 승인 |
 
 ## 2. 공공데이터포털 API(키 `DATA_GO_KR_KEY`)
