@@ -882,13 +882,29 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       meMarker = L.marker([pt.lat, pt.lng], { icon: meIcon(L), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(map);
     },
     // 모바일은 지도 화면이 열리면서 크기가 바뀐다: 아직 손대지 않았으면 새 크기로 다시 맞춘다(첫 화면이 확대돼 잘려 보이던 문제)
-    resize() { map.invalidateSize(); if (!touched) void fit(false).then(goBld); },
-    reveal() {
+    resize() { map.invalidateSize(); return touched ? undefined : fit(false).then(goBld); },
+    reveal(tries = 0) {
       // 고른 건물 > 고른 동 순으로, 지금 보이는 칸(가장자리 12% 안쪽) 밖이면 그쪽으로 옮긴다
       const m = activeBld ? bldMarkers.get(activeBld) : null; // 묶음이어도 그 알약 자리
       const d = focus.dong ? dongByK.get(focus.dong) : null;
       const at = m ? m.getLatLng() : d ? (d as unknown as Leaflet.Polygon).getBounds().getCenter() : null;
-      if (at && !map.getBounds().pad(-0.12).contains(at)) map.panTo(at, { animate: !reduced() });
+      if (!at) return;
+      // 고른 동은 경계 가운데가 아니라 화면에 보이는 그 동 이름표(모서리 콕 카드 몸통) 자리로 잰다
+      const selEl = !m ? labelItems.map((it) => it.m.getElement()?.querySelector<HTMLElement>('.kk-area.is-sel')).find((e) => e?.offsetWidth) : null;
+      // 맞춘 뒤 이름표를 다시 그리는 중이면 조금 기다렸다 잰다(경계 가운데로 옮기면 건물 자리로 맞춘 화면이 어긋났다)
+      if (!m && !selEl && tries < 6) { setTimeout(() => this.reveal!(tries + 1), 250); return; }
+      // 폰: 지도 위를 덮는 머리줄·칩·안내(위)와 '목록으로 보기'(아래)를 뺀 칸 가운데로(이름표가 칩 밑에 깔리던 문제)
+      const box = map.getContainer().getBoundingClientRect();
+      let top = 0, bot = box.height;
+      for (const e of document.querySelectorAll<HTMLElement>('.v-hd, .leaflet-top .leaflet-control')) { const r = e.getBoundingClientRect(); if (r.height && r.top < box.top + box.height / 2) top = Math.max(top, r.bottom - box.top); }
+      const tg = document.getElementById('sh-toggle')?.getBoundingClientRect(); if (tg?.height) bot = Math.min(bot, tg.top - box.top);
+      const sr = selEl?.getBoundingClientRect();
+      const pt = sr ? L.point(sr.left + sr.width / 2 - box.left, sr.top + sr.height / 2 - box.top) : map.latLngToContainerPoint(at);
+      const okY = pt.y > top + 40 && pt.y < bot - 40, okX = pt.x > box.width * 0.12 && pt.x < box.width * 0.88;
+      if (touched && okX && okY) return;
+      if (!touched && okX && Math.abs(pt.y - (top + bot) / 2) < (bot - top) * 0.2) return;
+      const shift = L.point(box.width / 2 - pt.x, (top + bot) / 2 - pt.y);
+      map.panBy(shift.multiplyBy(-1), { animate: !reduced() });
     },
     destroy() { ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); releaseMap(map); },
   };

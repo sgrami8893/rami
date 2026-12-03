@@ -21,9 +21,10 @@ export interface Layer {
   hover(key: string | null): void;
   /** 목록 필터와 같은 조건으로 거르기(null = 모두) */
   filter?(keys: Set<string> | null): void;
-  resize(): void;
+  /** 맞추기가 끝나는 때를 알리려면 Promise를 돌려준다(그 뒤에 reveal) */
+  resize(): void | Promise<unknown>;
   /** 고른 동·건물·핀이 지금 보이는 칸 밖이면 옮겨 온다(모바일 시트 높이가 바뀐 뒤) */
-  reveal?(): void;
+  reveal?(tries?: number): void;
   /** 핀 지도: 본문만 바뀐 이동에서 핀·고른 핀을 새 화면 것으로 */
   repin?(quiet?: boolean): void;
   /** '내 주변': 내 위치 점(좌표는 지도 메모리에만) */
@@ -146,7 +147,7 @@ function setup() {
     try { const v = JSON.parse(sessionStorage.getItem(MENU_VIEW) ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string } | null;
       sessionStorage.removeItem(MENU_VIEW);
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void } }).kkMap;
-      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const go = () => m.setView([v.lat, v.lng], v.z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
+      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
     } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }
     try {
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getCenter: () => { lat: number; lng: number }; getZoom: () => number; on: (e: string, f: () => void) => void; off: (e: string, f: () => void) => void } }).kkMap;
@@ -184,7 +185,7 @@ function setup() {
     if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };
-  sheet = mountSheet({ signal: ac.signal, initial, settle: (s) => { if (s === 'full' || s === 'card') return; ensure().then((l) => { l.resize(); l.reveal?.(); }).catch(() => {}); } });
+  sheet = mountSheet({ signal: ac.signal, initial, settle: (s) => { if (s === 'full' || s === 'card') return; ensure().then((l) => Promise.resolve(l.resize()).then(() => l.reveal?.())).catch(() => {}); } });
   if (sheetOn()) ensure().catch(() => {});
   LG.addEventListener('change', () => { if (sheetOn()) ensure().catch(() => {}); }, sig);
   // 건물 카드(2026-11-27 제미나이 13:45 합의): 모바일 시트에서 건물 하나를 열면 시트 내용을 통째로 '이 건물'로(반 높이).

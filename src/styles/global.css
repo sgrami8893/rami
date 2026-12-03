@@ -1636,6 +1636,9 @@ svg .kd { fill: var(--kk-act, #3B7366); stroke: none; }
 .kokd-me-n { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 6px; }
 .kokd-me-i span { display: block; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2); }
 .kokd-me-i b { display: block; font-size: calc(22px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+/* 예산 안 몫: 동네 찾기와 같은 말 '10건 중 N건 예산 안'(개선 15) */
+.kokd-me-i b.kokd-share { font-size: calc(17px * var(--fs, 1)); font-weight: 600; }
+.kokd-me-i b.kokd-share b { display: inline; font-size: calc(22px * var(--fs, 1)); font-weight: 800; }
 .kokd-me-i small { display: block; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
 .kokd-me-i small .kokd-last { display: inline; font-size: inherit; font-weight: 700; color: var(--color-ink-2); } /* 막차·붐빔(2026-12-02) */
 .kokd-me-i small.kokd-me-x { margin-top: 2px; }

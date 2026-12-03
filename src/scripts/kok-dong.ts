@@ -5,7 +5,7 @@ import { onPage } from './soft-nav.ts';
 import { announce } from './copy.ts';
 import { toast, josa } from './ui/toast.ts';
 import { setTour, type TourPt } from './map/tour.ts';
-import { countIn, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { countIn, budgetShare, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { loadSubway, loadLate, lastFrom, loadCrowd, crowdOn, fromPlace, carMin, km, routeLinks } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
 import { clock } from '../lib/clock.ts';
@@ -73,7 +73,7 @@ function mount(root: HTMLElement) {
       // 예산 안 거래(2026-12-02 '글보다 그래프'): 최근 12개월 전체를 막대 하나로 나눠 안쪽/넘음. 마우스 올리면·누르면 N건 · N%
       const pcT = (x: number) => (all ? Math.round((x / all) * 100) : 0);
       const bar = all ? kcSeg([{ l: '예산 안쪽', n: h, c: 0, tip: { t: `${b} ${TN[t]}`, v: `${h.toLocaleString('ko-KR')}건 · 약 ${pcT(h)}%`, r: [['', '최근 12개월 거래', `${all.toLocaleString('ko-KR')}건`]] } }, { l: '예산 넘음', n: all - h, c: 4, tip: { t: '예산을 넘은 거래', v: `${(all - h).toLocaleString('ko-KR')}건 · 약 ${pcT(all - h)}%` } }], { label: `최근 12개월 ${TN[t]} 거래 ${all}건 중 예산 안쪽`, named: true }) /* 칸 안에 이름을 같이(버그 74: 회색 칸 '90%'가 예산 안으로 읽혔다) */ : '';
-      lines.push(`<div class="kokd-me-i kokd-bg"><span>${esc(b)} ${TN[t]}</span><b>${h.toLocaleString('ko-KR')}건</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중</small>${bar}</div>`);
+      lines.push(`<div class="kokd-me-i kokd-bg"><span>${esc(b)} ${TN[t]}</span><b class="kokd-share">${budgetShare(h, all)}</b><small>최근 12개월 ${all.toLocaleString('ko-KR')}건 중 ${h.toLocaleString('ko-KR')}건</small>${bar}</div>`);
     }
     if (to && self?.[9]) {
       let place: { n: string; ll: [number, number] } | null = null;
