@@ -16,9 +16,9 @@ jobs:
         run: |
           k=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['K'],safe=''))")
           for u in \
-            "https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire?Q0=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&Q1=%EB%A7%88%ED%8F%AC%EA%B5%AC&QZ=A&pageNo=1&numOfRows=3" \
+            "https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire?Q0=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&Q1=%EB%A7%88%ED%8F%AC%EA%B5%AC&QD=D001&pageNo=1&numOfRows=2" \
             "https://apis.data.go.kr/B552657/ErmctInfoInqireService/getEgytListInfoInqire?Q0=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&Q1=%EB%A7%88%ED%8F%AC%EA%B5%AC&pageNo=1&numOfRows=3" \
             "https://apis.data.go.kr/B552657/ErmctInfoInqireService/getEmrrmRltmUsefulSckbdInfoInqire?STAGE1=%EC%84%9C%EC%9A%B8%ED%8A%B9%EB%B3%84%EC%8B%9C&STAGE2=%EB%A7%88%ED%8F%AC%EA%B5%AC&pageNo=1&numOfRows=3" \
             "https://apis.data.go.kr/B552657/ErmctInfoInqireService/getEgytBassInfoInqire?HPID=A1100017" ; do
-            echo "== ${u%%\?*}"; curl -s -m 30 "$u&serviceKey=$k" | head -c 2500; echo; echo
+            echo "== ${u%%\?*}"; curl -s -m 30 "$u&serviceKey=$k" | head -c 3000 | tr '<' '\n<' | grep -iE 'Eryn|Emcls|divnam|dutyname|returnAuth|errMsg|reason' | head -20; echo; echo
           done
