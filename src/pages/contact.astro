@@ -4,7 +4,7 @@ import Feedback from '../components/Feedback.astro';
 import Email from '../components/Email.astro';
 import { SITE_NAME, CONTACT_READY, FEEDBACK } from '../config.ts';
 ---
-<BaseLayout title={`의견·문의 | ${SITE_NAME}`} description={`${SITE_NAME}에 틀린 정보, 불편한 점, 바라는 기능을 알려 주세요. 전월세·주차장·무인민원발급기 정보 정정과 건물 정보 삭제 요청도 여기서 받아요.`}>
+<BaseLayout title={`의견·문의 | ${SITE_NAME}`} description={`${SITE_NAME}에 틀린 정보, 불편한 점, 바라는 기능을 알려 주세요. 동네·전월세·약국·주차장 정보 정정과 건물 정보 삭제 요청도 여기서 받아요.`}>
   <div class="mx-auto max-w-xl space-y-6 py-2">
     <header>
       <h1 class="text-title font-bold text-ink">의견·문의</h1>
@@ -16,7 +16,7 @@ import { SITE_NAME, CONTACT_READY, FEEDBACK } from '../config.ts';
     <section class="space-y-2 text-cap text-ink-2">
       <h2 class="text-body font-bold text-ink">알아 두면 좋아요</h2>
       <ul class="list-disc space-y-1 pl-5">
-        <li>동네·주차장·발급기 정보가 실제와 다르면, 그 페이지 맨 아래 <b class="text-ink">'정보가 틀렸어요'</b>를 눌러 주세요. 어느 페이지인지 자동으로 함께 전달돼요.</li>
+        <li>동네·약국·주차장 정보가 실제와 다르면, 그 페이지 맨 아래 <b class="text-ink">'정보가 틀렸어요'</b>를 눌러 주세요. 어느 페이지인지 자동으로 함께 전달돼요.</li>
         <li>지도의 건물 실거래 정보를 고치거나 지우고 싶으면 건물 이름과 지번을 적어 주세요.</li>
         <li>민원 서류 발급, 주차장 이용, 임대차 계약 자체에 관한 문의는 각 관리기관에 해 주세요. {SITE_NAME}은 공공데이터를 모아 보여 주는 민간 서비스예요.</li>
         {CONTACT_READY && FEEDBACK.enabled && <li>이메일로 보내고 싶으면 <Email />로 보내 주세요.</li>}

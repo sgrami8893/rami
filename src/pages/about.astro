@@ -11,14 +11,15 @@ const sp = salePeriod();
 import { LIFE_BASIS } from '../lib/life.ts';
 import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, HAS_HOUSE as rentHouse } from '../lib/rent.ts';
 ---
-<BaseLayout title={`${SITE_NAME} 소개`} description={`${SITE_NAME}은 세입자 편에서 보는 동네 지도예요. 동네 찾기·전월세·생활 지도가 무엇을 보여 주는지, 공공데이터 출처와 갱신 주기, 면책 안내, 오픈소스 라이선스를 모았어요.`}>
+<BaseLayout title={`${SITE_NAME} 소개`} description={`${SITE_NAME}은 지금 사는 동네도, 이사 갈 동네도 사실 숫자로 보여 주는 동네 지도예요. 동네 찾기·전월세·생활 지도가 무엇을 보여 주는지, 공공데이터 출처와 갱신 주기, 면책 안내, 오픈소스 라이선스를 모았어요.`}>
   <article class="space-y-5 text-body text-ink-2">
     <h1 class="text-title font-bold text-ink">{SITE_NAME} 소개</h1>
     <section>
       <h2 class="font-bold text-ink">서비스 소개</h2>
-      <p>{SITE_NAME}은 <b class="text-ink">세입자 편에서 보는 동네 지도</b>예요. 처음 혼자 살 집을 찾는 20~30대도, 둘이 살 신혼집을 찾는 부부도 출퇴근 시간과 실제 계약된 전월세 값 같은 사실 숫자로 동네를 고르고, 그 동네의 좋은 점까지 알아 갈 수 있게 공공데이터를 모아 보여 줘요. 회원가입이나 앱 설치 없이 무료로 써요.</p>
+      <p>{SITE_NAME}은 <b class="text-ink">지금 사는 동네도, 이사 갈 동네도 보는 동네 지도</b>예요. 이미 사는 분은 걸어서 닿는 가게·약국·도서관, 역 막차 같은 생활 숫자로 우리 동네를 더 알아 가고, 이사를 준비하는 분은 출퇴근 시간과 실제 계약된 전월세 값까지 같은 기준으로 견줘 볼 수 있게 공공데이터를 모아 보여 줘요. 회원가입이나 앱 설치 없이 무료로 써요.</p>
       <ul class="mt-2 list-disc space-y-1 pl-5">
-        <li><a href="/" class="underline">동네 알아 가기 지도</a>(첫 화면): 동마다 걸어서 갈 수 있는 공원·천·산책길·도서관 같은 곳을 한 줄로 보여 줘요. 동 이름을 누르면 그 동네 화면으로 가요.</li>
+        <li><a href="/" class="underline">동네 알아 가기 지도</a>(첫 화면): 동네마다 평균보다 두드러진 점(가까운 역·평지·천변·생활 가게·또래 비율 같은 것)을 이름표로 보여 줘요. 동 이름을 누르면 그 동네 화면으로 가요.</li>
+        <li>동네 화면: 걸어서 닿는 편의점·코인빨래방·소아과·동물병원·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 사는 분들이 누른 '동네 한 표'를 한 화면에 모았어요.</li>
         {rentLive && !rentMock && <li><a href="/kok/" class="underline">동네 찾기</a>: 회사나 학교까지 걸리는 시간과 예산으로 이사 갈 동네를 찾고, 마음에 둔 동네를 나란히 견줘요. 동네 화면에서 시세·출퇴근·생활 시설·동네 이야기를 한 번에 봐요.</li>}
         {rentLive && !rentMock && <li><a href="/rent/" class="underline">전월세</a>: 아파트·빌라·오피스텔 전월세 실거래를 동네와 건물별로 보여 주고(건물마다 최근 3년), 중개보수·전월세 전환 계산기를 함께 둬요.</li>}
         <li><a href="/pharmacy/" class="underline">생활 지도</a>: 지금 여는 약국{parkingLive && ', 공영주차장 요금'}, 공중화장실을 지도에서 보여 줘요.</li>
@@ -42,7 +43,7 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
     </section>
     <section>
       <h2 class="font-bold text-ink">면책 안내</h2>
-      <p>기기 고장, 시설 임시 휴관, 지자체 운영시간 변경 등으로 실제 운영 현황과 차이가 있을 수 있어요. 중요한 방문 전에는 각 기기에 적힌 관리기관 연락처로 확인해 주세요. 잘못된 정보는 {REPORT_FORM.formId ? "기기 상세 페이지의 '정보 오류 제보'" : <a href="/contact/" class="underline">문의 페이지</a>}로 알려 주시면 확인 후 수정할게요.</p>
+      <p>가게·시설의 임시 휴무나 운영시간 변경, 원천 자료의 갱신 시차 등으로 실제와 차이가 있을 수 있어요. 중요한 방문이나 계약 전에는 그곳에 직접 확인해 주세요. 잘못된 정보는 {REPORT_FORM.formId ? "기기 상세 페이지의 '정보 오류 제보'" : <a href="/contact/" class="underline">문의 페이지</a>}로 알려 주시면 확인 후 수정할게요.</p>
     </section>
     <section id="ads">
       <h2 class="font-bold text-ink">광고와 제휴 표시</h2>

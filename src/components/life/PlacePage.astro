@@ -49,7 +49,7 @@ const title = P ? `${place} 약국 ${n(list.length)}곳 | 운영시간·일요�
 const desc = P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 운영시간. 일요일·공휴일에 여는 약국, 평일 밤 9시 넘어서까지 여는 약국을 지도와 목록으로 찾아보세요.`
   : `${place} 공중화장실·개방화장실 ${n(list.length)}곳의 위치와 개방시간, 비상벨·기저귀 교환대 여부를 확인하세요.`;
 ---
-<BaseLayout tool={tool} title={title} description={desc} crumbs={crumbs} sources={sources} ogImage="/og.png?v=9">
+<BaseLayout tool={tool} title={title} description={desc} crumbs={crumbs} sources={sources} ogImage="/og.png?v=10">
   <PlaceBar levels={levels} />
   <h1 class="v-h1">{sido ? `${place} ${NOUN}` : P ? '지금 여는 약국' : '가까운 공중화장실'}</h1>
   <Near class="mt-2" tool={tool} />
