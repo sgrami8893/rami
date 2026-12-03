@@ -43,7 +43,8 @@ html[data-pin] .kk-b2 > .kk-x { grid-column: 1 / -1; grid-row: 1; display: none 
 html[data-pin] .kk-b2 > .kk-x b { font-size: 13px !important; font-weight: 700 !important; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 html[data-pin] .kk-b2 > .kk-x small { font-size: 11px !important; font-weight: 500 !important; color: var(--p-fs) !important; }
 html[data-pin] .kk-b2 > .kk-nm { display: none !important; }
-html[data-pin] .kk-b2:has(> .kk-x) { grid-template-areas: "x x" "s m" "b b"; }
+html[data-pin] .mv-bpin-wrap .kk-pin.kk-b2.is-on { grid-template-areas: "x x" "s m" "b b" !important; }
+@media (hover: hover) { html[data-pin] .mv-bpin-wrap:hover .kk-pin.kk-b2 { grid-template-areas: "x x" "s m" "b b" !important; } }
 html[data-pin] .kk-b2.is-on > .kk-x { display: flex !important; grid-area: x; }
 @media (hover: hover) { html[data-pin] .mv-bpin-wrap:hover .kk-b2 > .kk-x { display: flex !important; grid-area: x; } }
 /* 생활 핀(약국 등): 아이콘 칸 + 값 한 줄 */
