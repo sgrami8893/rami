@@ -22,6 +22,7 @@
 | 자료 | 파일(`src/data/`) | 원천 | 원천 갱신 | 우리 갱신 | 늦었다고 볼 기준 |
 |---|---|---|---|---|---|
 | 전월세 실거래(빌라·오피스텔·아파트·원룸) | `rent-stats.json`, `rent.report.json`, `rent-buildings/`, `rent-house-trend.json`, `rent-house-hist.json` | 국토부 실거래가 API | 매일(신고 기한 30일) | **자동** 월·목 04:17 `data-refresh.yml` | 10일, 기간 끝이 2달 넘게 뒤처짐 |
+| 동마다 새로 올라온 전월세 계약(최근 8일, 동 화면 한 줄 칸, 2026-12-03) | `rent-new.json` | 국토부 실거래가 API(전월세 4종) | 매일 | **자동** 매일 05:07 `rent-new.yml` — 이번 달·지난달만 받아(하루 약 600번) 전날 지문(Actions 캐시 `.cache/rent-new`)과 견줘 늘어난 줄만 '어제 올라옴'으로 더함. 캐시가 없으면 그날은 기준만. 층·지번·건물 이름·계약일 없음, 넓이는 10㎡ 단위 | 4일 |
 | 재계약 인상률(갱신 계약의 종전 보증금·월세, 2026-12-01) | `rent-stats.json`의 `byType.*.renew`, `rent-buildings/` 건물 맨 끝 칸 | 국토부 실거래가 API 같은 응답의 `contractType`·`preDeposit`·`preMonthlyRent` | 매일 | **자동**(전월세와 같은 실행). 옛 캐시 달은 실행마다 최근 달부터 2,500곳씩 다시 받아 채움(`--upgrade`) | 전월세와 같음. `rent.report.json`의 `renewal.staleCacheMonths`가 0이 되면 다 채운 것 |
 | 전월세 건물 좌표(새 건물) | `rent-buildings/` 안 좌표 | 주소정보 내비게이션용DB | 매월 | **PC** `npm run pc-refresh -- --rent` | 좌표 있는 건물 97% 미만 |
 | 매매 실거래(전세가율) | `sale-buildings/`, `sale.report.json` | 국토부 매매 API 3종 | 매일 | **자동** 월·목 `data-refresh.yml` | 10일 |

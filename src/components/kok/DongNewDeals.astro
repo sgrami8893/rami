@@ -1,0 +1,116 @@
+---
+// 동마다 새로 올라온 전월세 계약(2026-12-03 사용자 B안: 평소엔 한 줄, 누르면 날짜별 목록).
+// 자료: src/data/rent-new.json(매일 05:07 rent-new.yml이 전날과 견줘 새로 생긴 줄만 더함, 최근 8일).
+// 보이는 것: 집 종류·넓이(10㎡ 단위)·보증금/월세·계약한 달·올라온 날·재계약. 층·지번·건물 이름·계약일 없음. 판정 말 없음.
+// '어제'·'오늘'과 '이번 주' 건수는 보는 날 기준으로 브라우저가 다시 센다(배포가 늦어도 맞게). 내 월세(dnkk:myrent:v1)를 넣었으면 같은 집 줄에 색.
+import { newDealsOf, NEW_TYPE, type NewRow } from '../../lib/rent-new.ts';
+interface Props { sido: string; sigungu: string; dong: string }
+const { sido, sigungu, dong } = Astro.props;
+const all = newDealsOf(sido, sigungu, dong);
+const MAX = 60;
+const rows = all.slice(0, MAX);
+const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+const price = (r: NewRow) => (r[4] ? `${amt(r[3]).replace(/만$/, '')} / ${r[4]}만` : `전세 ${amt(r[3])}`);
+const dayTxt = (d: number) => `${Math.floor((d % 10000) / 100)}월 ${d % 100}일`;
+const days = [...new Set(rows.map((r) => r[0]))];
+const SHOW = 8;
+const first = rows[0];
+const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
+---
+{first && (
+  <details class="nd" data-nd data-first={first[0]}>
+    <summary>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="t">
+        <span data-nd-day>{dayTxt(first[0])}</span> {dong} 새 계약 <b data-nd-n>{firstDay.length}건</b> · {NEW_TYPE[first[1]]} {first[2]}㎡대 <b>{price(first)}</b>{firstDay.length > 1 && <> 외 {firstDay.length - 1}건</>}
+        <small><span data-nd-week>최근 8일 {all.length}건</span> · 매일 새벽 갱신<span data-nd-mine hidden></span></small>
+      </span>
+      <span class="chev" aria-hidden="true"><span class="o">보기</span><span class="c">접기</span></span>
+    </summary>
+    <div class="body">
+      {days.map((d) => {
+        const xs = rows.filter((r) => r[0] === d);
+        return (
+          <section class="grp" data-day={d}>
+            <h3 class="gh"><span data-nd-rel></span>{dayTxt(d)} 올라옴 · {xs.length}건</h3>
+            <ul>
+              {xs.map((r) => (
+                <li data-t={r[1]} data-a={r[2]}>
+                  <span class="ty">{NEW_TYPE[r[1]]}<small>{r[2]}㎡대</small></span>
+                  <span class="pr">{r[4] ? <>월세 </> : null}<span class="nw">{price(r)}</span>{r[6] === 1 && <i>재계약</i>}</span>
+                  <span class="ym">{r[5] % 100}월 계약</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {rows.length > SHOW && <button type="button" class="more" data-nd-more>{rows.length}건 모두 보기</button>}
+      <p class="note">국토부 실거래 신고에 새로 올라온 계약이에요. 계약하고 30일 안에 신고해서 올라온 날과 계약한 달이 달라요. 층·호수·번지는 보여 주지 않아요.{all.length > MAX && ` 최근 ${MAX}건까지만 보여요.`}</p>
+    </div>
+  </details>
+)}
+<script>
+  // 보는 날 기준으로 '오늘·어제', 최근 7일 건수, 7일 넘은 날 숨기기, 내 집과 같은 줄 색
+  const ymd = (d: Date) => Number(String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'));
+  const now = new Date(Date.now() + (new Date().getTimezoneOffset() + 540) * 6e4); // 한국 시각
+  const today = ymd(now), yest = ymd(new Date(now.getTime() - 864e5)), from = ymd(new Date(now.getTime() - 7 * 864e5));
+  const SHOW = 8;
+  for (const box of document.querySelectorAll<HTMLDetailsElement>('details[data-nd]')) {
+    const groups = [...box.querySelectorAll<HTMLElement>('.grp')];
+    for (const g of groups) { const d = Number(g.dataset.day); if (d < from) g.remove(); else { const rel = g.querySelector('[data-nd-rel]'); if (rel) rel.textContent = d === today ? '오늘 ' : d === yest ? '어제 ' : ''; } }
+    const left = box.querySelectorAll('li').length;
+    if (!left) { box.remove(); continue; }
+    const f = Number(box.dataset.first);
+    const day = box.querySelector('[data-nd-day]'); if (day && (f === today || f === yest)) day.textContent = f === today ? '오늘' : '어제';
+    const wk = box.querySelector('[data-nd-week]'); if (wk) wk.textContent = `이번 주 ${left.toLocaleString('ko-KR')}건`;
+    // 처음엔 SHOW줄까지만, '모두 보기'로 나머지
+    const lis = [...box.querySelectorAll<HTMLElement>('li')];
+    const more = box.querySelector<HTMLButtonElement>('[data-nd-more]');
+    if (lis.length > SHOW && more) {
+      const hide = (on: boolean) => { lis.forEach((li, i) => { li.hidden = on && i >= SHOW; }); for (const g of box.querySelectorAll<HTMLElement>('.grp')) g.hidden = on && ![...g.querySelectorAll('li')].some((li) => !(li as HTMLElement).hidden); };
+      hide(true); more.textContent = `${lis.length.toLocaleString('ko-KR')}건 모두 보기`;
+      more.addEventListener('click', () => { hide(false); more.remove(); });
+    } else more?.remove();
+    // 내 월세(우리 동네 지도 칸에서 넣은 값, 이 기기에만): 같은 집 종류·넓이 띠 줄에 색
+    try {
+      const m = JSON.parse(localStorage.getItem('dnkk:myrent:v1') ?? 'null');
+      const T: Record<string, number> = { v: 0, o: 1, a: 2, h: 3 };
+      if (m && m.t in T && Number.isInteger(m.b)) {
+        const band = (a: number) => (a < 20 ? 0 : a < 40 ? 1 : a < 60 ? 2 : a < 85 ? 3 : 4); // 넓이는 10㎡ 단위로 내린 값이라 띠는 어림
+        const mine = lis.filter((li) => Number(li.dataset.t) === T[m.t] && band(Number(li.dataset.a)) === m.b);
+        mine.forEach((li) => li.classList.add('me'));
+        const BL = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'], TL = ['빌라', '오피스텔', '아파트', '원룸·다가구'];
+        const s = box.querySelector<HTMLElement>('[data-nd-mine]');
+        if (s && mine.length) { s.textContent = ` · 내 집과 같은 ${TL[T[m.t]]} ${BL[m.b]} ${mine.length}건`; s.hidden = false; }
+      }
+    } catch {}
+  }
+</script>
+<style>
+  .nd { margin: 12px 0 4px; border-radius: 14px; background: #F3F7F5; border: 1px solid #DCE6E3; }
+  .nd summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px; }
+  .nd summary::-webkit-details-marker { display: none; }
+  .nd summary:focus-visible { outline: 3px solid #3B7366; outline-offset: 2px; border-radius: 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3B7366; flex: none; box-shadow: 0 0 0 4px #CFE1DB; }
+  .t { flex: 1; font-size: calc(15px * var(--fs, 1)); color: #1B1F26; line-height: 1.45; word-break: keep-all; }
+  .t b { font-weight: 800; }
+  .t small { display: block; font-size: 12.5px; color: #5B6573; }
+  .chev { color: #3B7366; font-weight: 800; font-size: 14px; flex: none; }
+  .chev .c, .nd[open] .chev .o { display: none; } .nd[open] .chev .c { display: inline; }
+  .body { padding: 0 14px 12px; }
+  .gh { font-size: 13px; font-weight: 700; color: #3B7366; margin: 10px 0 2px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #E3EAE7; }
+  li:last-child { border-bottom: 0; }
+  li[hidden], .grp[hidden] { display: none; }
+  li.me { background: #fff; margin: 0 -8px; padding: 6px 8px; border-radius: 8px; }
+  .ty { font-size: 13px; color: #4B5563; font-weight: 600; }
+  .ty small { display: block; font-weight: 500; color: #5B6573; font-size: 12px; }
+  .pr { font-size: calc(15.5px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
+  .pr i { font-style: normal; font-size: 11.5px; font-weight: 700; color: #2F5F54; background: #E1ECE8; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+  .nw { white-space: nowrap; }
+  .ym { font-size: 12px; color: #5B6573; white-space: nowrap; }
+  .more { display: block; margin-top: 8px; font-size: 14px; font-weight: 700; color: #3B7366; text-decoration: underline; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; }
+  .note { font-size: 12px; color: #5B6573; margin-top: 8px; }
+</style>
