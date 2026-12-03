@@ -16,6 +16,7 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { arm, growLine } from './motion.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -680,7 +681,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); }
+      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
@@ -714,6 +715,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   document.addEventListener('kok:redraw', () => restyle(), sig);
   let destM: Leaflet.Marker | null = null;
   const candL = L.layerGroup().addTo(map);
+  let linkSeq = 0;
   document.addEventListener('kok:info', (e) => {
     kokInfo = (e as CustomEvent<KokInfo | null>).detail;
     if (destM) { destM.remove(); destM = null; }
@@ -724,12 +726,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
     // 담은 동네 나란히(2026-12-03 A2안): 고른 줄의 갈 곳(역·밤 소아과·천·공원·출퇴근 곳)까지 점선 + 끝 점 + 이름표
+    // 점선은 동네에서 갈 곳까지 그려지듯 이어지고(0.4초), 다 이어지면 끝 점·이름표가 톡(2026-12-03 핀 움직임)
+    const lk = ++linkSeq;
     for (const x of kokInfo?.links ?? []) {
-      L.polyline([x.from, x.to], { interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9, dashArray: '5 7', lineCap: 'round' }).addTo(candL);
+      const line = L.polyline([x.from, x.from], { interactive: false, color: '#3B7366', weight: 2.5, opacity: 0.9, dashArray: '5 7', lineCap: 'round' }).addTo(candL);
       L.circleMarker(x.from, { interactive: false, radius: 4, color: '#3B7366', weight: 0, fillColor: '#3B7366', fillOpacity: 1 }).addTo(candL);
-      if (!x.n) continue; // 출퇴근 곳은 목적지 핀 하나로
-      L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
-      L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+      growLine(line, x.from, x.to, L, () => {
+        if (lk !== linkSeq || !x.n) return; // 다른 줄을 골랐거나, 출퇴근 곳(목적지 핀 하나로)
+        arm(map);
+        L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
+        L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+      });
     }
     if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다

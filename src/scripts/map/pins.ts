@@ -7,6 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
+import { arm } from './motion.ts';
 import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
@@ -389,6 +390,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       clearHover();
       // 목록 전체(필터 없음)와 같으면 다른 지역 핀도 함께
       filterIds = ids && ids.size < points.length ? ids : null;
+      arm(map); // 조건을 바꾸면 새로 보이는 핀만 톡(motion.ts)
       render();
     },
     me(pt, near) {
