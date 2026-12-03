@@ -11,6 +11,7 @@ export const rentMode = (): RentModeState => {
 const paint = () => {
   const m = rentMode();
   document.querySelectorAll<HTMLElement>('.v-rentmode').forEach((el) => { el.hidden = false; });
+  document.documentElement.dataset.rmt = m.t; // 숫자 정리 묶음 순서(RentSummary)
   document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmT === m.t)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
