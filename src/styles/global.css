@@ -2857,3 +2857,5 @@ html body .ex-lbl.is-plain b { color: #1F3D36; }
 .kok-dest::after { display: none; }
 .kok-dest { font-size: 14px; font-weight: 800; }
 .kok-dest b { display: block; padding: 4px 16px 6px 20px; font-weight: 800; }
+.kok-hubx { display: inline-flex; align-items: center; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+.hub-other h2 .hubx-all { margin-left: 6px; min-height: 0; padding: 0; background: none; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: #24584C; text-decoration: underline; text-underline-offset: 3px; }
