@@ -69,3 +69,9 @@ for (const r of rows) console.log(`- ${r[1]} | ${r[2]} | ${r[5]} | ${r[6]}~${r[7
 if (rows.length < 15) throw new Error(`너무 적어요(${rows.length}). 저장하지 않아요`);
 const now = new Date(Date.now() + 9 * 3600e3);
 writeFileSync('src/data/youth.json', JSON.stringify({ at: now.toISOString().slice(0, 10), rows }));
+// 시험: 링크가 없는 정책에 쓰는 온통청년 상세 주소가 열리는지(병합 전 지움)
+for (const r of rows.filter((x) => !x[9]).slice(0, 2)) {
+  const u = `https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/${r[0]}`;
+  try { const x = await fetch(u, { redirect: 'manual' }); const t = await x.text(); console.log(`상세 주소 ${x.status} ${x.headers.get('location') ?? ''} ${(t.match(/<title>[^<]*/) ?? [''])[0]} 이름 있음=${t.includes(r[1].slice(0, 8))}`); } catch (e) { console.log(`상세 주소 실패 ${(e as Error).message}`); }
+}
+
