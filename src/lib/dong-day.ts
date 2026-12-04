@@ -1,6 +1,6 @@
 // '여기 살면 하루' 줄 계산(2026-12-03). 동 화면 카드(DongDay.astro)와 검색 제목·소개 글(개선 33 A안)이 같이 쓴다.
 // 사실 숫자만, 판정·추천 말 없음.
-import { HUBS, hubRows } from './commute-hubs.ts';
+import { HUBS, hubRows, hubLL } from './commute-hubs.ts';
 import { CLINIC, PHARM, pharmFacts } from './life-places.ts';
 import { clock } from './lasttrain.ts';
 import { shopsNear, type ShopCover } from './shops.ts';
@@ -8,14 +8,18 @@ import type { RentArea } from './rent.ts';
 import { kidSchools, schoolShort } from './schools.ts';
 import { erNear } from './er.ts';
 import { kinders, kinderShort } from './kinders.ts';
+import { kidsNight } from './shops.ts';
+import type { TourView, TourPt } from '../scripts/map/tour.ts';
 
 export type DayProps = {
   a: RentArea; code: string | null; center: [number, number] | null; cover: ShopCover[];
-  last: { wk: number; st: string; km?: number; line: string; term: string } | null;
+  last: { wk: number; st: string; km?: number; at?: [number, number]; line: string; term: string } | null;
   water?: { n: string; min: number } | null; park?: { n: string; min: number } | null;
   homes?: [number, number][];
 };
 export type DayRow = { k: string; t: string; v: string; s: string; s2?: string };
+/** 하루 카드 줄을 누르면 지도에 그 자리(2026-12-04 사용자 '콘텐츠 최대한 지도로' 시안 1). view = 둘러보기 핀 층 그대로, seg/btn = 이미 있는 지도 버튼을 대신 누름 */
+export type DayMap = { view?: TourView; seg?: string; btn?: string };
 
 export function dayRows({ a, code, center, cover, last, water, park, homes = [] }: DayProps) {
 
@@ -30,9 +34,11 @@ const hubs = code ? HUBS.map((h) => ({ h, r: hubRows(h).find((x) => x.code === c
 const conv = cover.find((c) => c.k === 'conv');
 // 아플 때: 걸어서 15분쯤(1km) 안, 평일 밤 9시 넘어 여는 병원·의원 / 밤 10시 넘어 여는 약국
 const R = 1;
-const lateClinic = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && pharmFacts(c).late).length : 0;
+const lateClinicL = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && pharmFacts(c).late) : [];
+const lateClinic = lateClinicL.length;
 const sunClinic = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && !!pharmFacts(c).sun).length : 0;
-const latePharm = center ? PHARM.filter((p) => km(center, [p.lat, p.lng]) <= R && p.days.slice(0, 5).some((d) => d && Number(d[1]) >= 2200)).length : 0;
+const latePharmL = center ? PHARM.filter((p) => km(center, [p.lat, p.lng]) <= R && p.days.slice(0, 5).some((d) => d && Number(d[1]) >= 2200)) : [];
+const latePharm = latePharmL.length;
 // 한 달·2년 뒤: 1인 가구가 많이 사는 종류 중 월세 거래 가장 많은 것
 const T = [['villa', '빌라'], ['officetel', '오피스텔'], ['house', '원룸·다가구'], ['apt', '아파트']] as const;
 const pick = T.map(([t, nm]) => ({ t, nm, x: a.byType[t] })).filter((r) => r.x?.wolse?.monthly?.median != null && (r.x.wolse.n ?? 0) >= 10).sort((p, q) => (q.x!.wolse!.n ?? 0) - (p.x!.wolse!.n ?? 0))[0];
@@ -53,6 +59,28 @@ const kin = kinders(homes, center);
 // 응급실(개선 10): 집들 가운데(없으면 동 가운데)에서 가장 가까운 곳, 곧은 거리
 const hc: [number, number] | null = homes.length >= 10 ? [homes.reduce((x, h) => x + h[0], 0) / homes.length, homes.reduce((x, h) => x + h[1], 0) / homes.length] : center;
 const er = erNear(hc);
+const night = kidsNight(hc);
+// 지도: 줄마다 무엇을 띄울지. 핀은 이름 + 숫자 두 줄, 누르면 우리 카드(바깥 지도는 카드 안 작은 링크)
+const kko = (n: string, la: number, lo: number) => `https://map.kakao.com/link/map/${encodeURIComponent(n)},${la},${lo}`;
+const pt = (n: string, t: string, ll: [number, number], ic: string, kind: string): TourPt => ({ n, t, lat: ll[0], lng: ll[1], k: 'shop', ic, kind, href: kko(n, ll[0], ll[1]), ext: true });
+const maps: Record<string, DayMap> = {};
+const home = `${dong} 가운데`;
+if (center && hubs.length) {
+  const hp = hubs.map((x) => ({ x, ll: hubLL(x.h) })).filter((y): y is { x: typeof y.x; ll: [number, number] } => !!y.ll);
+  if (hp.length) maps.am = { view: { pts: hp.map(({ x, ll }) => pt(x.h.name, `${x.r!.min}분 · ${x.r!.how}`, ll, 'work', '출퇴근 곳')), center, home, homeAt: center, lines: hp.map(({ ll }) => [center, ll]), dash: true, label: `${dong}에서 아침 출근 · 대중교통 어림, 선은 방향만`, maxZoom: 15 } };
+}
+if (center && last?.at) maps.night = { view: { pts: [pt(`${last.st}역`, `막차 평일 ${clock(last.wk)} · ${last.term}행`, last.at, 'train', `${last.line} 막차`)], center, home, homeAt: center, lines: [[center, last.at]], dash: true, label: `${dong} 늦은 밤 · 가장 가까운 역 막차`, maxZoom: 16 } };
+if (center) {
+  const pts: TourPt[] = [
+    ...(er ? [pt(er.name, `직선 ${er.km}km`, [er.lat, er.lng], 'er', '응급실(24시간)')] : []),
+    ...(night ? [pt(night.n, `직선 ${night.km}km`, [night.lat, night.lng], 'kids', '밤·휴일 아이 진료')] : []),
+    ...lateClinicL.map((c) => pt(c.name, '평일 밤 9시 넘어 열어요', [c.lat, c.lng], 'clinic', '병원')),
+    ...latePharmL.map((p) => pt(p.name, '평일 밤 10시 넘어 열어요', [p.lat, p.lng], 'pill', '약국')),
+  ];
+  if (pts.length) maps.sick = { view: { pts, center, circle: { c: center, r: R * 1000, t: '걸어서 15분쯤(1km)' }, home, label: `${dong} 아플 때 · 밤에 여는 병원·약국과 응급실`, maxZoom: 16 } };
+}
+maps.pm = { seg: 'life' };
+maps.wkd = { btn: 'data-kn-walk-go' };
 const rows: DayRow[] = [
   hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
   conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
@@ -71,7 +99,7 @@ const kid: (DayRow & { kv?: string; ks?: string }) | null = kids.length || kin.l
   kv: kinTxt || undefined,
   ks: kin.length ? `가장 가까운 유치원${kin.length > 1 ? '(사립)과 공립' : ''} · 입학은 '처음학교로' 추첨이에요` : undefined,
 } : null;
-return { rows, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
