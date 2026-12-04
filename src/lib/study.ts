@@ -6,6 +6,7 @@
 // 조문은 2026-12-04 기준(korea.legal 인용·법제처 생활법령·복지로 공고로 대조). 법이 바뀌면 이 파일만 고친다.
 // href가 있는 질문은 이미 있는 글(/guide/…)로 바로 간다(같은 내용을 두 번 쓰지 않기).
 import type { Source } from './guides.ts';
+import { HAS_PUB } from './pubrent.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, brokerFee } from '../../scripts/lib/rent-calc.ts';
 
 export const STUDY_BASE = '/guide/';
@@ -45,8 +46,8 @@ const S = {
   nts: { name: '국세청(월세 세액공제 안내)', url: 'https://www.nts.go.kr' },
 } satisfies Record<string, Source | ((a: string) => Source)>;
 
-/** 공공임대 지도(/rent/?pub=1, 'Show public rental housing on map' 스레드)가 dev에 들어가면 true로 */
-export const PUB_MAP_READY = false;
+/** 공공임대 지도(/rent/?pub=1): 자료(src/data/pubrent.json)가 들어와 전월세 지도에 '공공임대' 칩이 보일 때만 켠다 */
+export const PUB_MAP_READY = HAS_PUB;
 
 export type ChapterKey = 'kind' | 'numbers' | 'papers' | 'protect' | 'signing' | 'living' | 'leaving' | 'support';
 /** tag: 장 이름 옆 작은 표(실제 숫자가 있는 장·지도로 이어지는 장) */
