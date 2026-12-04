@@ -22,6 +22,46 @@ function mount() {
       el.textContent = v ? (n ? `${plus(v, n)}까지` : `${plus(v, 0)} 당일`) : el.dataset.rule!;
     });
   };
+  // 이사 날까지 할 일 차례(2026-12-04 B안). 날짜는 계산만, 체크는 이 기기 localStorage에만.
+  const tl = root.querySelector<HTMLElement>('.mt-tl');
+  const KEY = 'dnkk:move:v1';
+  let done: Record<string, 1> = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* 저장 못 해도 화면은 그대로 */ }
+  const today = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); };
+  const paintTl = () => {
+    if (!tl) return;
+    const v = mv.value;
+    tl.querySelectorAll<HTMLElement>('.mt-when').forEach((el) => {
+      const n = Number(el.dataset.at);
+      el.textContent = v ? (n === 0 ? plus(v, 0) : `${plus(v, n)}쯤`) : (n === 0 ? '' : n < 0 ? `${-n}일 전` : `${n}일 안`);
+    });
+    const phs = [...tl.querySelectorAll<HTMLElement>('.mt-ph')];
+    let now = 0;
+    if (v) {
+      const [y, m, d] = v.split('-').map(Number);
+      const gap = (today() - Date.UTC(y, m - 1, d)) / 864e5; // 이사 날 기준 오늘이 며칠째
+      phs.forEach((ph, i) => { if (gap >= Number(ph.dataset.at) - (i ? 0 : 999)) now = i; });
+    }
+    phs.forEach((ph, i) => {
+      const boxes = [...ph.querySelectorAll<HTMLInputElement>('input[data-k]')];
+      boxes.forEach((b) => { b.checked = !!done[b.dataset.k!]; });
+      const c = boxes.filter((b) => b.checked).length;
+      ph.querySelector<HTMLElement>('[data-cnt]')!.textContent = `${c}/${boxes.length}`;
+      ph.classList.toggle('is-now', i === now);
+      ph.classList.toggle('is-past', i < now);
+      ph.classList.toggle('is-done', c === boxes.length);
+      if (v) ph.querySelector('details')!.open = i === now;
+    });
+  };
+  tl?.addEventListener('change', (e) => {
+    const b = e.target as HTMLInputElement;
+    if (!b.dataset.k) return;
+    if (b.checked) done[b.dataset.k] = 1; else delete done[b.dataset.k];
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { /* 무시 */ }
+    paintTl();
+  });
+  mv.addEventListener('input', paintTl);
+  paintTl();
   mv.addEventListener('input', paint); sg.addEventListener('input', paint);
   paint();
 }
