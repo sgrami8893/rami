@@ -25,7 +25,7 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
 <div class="v-ans" aria-live="polite">
   {T.map(([k, key, label]) => { const s = a.byType[key]; const c = compare[k]; return (
     <div class={`rt-${k}`}>
-      {s && (() => { const r = s.renew; const c = (d?: { median: number; n: number } | null) => (d && d.n >= 10 ? <>{d.median > 0 ? '+' : ''}{d.median === 0 ? '그대로' : `${d.median}%`}</> : <span class="text-ink-3 text-[length:calc(15px*var(--fs,1))] font-semibold">재계약 적음</span>); return (
+      {s && (() => { const r = s.renew; const c = (d?: { median: number; n: number } | null) => (d && d.n >= 10 ? <>{d.median > 0 ? '+' : ''}{d.median === 0 ? '그대로' : `${d.median}%`}</> : <span class="text-ink-3 text-[length:var(--text-cap)] font-semibold">재계약 적음</span>); return (
         <div class="rv">
           {/* 지도 '재계약' 보기(2026-12-04 사용자 시안 2): 같은 집 앞뒤 금액 오른 폭 가운데 값. html[data-rr="1"]일 때만 */}
           <div class="v-ans-row">

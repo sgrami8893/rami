@@ -23,18 +23,18 @@ const free = l.fee.type === 'free';
       <div role="group" aria-label="주차 시간 선택" class="mt-3 grid grid-cols-5 gap-1.5">
         {results.map((x) => (
           <button type="button" data-fee-key={x.key} aria-pressed={x.key === DEFAULT ? 'true' : 'false'}
-            class="min-h-11 rounded-xl bg-bg px-1 text-[length:calc(16px*var(--fs,1))] font-semibold text-ink-2 hover:text-brand aria-pressed:bg-brand aria-pressed:text-white">{x.label}</button>
+            class="min-h-11 rounded-xl bg-bg px-1 text-[length:var(--text-cap)] font-semibold text-ink-2 hover:text-brand aria-pressed:bg-brand aria-pressed:text-white">{x.label}</button>
         ))}
       </div>
       <div class="mt-3 rounded-2xl bg-bg px-4 py-4" aria-live="polite">
         <p class="text-cap text-ink-3"><span id="fee-label">{sel.label}</span> 주차하면</p>
-        <p id="fee-amount" class={`mt-0.5 font-bold text-ink ${sel.r.status === 'ok' ? 'text-[length:calc(28px*var(--fs,1))]' : 'text-body'}`}>{sel.text}</p>
+        <p id="fee-amount" class={`mt-0.5 font-bold text-ink ${sel.r.status === 'ok' ? 'text-[length:var(--text-title)]' : 'text-body'}`}>{sel.text}</p>
         <p id="fee-detail" class="mt-1 min-h-[1.5em] text-cap text-ink-2">{sel.detail}</p>
       </div>
       <template id="fee-data" data-json={JSON.stringify(results.map((x) => ({ key: x.key, label: x.label, text: x.text, ok: x.r.status === 'ok', detail: x.detail })))}></template>
       <details class="mt-2">
         <summary class="inline-flex min-h-11 cursor-pointer items-center text-cap font-semibold text-brand">시간대별 요금 보기</summary>
-        <table class="mt-1 w-full text-[length:calc(16px*var(--fs,1))]">
+        <table class="mt-1 w-full text-[length:var(--text-cap)]">
           <caption class="sr-only">주차 시간별 예상 요금</caption>
           <thead><tr class="border-b border-line text-cap text-ink-3"><th scope="col" class="py-2 text-left font-medium">시간</th><th scope="col" class="py-2 text-right font-medium">예상 요금</th></tr></thead>
           <tbody>
@@ -62,7 +62,7 @@ const free = l.fee.type === 'free';
       const d = data.find((x) => x.key === b.dataset.feeKey); if (!d) return;
       btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       lab.textContent = d.label; amt.textContent = d.text; det.textContent = d.detail;
-      amt.className = `mt-0.5 font-bold text-ink ${d.ok ? 'text-[length:calc(28px*var(--fs,1))]' : 'text-body'}`;
+      amt.className = `mt-0.5 font-bold text-ink ${d.ok ? 'text-[length:var(--text-title)]' : 'text-body'}`;
     }));
   });
 </script>

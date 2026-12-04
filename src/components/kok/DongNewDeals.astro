@@ -88,29 +88,29 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
   }
 </script>
 <style>
-  .nd { margin: 12px 0 4px; border-radius: 14px; background: #F3F7F5; border: 1px solid #DCE6E3; }
+  .nd { margin: 12px 0 4px; border-radius: 14px; background: var(--color-brand-weak); border: 1px solid var(--color-pin-body); }
   .nd summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px; }
   .nd summary::-webkit-details-marker { display: none; }
   .nd summary:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 14px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-brand); flex: none; box-shadow: 0 0 0 4px #CFE1DB; }
-  .t { flex: 1; font-size: calc(15px * var(--fs, 1)); color: #1B1F26; line-height: 1.45; word-break: keep-all; }
+  .t { flex: 1; font-size: var(--text-cap); color: var(--color-ink); line-height: 1.45; word-break: keep-all; }
   .t b { font-weight: 800; }
-  .t small { display: block; font-size: 12.5px; color: var(--color-off); }
-  .chev { color: var(--color-brand); font-weight: 800; font-size: 14px; flex: none; }
+  .t small { display: block; font-size: 12px; color: var(--color-off); }
+  .chev { color: var(--color-brand); font-weight: 800; font-size: 15px; flex: none; }
   .chev .c, .nd[open] .chev .o { display: none; } .nd[open] .chev .c { display: inline; }
   .body { padding: 0 14px 12px; }
   .gh { font-size: 13px; font-weight: 700; color: var(--color-brand); margin: 10px 0 2px; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #E3EAE7; }
+  li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--color-pin-body); }
   li:last-child { border-bottom: 0; }
   li[hidden], .grp[hidden] { display: none; }
-  li.me { background: #fff; margin: 0 -8px; padding: 6px 8px; border-radius: 8px; }
-  .ty { font-size: 13px; color: #4B5563; font-weight: 600; }
+  li.me { background: var(--color-card); margin: 0 -8px; padding: 6px 8px; border-radius: 8px; }
+  .ty { font-size: 13px; color: var(--color-ink-2); font-weight: 600; }
   .ty small { display: block; font-weight: 500; color: var(--color-off); font-size: 12px; }
-  .pr { font-size: calc(15.5px * var(--fs, 1)); font-weight: 800; color: #1B1F26; }
-  .pr i { font-style: normal; font-size: 11.5px; font-weight: 700; color: #2F5F54; background: #E1ECE8; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+  .pr { font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); }
+  .pr i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--color-brand-press); background: var(--color-pin-body); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
   .nw { white-space: nowrap; }
   .ym { font-size: 12px; color: var(--color-off); white-space: nowrap; }
-  .more { display: block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--color-brand); text-decoration: underline; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; }
+  .more { display: block; margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--color-brand); text-decoration: underline; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; }
   .note { font-size: 12px; color: var(--color-off); margin-top: 8px; }
 </style>
