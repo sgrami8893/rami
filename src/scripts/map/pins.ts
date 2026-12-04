@@ -127,7 +127,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const c = map.getCenter(); lastView = { lat: c.lat, lng: c.lng, z: map.getZoom(), t: Date.now() };
       const kb = (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent;
       // 약국·화장실: 넘어가지 않고 카드 한 장에 자세히(2026-12-01 사용자 '상세보기할 게 없어?')
-      if (T === 'pharmacy' || T === 'clinic' || T === 'sports' || T === 'toilet') ctx.pick({ key: q.href, title: q.name, href: q.href, detail: (body) => {
+      if (T === 'pharmacy' || T === 'clinic' || T === 'sports' || T === 'toilet') ctx.pick({ key: q.id, title: q.name, href: q.href, detail: (body) => {
         body.innerHTML = '<p class="pd-load">불러오고 있어요</p>';
         void Promise.all([import('./place-card.ts'), import('../participate.ts')]).then(async ([pc, pa]) => {
           const r = await pc.placeCardHtml(T, q);

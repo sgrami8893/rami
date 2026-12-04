@@ -101,7 +101,7 @@ function setup() {
   let cardKey: string | null = null;
   // 모바일 시트(sheet.ts). 아래 closeCard·fillCard가 쓰므로 먼저 선언
   let sheet: ReturnType<typeof mountSheet> | null = null;
-  const closeCard = () => { if (card) card.hidden = true; cardKey = null; sheet?.card(false); };
+  const closeCard = () => { if (card) card.hidden = true; cardKey = null; sheet?.card(false); for (const r of rowsOf()) r.removeAttribute('data-active'); };
   const fillCard = (p: Pick, kb = false) => {
     if (!card) return;
     const set = (sel: string, t?: string | null) => { const el = card.querySelector<HTMLElement>(sel); if (el) { el.textContent = t ?? ''; el.hidden = !t; } };
@@ -124,7 +124,10 @@ function setup() {
     pane, canvas,
     pick(p, kb) {
       // 2026-12-03 사용자: 마우스를 올릴 때는 목록을 움직이지 말고, 눌렀을 때만 그 줄로 스크롤
-      if (LG.matches) { const row = rowsOf().find((r) => keyOf(r) === p.key); if (row && row.offsetParent !== null) row.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }
+      // 지도에서 고른 곳을 목록에서도 표시(2026-12-04 사용자 '지도에서 눌렀을 때 목록 위치로 스크롤이 안 됨'). 위에 붙은 칸에 가리지 않게 가운데로
+      { const rows = rowsOf(), row = rows.find((r) => keyOf(r) === p.key);
+        for (const r of rows) if (r !== row) r.removeAttribute('data-active');
+        if (row) { row.setAttribute('data-active', ''); if (LG.matches && row.offsetParent !== null) row.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); } }
       if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
