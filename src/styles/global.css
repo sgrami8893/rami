@@ -3446,3 +3446,19 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .wf-rows dt { color: var(--color-ink-2, #333D4B); }
 .wf-rows dd { margin: 0; font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .wf-src { margin: 8px 0 0; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); }
+
+/* ── 생활 지도 PC(2026-12-04 사용자 '지도에서 바꿔도 되는 것들은 지도에서 바꾸는 게 편하지 않아? 약국 병원 이런 거', '스크롤 내릴 때 상단 영역 남아 있게')
+   · 약국·병원·체육관·주차장·화장실 칩은 지도 위 맨 윗줄, 조건 칩(지금 여는 곳 등)은 그 아랫줄
+   · 왼쪽 목록 맨 위 지역 고르기 줄은 스크롤해도 붙어 있다 ── */
+@media (min-width: 1024px) {
+  html.app-split body #main > .v-lchips { position: fixed; z-index: 901; top: 12px; left: 516px; display: flex; gap: 8px; margin: 0; max-width: calc(100vw - 516px - 236px); }
+  html.app-split body #main > .v-lchips a { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: #333D4B; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700;
+    box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
+  html.app-split body #main > .v-lchips a svg { color: var(--kk-act, #3B7366); }
+  html.app-split body #main > .v-lchips a[aria-current] { background: var(--kk-act, #3B7366); color: #fff; }
+  html.app-split body #main > .v-lchips a[aria-current] svg { color: #fff; }
+  @media (hover: hover) { html.app-split body #main > .v-lchips a:not([aria-current]):hover { background: #F3F7F5; } }
+  html.app-split body #main:has(> .v-lchips) .v-filters > .v-mapf { top: 62px; }
+  html.app-split body #main:has(> .v-lchips) ~ .map-pane .mv-legend, html.app-split:has(#main > .v-lchips) .map-pane .mv-legend { top: 112px; }
+  html.app-split #main:has(> .v-lchips) > .v-place { position: sticky; top: -20px; z-index: 30; margin: -20px -24px 6px; padding: 14px 24px 8px 16px; background: var(--color-card, #fff); box-shadow: 0 1px 0 var(--color-line); }
+}
