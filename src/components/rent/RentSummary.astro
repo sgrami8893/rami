@@ -101,27 +101,27 @@ const top = dongs.length >= 3 ? [...dongs].sort((x, y) => y.n - x.n).slice(0, 3)
   html[data-rmt=a] .v-sum .sg[data-g=a], html[data-rmt=h] .v-sum .sg[data-g=h] { border-top: 0; }
   html[data-rmt=a]:has(.v-sum .sg[data-g=a]) .v-sum > div.sg:first-of-type, html[data-rmt=h]:has(.v-sum .sg[data-g=h]) .v-sum > div.sg:first-of-type { border-top: 1px solid rgb(25 31 40 / .06); }
   .v-sum .sg + .sg { border-top: 1px solid rgb(25 31 40 / .06); }
-  .v-sum .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
-  .v-sum .sg-t span { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
+  .v-sum .sg-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); }
+  .v-sum .sg-t span { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); font-variant-numeric: tabular-nums; text-align: right; }
   .v-sum .sg-c { padding: 6px 0 4px; }
-  .v-sum .sg-k { font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
-  .v-sum .sg-k small { margin-left: 6px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+  .v-sum .sg-k { font-size: var(--text-cap); color: var(--color-ink-2); }
+  .v-sum .sg-k small { margin-left: 6px; font-size: var(--text-xs); color: var(--color-ink-3); }
   .v-sum .kc-rows { margin-top: 4px; }
   .v-sum .kc-seg { height: 24px; margin-top: 6px; }
   .v-sum .sg-cols { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 8px; }
   .v-sum .sg-cols > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; border-radius: 6px; cursor: default; outline-offset: 2px; }
   .v-sum .sg-cols i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: var(--kc-t); }
   .v-sum .sg-cols .on i, .v-sum .sg-cols > div:hover i, .v-sum .sg-cols > div.kc-on i { background: var(--kc-b); }
-  .v-sum .sg-cols span { font-size: calc(11px * var(--fs, 1)); color: var(--color-ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .v-sum .sg-cols span { font-size: var(--text-xs); color: var(--color-ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .v-sum .sg-cols .on span { font-weight: 700; color: var(--color-ink); }
   .v-sum dl { margin-top: 4px; }
   .v-sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
-  .v-sum dt { flex: none; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  .v-sum dt { flex: none; font-size: var(--text-cap); color: var(--color-ink-2); }
   .v-sum dd { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .v-sum dd b { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
-  .v-sum dd small { display: block; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
-  .v-sum .sg-top { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .v-sum dd b { font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); }
+  .v-sum dd small { display: block; font-size: var(--text-xs); color: var(--color-ink-3); }
+  .v-sum .sg-top { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); }
   .v-sum .sg-top li { display: flex; align-items: baseline; gap: 4px; }
-  .v-sum .sg-top span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: #E4EEEA; color: #2F5F54; font-size: 11px; font-weight: 800; }
-  .v-sum .sg-top small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+  .v-sum .sg-top span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px 6px 6px 2px; background: var(--color-pin-body); color: var(--color-brand-press); font-size: 12px; font-weight: 800; }
+  .v-sum .sg-top small { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
 </style>

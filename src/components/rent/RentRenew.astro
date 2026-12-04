@@ -68,14 +68,14 @@ const mini = (d: ChangeDist) => { let x = 2; const ps = parts(d).map(([, v], i) 
   </details>
 )}
 <style>
-  .rn-bar { display: flex; height: 28px; margin-top: 12px; overflow: hidden; border-radius: 8px; background: #fff; }
+  .rn-bar { display: flex; height: 28px; margin-top: 12px; overflow: hidden; border-radius: 8px; background: var(--color-card); }
   .rn-bar i { display: flex; align-items: center; justify-content: center; min-width: 4px; font-style: normal; }
-  .rn-bar span { font-size: calc(12px * var(--fs, 1)); font-weight: 700; }
-  .p0 { background: #DCE6E3; color: var(--color-ink); }
+  .rn-bar span { font-size: var(--text-xs); font-weight: 700; }
+  .p0 { background: var(--color-pin-body); color: var(--color-ink); }
   .p1 { background: #B7CEC8; color: var(--color-ink); }
   .p2 { background: #8FB3AA; color: var(--color-ink); }
-  .p3 { background: var(--color-brand); color: #fff; }
-  .rn-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); }
+  .p3 { background: var(--color-brand); color: var(--color-card); }
+  .rn-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: var(--text-sm); color: var(--color-ink-2); }
   .rn-key li { display: inline-flex; align-items: center; gap: 5px; }
   .rn-key li i { width: 10px; height: 10px; border-radius: 3px; }
   .rn-key b { color: var(--color-ink); font-weight: 700; }

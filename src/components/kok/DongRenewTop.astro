@@ -34,13 +34,13 @@ const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${
   </a>
 )}
 <style>
-  .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: #EEF4F2; color: var(--color-ink); text-decoration: none; }
-  .rrt-b .k { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
-  .rrt-b b { grid-column: 1; font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: var(--color-brand); }
-  .rrt-b .s { grid-column: 1; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+  .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--color-brand-weak); color: var(--color-ink); text-decoration: none; }
+  .rrt-b .k { font-size: var(--text-sm); color: var(--color-ink-3); }
+  .rrt-b b { grid-column: 1; font-size: var(--text-h2); font-weight: 800; color: var(--color-brand); }
+  .rrt-b .s { grid-column: 1; font-size: var(--text-xs); color: var(--color-ink-3); }
   .rrt-b :global(svg) { grid-column: 2; grid-row: 1 / span 3; color: var(--color-brand); }
   .rrt-s { margin-top: 6px; background: var(--color-bg); }
   .rrt-s b { color: var(--color-ink); }
-  .rrt-s b small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
+  .rrt-s b small { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
   .rrt-b:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
 </style>

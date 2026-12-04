@@ -8,7 +8,7 @@ interface Props { name: string; address?: string | null; lat?: number | null; ln
 const { name, address, lat, lng, tel, class: cls = '' } = Astro.props;
 const byXY = lat != null && lng != null;
 const kakao = byXY ? kakaoTo(name, lat!, lng!) : kakaoSearch(address || name);
-const btn = 'relative z-10 -my-2 flex min-h-11 shrink-0 items-center gap-1 px-2 text-[length:calc(16px*var(--fs,1))] font-semibold text-brand';
+const btn = 'relative z-10 -my-2 flex min-h-11 shrink-0 items-center gap-1 px-2 text-[length:var(--text-cap)] font-semibold text-brand';
 ---
 <div class={`kk-way flex items-center ${cls}`}>
   {tel && <a href={`tel:${tel}`} class={btn} aria-label={`${name} 전화 걸기`}><Icon name="phone" size={16} />전화</a>}

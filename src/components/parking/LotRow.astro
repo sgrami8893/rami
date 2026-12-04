@@ -23,7 +23,7 @@ const mapped = validPoints([l]).length > 0; // 지도에 핀이 있는 곳만 �
     <span class="s truncate">{l.roadAddress || l.jibunAddress}</span>
   </div>
   <div class="val">
-    <span class={`p-fee ${l.fee.type === 'free' ? 'text-ok' : two.status === 'ok' ? '' : 'text-ink-3 text-[length:calc(15px*var(--fs,1))]'}`}>{l.fee.type === 'free' ? '무료' : two.status === 'none' ? '' : feeText(two)}</span>
+    <span class={`p-fee ${l.fee.type === 'free' ? 'text-ok' : two.status === 'ok' ? '' : 'text-ink-3 text-[length:var(--text-cap)]'}`}>{l.fee.type === 'free' ? '무료' : two.status === 'none' ? '' : feeText(two)}</span>
     {l.fee.type !== 'free' && two.status !== 'none' && <small><span class="p-dur">2시간</span> · {FEE_LABEL[l.fee.type]}</small>}
   </div>
   <Icon name="chevron-right" size={18} class="chev" />
