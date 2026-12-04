@@ -68,7 +68,6 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: strin
 const amt = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
 const short = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
 export const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1 + m; return `${Math.floor(t / 12)}.${String((t % 12) + 1).padStart(2, '0')}`; };
-const lastDeal = (b: Bld) => b.units.flatMap((u) => u.deals).filter((d) => d.m === b.last).sort((a, c) => c.dep - a.dep)[0];
 const dealText = (d: { dep: number; mon: number }) => (d.mon ? `월세 ${d.dep >= 10000 ? short(d.dep) : d.dep.toLocaleString('ko-KR')}/${d.mon}만` : `전세 ${amt(d.dep)}`);
 
 // ---- 지도 알약·미니 카드용 요약(2026-11-27 제미나이 14:06 합의: 'N건' 대신 대표 가격, 누르기 전 스캔) ----
@@ -463,6 +462,7 @@ function mountTab() {
     list = all.filter((b) => b.t === bldType());
     const sale = document.documentElement.dataset.rs === '1';
     if (sale) list.sort((a, c) => Number(c.sales.length > 0) - Number(a.sales.length > 0)); // 매매 있는 집 먼저(그 안은 요즘 거래 많은 순 그대로)
+    else { const k = rentMode().k, has = (b: Bld) => Number(kindDeals(b.units.flatMap((u) => u.deals), k).length > 0); list.sort((a, c) => has(c) - has(a)); } // 고른 종류(전세/월세) 계약 있는 집 먼저(C-5)
     fit = null;
     if (!sale && (priceRange() || homeOn()) && f && bldType() !== 3) {
       const k = rentMode().k, m = new Map<string, NonNullable<ReturnType<typeof fitInfo>>>();
@@ -532,8 +532,10 @@ function mountTab() {
         // '최근 3개월 N건'도 고른 종류로 센다: 전세까지 센 수 옆에 1년 전 월세 계약이 나와 맞지 않았다(51번)
         const rec = mine.filter((d) => d.m > f!.span - 3).length;
         t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${rec ? ` · 최근 3개월 ${kNow === 'j' ? '전세' : '월세'} ${rec}건` : ''}`));
-        const d = mine.length ? mine.reduce((a, c) => (c.m > a.m || (c.m === a.m && c.dep > a.dep) ? c : a)) : lastDeal(b);
-        v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, d.m)} 계약${mine.length ? '' : ` · ${kNow === 'j' ? '전세' : '월세'} 없음`}`));
+        // 고른 종류 계약이 없으면 다른 종류 값을 대신 보이지 않는다(2026-12-04 모드 섞임 점검 C-5: 월세를 골랐는데 줄에 '전세 3억'이 보였다)
+        const d = mine.length ? mine.reduce((a, c) => (c.m > a.m || (c.m === a.m && c.dep > a.dep) ? c : a)) : null;
+        if (d) v.append(document.createTextNode(dealText(d)), h('small', '', `${ymText(f!.from, d.m)} 계약`));
+        else v.append(h('small', '', `3년 ${kNow === 'j' ? '전세' : '월세'} 없음`));
       }
       row.append(t, v, starBtn(homeOf(b)));
       if (nl) { row.classList.add('has-near'); row.append(nl); } // 출퇴근·걸어서 한 줄은 줄 전체 폭으로(폰에서 값 칸과 다투지 않게)
