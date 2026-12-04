@@ -6,6 +6,7 @@
 import Icon from '../Icon.astro';
 import FilterSheet from './FilterSheet.astro';
 import { HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
+import { HAS_PUB } from '../../lib/pubrent.ts';
 interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: string }
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---
@@ -15,9 +16,11 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
     <button type="button" data-rm-t="v" aria-pressed="false">빌라</button>
     <button type="button" data-rm-t="o" aria-pressed="false">오피스텔</button>
     {HAS_HOUSE && <button type="button" data-rm-t="h" aria-pressed="false" aria-label="원룸·다가구">원룸</button>}
+    {/* 공공임대(2026-12-04 사용자 '공공임대지도', 시안 '집 종류 칩'): 고르면 시세 핀 대신 공공임대 단지 핀·왼쪽 목록(map/pubrent.ts). html[data-pub="1"] */}
+    {HAS_PUB && <button type="button" data-rm-p aria-pressed="false">공공임대</button>}
   </div>
   {kind && (
-    <div class="v-seg" role="group" aria-label="전세·월세">
+    <div class="v-seg rm-kind" role="group" aria-label="전세·월세">
       <button type="button" data-rm-k="j" aria-pressed="false">전세</button>
       <button type="button" data-rm-k="w" aria-pressed="true">월세</button>
     </div>

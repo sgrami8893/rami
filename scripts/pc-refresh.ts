@@ -7,7 +7,7 @@
 //        공중화장실 CSV(파일 이름에 '화장실', 시·도별 여러 개)        → npm run build-toilet
 //        전국CCTV표준데이터 CSV(파일 이름에 'CCTV', 시·도별 여러 개)   → npm run build-cctv
 //      처리한 파일은 .cache/inbox/done/ 으로 옮긴다.
-//   2) .cache/juso/ 에 주소정보 내비게이션용DB가 있으면 좌표 채우기: 무인발급기·주차장(geo-kiosks), 공중화장실(geo-toilets)
+//   2) .cache/juso/ 에 주소정보 내비게이션용DB가 있으면 좌표 채우기: 무인발급기·주차장(geo-kiosks), 공중화장실(geo-toilets), 공공임대 단지(geo-pubrent)
 //   3) 전세대출 금리표를 주택도시기금 공식 페이지와 맞춰 보기(npm run fetch-loan)
 //   4) 바뀐 src/data 파일 목록과 올릴 곳 안내
 // 무엇이 오래됐는지는 매주 GitHub 이슈('PC에서 자료 갱신할 때예요')가 알려 준다. 자세한 표: docs/data-sources.md
@@ -59,6 +59,7 @@ const hasJuso = existsSync(JUSO) && (readdirSync(JUSO, { recursive: true }) as s
 if (hasJuso) {
   step('무인발급기·주차장 좌표', run('geo-kiosks'));
   if (existsSync('src/data/life/toilet.json')) step('공중화장실 좌표', run('geo-toilets'));
+  if (existsSync('src/data/pubrent.json')) step('공공임대 단지 좌표', run('geo-pubrent'));
   if (flag('--rent')) step('전월세(새 건물 좌표)', run('fetch-rent', ['--apt']));
 } else skipped.push(`좌표: ${JUSO} 에 주소정보 내비게이션용DB(.txt)가 없어요 → juso.go.kr '내비게이션용DB'(전체분)를 받아 이 폴더에 풀어 주세요`);
 

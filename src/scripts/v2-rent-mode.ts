@@ -8,11 +8,15 @@ export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
   return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'j' ? 'j' : 'w' }; // 기본은 아파트(2026-11-30 사용자)·월세(2026-12-03 사용자: 대상 세입자 대부분이 월세)
 };
+/** 공공임대 보기(2026-12-04): 집 종류 칩 '공공임대'. 아파트·빌라 같은 시세 유형과 따로 둔다(저장 안 함, 주소 ?pub=1) */
+export const pubOn = () => document.documentElement.dataset.pub === '1';
 const paint = () => {
   const m = rentMode();
+  const pub = pubOn();
+  document.querySelectorAll<HTMLButtonElement>('[data-rm-p]').forEach((b) => b.setAttribute('aria-pressed', String(pub)));
   document.querySelectorAll<HTMLElement>('.v-rentmode').forEach((el) => { el.hidden = false; });
   document.documentElement.dataset.rmt = m.t; // 숫자 정리 묶음 순서(RentSummary)
-  document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmT === m.t)));
+  document.querySelectorAll<HTMLButtonElement>('[data-rm-t]').forEach((b) => b.setAttribute('aria-pressed', String(!pub && b.dataset.rmT === m.t)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
   document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
@@ -21,6 +25,7 @@ const paint = () => {
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
   if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
+  if (pubOn() && document.querySelector('[data-rm-p]')) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
   if (u.href === location.href) return;
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
@@ -38,6 +43,7 @@ export function setRentType(t: RentModeState['t']) {
 /** 동 화면에서 고른 유형의 거래가 이 동에 없을 때(2026-12-03 버그 찾기 28번: 전에 고른 빌라가 송도동에 남아 지도가 텅 비고 설명이 없었다).
  *  들어올 때는 거래가 가장 많은 유형으로 바꿔 알리고, 사람이 직접 고른 거면 바꾸지 않고 '없어요'만 알린다 */
 function fitType(clicked: boolean) {
+  if (pubOn()) return;
   const el = document.querySelector<HTMLElement>('#main [data-rt-n]');
   if (!el?.dataset.rtN) return;
   const order = ['v', 'o', 'a', 'h'] as const, n = el.dataset.rtN.split(',').map(Number), m = rentMode();
@@ -52,7 +58,15 @@ function fitType(clicked: boolean) {
   });
 }
 let started = false;
+const setPub = (on: boolean) => {
+  const d = document.documentElement.dataset;
+  if (on === pubOn()) return;
+  if (on) d.pub = '1'; else delete d.pub;
+  paint(); syncUrl(rentMode());
+  document.dispatchEvent(new CustomEvent('rent:pub', { detail: on }));
+};
 export function initRentMode() {
+  if (new URL(location.href).searchParams.get('pub') === '1' && document.querySelector('[data-rm-p]')) document.documentElement.dataset.pub = '1';
   paint();
   if (started) return;
   started = true;
@@ -68,8 +82,14 @@ export function initRentMode() {
       announce(h.rc === '1' ? '지도 카드를 1년 전보다 바뀐 정도로 바꿨어요.' : '지도 카드를 지금 시세로 바꿨어요.');
       return;
     }
+    if ((e.target as Element).closest('[data-rm-p]')) {
+      setPub(!pubOn());
+      announce(pubOn() ? '공공임대 단지를 지도와 목록에 보여 줘요.' : '공공임대 보기를 껐어요.');
+      return;
+    }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-rm-t], [data-rm-k]');
     if (!b) return;
+    if (b.dataset.rmT && pubOn()) setPub(false); // 시세 유형을 고르면 공공임대 보기는 끈다
     const d = document.documentElement.dataset;
     // 원룸·다가구로 바꾸면 월세로(원룸 거래의 약 84%가 월세, 2026-12-01). 그 뒤 전세를 누르면 그대로 둔다
     if (b.dataset.rmT) { if (b.dataset.rmT === 'h' && d.rt !== 'h') d.rk = 'w'; d.rt = b.dataset.rmT; } else if (b.dataset.rmK) d.rk = b.dataset.rmK;

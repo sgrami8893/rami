@@ -32,6 +32,8 @@
     "build-toilet": "node scripts/build-toilet.ts",
     "build-cctv": "node scripts/build-cctv.ts",
     "geo-toilets": "node --max-old-space-size=6144 scripts/geo-toilets.ts",
+    "geo-pubrent": "node --max-old-space-size=6144 scripts/geo-pubrent.ts",
+    "fetch-pubrent": "node scripts/fetch-pubrent.ts",
     "data-freshness": "node scripts/data-freshness.ts",
     "check-built": "node scripts/check-built.ts",
     "check-consistency": "node --max-old-space-size=4096 scripts/check-consistency.ts",
