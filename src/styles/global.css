@@ -3468,6 +3468,64 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .ml-ft { margin-top: 10px; font-size: var(--text-xs); color: var(--color-ink-3); line-height: 1.5; }
 .ml-ft a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 2px; }
 
+/* ── 공공임대 지도(2026-12-04 사용자 '공공임대지도', 시안 public-rental/ '집 종류 칩'). html[data-pub="1"] = 집 종류 칩 '공공임대'
+   · 시세 핀·동 이름표·전세/월세·필터는 숨기고 공공임대 단지 잎 핀(.pr-lf, 건물 잎 핀과 같은 모양)만
+   · 왼쪽 판은 공공임대 목록(.pub-panel)만 남긴다(위치 줄·종류 칩은 그대로) ── */
+html[data-pub="1"] .leaflet-marker-pane > .mv-bpin-wrap, html[data-pub="1"] .leaflet-marker-pane > .mv-lbl-wrap { display: none !important; }
+html[data-pub="1"] .v-rentmode .rm-kind, html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; }
+html[data-pub="1"] #main > :not(.v-place):not(.v-rentmode):not(.pub-panel):not(script):not(style):not(.v-pill):not(.v-stools) { display: none !important; }
+[data-rm-p][aria-pressed="true"] { background: #3B7366; color: #fff; }
+.pr-wrap { cursor: pointer; }
+.pr-wrap:focus-visible .kk-lfi { outline: 2.5px solid #191F28; outline-offset: 3px; }
+.pr-lf .kk-s { display: block; }
+.pr-lf .kk-h1 { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.pr-lf.is-on .kk-h { background: #1F3D36; }
+.pr-lf.is-on .kk-h1 { display: inline; }
+@media (hover: hover) { .pr-wrap:hover .kk-lf .kk-h { background: #2E5C51; } }
+.pr-tag { position: absolute; right: -8px; top: -11px; padding: 2px 7px; border-radius: 999px; background: #E8A33D; color: #1B1F26; font-style: normal; font-size: calc(10.5px * var(--fs, 1)); font-weight: 800; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.pub-panel { margin-top: 14px; }
+.pub-panel .pr-h { font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.pub-panel .pr-h b { color: var(--kk-act, #2E5C51); }
+.pub-panel .pr-lead { margin-top: 2px; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.pub-panel .pr-box { margin-top: 12px; padding: 13px 15px; border-radius: 16px; background: #F3F7F5; }
+.pub-panel .pr-bk { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; }
+.pub-panel .pr-box li a { display: block; padding: 7px 0; text-decoration: none; }
+.pub-panel .pr-box li + li a { border-top: 1px solid rgb(59 115 102 / .14); }
+.pub-panel .pr-box .n { display: block; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); line-height: 1.4; }
+.pub-panel .pr-box .m { display: block; margin-top: 1px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.pub-panel .pr-box .m b { color: #A35F0C; }
+.pub-panel .pr-all { display: inline-block; margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #2E5C51); text-decoration: underline; text-underline-offset: 3px; }
+.pub-panel .pr-none { margin-top: 6px; font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2, #4E5968); }
+.pub-panel .pr-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.pub-panel .pr-types span { padding: 5px 11px; border-radius: 999px; border: 1px solid #D5E3DD; background: #fff; font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #2E5C51; }
+.pub-panel .pr-list { margin-top: 8px; }
+.pub-panel .pr-list button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 11px 2px; border-top: 1px solid var(--color-line, #EEF1F3); text-align: left; min-height: 44px; }
+.pub-panel .pr-list button[aria-current] { background: #F3F7F5; }
+.pub-panel .pr-list .a { min-width: 0; }
+.pub-panel .pr-list .t { display: block; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+.pub-panel .pr-list .b { display: block; margin-top: 1px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.pub-panel .pr-list .b b { color: #A35F0C; }
+.pub-panel .pr-list .r { flex: none; text-align: right; font-size: calc(14.5px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); white-space: nowrap; }
+.pub-panel .pr-list .r small { display: block; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+.pub-panel .pr-more { margin-top: 6px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.pub-panel .pr-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #F7F8FA; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-2, #4E5968); }
+.pub-panel .pr-src { margin-top: 10px; font-size: calc(11.5px * var(--fs, 1)); color: var(--color-ink-3); line-height: 1.5; }
+/* 카드(지도 카드 .mv-card-body 안) */
+.mv-card-body .pr-k { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: #3B7366; }
+.mv-card-body .pr-a { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.mv-card-body .pr-t { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: calc(14px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.mv-card-body .pr-t th { padding: 3px 0; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); text-align: right; }
+.mv-card-body .pr-t td { padding: 6px 0; border-top: 1px solid var(--color-line, #EEF1F3); text-align: right; font-weight: 700; color: var(--color-ink); }
+.mv-card-body .pr-t th:first-child, .mv-card-body .pr-t td:first-child { text-align: left; }
+.mv-card-body .pr-tn { margin-top: 4px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+.mv-card-body .pr-nt { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #FFF4E2; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink); }
+.mv-card-body .pr-nt b { color: #A35F0C; }
+.mv-card-body .pr-nt.is-off { background: #F3F5F7; color: var(--color-ink-3); }
+.mv-card-body .pr-ft { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
+.mv-card-body .pr-ft a { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #2E5C51); text-decoration: underline; text-underline-offset: 3px; }
+.pub-panel .pr-guide { margin-top: 10px; } .pub-panel .pr-guide a { font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #2E5C51); text-decoration: underline; text-underline-offset: 3px; }
+
+
 /* 비슷한 새 계약 '새'(2026-12-04 사용자 시안 3): 내 월세를 넣은 사람에게만, 동 이름표 오른쪽 위 작은 흰 알약. 숫자·색칠 없음 */
 .kk-area .kk-new { position: absolute; right: -9px; top: -11px; background: var(--color-card); color: var(--color-brand); border: 2px solid var(--color-brand); font-size: 12px; font-weight: 800; font-style: normal; border-radius: 999px; padding: 1px 6px; line-height: 1.3; pointer-events: none; }
 .kk-area:has(.kk-new) { overflow: visible; }

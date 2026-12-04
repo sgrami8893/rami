@@ -214,6 +214,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/er.json')?.at),
   },
   {
+    id: 'pubrent', name: '공공임대 단지·접수 중 공고(전월세 지도 공공임대 칩)',
+    files: ['src/data/pubrent.json'],
+    origin: '국토교통부 마이홈포털 공공임대주택 단지정보(15110581)·공공주택 모집공고(15108420), 키 DATA_GO_KR_KEY', cycle: '수시(공고는 매일)',
+    mode: 'auto', how: 'pubrent-data.yml 매일 01:57, 좌표 없는 단지는 PC npm run geo-pubrent', maxAgeDays: 4,
+    asOf: (c) => d10(c.json('src/data/pubrent.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',

@@ -15,6 +15,7 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
+import { mountPubRent } from './pubrent.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import { arm, growLine } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
@@ -690,6 +691,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const lifeMount = () => { if (!lifeOv && location.pathname.startsWith('/rent/')) lifeOv = mountLifeOverlay(ctx, L, map, ac.signal); };
   lifeMount();
   document.addEventListener('dnkk:swap', lifeMount, { signal: ac.signal });
+  // 공공임대 지도(2026-12-04): 집 종류 칩 '공공임대'를 고르면 단지 핀·왼쪽 목록(map/pubrent.ts)
+  const pubOv = document.querySelector('[data-rm-p]') ? mountPubRent(ctx, L, map, ac.signal) : null;
   const sig = { signal: ac.signal };
   // 동네 찾기 '중요한 것' 고르는 동안 지도가 바로 답한다(2026-12-02 시안 6A)
   if (kokOn()) void import('./kok-hint.ts').then((m) => m.kokHint(L, map, ac.signal));
@@ -944,6 +947,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const shift = L.point(box.width / 2 - pt.x, (top + bot) / 2 - pt.y);
       map.panBy(shift.multiplyBy(-1), { animate: !reduced() });
     },
-    destroy() { ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); releaseMap(map); },
+    destroy() { ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); pubOv?.destroy(); releaseMap(map); },
   };
 }

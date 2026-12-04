@@ -1,0 +1,53 @@
+# 공공임대 지도 자료 받기(2026-12-04). 마이홈포털 단지정보·모집공고(DATA_GO_KR_KEY, 활용신청 15110581·15108420) → src/data/pubrent.json.
+# 접수 중 공고가 날마다 바뀌어 매일 01:57(한국 시각, 새벽 02:30 배포 전). 하루 약 90번 호출(개발계정 1,000번 안).
+# PR에서는 받아서 그 PR 브랜치에 커밋한다(시안·검사에 실제 자료를 쓰게). 키가 아직 승인 전이면 실패만 하고 예전 파일은 그대로.
+name: 공공임대 자료 받기
+on:
+  schedule:
+    - cron: '57 16 * * *' # 매일 16:57 UTC = 01:57 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-pubrent.ts', 'scripts/lib/pubrent-geo.ts', '.github/workflows/pubrent-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pubrent-pr-{0}', github.ref) || 'pubrent-data' }}
+  cancel-in-progress: false
+jobs:
+  pubrent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 응답 모양 보기(마포구 한 곳)
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/fetch-pubrent.ts --probe 2>&1 | head -c 6000 | sed -E 's/serviceKey=[^& ]+/serviceKey=***/g'
+      - name: 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/fetch-pubrent.ts 2>&1 | tee pubrent.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/pubrent.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 공공임대 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 공공임대 자료' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 12 pubrent.log >> "$GITHUB_STEP_SUMMARY" || true
