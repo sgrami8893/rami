@@ -64,7 +64,7 @@ export interface Daycare { id: string; name: string; lat: number; lng: number; c
 export const unent = (x: string) => x.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'" } as Record<string, string>)[e]);
 export const DAYCARE: Daycare[] = childcareRows().flatMap(([id, name, lat, lng, code, addr, tel, kind, cap, now]) => {
   const w = where.get(code); if (!w) return [];
-  return [{ id, name: unent(name), lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr: unent(addr), tel, kind, cap, now }];
+  return [{ id, name: unent(name), lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr: unent(addr).replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim(), tel, kind, cap, now }];
 });
 /** 핀·칩에 쓰는 짧은 유형: 국공립 · 민간 · 가정 · 직장 · 법인(사회복지법인·법인·단체등) · 협동 */
 export const daycareKind = (k: string) => (/법인/.test(k) ? '법인' : k || '어린이집');

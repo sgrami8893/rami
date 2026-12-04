@@ -51,7 +51,7 @@ for (const c of CODES) {
     const id = s.stcode || `${s.crname}|${lat}|${lng}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    rows.push([id, String(s.crname ?? '').trim(), +lat.toFixed(6), +lng.toFixed(6), idx.find(lat, lng)?.c ?? '', String(s.craddr ?? '').replace(/\s+/g, ' ').trim(), String(s.crtelno ?? '').trim(), String(s.crtypename ?? '').trim(), num(s.crcapat), num(s.crchcnt)]);
+    rows.push([id, String(s.crname ?? '').trim(), +lat.toFixed(6), +lng.toFixed(6), idx.find(lat, lng)?.c ?? '', String(s.craddr ?? '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim(), String(s.crtelno ?? '').trim(), String(s.crtypename ?? '').trim(), num(s.crcapat), num(s.crchcnt)]);
     n++;
   }
   if (base.length) console.log(`${c}: ${base.length}곳 → ${n}곳`);
