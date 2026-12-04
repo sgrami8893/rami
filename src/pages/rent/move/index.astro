@@ -6,6 +6,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import MapView from '../../../components/v2/MapView.astro';
 import MapPill from '../../../components/v2/MapPill.astro';
 import Icon from '../../../components/Icon.astro';
+import MoveTimeline from '../../../components/rent/MoveTimeline.astro';
 import { RENT_MAP, RENT_SOURCES } from '../../../lib/rent.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '계약하고 꼭 할 일', href: '/rent/move/' }];
 ---
@@ -43,6 +44,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
         </div>
       </li>
     </ol>
+    <MoveTimeline variant="A" />
+    <MoveTimeline variant="B" />
     <p class="mt-4 text-cap text-ink-3">넣은 날짜는 이 화면에서 계산만 하고 저장하지 않아요. 제도는 바뀔 수 있으니 주민센터 안내가 기준이에요(2026년 11월 기준).</p>
   </div>
   <MapPill />
