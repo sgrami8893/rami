@@ -12,7 +12,7 @@ const { s, i } = Astro.props as { s: Step; i: number };
 const next = STEPS[i + 1];
 const prev = STEPS[i - 1];
 const g = GROUPS.find((x) => x.key === s.group)!;
-const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }, { name: s.short, href: firstPath(s.slug) }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '집 공부', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }, { name: s.short, href: firstPath(s.slug) }];
 const abs = (p: string) => new URL(p, Astro.site).href;
 ---
 <BaseLayout tool="rent" title={`${s.title} | ${FIRST_TITLE} ${i + 1}칸`} description={`${s.lead} ${s.facts[0].replace(/<[^>]+>/g, '')}`.slice(0, 155)} crumbs={crumbs}
