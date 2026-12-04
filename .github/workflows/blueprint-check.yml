@@ -1,0 +1,28 @@
+# 설계도 같이 고쳤나(2026-12-04 사용자 동의): 화면·기능 파일(src/pages·components·layouts·styles·scripts)을 바꾼 PR은
+# docs/blueprint.md도 같은 PR에서 고쳐야 통과해요. 설계도와 상관없는 작은 수정은 PR 설명에 [설계도 무관] 을 적으면 빠져요.
+# PR 설명을 고치면(edited) 다시 돌아요.
+name: 설계도 같이 고쳤나
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: blueprint-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  blueprint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 설계도 같이 고쳤나
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-blueprint.ts
