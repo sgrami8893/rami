@@ -7,7 +7,7 @@ import { KOK_PAGES, kokPath } from './kok.ts';
 import { DONG_PAGES, rentPath, stats } from './rent.ts';
 import { fileOf } from './rent-geo.ts';
 import { liveCenter, dongCode } from './move.ts';
-import { buildHomeTraits, type HomeT } from './home-traits.ts';
+import { buildHomeTraits, buildHomeChips, type HomeT, type Chip } from './home-traits.ts';
 
 type Geo = { features: { properties: Record<string, unknown> }[] };
 const emd = import.meta.glob<Geo>('../data/geo/emd/*.json', { eager: true, import: 'default' });
@@ -44,11 +44,11 @@ export function exploreIndex() {
   const kok = new Set(KOK_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
   const rent = new Set(DONG_PAGES.map((a) => `${fileOf(a.sido, a.sigungu)}|${a.dong}`));
   const sgCode = new Map<string, string>();
-  // [위도, 경도, 동 이름, 한 줄, 동네 화면 주소, 시·군·구 이름(찾기 칸에서 같은 이름 동 구별), 동 코드(담기), 두드러진 점(home-traits.ts)]
-  const dong: [number, number, string, string | null, string | null, string, string | null, HomeT | null][] = [];
+  // [위도, 경도, 동 이름, 한 줄, 동네 화면 주소, 시·군·구 이름(찾기 칸에서 같은 이름 동 구별), 동 코드(담기), 두드러진 점(home-traits.ts), 칩 층 값(역까지·출근·공원·천)]
+  const dong: [number, number, string, string | null, string | null, string, string | null, HomeT | null, Chip | null][] = [];
   const centers = new Map<string, [number, number]>();
   for (const [p, g] of Object.entries(emd)) for (const f of g.features) { const { c, l, k } = f.properties as { c: string; l: [number, number]; k: string }; if (c && l) centers.set(c, liveCenter(p.split('/').pop()!.replace(/\.json$/, ''), k, l)!); } // 큰 동은 집들 가운데(move.ts liveCenter, 동 화면과 같은 자리)
-  const traits = buildHomeTraits(centers);
+  const traits = buildHomeTraits(centers), chips = buildHomeChips(centers);
   const sgName = (sido: string, slug: string) => stats.areas.find((a) => a.dong === null && a.sido === sido && a.sigungu === slug)?.sigunguName ?? slug;
   for (const [p, g] of Object.entries(emd)) {
     const file = p.split('/').pop()!.replace(/\.json$/, '');
@@ -62,7 +62,7 @@ export function exploreIndex() {
       const key = `${file}|${k}`;
       const href = kok.has(key) ? kokPath(sido, sg, k) : rent.has(key) ? rentPath(sido as never, sg, k) : null;
       const lc = liveCenter(file, k, l) ?? l; // 큰 동은 이름표도 집들 가운데에(2026-12-03 신림동 이름표가 서울대 옆 산 위였다)
-      dong.push([lc[0], lc[1], k, dongLine(lc), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null]);
+      dong.push([lc[0], lc[1], k, dongLine(lc), href, sgName(sido, sg), c || null, (c && traits.get(c)) || null, (c && chips.get(c)) || null]);
     }
   }
   // [위도, 경도, 시·군·구 이름, 한 줄]

@@ -3637,3 +3637,7 @@ html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a svg { d
 .v-first { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; font-size: var(--text-sm); color: var(--color-ink-2); }
 .v-first > span { font-weight: 700; color: var(--color-brand); }
 .v-first:hover { color: var(--color-ink); }
+/* 첫 화면 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩 [두드러진 점·역까지·출근·공원·천]). 모양·자리는 '칩 줄 한 모양'(kd-mseg) 그대로.
+   PC는 다른 지도처럼 왼쪽 위, 폰은 갈림길 아래 한 줄(넘치면 옆으로 민다) */
+.ex-on-map .ex-ctl > .ex-lay { order: 9; }
+html:root:root:root body .map-pane .ex-on-map .ex-ctl > .mv-seg.kd-mseg.ex-lay { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
