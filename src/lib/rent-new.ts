@@ -1,4 +1,4 @@
-// 동마다 새로 올라온 전월세 계약(2026-12-03). 원본 src/data/rent-new.json은 매일 05:07 rent-new.yml이 만든다(scripts/lib/rent-new.ts).
+// 동마다 새로 올라온 전월세 계약(2026-12-03). 원본 src/data/rent-new.json은 매일 00:47 rent-new.yml이 만든다(scripts/lib/rent-new.ts).
 import type { NewFile, NewRow } from '../../scripts/lib/rent-new.ts';
 export type { NewRow };
 const files = import.meta.glob<NewFile>('../data/rent-new.json', { eager: true, import: 'default' });

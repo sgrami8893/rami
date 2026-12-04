@@ -20,7 +20,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class Temp extends Error {}
 class Denied extends Error {}
 
-/** 한국 시각 이번 달·지난달(YYYYMM). 새벽 5시에 받으니 새로 생긴 줄은 '어제' 올라온 것으로 적는다(TODAY = 한국 시각 어제) */
+/** 한국 시각 이번 달·지난달(YYYYMM). 자정 넘어(00:47) 받으니 새로 생긴 줄은 '어제' 올라온 것으로 적는다(TODAY = 한국 시각 어제) */
 const kst = new Date(Date.now() + 9 * 3600e3);
 const TODAY = new Date(kst.getTime() - 864e5).toISOString().slice(0, 10);
 const MONTHS = [1, 0].map((i) => { const x = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth() - i, 1)); return `${x.getUTCFullYear()}${String(x.getUTCMonth() + 1).padStart(2, '0')}`; });
