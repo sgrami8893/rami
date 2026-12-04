@@ -25,6 +25,8 @@ async function get(path: string, q: Record<string, string>): Promise<{ items: J[
       const r = await fetch(u, { signal: AbortSignal.timeout(60_000) });
       const t = await r.text();
       if (PROBE) console.log(`[probe] ${path} ${JSON.stringify(q)} HTTP ${r.status}\n${t.slice(0, 2500)}\n`);
+      // 키가 아직 승인 전·등록 안 됨이면 기다려도 안 풀리니 바로 멈춘다(예전 파일 유지)
+      if (r.status === 401 || r.status === 403 || /SERVICE_KEY|SERVICE KEY|Unauthorized|등록되지 않은/i.test(t.slice(0, 400))) throw new Error(`키 승인 전이거나 활용신청이 안 됐어요: HTTP ${r.status} ${t.slice(0, 160)}`);
       if (!r.ok) { console.log(`HTTP ${r.status} ${t.slice(0, 200)}`); await sleep(3000 * (i + 1)); continue; }
       let j: J;
       try { j = JSON.parse(t) as J; } catch { console.log(`JSON 아님: ${t.slice(0, 200)}`); await sleep(3000 * (i + 1)); continue; }
@@ -36,7 +38,7 @@ async function get(path: string, q: Record<string, string>): Promise<{ items: J[
       if (!Array.isArray(it)) it = ((it as J).item as J | J[] | undefined) ?? it;
       const items = (Array.isArray(it) ? it : it && Object.keys(it).length ? [it] : []) as J[];
       return { items, total: Number(body.totalCount ?? items.length) || 0 };
-    } catch (e) { console.log(`다시 시도: ${(e as Error).message}`); await sleep(3000 * (i + 1)); }
+    } catch (e) { if (/키 승인 전/.test((e as Error).message)) throw e; console.log(`다시 시도: ${(e as Error).message}`); await sleep(3000 * (i + 1)); }
   }
   return null;
 }
