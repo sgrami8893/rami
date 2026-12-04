@@ -8,6 +8,7 @@ import type { RentArea } from './rent.ts';
 import { kidSchools, schoolShort } from './schools.ts';
 import { erNear } from './er.ts';
 import { kinders, kinderShort } from './kinders.ts';
+import { daycares } from './daycare-near.ts';
 import { kidsNight } from './shops.ts';
 import type { TourView, TourPt } from '../scripts/map/tour.ts';
 
@@ -56,6 +57,8 @@ const kids = kidSchools(homes, center);
 const ke = kids.find((x) => x.k === 'e');
 // 유치원(개선 11): 가장 가까운 곳, 사립이면 가장 가까운 공립도
 const kin = kinders(homes, center);
+// 어린이집(개선 11, 2026-12-04): 가장 가까운 곳, 국공립이 아니면 가장 가까운 국공립도(직장 어린이집 뺌)
+const dc = daycares(homes, center);
 // 응급실(개선 10): 집들 가운데(없으면 동 가운데)에서 가장 가까운 곳, 곧은 거리
 const hc: [number, number] | null = homes.length >= 10 ? [homes.reduce((x, h) => x + h[0], 0) / homes.length, homes.reduce((x, h) => x + h[1], 0) / homes.length] : center;
 const er = erNear(hc);
@@ -92,11 +95,14 @@ const rows: DayRow[] = [
 ].filter((x): x is DayRow => !!x);
 // 아이 학교는 띠 밖 접힌 줄(2026-12-03 사용자: 혼자·둘이와 상관없이 아이가 있을 수도 없을 수도 → 모두에게 '아이가 있다면 ▸')
 const kinTxt = kin.length ? kin.map((x, i) => `${i ? '공립 ' : ''}${kinderShort(x.name)} 걸어서 ${x.min}분`).join(' · ') : '';
-const kid: (DayRow & { kv?: string; ks?: string }) | null = kids.length || kin.length ? {
+const dcTxt = dc.length ? dc.map((x, i) => `${i ? '국공립 ' : ''}${x.name}${i ? '' : `(${x.kind})`} 걸어서 ${x.min}분`).join(' · ') : '';
+const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string }) | null = kids.length || kin.length || dc.length ? {
   k: 'kid', t: '아이 학교',
   v: kids.map((x) => `${schoolShort(x.name)} 걸어서 ${x.min}분`).join(' · '),
   s: kids.length ? [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명(수도권 초등 가운데 ${Math.round(ke.mid ?? 0)}명)` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') : '',
   kv: kinTxt || undefined,
+  cv: dcTxt || undefined,
+  cs: dc.length ? `가장 가까운 어린이집${dc.length > 1 ? '과 국공립' : ''}(직장 어린이집 빼고) · 입소는 아이사랑에서 대기 신청해요` : undefined,
   ks: kin.length ? `가장 가까운 유치원${kin.length > 1 ? '(사립)과 공립' : ''} · 입학은 '처음학교로' 추첨이에요` : undefined,
 } : null;
 return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };

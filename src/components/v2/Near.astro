@@ -2,7 +2,7 @@
 // '내 주변'(2026-11-26, 2026-11-27 바뀜: 자동 표시 없음, 버튼을 눌렀을 때만 위치를 묻는다). auto는 이제 '눈에 띄는 큰 버튼'(홈), 아니면 작은 칩(깊은 화면).
 // 좌표는 기기 안에서만 쓴다(src/scripts/near.ts). 거부·실패면 조용히 원래 화면 그대로.
 import Icon from '../Icon.astro';
-interface Props { auto?: boolean; class?: string; tool?: 'home' | 'rent' | 'parking' | 'muin' | 'pharmacy' | 'clinic' | 'sports' | 'toilet' }
+interface Props { auto?: boolean; class?: string; tool?: 'home' | 'rent' | 'parking' | 'muin' | 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'childcare' }
 const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
 ---
 <div class={`near-wrap ${cls}`} data-near-root data-tool={tool} data-auto={auto ? '1' : undefined}>
@@ -25,7 +25,7 @@ const { auto = false, class: cls = '', tool = 'home' } = Astro.props;
       const box = root.querySelector<HTMLElement>('.near-box')!;
       const say = (t: string) => { status.textContent = t; status.hidden = !t; };
       const help = root.querySelector<HTMLElement>('.near-help')!;
-      const REGION: Record<string, [string, string]> = { rent: ['/rent/', '시·도부터 고르기'], parking: ['/parking/', '시·도부터 고르기'], muin: ['/muin/', '시·도부터 고르기'], pharmacy: ['/pharmacy/', '지역부터 고르기'], clinic: ['/clinic/', '지역부터 고르기'], sports: ['/sports/', '지역부터 고르기'], toilet: ['/toilet/', '지역부터 고르기'] };
+      const REGION: Record<string, [string, string]> = { rent: ['/rent/', '시·도부터 고르기'], parking: ['/parking/', '시·도부터 고르기'], muin: ['/muin/', '시·도부터 고르기'], pharmacy: ['/pharmacy/', '지역부터 고르기'], clinic: ['/clinic/', '지역부터 고르기'], sports: ['/sports/', '지역부터 고르기'], childcare: ['/childcare/', '지역부터 고르기'], toilet: ['/toilet/', '지역부터 고르기'] };
       // 위치 실패 안내: 이유(거부·꺼짐·시간 초과)와 이 기기·브라우저에 맞는 단계 + 다시 시도 + 위치 없이 찾는 길
       const showHelp = () => {
         const h = geoHelp(lastGeoErr ?? 'denied');

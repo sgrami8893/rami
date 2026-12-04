@@ -18,7 +18,7 @@ import holidaysJson from '../../data/holidays.json';
 const holidays = new Set<string>(Object.entries(holidaysJson).filter(([k]) => /^\d{4}$/.test(k)).flatMap(([, v]) => v as string[]));
 const STAY_MIN = [30, 60, 120, 180, 600];
 /** 같은 장소 지도(전체 핀·지역 따라가기)를 쓰는 도구 */
-export const PLACE_TOOLS = ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet']; // parking-list.ts 머물 시간과 같은 값
+export const PLACE_TOOLS = ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet', 'childcare']; // parking-list.ts 머물 시간과 같은 값
 type Meta = { tone?: string; hours: Hours; f24: boolean; flags: string };
 // '평일|토요일|공휴일|일요일'(일요일 칸이 없으면 공휴일 값과 같다고 본다: 주차장 자료)
 const decodeHours = (s: string): Hours => {
@@ -55,7 +55,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     document.addEventListener('dnkk:unmount', () => { mq.removeEventListener('change', seat); document.removeEventListener('dnkk:swap', seat); }, { once: true }); }
   // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
   const SVG = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
-  const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), clinic: SVG('clinic'), sports: SVG('sports'), toilet: SVG('toilet') };
+  const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), clinic: SVG('clinic'), sports: SVG('sports'), toilet: SVG('toilet'), childcare: SVG('baby-carriage') };
   // 장소 잎 핀(2026-12-03 사용자 '모든 지도 핀 잎으로 맞춰'): 건물 잎 핀과 같은 잎 모양(왼쪽 아래 끝 = 자리), 연초록 속 + 초록 동그라미 아이콘.
   // 무료 주차장만 꽉 찬 유칼립투스(무료를 찾는 사람이 멀리서도 보게). 옛 .kk-pin/.kk-p 규칙과 섞이지 않게 새 이름 .kk-pl
   const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
@@ -75,8 +75,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 무인발급기 묶음: 요금이 없어 '24시간'(안의 절반 이상이 24시간이면) 또는 '발급기' + '+N'
     // 발급기 묶음: 절반 이상 24시간이면 '24시간', 아니면 안에서 가장 늦게까지 여는 시각(예: ~22시) — '발급기'만으론 정보가 없었다(2026-12-01)
     const lateEnd = Math.max(0, ...kids.map((o) => { const t = o.tag ?? ''; if (t.endsWith('자정')) return 24; const d = /새벽 (\d+)시/.exec(t); if (d) return 24 + Number(d[1]); const m = /~(\d+)(?::(\d+))?시?$/.exec(t); return m ? Number(m[1]) + Number(m[2] ?? 0) / 60 : 0; }));
-    const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', clinic: '병원', sports: '체육관', toilet: '화장실' } as Record<string, string>)[T] ?? '발급기';
-    const rep = T === 'sports' ? (kids.filter((o) => o.tag === '수영장').length * 2 > n ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? mid.t : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
+    const late = lateEnd > 24 ? `~새벽 ${Math.floor(lateEnd - 24)}시` : lateEnd === 24 ? '~자정' : lateEnd ? `~${Math.floor(lateEnd)}시` : ({ pharmacy: '약국', clinic: '병원', sports: '체육관', toilet: '화장실', childcare: '어린이집' } as Record<string, string>)[T] ?? '발급기';
+    // 어린이집 묶음 핀: 국공립이 몇 곳인지(사실 숫자), 없으면 '어린이집'
+    const rep = T === 'childcare' ? (kids.some((o) => o.tag === '국공립') ? `국공립 ${kids.filter((o) => o.tag === '국공립').length}` : '어린이집') : T === 'sports' ? (kids.filter((o) => o.tag === '수영장').length * 2 > n ? '수영장' : '체육관') : HOURS_TOOL ? (kids.filter((o) => o.tag === '24시간').length * 2 >= n ? '24시간' : late) : free * 2 >= n ? '무료' : mid ? mid.t : free ? '무료' : tn.has('paid') ? '유료' : tn.has('mixed') ? '혼합' : '요금 확인';
     return { rep, free };
   };
   const cluster = (L as unknown as { markerClusterGroup: (o: object) => Leaflet.FeatureGroup & { addLayers(l: Leaflet.Layer[]): void; clearLayers(): void; getVisibleParent(m: Leaflet.Marker): Leaflet.Marker | null; zoomToShowLayer(m: Leaflet.Marker, cb: () => void): void } }).markerClusterGroup({
@@ -97,8 +98,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 도구(2026-12-01 무인발급기도 주차장과 같은 지도): 확대 따라 접히는 전체 핀·지역 이름·지도 따라 화면 이동은 이 두 도구에서 같게
   const T = canvas.dataset.tool ?? '';
   // 체육관·수영장(2026-12-03)은 시간 자료가 없지만 잎 핀 모양(아이콘 배지)은 같게 → 같은 무리로 둔다. 핀 글자는 종류(체육관·수영장)
-  const HOURS_TOOL = ['muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(T);
-  const NOUN = ({ muin: '무인발급기', pharmacy: '약국', clinic: '병원', sports: '체육관·수영장', toilet: '공중화장실' } as Record<string, string>)[T] ?? '주차장';
+  const HOURS_TOOL = ['muin', 'pharmacy', 'clinic', 'sports', 'toilet', 'childcare'].includes(T);
+  const NOUN = ({ muin: '무인발급기', pharmacy: '약국', clinic: '병원', sports: '체육관·수영장', toilet: '공중화장실', childcare: '어린이집' } as Record<string, string>)[T] ?? '주차장';
   const isParking = () => PLACE_TOOLS.includes(T) && location.pathname.startsWith(`/${T}/`);
   const isLot = () => T === 'parking';
   const freeOnly = () => isLot() && /\/free\/$/.test(location.pathname);
@@ -129,7 +130,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const c = map.getCenter(); lastView = { lat: c.lat, lng: c.lng, z: map.getZoom(), t: Date.now() };
       const kb = (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent;
       // 약국·화장실: 넘어가지 않고 카드 한 장에 자세히(2026-12-01 사용자 '상세보기할 게 없어?')
-      if (T === 'pharmacy' || T === 'clinic' || T === 'sports' || T === 'toilet') ctx.pick({ key: q.id, title: q.name, href: q.href, detail: (body) => {
+      if (T === 'pharmacy' || T === 'clinic' || T === 'sports' || T === 'toilet' || T === 'childcare') ctx.pick({ key: q.id, title: q.name, href: q.href, detail: (body) => {
         body.innerHTML = '<p class="pd-load">불러오고 있어요</p>';
         void Promise.all([import('./place-card.ts'), import('../participate.ts')]).then(async ([pc, pa]) => {
           const r = await pc.placeCardHtml(T, q);
@@ -171,6 +172,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (on.has('wkend') && !m.hours.sat && !m.hours.sun && !m.f24) return false;
       if (on.has('late') && closeMin(m.hours.weekday) < 21 * 60) return false;
       for (const f of ['d', 'a', 'g', 'p']) if (on.has(`f-${f}`) && !m.flags.includes(f)) return false;
+      // 어린이집 유형(u 국공립 · m 민간 · h 가정 · w 직장)은 여러 개 켜면 그중 하나면 보인다
+      const kinds = ['u', 'm', 'h', 'w'].filter((f) => on.has(`f-${f}`));
+      if (kinds.length && !kinds.some((f) => m.flags.includes(f))) return false;
       if (on.has('open') || on.has('stay')) {
         if (isOpenAt(m.hours, now, holidays) !== true) return false;
         if (on.has('stay')) for (let x = 30; x <= STAY_MIN[si]; x += 30) if (isOpenAt(m.hours, kstNow(new Date(t0 + x * 60000)), holidays) !== true) return false;

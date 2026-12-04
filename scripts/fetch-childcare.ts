@@ -12,7 +12,7 @@ const KEY = process.env.CHILDCARE_KEY ?? '';
 if (!KEY) throw new Error('CHILDCARE_KEY가 없어요');
 const mask = (s: string) => s.replaceAll(KEY, 'KEY');
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-const tag = (x: string, k: string) => { const m = x.match(new RegExp(`<${k}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${k}>`, 'i')); return (m?.[1] ?? '').trim(); };
+const tag = (x: string, k: string) => { const m = x.match(new RegExp(`<${k}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${k}>`, 'i')); return (m?.[1] ?? '').replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'" } as Record<string, string>)[e]).trim(); };
 let shown = false;
 async function list(code: string): Promise<Record<string, string>[]> {
   const u = `http://api.childcare.go.kr/mediate/rest/cpmsapi030/cpmsapi030/request?${new URLSearchParams({ key: KEY, arcode: code })}`;
