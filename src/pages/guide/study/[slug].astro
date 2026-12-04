@@ -1,0 +1,97 @@
+---
+// 집 공부 질문 한 화면(2026-12-04 A안): 한 줄 답 → 사실 두세 줄 → 우리 실제 숫자(있으면) → O/X → 더 읽기 → 출처.
+// PC는 왼쪽에 그 장 질문 목록(지금 질문 표시), 폰은 목록 없이 위 '몇 장 · n/N'과 아래 다음 질문.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import '../../../styles/first.css';
+import '../../../styles/study.css';
+import { CHAPTERS, PAGE_LESSONS, lessonsOf, lessonHref, studyPath, STUDY_BASE, STUDY_TITLE, type Lesson } from '../../../lib/study.ts';
+import { renewSamples, priceSamples, STUDY_PERIOD } from '../../../lib/study-samples.ts';
+import { youthBySido, YOUTH_DATA_AT } from '../../../lib/study-youth.ts';
+import { breadcrumb, article } from '../../../lib/jsonld.ts';
+import { SITE_NAME } from '../../../config.ts';
+export function getStaticPaths() { return PAGE_LESSONS.map((l) => ({ params: { slug: l.slug }, props: { l } })); }
+const { l } = Astro.props as { l: Lesson };
+const ch = CHAPTERS.find((c) => c.key === l.ch)!;
+const list = lessonsOf(l.ch);
+const i = list.indexOf(l);
+const next = list[i + 1] ?? (() => { const nc = CHAPTERS[CHAPTERS.indexOf(ch) + 1]; return nc ? lessonsOf(nc.key)[0] : null; })();
+const nextIsNewCh = !!next && next.ch !== l.ch;
+const crumbs = [{ name: '홈', href: '/' }, { name: STUDY_TITLE, href: STUDY_BASE }, { name: l.q, href: studyPath(l.slug) }];
+const abs = (p: string) => new URL(p, Astro.site).href;
+const strip = (t: string) => t.replace(/<[^>]+>/g, '');
+const renew = l.ours === 'renew' ? renewSamples() : [];
+const price = l.ours === 'price' ? priceSamples() : [];
+const youth = l.ours === 'youth' ? youthBySido() : [];
+---
+<BaseLayout wide title={`${l.q} | ${STUDY_TITLE}`} description={`${l.lead ?? ''} ${strip(l.facts?.[0] ?? '')}`.trim().slice(0, 155)} crumbs={crumbs}
+  jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), article({ headline: l.q, description: l.lead ?? l.q, url: abs(studyPath(l.slug)), published: '2026-12-04', modified: '2026-12-04', publisher: SITE_NAME, citations: (l.sources ?? []).map((x) => x.url) })]}>
+  <div class="sl">
+    <nav class="sl-toc" aria-label={`${ch.n}장 ${ch.name} 질문`}>
+      <small>{ch.n}장</small><b>{ch.name}</b>
+      <ol>{list.map((x) => <li><a href={lessonHref(x)} data-slug={x.slug} aria-current={x === l ? 'page' : undefined}>{x.q}</a></li>)}</ol>
+      <a class="sl-all" href={`${STUDY_BASE}#ch-${ch.key}`}>{STUDY_TITLE} 목차 ›</a>
+    </nav>
+    <article class="sl-art" data-study-lesson={l.slug}>
+      <p class="sl-crumb"><a href={`${STUDY_BASE}#ch-${ch.key}`}>{STUDY_TITLE} · {ch.n}장 {ch.name}</a> · {i + 1}/{list.length}</p>
+      <h1 class="v-h1">{l.q}</h1>
+      {l.lead && <p class="sl-lead">{l.lead}</p>}
+      {l.facts && <div class="sl-facts">{l.facts.map((t) => <p set:html={t} />)}</div>}
+
+      {l.ours === 'renew' && renew.length > 0 && (
+        <section class="sl-ours" data-ours="renew" data-samples={JSON.stringify(renew)} aria-live="polite">
+          <p class="sl-ours-k">실제로는 이만큼 올랐어요 · <span class="so-w">{renew[0][0]}</span></p>
+          <p class="sl-ours-t">재계약 <span class="so-n">{renew[0][1]}</span>건, 가운데 값 <span class="so-m">{renew[0][2]}</span>%</p>
+          <p class="sl-ours-s">국토교통부 전월세 실거래 중 종전 금액이 있는 '갱신' 계약, {STUDY_PERIOD} · 종전 보증금(월세는 월세) 대비</p>
+          <div class="so-bars" aria-hidden="true"><span class="b0"></span><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+          <p class="so-leg"><span><i class="b0"></i>내림 <b class="so-c0"></b>건</span><span><i class="b1"></i>그대로 <b class="so-c1"></b>건</span><span><i class="b2"></i>5%까지 <b class="so-c2"></b>건</span><span><i class="b3"></i>5% 넘게 <b class="so-c3"></b>건</span></p>
+          <p class="so-ur" hidden>이 가운데 갱신요구권을 쓴 계약은 가운데 값 <b class="so-urv"></b>%예요.</p>
+          <p class="so-mine" hidden></p>
+          <div class="sl-go"><a class="p so-href" href={renew[0][8]}>이 동네 전월세 화면 보기</a><button type="button" class="s so-other">다른 동네 보기</button></div>
+        </section>
+      )}
+      {l.ours === 'price' && price.length > 0 && (
+        <section class="sl-ours" data-ours="price" data-samples={JSON.stringify(price)} aria-live="polite">
+          <p class="sl-ours-k">실제 거래로 보면 · <span class="so-w">{price[0][0]}</span></p>
+          <p class="sl-ours-t">가운데 값 <span class="so-m">{price[0][2]}</span></p>
+          <p class="sl-ours-s">국토교통부 전월세 실거래 <span class="so-n">{price[0][1]}</span>건, {STUDY_PERIOD} · 넓이 섞임</p>
+          <p class="so-range">10건 중 8건은 <b class="so-lo">{price[0][3]}</b> ~ <b class="so-hi">{price[0][4]}</b> 사이예요.</p>
+          <div class="sl-go"><a class="p so-href" href={price[0][5]}>이 동네 전월세 화면 보기</a><button type="button" class="s so-other">다른 동네 보기</button></div>
+        </section>
+      )}
+      {l.ours === 'youth' && (
+        <section class="sl-youth" data-ours="youth">
+          {youth.some((s) => s.all.length || s.local.length) ? youth.map((s) => (
+            <details class="sy" data-sido={s.key}>
+              <summary><b>{s.name}</b><span>{s.all.length + s.local.length}개</span></summary>
+              {s.all.length > 0 && <p class="sy-k">{s.name} 어디서나</p>}
+              <ul>{s.all.map((y) => <li><a href={y.url} target="_blank" rel="noopener noreferrer"><b>{y.name}</b>{y.what && <span>{y.what}</span>}<small>{y.when}</small><span class="sr-only">(새 창)</span></a></li>)}</ul>
+              {s.local.length > 0 && <p class="sy-k">그 구·시에 살면</p>}
+              <ul>{s.local.map((y) => <li><a href={y.url} target="_blank" rel="noopener noreferrer"><b>{y.name}{y.where && <em> · {y.where}</em>}</b>{y.what && <span>{y.what}</span>}<small>{y.when}</small><span class="sr-only">(새 창)</span></a></li>)}</ul>
+            </details>
+          )) : <p class="sy-none">지역별 목록을 준비하고 있어요. 지금은 아래 온통청년에서 지역을 골라 찾아볼 수 있어요.</p>}
+          {YOUTH_DATA_AT && <p class="sl-ours-s">온통청년 청년정책 자료, {YOUTH_DATA_AT} 받음 · 나라 정책(청년월세·버팀목 등)은 빼고 서울·인천·경기 기관 것만</p>}
+        </section>
+      )}
+      {l.map && <div class="sl-go"><a class="p" href={l.map.href}>{l.map.label}</a></div>}
+
+      {l.ox && (
+        <section class="fs-ox" aria-labelledby="sl-ox-q">
+          <p class="fs-ox-k">한 문제 · O / X</p>
+          <p id="sl-ox-q" class="fs-ox-q">{l.ox.q}</p>
+          <div class="fs-ox-b" data-a={l.ox.a ? 'o' : 'x'}><button type="button" data-v="o">O</button><button type="button" data-v="x">X</button></div>
+          <p class="fs-ox-why" aria-live="polite" data-why={l.ox.why}></p>
+        </section>
+      )}
+      {l.more && <ul class="fs-more">{l.more.map((m) => <li><a href={m.href}>더 읽기 · {m.label} ›</a></li>)}</ul>}
+      {next && <a class="sl-next" href={lessonHref(next)}><small>{nextIsNewCh ? `다음 장 · ${CHAPTERS.find((c) => c.key === next.ch)!.name}` : '다음 질문'}</small><b>{next.q}</b><em aria-hidden="true">›</em></a>}
+      {l.sources && l.sources.length > 0 && (
+        <section class="fs-src">
+          <h2>출처</h2>
+          <ul>{l.sources.map((x) => <li><a href={x.url} target="_blank" rel="noopener noreferrer">{x.name}<span class="sr-only">(새 창)</span></a></li>)}</ul>
+          <p>법 조문과 공식 안내를 쉬운 말로 옮긴 일반 정보이고 법률 자문이 아니에요. 법과 지원 조건은 바뀔 수 있으니 최종 확인은 원문과 관계 기관에 해 주세요. 2026년 12월 4일 기준.</p>
+        </section>
+      )}
+    </article>
+  </div>
+  <script>import { initStudyLesson } from '../../../scripts/study.ts'; initStudyLesson();</script>
+</BaseLayout>

@@ -5,14 +5,14 @@ import '../../../styles/first.css';
 import { STEPS, GROUPS, FIRST_BASE, FIRST_TITLE, firstPath } from '../../../lib/first-steps.ts';
 import { LIFE_BASE } from '../../../lib/guides-life.ts';
 import { breadcrumb, itemList } from '../../../lib/jsonld.ts';
-const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '집 공부', href: LIFE_BASE }, { name: FIRST_TITLE, href: FIRST_BASE }];
 const abs = (p: string) => new URL(p, Astro.site).href;
 const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
 ---
 <BaseLayout tool="rent" title={`${FIRST_TITLE} | 첫 월세·전세 계약 순서, 시세부터 전입신고·갱신까지`} description="첫 자취방이나 신혼집을 처음 계약하는 사회초년생·대학생을 위해 시세 읽기, 등기부 보기, 계약서·특약, 잔금 날 순서, 전입신고와 확정일자, 2년 뒤 갱신까지 한 칸에 1분씩 눌러 보며 알아 가요. 법 조문과 공식 안내를 바탕으로 했어요." crumbs={crumbs}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(STEPS.map((s) => ({ name: s.title, url: abs(firstPath(s.slug)) })))]}>
   <div class="fs-board" data-first-board>
-    <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>생활 가이드</a></p>
+    <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>집 공부</a></p>
     <h1 class="v-h1">{FIRST_TITLE}</h1>
     <p class="mt-1 text-body text-ink-2">한 칸에 1분, 눌러 보면서 알아 가요. 다 본 칸에는 콕 도장이 찍혀요.</p>
     <div class="fs-prog"><span class="fs-bar"><i style="width:0%"></i></span><b class="fs-cnt" aria-live="polite">0 / {STEPS.length}칸 콕</b></div>
