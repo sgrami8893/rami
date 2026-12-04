@@ -1,0 +1,116 @@
+첫 응답 HTTP 200: <response><item><sidoname>01</sidoname><sigunname>02</sigunname><stcode>03</stcode><crname>04</crname><crtypename>05</crtypename><crstatusname>06</crstatusname><zipcode>07</zipcode><craddr>08</craddr><crtelno>09</crtelno><crfaxno>10</crfaxno><crhome>11</crhome><nrtrroomcnt>12</nrtrroomcnt><nrtrroomsize>13</nrtrroomsize><plgrdco>14</plgrdco><cctvinstlcnt>15</cctvinstlcnt><chcrtescnt>16</chcrtescnt><crcapat>17</crcapat><crchcnt>18</crchcnt><la>19</la><lo>20</lo><crcargbname>21</crcargbname><crcnfmdt>22</crcnfmdt><crpausebegindt>23</crpausebegindt><crpauseenddt>24</crpauseenddt><crabldt>25</crabldt><datastdrdt>26</datastdrdt><crspec>27</crspec><CLASS_CNT_00>28</CLASS_CNT_00><CLASS_CNT_01>29</CLASS_CNT_01><CLASS_CNT_02>30</CLASS_CNT_02><CLASS_CNT_03>31</CLASS_CNT_03><CLASS_CNT_04>32</CLASS_CNT_04><CLASS_CNT_05>33</CLASS_CNT_05><CLASS_CNT_M2>34</CLASS_CNT_M2><CLASS_CNT_M3></CLASS_CNT_M3><CLASS_CNT_M5>35</CLASS_CNT_M5><CLASS_CNT_SP>36</CLASS_CNT_SP><CLASS_CNT_TOT>37</CLASS_CNT_TOT><CHILD_CNT_00>38</CHILD_CNT_00><CHILD_CNT_01>39</CHILD_CNT_01><CHILD_CNT_02>40</CHILD_CNT_02><CHILD_CNT_03>41</CHILD_CNT_03><CHILD_CNT_04>42</CHILD_CNT_04><CHILD_CNT_05>43</CHILD_CNT_05><CHILD_CNT_M2>44</CHILD_
+칸 이름 sidoname,sigunname,stcode,crname,crtypename,crstatusname,zipcode,craddr,crtelno,crfaxno,crhome,nrtrroomcnt,nrtrroomsize,plgrdco,cctvinstlcnt,chcrtescnt,crcapat,crchcnt,la,lo,crcargbname,crcnfmdt,crpausebegindt,crpauseenddt,crabldt,datastdrdt,crspec,CLASS_CNT_00,CLASS_CNT_01,CLASS_CNT_02,CLASS_CNT_03,CLASS_CNT_04,CLASS_CNT_05,CLASS_CNT_M2,CLASS_CNT_M3,CLASS_CNT_M5,CLASS_CNT_SP,CLASS_CNT_TOT,CHILD_CNT_00,CHILD_CNT_01,CHILD_CNT_02,CHILD_CNT_03,CHILD_CNT_04,CHILD_CNT_05,CHILD_CNT_M2,CHILD_CNT_M3,CHILD_CNT_M5,CHILD_CNT_SP,CHILD_CNT_TOT,EM_CNT_0Y,EM_CNT_1Y,EM_CNT_2Y,EM_CNT_4Y,EM_CNT_6Y,EM_CNT_A1,EM_CNT_A2,EM_CNT_A3,EM_CNT_A4,EM_CNT_A5,EM_CNT_A6,EM_CNT_A10,EM_CNT_A7,EM_CNT_A8,EM_CNT_TOT,CRREPNAME,EW_CNT_00,EW_CNT_01,EW_CNT_02,EW_CNT_03,EW_CNT_04,EW_CNT_05,EW_CNT_M6,EW_CNT_TOT
+11110: 1곳 → 0곳
+11140: 1곳 → 0곳
+11170: 1곳 → 0곳
+11200: 1곳 → 0곳
+11215: 1곳 → 0곳
+11210: 1곳 → 0곳
+11230: 1곳 → 0곳
+11260: 1곳 → 0곳
+11290: 1곳 → 0곳
+11305: 1곳 → 0곳
+11300: 1곳 → 0곳
+11320: 1곳 → 0곳
+11350: 1곳 → 0곳
+11380: 1곳 → 0곳
+11410: 1곳 → 0곳
+11440: 1곳 → 0곳
+11470: 1곳 → 0곳
+11500: 1곳 → 0곳
+11530: 1곳 → 0곳
+11545: 1곳 → 0곳
+11540: 1곳 → 0곳
+11560: 1곳 → 0곳
+11590: 1곳 → 0곳
+11620: 1곳 → 0곳
+11650: 1곳 → 0곳
+11680: 1곳 → 0곳
+11710: 1곳 → 0곳
+11740: 1곳 → 0곳
+41111: 1곳 → 0곳
+41110: 1곳 → 0곳
+41113: 1곳 → 0곳
+41115: 1곳 → 0곳
+41117: 1곳 → 0곳
+41131: 1곳 → 0곳
+41130: 1곳 → 0곳
+41133: 1곳 → 0곳
+41135: 1곳 → 0곳
+41150: 1곳 → 0곳
+41171: 1곳 → 0곳
+41170: 1곳 → 0곳
+41173: 1곳 → 0곳
+41190: 1곳 → 0곳
+41210: 1곳 → 0곳
+41220: 1곳 → 0곳
+41250: 1곳 → 0곳
+41271: 1곳 → 0곳
+41270: 1곳 → 0곳
+41273: 1곳 → 0곳
+41281: 1곳 → 0곳
+41280: 1곳 → 0곳
+41285: 1곳 → 0곳
+41287: 1곳 → 0곳
+41290: 1곳 → 0곳
+41310: 1곳 → 0곳
+41360: 1곳 → 0곳
+41370: 1곳 → 0곳
+41390: 1곳 → 0곳
+41410: 1곳 → 0곳
+41430: 1곳 → 0곳
+41450: 1곳 → 0곳
+41461: 1곳 → 0곳
+41460: 1곳 → 0곳
+41463: 1곳 → 0곳
+41465: 1곳 → 0곳
+41480: 1곳 → 0곳
+41500: 1곳 → 0곳
+41550: 1곳 → 0곳
+41570: 1곳 → 0곳
+41590: 1곳 → 0곳
+41610: 1곳 → 0곳
+41630: 1곳 → 0곳
+41650: 1곳 → 0곳
+41670: 1곳 → 0곳
+41800: 1곳 → 0곳
+41820: 1곳 → 0곳
+41830: 1곳 → 0곳
+28110: 1곳 → 0곳
+28140: 1곳 → 0곳
+28177: 1곳 → 0곳
+28170: 1곳 → 0곳
+28185: 1곳 → 0곳
+28180: 1곳 → 0곳
+28200: 1곳 → 0곳
+28237: 1곳 → 0곳
+28230: 1곳 → 0곳
+28245: 1곳 → 0곳
+28240: 1곳 → 0곳
+28260: 1곳 → 0곳
+28710: 1곳 → 0곳
+28720: 1곳 → 0곳
+41192: 1곳 → 0곳
+41194: 1곳 → 0곳
+41196: 1곳 → 0곳
+41591: 1곳 → 0곳
+41593: 1곳 → 0곳
+41595: 1곳 → 0곳
+41597: 1곳 → 0곳
+28125: 1곳 → 0곳
+28120: 1곳 → 0곳
+28155: 1곳 → 0곳
+28150: 1곳 → 0곳
+28275: 1곳 → 0곳
+28270: 1곳 → 0곳
+28290: 1곳 → 0곳
+모두 0곳, 좌표 없는 곳 0곳, 운영 안 하는 곳 104곳
+유형 
+file:///home/runner/work/rami/rami/scripts/fetch-childcare.ts:57
+if (rows.length < 5000) throw new Error(`너무 적어요(${rows.length}). 저장하지 않아요`);
+                              ^
+
+Error: 너무 적어요(0). 저장하지 않아요
+    at file:///home/runner/work/rami/rami/scripts/fetch-childcare.ts:57:31
+
+Node.js v22.23.5
