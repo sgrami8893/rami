@@ -388,7 +388,7 @@ export async function createMap(canvas: HTMLElement) {
     if (!area.contains(ll)) return;
     const nm = decodeURIComponent(m[3] ?? '');
     atMk?.remove();
-    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'at-wrap', iconSize: [0, 0], html: `<span class="at-pin"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>${esc(nm || '찾은 곳')}</span>` }) }).addTo(map);
+    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl is-sel"><b>${esc(nm || '찾은 곳')}</b><s>찾은 곳</s></span>` }) /* 표준 잎 핀(2026-12-04 옛 검은 네모 핀 정리) */ }).addTo(map);
     map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
     kk('찾은 곳으로 이동', { 이름: nm });
   };

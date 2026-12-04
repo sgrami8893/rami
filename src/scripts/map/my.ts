@@ -11,8 +11,6 @@ import * as pin from './pin-card.ts';
 import { readHomes } from '../home-cand.ts';
 import { loadMyIndex, readCand } from '../my-data.ts';
 
-const PIN = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 23.2 8.7 19.4H6.4A4.4 4.4 0 0 1 2 15V6.4A4.4 4.4 0 0 1 6.4 2h11.2A4.4 4.4 0 0 1 22 6.4V15a4.4 4.4 0 0 1-4.4 4.4h-2.3Z" fill="${KK}" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="10.7" r="4" fill="#fff"/><circle cx="12" cy="10.7" r="1.7" fill="${KK}"/></svg>`;
-const HOUSE = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="${KK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10.5L12 4l8 6.5V18a2 2 0 0 1-2 2Z"/><path d="M10 20v-5h4v5"/></svg>`;
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(ctx.canvas);
@@ -24,7 +22,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const pts: [number, number][] = [];
 
   const add = (key: string, ll: [number, number], html: string, aria: string, cls: string, anchor: [number, number], pick: Parameters<Ctx['pick']>[0]) => {
-    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) });
+    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `mv-lbl-wrap ex-wrap my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) /* 표준 잎 핀(2026-12-04 옛 콕 핀·흰 네모 정리) */ });
     // 바로 넘기지 않고 카드 먼저(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 카드 안 '동네 화면 보기'·'건물 이력 보기'(+ 집은 길찾기)
     const card: Parameters<Ctx['pick']>[0] = pick.href && !pick.detail ? { ...pick, detail: (body) => {
       body.innerHTML = pin.acts([{ label: pick.linkLabel ?? '자세히 보기', icon: 'chevron-right', pri: true, href: pick.href! }, ...(key.startsWith('h:') ? [pin.wayAct(pick.title, ll[0], ll[1])] : [])]);
@@ -49,7 +47,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const g = await fc(file);
     const feat = g?.features.find((f) => (f.properties as { k?: string } | null)?.k === name);
     if (feat) L.geoJSON(feat, { interactive: false, style: { color: KK, weight: 2, opacity: 0.7, fillColor: KK, fillOpacity: 0.1 } }).addTo(area);
-    add(`d:${c}`, [lat, lng], `<span class="my-mk my-dong">${PIN}<span class="my-lb"><b>${esc(name)}</b>${line ? `<s>${esc(line)}</s>` : ''}</span></span>`,
+    add(`d:${c}`, [lat, lng], `<span class="ex-lbl"><b>${esc(name)}</b>${line ? `<s>${esc(line)}</s>` : ''}</span>`,
       `담은 동네 ${name}${line ? `, ${line}` : ''}${href ? '. 동네 화면 보기' : ''}`, '', [0, 0],
       { key: `d:${c}`, title: name, sub: `${sg}${line ? ` · ${line}` : ''}`, href, linkLabel: '동네 화면 보기' });
   }));
@@ -61,7 +59,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const b = f?.list.find((x) => x.id === h.id);
       if (!b?.lat || !b.lng) return;
       const nm = h.name || '이름 없는 건물';
-      add(`h:${h.id}`, [b.lat, b.lng], `<span class="my-mk my-home"><i>${HOUSE}</i><span class="my-lb"><b>${esc(nm)}</b></span></span>`,
+      add(`h:${h.id}`, [b.lat, b.lng], `<span class="ex-lbl is-soft"><b>${esc(nm)}</b><s>담은 집</s></span>`,
         `담은 집 ${nm}, ${h.dong}. 건물 이력 보기`, 'is-home', [0, 0],
         { key: `h:${h.id}`, title: nm, sub: h.dong, href: `${h.path}#bld=${encodeURIComponent(h.id)}`, linkLabel: '건물 이력 보기' });
     }));
@@ -81,17 +79,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 멀리서(13 미만)는 담은 집 이름을 빼고 네모만 작게
   const tidy = () => {
     const c = map.getContainer();
-    c.classList.toggle('my-far', map.getZoom() < 13);
     const cr = c.getBoundingClientRect();
     const boxes: { l: number; t: number; r: number; b: number }[] = [];
     const hit = (r: DOMRect) => boxes.some((p) => r.left < p.r && r.right > p.l && r.top < p.b && r.bottom > p.t);
-    const all = [...byKey.keys()].sort().map((k) => [k, elOf(k)] as const).filter((x): x is readonly [string, HTMLElement] => !!x[1]); // 'd:' 먼저
     const far = map.getZoom() < 13;
-    // 멀리서는 담은 집 네모가 작아 동네 이름표가 덮어도 된다(이름표가 위, zIndexOffset)
-    for (const [k, el] of all) { if (far && k.startsWith('h:')) continue; const ic = el.querySelector('.my-mk > svg, .my-mk > i'); const r = ic?.getBoundingClientRect(); if (r?.width) boxes.push({ l: r.left - 2, t: r.top - 2, r: r.right + 2, b: r.bottom + 2 }); }
-    for (const [, el] of all) {
-      const lb = el.querySelector<HTMLElement>('.my-lb'); if (!lb) continue;
+    // 담은 동네 먼저('d:' < 'h:'). 겹치는 핀은 숨기고(목록에는 그대로), 멀리서(13 미만)는 담은 집을 뺀다
+    for (const [k, el] of [...byKey.keys()].sort().map((k) => [k, elOf(k)] as const)) {
+      const lb = el?.querySelector<HTMLElement>('.ex-lbl'); if (!lb) continue;
       lb.style.visibility = '';
+      if (far && k.startsWith('h:')) { lb.style.visibility = 'hidden'; continue; }
       const r = lb.getBoundingClientRect();
       if (!r.width) continue;
       if (hit(r) || r.right > cr.right - 4 || r.left < cr.left + 4) { lb.style.visibility = 'hidden'; continue; }
@@ -104,10 +100,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let me: Leaflet.Marker | null = null;
   return {
     focus(_f: Focus) {},
-    hover(key) { byKey.forEach((_, k) => elOf(k)?.classList.toggle('is-hov', k === key)); },
+    hover(key) { byKey.forEach((_, k) => elOf(k)?.querySelector('.ex-lbl')?.classList.toggle('is-sel', k === key)); },
     resize() { map.invalidateSize(); tidy(); },
     reveal() { fit(); tidy(); },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); map.off('zoomend moveend resize', tidy); map.getContainer().classList.remove('my-far'); area.clearLayers(); marks.clearLayers(); releaseMap(map); },
+    destroy() { ac.abort(); map.off('zoomend moveend resize', tidy); area.clearLayers(); marks.clearLayers(); releaseMap(map); },
   };
 }
