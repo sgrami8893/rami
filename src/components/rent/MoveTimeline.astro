@@ -1,34 +1,24 @@
 ---
-// 이사 날까지 할 일 차례(2026-12-04 시안 A/B). A: 다섯 단계를 한눈에 띠로. B: 지금 할 단계만 펼치고 체크(이 기기에만 저장).
+// 이사 날까지 할 일 차례(2026-12-04 사용자 B안 선택): 지금 할 단계만 펼치고 체크(이 기기 localStorage에만 저장).
+// 집을 고른 '다음' 단계 화면에만 둔다. 업체 링크·제휴 없음(나중에 붙이면 '제휴 링크' 표시).
 import { MOVE_PHASES } from '../../lib/move-steps.ts';
-interface Props { variant?: 'A' | 'B' }
-const { variant = 'A' } = Astro.props;
 ---
-<section class="mt-tl" data-tl={variant} aria-labelledby="mt-h">
+<section class="mt-tl" aria-labelledby="mt-h">
   <h2 id="mt-h" class="mt-h">이사 날까지 할 일 차례</h2>
-  <p class="mt-lead">{variant === 'B' ? '이사하는 날을 넣으면 지금 할 단계를 펼쳐 줘요. 한 일은 눌러서 지워요.' : '이사하는 날을 넣으면 단계마다 날짜가 붙어요.'}</p>
+  <p class="mt-lead">이사하는 날을 넣으면 지금 할 단계를 펼쳐 줘요. 한 일은 눌러서 지워요.</p>
   <ol class="mt-list">
     {MOVE_PHASES.map((p) => (
       <li class="mt-ph" data-ph={p.id} data-at={p.at}>
-        {variant === 'B' ? (
-          <details class="mt-det" open={p.id === 'd30'}>
-            <summary class="mt-sum"><span class="mt-dot" aria-hidden="true"></span><span class="mt-lb">{p.label}</span><span class="mt-when" data-at={p.at}></span><span class="mt-cnt" data-cnt></span></summary>
-            <ul class="mt-tasks">
-              {p.tasks.map((x) => (
-                <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label></li>
-              ))}
-            </ul>
-          </details>
-        ) : (
-          <>
-            <p class="mt-sum"><span class="mt-dot" aria-hidden="true"></span><span class="mt-lb">{p.label}</span><span class="mt-when" data-at={p.at}></span></p>
-            <ul class="mt-tasks">
-              {p.tasks.map((x) => <li><b>{x.t}</b><small>{x.s}</small></li>)}
-            </ul>
-          </>
-        )}
+        <details class="mt-det" open={p.id === 'd30'}>
+          <summary class="mt-sum"><span class="mt-dot" aria-hidden="true"></span><span class="mt-lb">{p.label}</span><span class="mt-when" data-at={p.at}></span><span class="mt-cnt" data-cnt></span></summary>
+          <ul class="mt-tasks">
+            {p.tasks.map((x) => (
+              <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label></li>
+            ))}
+          </ul>
+        </details>
       </li>
     ))}
   </ol>
-  {variant === 'B' && <p class="mt-note">체크한 것은 이 기기에만 남고 어디에도 보내지 않아요.</p>}
+  <p class="mt-note">체크한 것은 이 기기에만 남고 어디에도 보내지 않아요.</p>
 </section>

@@ -3370,16 +3370,14 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .fbn button { width: 32px; height: 32px; border-radius: 9999px; color: rgb(255 255 255 / .8); background: none; border: 0; cursor: pointer; }
 @media (max-width: 1023.98px) { .fbn { bottom: calc(126px + env(safe-area-inset-bottom)); } } /* 지도↔목록 버튼(#sh-toggle) 위 */
 
-/* 이사 날까지 할 일 차례(2026-12-04 시안 A/B) */
+/* 이사 날까지 할 일 차례(2026-12-04 B안) */
 .mt-tl { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--color-line, #EEF0F3); }
-.mt-tl[hidden] { display: none; }
 .mt-h { font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
 .mt-lead { margin-top: 2px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
 .mt-list { position: relative; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .mt-list::before { content: ''; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 2px; background: #DDE7E3; }
 .mt-ph { position: relative; }
-.mt-sum { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: default; }
-.mt-det > .mt-sum { cursor: pointer; }
+.mt-sum { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none; cursor: pointer; }
 .mt-sum::-webkit-details-marker { display: none; }
 .mt-dot { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; border-radius: 9999px; background: #fff; border: 3px solid var(--kk-act); }
 .mt-lb { font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }

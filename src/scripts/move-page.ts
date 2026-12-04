@@ -22,11 +22,9 @@ function mount() {
       el.textContent = v ? (n ? `${plus(v, n)}까지` : `${plus(v, 0)} 당일`) : el.dataset.rule!;
     });
   };
-  // 이사 날까지 할 일 차례(시안 A/B, ?tl=B). 날짜는 계산만, 체크는 이 기기 localStorage에만.
-  const pick = new URLSearchParams(location.search).get('tl') === 'B' ? 'B' : 'A';
-  root.querySelectorAll<HTMLElement>('.mt-tl').forEach((el) => { el.hidden = el.dataset.tl !== pick; });
-  const tl = root.querySelector<HTMLElement>(`.mt-tl[data-tl="${pick}"]`);
-  const KEY = 'kk-move-done';
+  // 이사 날까지 할 일 차례(2026-12-04 B안). 날짜는 계산만, 체크는 이 기기 localStorage에만.
+  const tl = root.querySelector<HTMLElement>('.mt-tl');
+  const KEY = 'dnkk:move:v1';
   let done: Record<string, 1> = {};
   try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* 저장 못 해도 화면은 그대로 */ }
   const today = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); };
@@ -37,7 +35,6 @@ function mount() {
       const n = Number(el.dataset.at);
       el.textContent = v ? (n === 0 ? plus(v, 0) : `${plus(v, n)}쯤`) : (n === 0 ? '' : n < 0 ? `${-n}일 전` : `${n}일 안`);
     });
-    if (pick !== 'B') return;
     const phs = [...tl.querySelectorAll<HTMLElement>('.mt-ph')];
     let now = 0;
     if (v) {
