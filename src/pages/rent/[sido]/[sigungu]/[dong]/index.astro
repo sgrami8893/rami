@@ -84,7 +84,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <div class="rs-off"><RentHouseLine a={a} /></div>
   {/* 2026-12-04 설계도 5단계: 재계약·3년 흐름·전세가율 접힘 셋은 답 카드 '오른 폭' 한 줄로 줄이고, 접힘은 '시세' 탭 맨 위로 옮김 */}
   {/* 처음이라면 · 집 공부(설계도 0장: 폰 집 공부 자리) */}
-  <a class="v-first" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
+  <a class="v-first rs-off" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
+  <a class="v-first rs-on" href="/guide/#ch-buy"><span>처음 사는 거라면</span> 집 공부 · 처음 집 사기(실거주)<Icon name="chevron-right" size={16} /></a>
   </div>
   <div class="home-hide"><Tabs tabs={tabs} label={`${dong} 전월세 보기`} /></div>
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
