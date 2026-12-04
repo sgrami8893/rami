@@ -131,7 +131,7 @@ let byPnu = 0;
 const noticeOf = (h: House) => [...notices.values()].find((x) => (h.pnu && x.pnu.split(',').includes(h.pnu)) || x.hsmp.split(',').includes(h.name))?.id ?? '';
 const rows: (string | number | number[][])[][] = [];
 for (const h of [...houses.values()].sort((a, b) => a.id.localeCompare(b.id) || a.type.localeCompare(b.type))) {
-  let xy = h.xy ?? geo[h.addr] ?? oldXY.get(`${h.id}|${h.type}`) ?? null;
+  let xy: [number, number] | null = h.xy ?? geo[h.addr] ?? oldXY.get(`${h.id}|${h.type}`) ?? null;
   if (!xy) { xy = pg.find(h.pnu); if (xy) byPnu++; }
   if (!xy) { miss.push({ name: h.name, addr: h.addr }); continue; }
   const units = h.units.sort((a, b) => a.area - b.area).slice(0, 8).map((u) => [u.area, u.dep, u.rent]);
