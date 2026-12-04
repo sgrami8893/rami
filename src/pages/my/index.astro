@@ -35,6 +35,27 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
       <div data-my-home-list></div>
     </section>
 
+    {/* 내 계약 만기(2026-12-04 사용자 '이대로 만들기'): 만기일 하나로 갱신요구 기간·묵시적 갱신 기준일·끝나는 날을 차례로. 이 기기에만(src/scripts/my-lease.ts) */}
+    <section class="my-sec ml" id="lease" aria-labelledby="ml-h" data-my-lease>
+      <div class="my-sh"><h2 id="ml-h">내 계약 만기 <small data-ml-end hidden></small></h2><button type="button" class="my-lnk" data-ml-edit hidden>바꾸기</button></div>
+      <form class="ml-form" data-ml-form>
+        <p class="ml-lead">계약이 끝나는 날을 넣으면 언제 무엇을 하면 되는지 차례로 보여 줘요.</p>
+        <div class="ml-in"><label class="sr-only" for="ml-date">계약 끝나는 날</label><input id="ml-date" type="date" required data-ml-date /><button type="submit" class="ml-ok">넣기</button></div>
+        <p class="ml-pv">이 기기에만 둬요. 어디로도 보내지 않아요.</p>
+      </form>
+      <div class="ml-plan" data-ml-plan hidden>
+        <p class="ml-now" data-ml-now></p>
+        <ol class="ml-steps">
+          <li data-ml-s="window"><p class="d"><span data-ml-d="window"></span><span class="tag">지금</span></p><p class="t">'2년 더 살게요'라고 말할 수 있는 기간</p><p class="s">계약갱신요구권. 한 번 쓸 수 있고, 이때 올릴 수 있는 건 5%까지예요. 문자·메일처럼 남는 방법으로 말해요.</p></li>
+          <li data-ml-s="quiet"><p class="d"><span data-ml-d="close"></span>까지<span class="tag">지금</span></p><p class="t">둘 다 아무 말 없으면 같은 조건으로 2년 이어져요</p><p class="s">묵시적 갱신. 이때는 내가 먼저 나간다고 알리면 3달 뒤 계약이 끝나요.</p></li>
+          <li data-ml-s="ended"><p class="d"><span data-ml-d="end"></span><span class="tag">지남</span></p><p class="t">계약 끝나는 날</p><p class="s">이사한다면 보증금 돌려받는 날과 이사 날을 맞춰요.</p></li>
+        </ol>
+        <a class="ml-rn" data-ml-rn hidden></a>
+        <div class="ml-acts"><button type="button" class="ml-btn" data-ml-ics>달력에 넣기</button><a class="ml-btn" href="/rent/move/">이사 날까지 할 일<Icon name="chevron-right" size={16} /></a></div>
+        <p class="ml-ft">주택임대차보호법(2026년 12월) 기준이에요. 계약마다 다를 수 있으니 중요한 결정 전에는 <a href="https://www.law.go.kr/법령/주택임대차보호법" target="_blank" rel="noopener">법 원문<span class="sr-only">(국가법령정보센터, 새 창)</span></a>으로 한 번 더 확인해요.</p>
+      </div>
+    </section>
+
     <section class="my-sec">
       <a class="my-first" href={FIRST_BASE} data-my-first>
         <Icon name="book-open" size={20} />
@@ -62,6 +83,8 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
 </BaseLayout>
 <script>
   import { onPage } from '../../scripts/soft-nav.ts';
+  import { initLease } from '../../scripts/my-lease.ts';
+  onPage(() => initLease());
   import { readHomes, cmpBtn } from '../../scripts/home-cand.ts';
   import { loadMyIndex, readCand } from '../../scripts/my-data.ts';
   import { dv } from '../../scripts/dv.ts';

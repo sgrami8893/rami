@@ -9,6 +9,7 @@ import { loadSubway, fromPlace, carMin } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit } from './kok-transit.ts';
 import { parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
 import type { Bld } from './rent-bld.ts';
+import { naverLand, isPhoneUA } from '../lib/naver-land.ts';
 import type { Night } from '../../scripts/lib/night.ts';
 export type { Night };
 
@@ -103,10 +104,8 @@ export const addrOf = (b: Pick<Bld, 'dong' | 'jibun'>, sg = '') => `${sg ? `${sg
 export const hgQuery = (b: Pick<Bld, 'dong' | 'jibun' | 'name'>, sg = '') => { const nm = (b.name || '').replace(/\([^)]*\)/g, '').trim(); return nm && nm !== b.dong ? `${b.dong} ${nm}` : addrOf(b, sg); };
 export function outLinks(b: Pick<Bld, 't' | 'lat' | 'lng' | 'dong' | 'jibun' | 'name'>, sg = ''): { n: string; href: string }[] {
   if (b.lat == null || b.lng == null) return [];
-  const ll = `${b.lat.toFixed(5)},${b.lng.toFixed(5)}`;
-  const naver = b.t === 2 ? `https://new.land.naver.com/complexes?ms=${ll},18&a=APT&e=RETAIL` : b.t === 1 ? `https://new.land.naver.com/offices?ms=${ll},18&a=OPST&e=RETAIL` : `https://new.land.naver.com/houses?ms=${ll},18&a=VL&e=RETAIL`;
   return [
-    { n: '네이버부동산', href: naver },
+    { n: '네이버부동산', href: naverLand(b.t, b.lat, b.lng, isPhoneUA()) },
     { n: '호갱노노', href: `https://hogangnono.com/search?q=${encodeURIComponent(hgQuery(b, sg)).replace(/%20/g, '+')}` },
   ];
 }

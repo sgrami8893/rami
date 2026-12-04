@@ -9,7 +9,7 @@ import { youthFor } from '../../lib/youth.ts';
 type Props = DayProps;
 const { a } = Astro.props;
 const dong = a.dong!;
-const { rows, kid } = dayRows(Astro.props);
+const { rows, kid, maps } = dayRows(Astro.props);
 // 청년이라면(2026-12-04 사용자 선택): 이 시·도·시군구 청년 주거 지원, 시군구 것·지금 신청 중 먼저
 const youth = youthFor(a.sido, Astro.props.code?.slice(0, 5) ?? null);
 const yTop = youth.slice(0, 5), yMore = youth.slice(5);
@@ -19,10 +19,10 @@ const yWho = ({ seoul: '서울시', gyeonggi: '경기도', incheon: '인천시' 
 const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
 {rows.length >= 4 && (
-  <section class="dday" aria-labelledby="dday-h">
+  <section class="dday" aria-labelledby="dday-h" data-dday data-name={dong} data-maps={JSON.stringify(maps)}>
     <h2 id="dday-h" class="dday-h">{dong}에 살면 하루</h2>
     <ol class="dA">
-      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}{r.s2 && <p class="s2">{r.s2}</p>}</div></li>)}
+      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}{r.s2 && <p class="s2">{r.s2}</p>}</div>{maps[r.k] ? <button type="button" class="dmap" data-dmap={r.k} aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 4.6 9.9 2.5a2 2 0 0 0-1.8 0L3.6 4.7A1 1 0 0 0 3 5.6v13.8a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V3.6a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0Z"/><path d="M15 5.8v15M9 2.8v15"/></svg><span class="o">지도</span><span class="c">보는 중</span><span class="sr-only">{`: ${r.t} 지도에서 보기`}</span></button> : <span></span>}</li>)}
     </ol>
     {kid && (
       <details class="dkid" data-kid>
@@ -53,6 +53,8 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   </section>
 )}
 <script>
+  import { initDayMap } from '../../scripts/day-map.ts';
+  initDayMap();
   // 펼친 상태를 이 기기에 기억(묻는 창 없이)
   for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-kid], details[data-fold]')) {
     const K = d.dataset.fold ?? 'kk-kid-open';
@@ -87,7 +89,14 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .s2 { font-size: 13px; color: #1B1F26; font-weight: 600; margin-top: 2px; }
   /* A */
   .dA { list-style: none; padding: 0; margin: 0; position: relative; }
-  .dA li { display: grid; grid-template-columns: 52px 14px 1fr; gap: 0 10px; padding: 7px 0; position: relative; }
+  .dA li { display: grid; grid-template-columns: 52px 14px 1fr auto; gap: 0 10px; padding: 7px 6px 7px 0; position: relative; border-radius: 12px; }
+  /* 줄마다 '지도'(2026-12-04 시안 1): 누르면 지도에 그 자리, 고른 줄은 테두리 */
+  .dmap { align-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid #CFDCD8; background: #fff; color: #3B7366; font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+  .dmap .c, .dmap[hidden] { display: none; }
+  .dmap[aria-pressed='true'] { background: #3B7366; border-color: #3B7366; color: #fff; }
+  .dmap[aria-pressed='true'] .o { display: none; } .dmap[aria-pressed='true'] .c { display: inline; }
+  .dmap:focus-visible { outline: 2px solid #1F3D36; outline-offset: 2px; }
+  .dA li.on { background: #fff; box-shadow: 0 0 0 2px #3B7366 inset; }
   .dA li::before { content: ''; position: absolute; left: 68px; top: 0; bottom: 0; width: 2px; background: #B7CEC8; }
   .dA li:first-child::before { top: 16px; } .dA li:last-child::before { bottom: calc(100% - 16px); }
   .dA .tm { font-size: 12.5px; font-weight: 700; color: #3B7366; padding-top: 2px; text-align: right; }

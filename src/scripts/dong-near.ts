@@ -28,6 +28,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
 
 /** 지도 이름표 글자(rent.ts가 읽음). 지도가 나중에 떠도 읽을 수 있게 window에 둔다 */
+/** 비슷한 새 계약이 올라온 동(2026-12-04 시안 3): 동 코드 → 카드 한 줄. rent.ts가 이름표에 '새'를 붙인다 */
+const myNew = (m: Record<string, string> | null) => { (window as unknown as { kkMyNew?: Record<string, string> | null }).kkMyNew = m; document.dispatchEvent(new CustomEvent('map:myrent')); };
+type NewJson = { day: number; d: Record<string, [number, number, number, number][]> };
+let newP: Promise<NewJson | null> | null = null;
+const loadNew = () => (newP ??= fetch(dv('/geo/rent-new.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const bandOf = (a10: number) => (a10 < 20 ? 0 : a10 < 40 ? 1 : a10 < 60 ? 2 : a10 < 85 ? 3 : 4);
 const myLabs = (labs: Record<string, string> | null) => { (window as unknown as { kkMyLab?: Record<string, string> | null }).kkMyLab = labs; document.dispatchEvent(new CustomEvent('map:myrent')); };
 export function getMyRent(): MyRent | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') as MyRent | null; return v && v.t in TI && v.b >= 0 && v.b < 5 && v.dep >= 0 && v.mon >= 0 ? v : null; } catch { return null; }
@@ -78,7 +84,7 @@ export function nearCard(root: HTMLElement) {
 function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate: number) {
   const li = box.querySelector<HTMLElement>('[data-kn-rent]'), form = box.querySelector<HTMLElement>('[data-kn-form]');
   if (!li || !form) return;
-  const go = li.querySelector<HTMLButtonElement>('[data-kn-rent-go]')!, rl = li.querySelector<HTMLElement>('[data-kn-rl]')!, rv = li.querySelector<HTMLElement>('[data-kn-rv]')!, rs = li.querySelector<HTMLElement>('[data-kn-rs]')!;
+  const go = li.querySelector<HTMLButtonElement>('[data-kn-rent-go]')!, rl = li.querySelector<HTMLElement>('[data-kn-rl]')!, rv = li.querySelector<HTMLElement>('[data-kn-rv]')!, rs = li.querySelector<HTMLElement>('[data-kn-rs]')!, nw = li.querySelector<HTMLElement>('[data-kn-new]')!;
   const dep = form.querySelector<HTMLInputElement>('[data-dep]')!, mon = form.querySelector<HTMLInputElement>('[data-mon]')!;
   const tBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-t]')], bBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-b]')];
   const del = form.querySelector<HTMLButtonElement>('[data-kn-del]')!;
@@ -103,7 +109,7 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
     const me = getMyRent();
     if (!me) {
       rl.textContent = '내 월세와 견주기'; rv.textContent = '내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요'; rs.hidden = true; go.textContent = '넣기';
-      document.documentElement.removeAttribute('data-myrent'); myLabs(null);
+      document.documentElement.removeAttribute('data-myrent'); myLabs(null); myNew(null); nw.hidden = true;
       box.querySelectorAll<HTMLElement>('[data-kn-nb] [data-d]').forEach((x) => (x.textContent = ''));
       legend(null); return;
     }
@@ -129,6 +135,23 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
       const s = box.querySelector('[data-kn-nxs]'); if (s) s.textContent = ' · 내 집과 차이';
       if (say) announce(`지도 이름표를 내 ${me.mon > 0 ? '한 달 값' : '전세 보증금'}과의 차이로 바꿨어요.`);
     }).catch(() => toast('동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+    // 내 집과 같은 종류·넓이 띠·전세/월세 새 계약이 가장 최근 올라온 날 있는 동 → 지도 '새' + 이 칸 한 줄(이 동·옆 동만 이름으로)
+    loadNew().then((j) => {
+      if (!j || !box.isConnected || !getMyRent()) return;
+      const m: Record<string, string> = {};
+      const md = `${Math.floor((j.day % 10000) / 100)}월 ${j.day % 100}일`;
+      for (const [c, rows] of Object.entries(j.d) as [string, [number, number, number, number][]][]) {
+        const hit = rows.filter((r) => r[0] === TI[me.t] && bandOf(r[1]) === me.b && (me.mon > 0 ? r[3] > 0 : r[3] === 0));
+        if (!hit.length) continue;
+        const r = hit[0];
+        m[c] = `${md} 올라온 새 계약 · ${TN[me.t]} ${r[1]}㎡대 ${r[3] > 0 ? `${won(r[2])}/${r[3]}만` : `전세 ${won(r[2])}`}${hit.length > 1 ? ` 외 ${hit.length - 1}건` : ''}`;
+      }
+      myNew(Object.keys(m).length ? m : null);
+      const nb = JSON.parse(box.dataset.nb || '[]') as { c: string; n: string }[];
+      const near = [{ c: code, n: name }, ...nb].filter((x) => m[x.c]).map((x) => x.n);
+      nw.hidden = !near.length;
+      nw.textContent = near.length ? `비슷한 새 계약: ${md} ${near.join('·')} · 지도에 '새'` : '';
+    });
   };
   paint();
   // 지도 숫자 한 줄(kok-dong.ts mapSeg가 만든 것)을 내 기준으로

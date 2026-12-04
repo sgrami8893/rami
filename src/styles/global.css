@@ -263,6 +263,10 @@ html[data-rk="w"] .v-ans-row > div:last-child { order: -1; } /* 월세 기본(20
 .v-row .t { min-width: 0; flex: 1; }
 .v-row .n { display: block; font-size: calc(17px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); overflow-wrap: anywhere; }
 .v-row a.n::after { content: ''; position: absolute; inset: 0; }
+/* 약국·병원·체육관·화장실 줄 이름 = 지도에서 그 곳 보기 버튼(2026-12-04). 줄의 다른 빈 곳을 눌러도 같다(shell.ts) */
+.v-row button.n { padding: 0; border: 0; background: none; font: inherit; font-size: calc(17px * var(--fs, 1)); font-weight: 700; text-align: left; cursor: pointer; }
+.v-row:has(> .t > button.n[data-map-go]) { cursor: pointer; }
+@media (hover: hover) { .v-row button.n[data-map-go]:hover { color: #3B7366; text-decoration: underline; text-underline-offset: 3px; } }
 .v-row .s { display: block; margin-top: 1px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
 .v-row .val { text-align: right; font-size: calc(17px * var(--fs, 1)); color: var(--color-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-row .val small { display: block; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
@@ -394,6 +398,9 @@ html[data-rt="a"]:not([data-rk="w"]) .rm-aj { display: revert; }
 html[data-rt="a"][data-rk="w"] .rm-aw { display: revert; }
 html[data-rt="h"]:not([data-rk="w"]) .rm-hj { display: revert; }
 html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
+/* 지도 '재계약' 보기(2026-12-04, html[data-rr="1"]): 답 카드·목록 값이 재계약 오른 폭으로. .pv = 시세, .rv = 재계약 */
+html:not([data-rr="1"]) .rv, html[data-rr="1"] .pv { display: none !important; }
+.rv-n { font-size: 12.5px; font-weight: 500; color: var(--color-ink-3); }
 
 /* ---- 지도 v2(2026-11-26 '지도도 처음부터'): 라벨·범례·카드 ---- */
 .v-row.is-hover { background: #F3F4F6; }
@@ -3256,11 +3263,13 @@ html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > s { bac
 html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > b { color: #6B7684; }
 html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 /* 생활 지도 장소 핀: 윗줄 = 이름(묶음은 'N곳'), 아랫줄 = 아이콘 + 값 */
-.map-hit .kk-pl { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 0; padding: 0; overflow: hidden; border-radius: 16px 3px 16px 3px / 20px 3px 20px 3px; max-width: 190px; }
+.map-hit .kk-pl { display: inline-grid; grid-template-columns: auto 1fr; align-items: center; gap: 0; padding: 0; overflow: hidden; border-radius: 16px 3px 16px 3px / 20px 3px 20px 3px; max-width: 190px; }
 .map-hit .kk-pl > .nm, .map-hit .kk-pl > .nm[class] { display: block; order: -1; grid-column: 1 / -1; width: max-content; min-width: 100%; max-width: 170px; box-sizing: border-box; padding: 3px 12px 2px 12px; background: #3B7366; color: #fff; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .map-hit .kk-pl > .kk-pi { width: 20px; height: 20px; margin: 4px 5px 4px 6px; }
 .map-hit .kk-pl > b { margin: 0 12px 0 0; text-align: left; }
 .map-hit .kk-pl > em { display: none; }
+/* 묶음 핀(44~52px 칸 안 flex)이 overflow: hidden 때문에 칸 너비로 줄어 '체'·'1,0'에서 잘리던 것(2026-12-04 사용자 캡처) → 제 너비로 칸 가운데에 선다 */
+.map-hit > .kk-pl { flex: none; }
 .map-hit .kk-pl.kk-free > .nm { background: #1F4A40; }
 .map-hit.is-active .kk-pl { background: #E6F1EC; }
 .map-hit.is-active .kk-pl > .nm { background: #1F4A40; color: #fff; }
@@ -3398,3 +3407,69 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .mt-note { margin-top: 8px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
 .mt-ph.is-done .mt-dot { background: #B9CEC7; border-color: #B9CEC7; }
 .mt-ph.is-done .mt-dot::after { content: ''; position: absolute; left: 2px; top: -1px; width: 4px; height: 8px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg); }
+
+/* 담은 곳 · 내 계약 만기(2026-12-04, src/scripts/my-lease.ts) */
+.ml .my-sh h2 small { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+.ml-form[hidden], .ml-plan[hidden], .ml-rn[hidden] { display: none; }
+.ml-form, .ml-plan { padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid #DCE6E3; }
+.ml-lead { font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); line-height: 1.5; }
+.ml-in { display: flex; gap: 8px; margin-top: 10px; }
+.ml-in input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1.5px solid #CFDCD8; border-radius: 12px; font-size: 16px; color: var(--color-ink); background: #fff; }
+.ml-in input:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 1px; }
+.ml-ok { min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--kk-act); color: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 700; }
+.ml-pv { margin-top: 8px; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.ml-now { font-size: calc(21px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); letter-spacing: -.02em; }
+.ml-steps { position: relative; margin-top: 10px; padding-left: 22px; }
+.ml-steps::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 2px; background: #DCE6E3; }
+.ml-steps li { position: relative; padding: 6px 0 10px; }
+.ml-steps li::before { content: ''; position: absolute; left: -21px; top: 11px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #8FB3AA; }
+.ml-steps li.on::before { background: var(--kk-act); border-color: var(--kk-act); }
+.ml-steps .d { font-size: calc(12.5px * var(--fs, 1)); font-weight: 700; color: var(--color-ink-3); }
+.ml-steps li.on .d { color: var(--kk-act); }
+.ml-steps .tag { display: none; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #EEF4F2; color: var(--kk-act); font-size: 12px; font-weight: 800; }
+.ml-steps li.on .tag { display: inline-block; }
+.ml-steps .t { margin-top: 2px; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); line-height: 1.45; }
+.ml-steps .s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-2); line-height: 1.45; }
+.ml-rn { display: block; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: #F4F7F6; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink); line-height: 1.5; text-decoration: none; }
+.ml-rn b { color: var(--kk-act); }
+.ml-rn small { display: block; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+.ml-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ml-btn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #CFDCD8; background: #fff; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+.ml-ft { margin-top: 10px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); line-height: 1.5; }
+.ml-ft a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 비슷한 새 계약 '새'(2026-12-04 사용자 시안 3): 내 월세를 넣은 사람에게만, 동 이름표 오른쪽 위 작은 흰 알약. 숫자·색칠 없음 */
+.kk-area .kk-new { position: absolute; right: -9px; top: -11px; background: #fff; color: #3B7366; border: 2px solid #3B7366; font-size: 11.5px; font-weight: 800; font-style: normal; border-radius: 999px; padding: 1px 6px; line-height: 1.3; pointer-events: none; }
+.kk-area:has(.kk-new) { overflow: visible; }
+.kn-new { color: #3B7366; font-weight: 700; } /* 구경 칸 '비슷한 새 계약' 한 줄 */
+/* 전월세 지도 '재계약' 보기 한 줄: 위 [유형][전세·월세][시세·재계약] 줄 아래에 */
+.kd-mlegend.rn-legend { margin-top: 58px !important; }
+@media (max-width: 1023px) { .kd-mlegend.rn-legend { margin-top: 124px !important; margin-right: 10px !important; } }
+/* 대형폐기물 수수료(이사 차례 '버릴 큰 짐' 아래, 2026-12-04) */
+.wf { margin: 10px 0 2px 30px; padding: 12px 14px; border-radius: 14px; background: var(--color-surface-2, #F3F5F4); }
+.wf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wf-h { font-size: calc(14.5px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.wf-pick select { font: inherit; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #3B7366); background: #fff; border: 1px solid var(--color-line, #DDE3E0); border-radius: 999px; padding: 6px 12px; min-height: 36px; max-width: 9.5em; }
+.wf-hint { margin: 6px 0 0; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.wf-rows { margin: 8px 0 0; }
+.wf-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--color-line, #E4E8E6); font-size: calc(14px * var(--fs, 1)); }
+.wf-rows div:first-child { border-top: 0; }
+.wf-rows dt { color: var(--color-ink-2, #333D4B); }
+.wf-rows dd { margin: 0; font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.wf-src { margin: 8px 0 0; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); }
+
+/* ── 생활 지도 PC(2026-12-04 사용자 '지도에서 바꿔도 되는 것들은 지도에서 바꾸는 게 편하지 않아? 약국 병원 이런 거', '스크롤 내릴 때 상단 영역 남아 있게')
+   · 약국·병원·체육관·주차장·화장실 칩은 지도 위 맨 윗줄, 조건 칩(지금 여는 곳 등)은 그 아랫줄
+   · 왼쪽 목록 맨 위 지역 고르기 줄은 스크롤해도 붙어 있다 ── */
+@media (min-width: 1024px) {
+  html.app-split body #main > .v-lchips { position: fixed; z-index: 901; top: 12px; left: 516px; display: flex; gap: 8px; margin: 0; max-width: calc(100vw - 516px - 236px); }
+  html.app-split body #main > .v-lchips a { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; color: #333D4B; font-size: calc(14.5px * var(--fs, 1)); font-weight: 700;
+    box-shadow: 0 1px 2px rgb(16 18 22 / .10), 0 4px 14px rgb(16 18 22 / .08); }
+  html.app-split body #main > .v-lchips a svg { color: var(--kk-act, #3B7366); }
+  html.app-split body #main > .v-lchips a[aria-current] { background: var(--kk-act, #3B7366); color: #fff; }
+  html.app-split body #main > .v-lchips a[aria-current] svg { color: #fff; }
+  @media (hover: hover) { html.app-split body #main > .v-lchips a:not([aria-current]):hover { background: #F3F7F5; } }
+  html.app-split body #main:has(> .v-lchips) .v-filters > .v-mapf { top: 62px; }
+  html.app-split body #main:has(> .v-lchips) ~ .map-pane .mv-legend, html.app-split:has(#main > .v-lchips) .map-pane .mv-legend { top: 112px; }
+  html.app-split #main:has(> .v-lchips) > .v-place { position: sticky; top: -20px; z-index: 30; margin: -20px -24px 6px; padding: 14px 24px 8px 16px; background: var(--color-card, #fff); box-shadow: 0 1px 0 var(--color-line); }
+}

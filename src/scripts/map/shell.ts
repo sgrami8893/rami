@@ -27,6 +27,8 @@ export interface Layer {
   reveal?(tries?: number): void;
   /** 핀 지도: 본문만 바뀐 이동에서 핀·고른 핀을 새 화면 것으로 */
   repin?(quiet?: boolean): void;
+  /** 목록 줄을 눌렀다: 그 핀으로 지도를 옮기고 카드를 연다(약국·병원·체육관·화장실처럼 따로 화면이 없는 곳) */
+  select?(key: string): void;
   /** '내 주변': 내 위치 점(좌표는 지도 메모리에만) */
   me?(pt: { lat: number; lng: number }, lots?: { lat: number; lng: number; name: string; href: string; tag: string; tone: string }[]): void;
   destroy(): void;
@@ -99,7 +101,7 @@ function setup() {
   let cardKey: string | null = null;
   // 모바일 시트(sheet.ts). 아래 closeCard·fillCard가 쓰므로 먼저 선언
   let sheet: ReturnType<typeof mountSheet> | null = null;
-  const closeCard = () => { if (card) card.hidden = true; cardKey = null; sheet?.card(false); };
+  const closeCard = () => { if (card) card.hidden = true; cardKey = null; sheet?.card(false); for (const r of rowsOf()) r.removeAttribute('data-active'); };
   const fillCard = (p: Pick, kb = false) => {
     if (!card) return;
     const set = (sel: string, t?: string | null) => { const el = card.querySelector<HTMLElement>(sel); if (el) { el.textContent = t ?? ''; el.hidden = !t; } };
@@ -122,7 +124,10 @@ function setup() {
     pane, canvas,
     pick(p, kb) {
       // 2026-12-03 사용자: 마우스를 올릴 때는 목록을 움직이지 말고, 눌렀을 때만 그 줄로 스크롤
-      if (LG.matches) { const row = rowsOf().find((r) => keyOf(r) === p.key); if (row && row.offsetParent !== null) row.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }
+      // 지도에서 고른 곳을 목록에서도 표시(2026-12-04 사용자 '지도에서 눌렀을 때 목록 위치로 스크롤이 안 됨'). 위에 붙은 칸에 가리지 않게 가운데로
+      { const rows = rowsOf(), row = rows.find((r) => keyOf(r) === p.key);
+        for (const r of rows) if (r !== row) r.removeAttribute('data-active');
+        if (row) { row.setAttribute('data-active', ''); if (LG.matches && row.offsetParent !== null) row.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); } }
       if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
       if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
       fillCard(p, kb);
@@ -287,6 +292,20 @@ function setup() {
     layer?.hover(r ? keyOf(r) : null);
   }, sig);
   main.addEventListener('mouseleave', () => layer?.hover(null), sig);
+  // 목록 줄 누르면 지도가 그 곳으로(2026-12-04 사용자 '주차장 빼고는 목록 눌렀다고 지도 이동하지 않는다').
+  // 주차장·발급기는 이름 링크가 자세한 화면(고른 핀)으로 넘어가서 이미 옮겨 간다. 따로 화면이 없는 약국·병원·체육관·화장실 줄만 여기서.
+  // 전화·길찾기·주소 복사 같은 줄 안 버튼·링크는 그대로 둔다(이름 버튼 data-map-go만 예외)
+  main.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const r = t.closest?.('[data-map-id]') as HTMLElement | null;
+    if (!r || !r.querySelector('[data-map-go]')) return;
+    const ctl = t.closest('a, button, input, select, summary, label, [role="button"]');
+    if (ctl && !ctl.hasAttribute('data-map-go')) return;
+    const key = keyOf(r);
+    const go = (l: Layer) => l.select?.(key);
+    if (!LG.matches && !sheetOn() && !isOpen()) openSheet(r.querySelector<HTMLElement>('[data-map-go]'));
+    if (layer) go(layer); else ensure().then(go).catch(() => {});
+  }, sig);
   main.addEventListener('focusin', (e) => {
     if (!LG.matches) return;
     const r = (e.target as Element).closest?.('[data-key], [data-map-id]') as HTMLElement | null;
