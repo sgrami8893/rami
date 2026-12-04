@@ -18,7 +18,7 @@ async function page(no: number): Promise<{ items: any[]; total: number }> {
       const r = await fetch(u, { signal: AbortSignal.timeout(120_000) }); const t = await r.text();
       if (r.ok) {
         let j: any; try { j = JSON.parse(t); } catch { throw new Error(`JSON 아님: ${hide(t.slice(0, 300))}`); }
-        const body = j?.response?.body, head = j?.response?.header;
+        const root = j?.response ?? j; const body = root?.body, head = root?.header;
         if (head && head.resultCode && head.resultCode !== '00') throw new Error(`응답 코드 ${head.resultCode} ${head.resultMsg}`);
         const it = body?.items; const items = Array.isArray(it) ? it : Array.isArray(it?.item) ? it.item : it?.item ? [it.item] : [];
         if (!items.length) console.log(`빈 응답 내용: ${hide(t.slice(0, 400))}`);
@@ -48,8 +48,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const first = await page(1);
   if (!first.items.length) throw new Error('빈 응답이에요(활용신청 승인 전이면 키가 아직 안 열렸을 수 있어요)');
   const k0 = first.items[0]; console.log('칸 이름', Object.keys(k0).join(','));
-  const kSido = pick(k0, /ctprvn|sido/i)!, kSgg = pick(k0, /signgu|sgg/i)!, kName = pick(k0, /^(lrg|lar).*(nm|name)$|wst.*nm|was.*nm/i) ?? pick(k0, /nm$/i)!;
-  const kSpec = pick(k0, /stndrd|spec|size/i), kFee = pick(k0, /fee|amt|cost|pc$/i)!, kFree = pick(k0, /free|chrg|pay/i), kDate = pick(k0, /referenceDate|crtrYmd|Date/i);
+  // 칸 이름(2026-12-04 응답): ctpvNm·sggNm·larWasNm·larWasSeNm·larWasSpcfct·paidFreeYn·fee·crtrYmd. 바뀌면 비슷한 이름으로 찾는다
+  const kSido = 'ctpvNm' in k0 ? 'ctpvNm' : pick(k0, /ctp|ctprvn|sido/i)!, kSgg = 'sggNm' in k0 ? 'sggNm' : pick(k0, /signgu|sgg/i)!;
+  const kName = 'larWasNm' in k0 ? 'larWasNm' : pick(k0, /was.*nm$/i)!, kSpec = 'larWasSpcfct' in k0 ? 'larWasSpcfct' : pick(k0, /spcfct|stndrd|spec/i);
+  const kFee = 'fee' in k0 ? 'fee' : pick(k0, /fee|amt/i)!, kFree = 'paidFreeYn' in k0 ? 'paidFreeYn' : pick(k0, /free|yn$/i), kDate = 'crtrYmd' in k0 ? 'crtrYmd' : pick(k0, /ymd|date/i);
   console.log('쓰는 칸', { kSido, kSgg, kName, kSpec, kFee, kFree, kDate });
   const pages = Math.ceil(first.total / 1000); let all = first.items;
   for (let p = 2; p <= pages; p++) { all = all.concat((await page(p)).items); await sleep(300); }
