@@ -186,6 +186,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/kinders.json')?.at),
   },
   {
+    id: 'waste-fee', name: '대형폐기물 수수료(이사 차례 버릴 큰 짐, 2026-12-04)',
+    files: ['src/data/life/waste-fee.json'],
+    origin: '공공데이터포털 전국대형폐기물수거수수료정보표준데이터(키 DATA_GO_KR_KEY)', cycle: '수시(구마다 고칠 때)',
+    mode: 'auto', how: 'waste-fee-data.yml 매달 6일 06:33', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/life/waste-fee.json')?.at),
+  },
+  {
     id: 'er', name: '응급실(동 화면 아플 때, 개선 10)',
     files: ['src/data/life/er.json'],
     origin: '국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털 15000736, 응급실 운영 여부)', cycle: '수시(지정 변경)',

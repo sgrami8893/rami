@@ -2,6 +2,8 @@
 // 이사 날까지 할 일 차례(2026-12-04 사용자 B안 선택): 지금 할 단계만 펼치고 체크(이 기기 localStorage에만 저장).
 // 집을 고른 '다음' 단계 화면에만 둔다. 업체 링크·제휴 없음(나중에 붙이면 '제휴 링크' 표시).
 import { MOVE_PHASES } from '../../lib/move-steps.ts';
+import { wasteTable } from '../../lib/waste-fee.ts';
+const waste = wasteTable();
 ---
 <section class="mt-tl" aria-labelledby="mt-h">
   <h2 id="mt-h" class="mt-h">이사 날까지 할 일 차례</h2>
@@ -13,7 +15,24 @@ import { MOVE_PHASES } from '../../lib/move-steps.ts';
           <summary class="mt-sum"><span class="mt-dot" aria-hidden="true"></span><span class="mt-lb">{p.label}</span><span class="mt-when" data-at={p.at}></span><span class="mt-cnt" data-cnt></span></summary>
           <ul class="mt-tasks">
             {p.tasks.map((x) => (
-              <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label></li>
+              <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label>
+                {x.key === 'trash' && waste.length > 0 && (
+                  <div class="wf" data-wf>
+                    <div class="wf-top"><b class="wf-h" data-wf-h>구별 대형폐기물 수수료</b>
+                      <label class="wf-pick">
+                        <select data-wf-sel aria-label="대형폐기물 수수료를 볼 구 고르기">
+                          <option value="">구 고르기</option>
+                          {waste.map((w) => <option value={w.k}>{w.nm}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <p class="wf-hint" data-wf-hint>값을 공개한 {waste.length}곳만 골라 볼 수 있어요.</p>
+                    <dl class="wf-rows" data-wf-rows hidden></dl>
+                    <p class="wf-src" data-wf-src hidden></p>
+                    <script type="application/json" data-wf-data set:html={JSON.stringify(waste).replaceAll("<", "\\u003c")} />
+                  </div>
+                )}
+              </li>
             ))}
           </ul>
         </details>
