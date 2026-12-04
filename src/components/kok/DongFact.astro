@@ -16,14 +16,14 @@ const n = nb.map((x) => ({ ...x, f: factOf(x.c) })).find((x) => x.f);
   </section>
 )}
 <style>
-  .fx { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1.5px solid #3B7366; }
-  .fx-k { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: #3B7366; }
+  .fx { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1.5px solid var(--color-brand); }
+  .fx-k { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--color-brand); }
   .fx-k svg { flex: none; }
   .fx-v { margin-top: 4px; font-size: calc(16px * var(--fs, 1)); font-weight: 800; color: #1B1F26; line-height: 1.4; letter-spacing: -0.02em; }
   .fx-s { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: #4B5563; line-height: 1.45; }
   .fx-nb { display: flex; align-items: center; gap: 6px; margin-top: 9px; padding-top: 9px; min-height: 44px; border-top: 1px dashed #B7CEC8; font-size: calc(13.5px * var(--fs, 1)); color: #1B1F26; line-height: 1.4; text-decoration: none; }
-  .fx-nb b { color: #3B7366; font-weight: 800; white-space: nowrap; }
+  .fx-nb b { color: var(--color-brand); font-weight: 800; white-space: nowrap; }
   .fx-nb span { flex: 1; min-width: 0; }
-  .fx-nb i { font-style: normal; color: #3B7366; font-weight: 800; }
+  .fx-nb i { font-style: normal; color: var(--color-brand); font-weight: 800; }
   .fx-nb:hover span, .fx-nb:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
 </style>
