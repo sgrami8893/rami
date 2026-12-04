@@ -87,3 +87,48 @@ export function dongSale(sido: string, slug: string, dong: string): Partial<Reco
   }
   return Object.keys(out).length ? out : null;
 }
+
+/** 지도 '매매' 칩(2026-12-04 설계도 5단계)·동 화면 '오른 폭 나란히'용 묶음 숫자. 한 번만 훑어 동·시군구별로 모은다.
+ *  med: 최근 12개월 매매 중위(만원), up: ㎡당 매매 중위가 그 전 12개월보다 몇 % 바뀌었나(양쪽 SALE_MIN건 이상일 때) */
+type Agg = { med: (number | null)[]; n: number[]; up: (number | null)[] };
+let aggCache: Map<string, Agg> | null = null;
+function saleAgg() {
+  if (aggCache) return aggCache;
+  const raw = new Map<string, { p: number[][]; q: number[][]; o: number[][] }>(); // p 최근 가격, q 최근 ㎡당, o 그 전 ㎡당 (유형 0~2)
+  const end = saleTo, start = end - WIN + 1, prev = start - WIN;
+  const add = (key: string, t: number, m: number, price: number, area: number) => {
+    let r = raw.get(key);
+    if (!r) raw.set(key, (r = { p: [[], [], []], q: [[], [], []], o: [[], [], []] }));
+    if (m >= start && m <= end) { r.p[t].push(price); if (area > 0) r.q[t].push(price / area); } else if (m >= prev && m < start && area > 0) r.o[t].push(price / area);
+  };
+  for (const [k, us] of idx) {
+    const [file, dong, , ts] = k.split('|');
+    const t = Number(ts);
+    if (!(t >= 0 && t <= 2)) continue;
+    for (const u of us) for (let i = 1; i + 1 < u.length; i += 2) { add(`${file}|${dong}`, t, u[i], u[i + 1], u[0]); add(file, t, u[i], u[i + 1], u[0]); }
+  }
+  aggCache = new Map();
+  for (const [key, r] of raw) {
+    aggCache.set(key, {
+      med: r.p.map((x) => (x.length >= SALE_MIN ? med(x) : null)), n: r.p.map((x) => x.length),
+      up: [0, 1, 2].map((t) => (r.q[t].length >= SALE_MIN && r.o[t].length >= SALE_MIN ? Math.round(((med(r.q[t].map((x) => x * 100)) / med(r.o[t].map((x) => x * 100))) - 1) * 1000) / 10 : null)),
+    });
+  }
+  return aggCache;
+}
+/** 지도 알약용 [빌라, 오피스텔, 아파트] 최근 12개월 매매 중위(만원). dong 없으면 시·군·구 전체 */
+export function saleMeds(sido: string, slug: string, dong: string | null): (number | null)[] {
+  if (!HAS_SALE) return [null, null, null];
+  return saleAgg().get(dong === null ? fileOf(sido, slug) : `${fileOf(sido, slug)}|${dong}`)?.med ?? [null, null, null];
+}
+/** 동 화면 '오른 폭 나란히': 유형별 ㎡당 매매 1년 변화(%) */
+export function saleUp(sido: string, slug: string, dong: string | null): (number | null)[] {
+  if (!HAS_SALE) return [null, null, null];
+  return saleAgg().get(dong === null ? fileOf(sido, slug) : `${fileOf(sido, slug)}|${dong}`)?.up ?? [null, null, null];
+}
+/** 답 카드 '매매' 보기용 유형별 [중위, 건수, ㎡당 1년 변화]. 매매 자료가 없으면 null */
+export function saleSum(sido: string, slug: string, dong: string | null): { med: number | null; n: number; up: number | null }[] | null {
+  if (!HAS_SALE) return null;
+  const g = saleAgg().get(dong === null ? fileOf(sido, slug) : `${fileOf(sido, slug)}|${dong}`);
+  return g ? [0, 1, 2].map((t) => ({ med: g.med[t], n: g.n[t], up: g.up[t] })) : null;
+}

@@ -5,6 +5,7 @@
 import { stats, rentPath, hasDongPage, sidoShort, periodText, RENT_RULE, type RentArea } from './rent.ts';
 import { buildingCount } from './rent-buildings.ts';
 import { trendOf } from './rent-trend.ts';
+import { saleMeds } from './sale.ts';
 import type { SidoSlug } from '../../scripts/lib/regions.ts';
 
 type Geo = { type: 'FeatureCollection'; features: { type: 'Feature'; properties: Record<string, unknown>; geometry: unknown }[] };
@@ -71,7 +72,7 @@ export async function sggCollection() {
   const features = geo.features.map((f) => {
     const { sido, slug, l } = f.properties as { sido: SidoSlug; slug: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === null && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), ch: changes(sido, slug, null), rn: renews(a), b: buildingCount(fileOf(sido, slug)) } };
+    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), ch: changes(sido, slug, null), rn: renews(a), sl: saleMeds(sido, slug, null), b: buildingCount(fileOf(sido, slug)) } };
   });
   return { type: 'FeatureCollection', period: periodText(), low: LOW_N, breaks: Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)])), features };
 }
@@ -86,7 +87,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), rn: renews(a), b: buildingCount(file, k), hb: houseBands(a) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), rn: renews(a), sl: saleMeds(sido, slug, k), b: buildingCount(file, k), hb: houseBands(a) } };
   });
   return { type: 'FeatureCollection', features };
 }

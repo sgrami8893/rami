@@ -18,6 +18,7 @@ import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import { arm, growLine } from './motion.ts';
+import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
@@ -31,10 +32,13 @@ import { m2py, m2pySay } from '../../lib/pyeong.ts';
 type M = (number | null)[];
 // '1년 변화' 보기(2026-11-30, html[data-rc="1"]): ch = [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …] 최근 12개월 중위 vs 그 전 12개월(%).
 // 색은 판정 없는 두 색(내림 = 모래색, 오름 = 자두색) + 가운데 회색(±2% 안쪽). 빨강·초록·파랑 쓰지 않음.
-const chgOn = () => document.documentElement.dataset.rc === '1' && !rnOn();
+const chgOn = () => document.documentElement.dataset.rc === '1' && !rnOn() && !slOn();
+// '매매' 보기(2026-12-04 설계도 5단계, html[data-rs="1"]): 조건 칩 [전세|월세|매매]. sl = [빌라, 오피스텔, 아파트] 최근 12개월 매매 중위(만원), 건물 알약은 최근 매매가.
+// 원룸·다가구는 매매 자료가 없다. 재계약·1년 변화와 함께 켜지지 않는다
+const slOn = () => document.documentElement.dataset.rs === '1';
 // '재계약' 보기(2026-12-04 사용자 시안 2 '시세 / 재계약', html[data-rr="1"]): rn = 같은 집 재계약 오른 폭 가운데 값(%), 10건 안 되면 null.
 // 판정 색 없이 숫자만, 건물 단계 없음(건물별 재계약 자료 없음). 1년 변화와 함께 켜지지 않는다
-const rnOn = () => document.documentElement.dataset.rr === '1';
+const rnOn = () => document.documentElement.dataset.rr === '1' && !slOn();
 // 동네 비교(2026-11-30 사용자 '더 직관적이어야'): /rent/compare/ 화면에선 동 칸을 누르면 확대 대신 비교에 더하고(rent:cmp-pick), 고른 동은 번호 표시.
 // 지도를 움직여도 동 화면으로 바뀌지 않는다(sync 멈춤). html[data-cmp="1"], 고른 코드는 html[data-cmp-pick="코드,코드"]
 const cmpOn = () => document.documentElement.dataset.cmp === '1';
@@ -51,8 +55,8 @@ let kokInfo: KokInfo | null = null;
 // 지도가 늦게 뜨면 이미 지나간 알림을 window.kkMyLab에서 읽는다
 const W_ML = window as unknown as { kkMyLab?: Record<string, string> | null; kkMyNew?: Record<string, string> | null }; // kkMyNew: 비슷한 새 계약이 올라온 동(2026-12-04 시안 3, '새')
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString('ko-KR')}%`;
-type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M; rn?: M };
-type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; rn?: M; hb?: [string, number, number | null, number | null, number | null][] };
+type SggP = { f: string; nm: string; sd: string; l: [number, number]; n: number; na?: number; nh?: number; h: string | null; m: M; ch?: M; rn?: M; sl?: M };
+type DongP = { k: string; c: string; l: [number, number]; n: number; h: string | null; m: M; ch?: M; rn?: M; sl?: M; hb?: [string, number, number | null, number | null, number | null][] };
 type Feat<P> = { type: 'Feature'; properties: P; geometry: GeoJSON.Geometry };
 type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, number[]> };
 
@@ -60,7 +64,7 @@ type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, numbe
 // 강화군도 서쪽 섬(교동·볼음도)까지 범위가 125.96°라 넣으면 가운데가 서쪽으로 밀려 왼쪽 절반이 바다였다(2026-12-02 점검)
 const FAR = new Set(['incheon__ongjin-gun', 'incheon__ganghwa-gun']);
 const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
-const fmt = (v: number, k: 'j' | 'w') => (rnOn() ? (v === 0 ? '그대로' : pct(v)) : chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
+const fmt = (v: number, k: 'j' | 'w') => (slOn() ? short(v) : rnOn() ? (v === 0 ? '그대로' : pct(v)) : chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas, pane } = ctx;
@@ -83,16 +87,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const chIdx = () => { const m = mode(); return ({ v: 0, o: 2, a: 4, h: 6 } as const)[m.t] + (m.k === 'j' ? 0 : 1); };
   // 1년 변화는 두 해 모두 30건 이상일 때만 값이 있다(rent-trend.ts YOY_MIN)
   const nOf = (p: { n: number; na?: number; nh?: number }) => { const t = mode().t; return t === 'a' ? p.na ?? 0 : t === 'h' ? p.nh ?? 0 : p.n; };
-  const valueOf = (p: { n: number; na?: number; nh?: number; m: M; ch?: M; rn?: M }) => (rnOn() ? p.rn?.[chIdx()] ?? null : chgOn() ? p.ch?.[chIdx()] ?? null : nOf(p) >= sgg.low ? p.m[idx()] ?? null : null);
+  const slIdx = () => ({ v: 0, o: 1, a: 2, h: -1 } as const)[mode().t];
+  const valueOf = (p: { n: number; na?: number; nh?: number; m: M; ch?: M; rn?: M; sl?: M }) => (slOn() ? (slIdx() < 0 ? null : p.sl?.[slIdx()] ?? null) : rnOn() ? p.rn?.[chIdx()] ?? null : chgOn() ? p.ch?.[chIdx()] ?? null : nOf(p) >= sgg.low ? p.m[idx()] ?? null : null);
   // 가격 필터(2026-11-30 사용자 '가격 필터 내가 설정'): 지금 유형·전월세의 중위값이 범위 밖이면 회색 칸, 이름표 없음(거래 적음과 같은 대접).
   // 월세는 보증금 중위(m[idx+1])와 월세 중위 둘 다 범위 안이어야. 1년 변화 보기에서도 가격 범위는 그대로 적용
   const outOf = (p: { m: M }) => {
-    if (!priceRange()) return false;
+    if (!priceRange() || slOn()) return false;
     const v = p.m[idx()]; if (v === null || v === undefined) return false;
     return mode().k === 'j' ? !priceOk(v, null) : !priceOk(p.m[idx() + 1] ?? 0, v);
   };
-  const kindLabel = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'}`; };
-  const plainK = () => { const m = mode(); return `${T_NAME[m.t]} ${m.k === 'j' ? '전세' : '월세'} 시세`; }; // 2026-12-01 쉬운 말: '아파트 전세 중위' → '아파트 전세 시세'
+  const kindLabel = () => { const m = mode(); return `${T_NAME[m.t]} ${slOn() ? '매매' : m.k === 'j' ? '전세' : '월세'}`; };
+  const plainK = () => `${kindLabel()} 시세`; // 2026-12-01 쉬운 말: '아파트 전세 중위' → '아파트 전세 시세'
 
   // ---- 내 예산(처음 화면만) ----
   let budget: Budget | null = currentBudget();
@@ -189,7 +194,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 보증금은 100만 단위로(2026-12-03 버그 찾기 107번: 짝수 건 가운데 두 값의 평균이 '2,905'처럼 떴다)
   const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0 / 100) * 100; return `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`; };
   // 월세는 보증금 없이 볼 수 없다(2026-12-03 사용자): 모든 유형 '보증금/월세'
-  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && !rnOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
+  const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && !rnOn() && !slOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
   // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
   const addCard = (ll: [number, number], name: string, rows: [string, string][], pri: number, sel: boolean, lyr: Leaflet.Path) => {
     const w = 150, h = 30 + rows.length * 19;
@@ -306,9 +311,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
-      value: v === null ? undefined : rnOn() ? `${kindLabel()} 재계약하면 보통 ${fmt(v, m.k)}` : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (rnOn() ? '최근 12개월 같은 집 앞뒤 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
-      note: v === null && rnOn() ? '재계약이 10건 안 돼 숫자를 보여 드리지 않아요.' : v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
+      value: v === null ? undefined : slOn() ? `${plainK()} ${short(v)}` : rnOn() ? `${kindLabel()} 재계약하면 보통 ${fmt(v, m.k)}` : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
+      sub: (slOn() ? '최근 12개월 매매, 가운데 값' : rnOn() ? '최근 12개월 같은 집 앞뒤 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
+      note: v === null && slOn() ? (mode().t === 'h' ? '원룸·다가구는 매매 자료가 없어요.' : '최근 12개월 매매가 3건 안 돼 숫자를 보여 드리지 않아요.') : v === null && rnOn() ? '재계약이 10건 안 돼 숫자를 보여 드리지 않아요.' : v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
   const TIP = { sticky: true, direction: 'top' as const, offset: [0, -14] as [number, number], className: 'rm-tip', opacity: 1 };
@@ -333,7 +338,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const p = f.properties;
         const nm = isDong ? (p as DongP).k : (p as SggP).nm;
         if (outOf(p)) toast(`${nm}${josa(nm, '은', '는')} ${plainK()}가 정한 가격 범위 밖이에요. 필터에서 범위를 넓히면 가격이 보여요.`, { key: `area:${nm}` });
-        else if (valueOf(p) === null) toast(rnOn() ? `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 재계약이 10건이 안 돼 오른 폭을 보여 드리지 않아요.` : chgOn() ? `${nm}${josa(nm, '은', '는')} 두 해 모두 ${kindLabel()} 거래가 30건을 넘지 않아 1년 변화를 보여 드리지 않아요.` : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 거래가 적어 가격을 보여 드리지 않아요.`, { key: `area:${nm}` });
+        else if (valueOf(p) === null) toast(slOn() ? (mode().t === 'h' ? '원룸·다가구는 매매 자료가 없어요. 빌라·오피스텔·아파트를 골라 주세요.' : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()}가 3건이 안 돼 가격을 보여 드리지 않아요.`) : rnOn() ? `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 재계약이 10건이 안 돼 오른 폭을 보여 드리지 않아요.` : chgOn() ? `${nm}${josa(nm, '은', '는')} 두 해 모두 ${kindLabel()} 거래가 30건을 넘지 않아 1년 변화를 보여 드리지 않아요.` : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 거래가 적어 가격을 보여 드리지 않아요.`, { key: `area:${nm}` });
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
@@ -454,7 +459,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   type Fns = typeof import('../rent-bld.ts');
   let fns: Fns | null = null;
   // 알약 글자: 고른 종류(전세/월세)의 대표 가격(최근 1년 중위). 그 종류 거래가 없는 건물은 흐린 'N건'
-  const pillOf = (b: B) => { const k = mode().k; const r = fns?.repArea(b, k, bldSpan); return r ? { label: r.text, area: m2py(r.area), sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, ok: priceOk(r.dep, r.mon, k), say: `전용 ${m2pySay(r.area)} ${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, area: '', sub: '', dim: true, ok: false, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
+  const pillOf = (b: B) => {
+    if (slOn()) { const r = fns?.repSale(b, bldSpan); return r ? { label: r.text, area: m2py(r.area), sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, ok: true, say: `전용 ${m2pySay(r.area)} 매매 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: '매매 없음', area: '', sub: '', dim: true, ok: false, say: '매매 거래 없음' }; }
+    const k = mode().k; const r = fns?.repArea(b, k, bldSpan); return r ? { label: r.text, area: m2py(r.area), sub: `${r.yr ? '1년' : '3년'} ${r.n}건`, dim: false, ok: priceOk(r.dep, r.mon, k), say: `전용 ${m2pySay(r.area)} ${k === 'j' ? '전세' : '월세'} 중위 ${r.text}${r.yr ? '(최근 1년)' : '(3년)'}` } : { label: `${b.n}건`, area: '', sub: '', dim: true, ok: false, say: `${k === 'j' ? '전세' : '월세'} 거래 없음` }; };
   const estW = (t: string) => Math.max(56, t.length * 10 + 26); // 알약 키움(2026-11-30 '알약 너무 작아')
   // 폰(마우스 올리기 없음)은 알약 위 줄에 건물 이름도(2026-12-03 사용자 '모바일은 핀에 이름도'). 괄호 지번은 빼고 7자까지, 이름이 지번뿐이면 안 붙임
   const touch = () => matchMedia('(hover: none)').matches;
@@ -502,11 +509,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return `<span class="kk-lf kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${head}</span><span class="kk-h2">${hov}</span>${nMore ? `<em class="kk-more" aria-hidden="true">+${nMore}</em>` : ''}<i class="kk-ar" aria-hidden="true">›</i></span><b class="kk-v">${unit(label)}</b>${sub ? `<small class="kk-s">${sub}</small>` : ''}</span></span>`;
   };
   const bldCard = (items: B[], one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string) => {
-    const k = mode().k === 'j' ? '전세' : '월세';
+    const k = slOn() ? '매매' : mode().k === 'j' ? '전세' : '월세';
     const last = Number.isFinite(b.last) && bldFrom ? fns?.ymText(bldFrom, b.last) ?? '' : '';
     ctx.pick({ key: `bld:${items.map((x) => x.id).join(',')}`, title: one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${items.length}곳`, detail: (body) => {
       body.innerHTML = one
-        ? `<p class="pc-v"><b>${unit(label)}</b><small>${pin.esc(pl.area ? `${pl.area} ${k}` : k)}</small></p><p class="pc-s">최근 3년 ${b.n}건${last ? ` · 최근 거래 ${pin.esc(last)}` : ''}</p>`
+        ? `<p class="pc-v"><b>${unit(label)}</b><small>${pin.esc(pl.area ? `${pl.area} ${k}` : k)}</small></p><p class="pc-s">${slOn() ? `매매 ${pl.sub}` : `최근 3년 ${b.n}건`}${last ? ` · 최근 거래 ${pin.esc(last)}` : ''}</p>`
           + pin.acts([{ label: '3년 이력 보기', icon: 'list', pri: true, act: 'hist' }, pin.wayAct(b.name || '건물', b.lat!, b.lng!)])
         : `<ul class="pc-list">${items.map((x, i) => { const q = pillOf(x); return `<li><button type="button" data-pc-act="b${i}"><span>${pin.esc(x.name || '이름 없는 건물')}<small>${pin.esc(q.area)} · 3년 ${x.n}건</small></span><b>${unit(q.label)}</b>${pin.ic('chevron-right', 16)}</button></li>`; }).join('')}</ul>`;
       const go = (x: B[], o: boolean) => () => { pin.closePinCard(); sendBld(x, o); };
@@ -555,7 +562,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const more = extra.get(g) ?? [];
       const on = g.items.some((x) => x.id === activeBld);
       const pl = pillOf(b);
-      const rng = one ? null : fns?.groupRange(g.items, mode().k, bldSpan) ?? null;
+      const rng = one ? null : (slOn() ? fns?.saleRange(g.items, bldSpan) : fns?.groupRange(g.items, mode().k, bldSpan)) ?? null;
       const label = one ? pl.label : rng ?? pl.label;
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl.say}, 최근 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳, ${rng ?? pl.label}`;
       const ll = L.latLng(b.lat!, b.lng!);
@@ -681,7 +688,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   const ac = new AbortController();
   // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
-  const lifeOv = location.pathname.startsWith('/rent/') ? mountLifeOverlay(ctx, L, map, ac.signal) : null;
+  // 동네 찾기에서 같은 지도로 넘어와도 집값 화면이면 붙인다(2026-12-04)
+  let lifeOv: ReturnType<typeof mountLifeOverlay> | null = null;
+  const lifeMount = () => { if (!lifeOv && location.pathname.startsWith('/rent/')) lifeOv = mountLifeOverlay(ctx, L, map, ac.signal); };
+  lifeMount();
+  document.addEventListener('dnkk:swap', lifeMount, { signal: ac.signal });
   // 공공임대 지도(2026-12-04): 집 종류 칩 '공공임대'를 고르면 단지 핀·왼쪽 목록(map/pubrent.ts)
   const pubOv = document.querySelector('[data-rm-p]') ? mountPubRent(ctx, L, map, ac.signal) : null;
   const sig = { signal: ac.signal };
@@ -752,7 +763,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (ac.signal.aborted) return; // 다른 메뉴로 넘어간 뒤 늦게 온 따라가기(지도 멈춤)로 전월세에 되돌아오지 않게
     const tap = tapNav; tapNav = false;
     if (!tap && (document.documentElement.classList.contains('bld-on') || /^#bldg?=/.test(location.hash))) return;
-    if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return; // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
+    if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return;
+    if (meHeld()) return; // 내 위치로 옮긴 자리면 그 동 화면으로 따라가지 않는다(서버·주소창·분석 도구에 내 동이 남지 않게, geo-hold.ts) // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
@@ -814,10 +826,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const rnLegend = () => {
     // 2026-12-04 전체 설계도: 지도 위 따로 뜬 설명 상자 대신 칩 줄 '보기' 판 안 작은 기준 글자로
     let lg = document.querySelector<HTMLElement>('.rn-legend');
-    if (!rnOn()) { lg?.remove(); return; }
-    const at = document.querySelector('#main .v-rentmode [data-l="보기"]');
+    if (!rnOn() && !slOn()) { lg?.remove(); return; }
+    const at = document.querySelector(`#main .v-rentmode [data-l="${slOn() ? '조건' : '보기'}"]`);
+    if (lg && at && lg.parentElement !== at) at.append(lg);
     if (!lg && at) { lg = document.createElement('span'); lg.className = 'kd-mlegend rn-legend'; at.append(lg); }
-    if (lg) lg.innerHTML = `${esc(kindLabel())} 같은 집 앞뒤 · 12개월`;
+    if (lg) lg.innerHTML = slOn() ? '최근 1년' : `${esc(kindLabel())} 같은 집 앞뒤 · 12개월`;
   };
   rnLegend();
   document.addEventListener('rent:mode', rnLegend, sig);

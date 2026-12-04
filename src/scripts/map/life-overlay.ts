@@ -60,7 +60,13 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   const ctl = new Ctl({ position: 'topright' }).addTo(map);
   // 폰(2026-12-03 사용자 T1안 '이름 칸 + 떠 있는 칩 한 줄'): 약국·주차장·화장실을 지도 위 칩 줄(빌라·월세·필터 옆)로 옮겨 한 줄로 민다. PC는 오른쪽 위 그대로
   const home = bar.parentElement; const mq = matchMedia('(max-width: 1023px)');
-  const seat = () => { const row = document.querySelector('#main .v-rentmode'); if (row) { if (bar.parentElement !== row) row.appendChild(bar); } else if (home && bar.parentElement !== home) home.appendChild(bar); };
+  const seat = () => {
+    // 집값 화면에서만(2026-12-04: 동네 찾기 ↔ 집값은 같은 지도를 써서, 동네 찾기에서 넘어오면 칸이 없었고 반대로 가면 남았다)
+    const here = location.pathname.startsWith('/rent/');
+    bar.hidden = !here;
+    if (!here && on.size) { on.clear(); bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', 'false')); map.getContainer().classList.remove('kk-cctv'); void draw(); }
+    const row = document.querySelector('#main .v-rentmode'); if (row) { if (bar.parentElement !== row) row.appendChild(bar); } else if (home && bar.parentElement !== home) home.appendChild(bar);
+  };
   seat(); mq.addEventListener('change', seat, { signal });
   document.addEventListener('dnkk:swap', seat, { signal }); // 전월세끼리 옮겨 가면 본문(칩 줄)이 새로 바뀌어 다시 앉힌다
 

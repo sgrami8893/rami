@@ -8,6 +8,7 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
 import { arm } from './motion.ts';
+import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
 import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
@@ -295,7 +296,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 이 시·군·구에 따로 화면이 있는 동(주차장이 여럿인 동만 있다): 위쪽 고르기 줄의 동 목록에서 읽는다
   const dongPage = (name: string) => document.querySelector<HTMLAnchorElement>(`#main [data-place] .v-pick[data-level="2"] [data-pop-grid] a[data-nm="${CSS.escape(name)}"]`);
   const sync = async (again = true) => {
-    if (!touched || active || !isParking() || freeOnly()) return;
+    if (!touched || active || !isParking() || freeOnly() || meHeld()) return; // 내 위치로 옮긴 자리면 따라가지 않는다(geo-hold.ts)
     sggFc ??= getFc('/geo/area/sgg.json');
     const fc = await sggFc; if (!fc) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
