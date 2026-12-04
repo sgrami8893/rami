@@ -23,7 +23,7 @@ export const setView = (v: { lat: number; lng: number; zoom: number } | null) =>
 
 // 도구가 다르면(주차장 ↔ 무인발급기) 같은 핀 지도라도 새로 그린다(다른 지역 핀 목록이 도구마다 다름)
 const kindOf = (doc: Document) => { const c = doc.querySelector('#map-pane .map-canvas') as HTMLElement | null; const k = c?.dataset.kind || (doc.querySelector('#map-pane') ? 'pins' : ''); return k === 'pins' && c?.dataset.tool ? `pins:${c.dataset.tool}` : k; };
-const PATHS = /^\/($|rent\/|parking\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동
+const PATHS = /^\/($|rent\/|parking\/|pharmacy\/|clinic\/|sports\/|toilet\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동. 약국·병원·체육관·화장실도 같은 지도 위에서 바꿈(2026-12-04 사용자 "핀 바꿨다고 화면 안 깜빡이게")
 
 async function load(url: URL): Promise<Document | null> {
   const k = keyOf(url);
