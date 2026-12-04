@@ -5,10 +5,16 @@
 import Icon from '../Icon.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { renewTop, signPct } from '../../lib/renew-top.ts';
+import { dongSale } from '../../lib/sale.ts';
 interface Props { a: RentArea; href: string }
 const { a, href } = Astro.props;
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const top = renewTop(a);
+// 그 아래 '사면 얼마' 한 줄(2026-12-04 설계도 0장·3-9): 최근 1년 매매가 가장 많은 종류 하나, 누르면 집값 화면 '매매'(?s=1)
+const ds = a.dong ? dongSale(a.sido, a.sigungu, a.dong) : null;
+const ST = [[0, 'villa', '빌라'], [1, 'officetel', '오피스텔'], [2, 'apt', '아파트']] as const;
+const buy = ST.map(([i, t, nm]) => ({ t, nm, s: ds?.[i] })).filter((x) => x.s?.med != null).sort((x, y) => y.s!.n - x.s!.n)[0];
+const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${nf(v)}만`);
 // 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦: 빌라 +4.8%를 눌렀는데 전월세 화면은 기본 아파트 숫자였음)
 ---
 {top && (
@@ -19,11 +25,22 @@ const top = renewTop(a);
     <Icon name="chevron-right" size={18} />
   </a>
 )}
+{buy && (
+  <a class="rrt-b rrt-s" href={`${href}?t=${buy.t}&s=1`}>
+    <span class="k">사면 보통</span>
+    <b>{buy.nm} {eok(buy.s!.med!)}{buy.s!.area && <small> · 실사용 {buy.s!.area}㎡ 안팎</small>}</b>
+    <span class="s">최근 1년 매매 {nf(buy.s!.n)}건</span>
+    <Icon name="chevron-right" size={18} />
+  </a>
+)}
 <style>
   .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: #EEF4F2; color: var(--color-ink); text-decoration: none; }
   .rrt-b .k { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
   .rrt-b b { grid-column: 1; font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: var(--color-brand); }
   .rrt-b .s { grid-column: 1; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
   .rrt-b :global(svg) { grid-column: 2; grid-row: 1 / span 3; color: var(--color-brand); }
+  .rrt-s { margin-top: 6px; background: var(--color-bg); }
+  .rrt-s b { color: var(--color-ink); }
+  .rrt-s b small { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--color-ink-3); }
   .rrt-b:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
 </style>
