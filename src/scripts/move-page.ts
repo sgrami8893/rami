@@ -1,5 +1,7 @@
 // 계약하고 꼭 할 일(/rent/move/, 2026-11-30 다시 설계): 이사·계약 날을 넣으면 마감일을 계산해 보여 준다. 저장·전송 없음.
 import { onPage } from './soft-nav.ts';
+import { getMyDong } from './my-dong.ts';
+import type { WasteGu } from '../lib/waste-fee.ts';
 
 const DAY = ['일', '월', '화', '수', '목', '금', '토'];
 /** 'YYYY-MM-DD' + n일 → 'M월 D일(요일)'. 기간 계산은 첫날을 빼고 센다(민법 제157조) */
@@ -64,6 +66,35 @@ function mount() {
   paintTl();
   mv.addEventListener('input', paint); sg.addEventListener('input', paint);
   paint();
+  wasteFee(root);
+}
+
+const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+/** '버릴 큰 짐' 아래 구별 수수료(2026-12-04 '자료 있는 곳만'). 우리 동네 구가 표에 있으면 그 구로 연다. */
+function wasteFee(root: HTMLElement) {
+  const box = root.querySelector<HTMLElement>('[data-wf]');
+  if (!box) return;
+  let list: WasteGu[] = [];
+  try { list = JSON.parse(box.querySelector('[data-wf-data]')!.textContent || '[]'); } catch { return; }
+  const sel = box.querySelector<HTMLSelectElement>('[data-wf-sel]')!, rows = box.querySelector<HTMLElement>('[data-wf-rows]')!;
+  const src = box.querySelector<HTMLElement>('[data-wf-src]')!, hint = box.querySelector<HTMLElement>('[data-wf-hint]')!, h = box.querySelector<HTMLElement>('[data-wf-h]')!;
+  const show = () => {
+    const w = list.find((x) => x.k === sel.value);
+    rows.hidden = src.hidden = !w; hint.hidden = !!w;
+    h.textContent = w ? `${w.nm} 대형폐기물 수수료` : '구별 대형폐기물 수수료';
+    if (!w) return;
+    rows.replaceChildren(...w.rows.map(([t, lo, hi]) => {
+      const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = t; dd.textContent = lo === hi ? won(lo) : `${lo.toLocaleString('ko-KR')}~${won(hi)}`;
+      d.append(dt, dd); return d;
+    }));
+    src.textContent = `크기·규격마다 달라요. ${w.nm} 공개 표(${w.base.replaceAll('-', '.')} 기준)에서 모았어요. 신고는 구청 누리집이나 앱에서 해요.`;
+  };
+  const m = getMyDong()?.href.match(/^\/kok\/([^/]+)\/([^/]+)\//);
+  const mine = m && list.find((x) => x.k === `${m[1]}/${m[2]}`);
+  if (mine) sel.value = mine.k;
+  sel.addEventListener('change', show);
+  show();
 }
 
 export function initMovePage() { onPage(mount); }
