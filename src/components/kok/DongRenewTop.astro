@@ -9,9 +9,10 @@ interface Props { a: RentArea; href: string }
 const { a, href } = Astro.props;
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const top = renewTop(a);
+// 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦: 빌라 +4.8%를 눌렀는데 전월세 화면은 기본 아파트 숫자였음)
 ---
 {top && (
-  <a class="rrt-b" href={href}>
+  <a class="rrt-b" href={`${href}?t=${top.t}`}>
     <span class="k">재계약하면 보통</span>
     <b>{top.nm} {top.k} {signPct(top.d.median)}</b>
     <span class="s">최근 12개월 {nf(top.d.n)}건 · 같은 집 앞뒤 금액</span>
