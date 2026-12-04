@@ -27,6 +27,8 @@ export interface Layer {
   reveal?(tries?: number): void;
   /** 핀 지도: 본문만 바뀐 이동에서 핀·고른 핀을 새 화면 것으로 */
   repin?(quiet?: boolean): void;
+  /** 목록 줄을 눌렀다: 그 핀으로 지도를 옮기고 카드를 연다(약국·병원·체육관·화장실처럼 따로 화면이 없는 곳) */
+  select?(key: string): void;
   /** '내 주변': 내 위치 점(좌표는 지도 메모리에만) */
   me?(pt: { lat: number; lng: number }, lots?: { lat: number; lng: number; name: string; href: string; tag: string; tone: string }[]): void;
   destroy(): void;
@@ -287,6 +289,20 @@ function setup() {
     layer?.hover(r ? keyOf(r) : null);
   }, sig);
   main.addEventListener('mouseleave', () => layer?.hover(null), sig);
+  // 목록 줄 누르면 지도가 그 곳으로(2026-12-04 사용자 '주차장 빼고는 목록 눌렀다고 지도 이동하지 않는다').
+  // 주차장·발급기는 이름 링크가 자세한 화면(고른 핀)으로 넘어가서 이미 옮겨 간다. 따로 화면이 없는 약국·병원·체육관·화장실 줄만 여기서.
+  // 전화·길찾기·주소 복사 같은 줄 안 버튼·링크는 그대로 둔다(이름 버튼 data-map-go만 예외)
+  main.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const r = t.closest?.('[data-map-id]') as HTMLElement | null;
+    if (!r || !r.querySelector('[data-map-go]')) return;
+    const ctl = t.closest('a, button, input, select, summary, label, [role="button"]');
+    if (ctl && !ctl.hasAttribute('data-map-go')) return;
+    const key = keyOf(r);
+    const go = (l: Layer) => l.select?.(key);
+    if (!LG.matches && !sheetOn() && !isOpen()) openSheet(r.querySelector<HTMLElement>('[data-map-go]'));
+    if (layer) go(layer); else ensure().then(go).catch(() => {});
+  }, sig);
   main.addEventListener('focusin', (e) => {
     if (!LG.matches) return;
     const r = (e.target as Element).closest?.('[data-key], [data-map-id]') as HTMLElement | null;
