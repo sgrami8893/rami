@@ -1,11 +1,13 @@
 ---
+const VOTE_SHOW = false;
 // 동네 한 표(2026-12-01): 누르기만(맞아요/아니에요), 로그인·글 없음. 10명이 모여야 % 공개. 한 질문에 한 번(이 브라우저 기준).
 // 서버(/api/vote)가 준비되지 않았으면 칸 전체가 숨은 채로 남는다. 동작: src/scripts/participate.ts
 import { VOTE_QS, VOTE_MIN, PARTICIPATE } from '../../lib/participate.ts';
 interface Props { code: string | null }
 const { code } = Astro.props;
 ---
-{PARTICIPATE.enabled && code && (
+{/* 숨김(2026-12-04 '덜어 내기'): 10명이 모여야 결과가 보이는데 아직 방문이 적어 빈 칸처럼 보인다. 하루 100명쯤 되면 VOTE_SHOW를 true로 */}
+{VOTE_SHOW && PARTICIPATE.enabled && code && (
 <section class="mt-5" aria-labelledby="kokd-vote" data-vote={code} data-sitekey={PARTICIPATE.siteKey} data-min={VOTE_MIN} hidden>
   <h2 id="kokd-vote" class="kokd-h">동네 한 표 <small>살아 봤거나 사는 분이 눌러 주세요</small></h2>
   <ul class="dv mt-2">

@@ -129,13 +129,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신). 자리: '구경' 칸 아래, '살면 하루' 위(우리 동네 지도 스레드와 맞춤) */}
     <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
     <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
-    {(life?.pop != null || tour.walk) && (
-      <ul class="kokd-facts" aria-label="이 동네에서 가까운 것">
-        {life?.pop != null && <li>{nf0(life.pop)}명이 살아요</li>}
-        {near.water && <li>{near.water.n}까지 걸어서 약 {near.water.min}분(동 가운데서)</li>}
-        {near.park && <li>공원까지 걸어서 약 {near.park.min}분</li>}
-      </ul>
-    )}
+    {/* 사실 줄(사는 사람·천·공원)은 뺐다(2026-12-04 '겹치는 줄 정리'): 천·공원은 하루 카드 '주말', 사는 사람은 '생활' 칸에 있음 */}
     {/* 오늘 우리 동네(2026-12-03 사용자 시안 A 'ㅇㅇ'): 이 동을 우리 동네로 둔 기기에서만 보인다(kok-dong.ts todayMine).
         사는 사람이 오늘 쓰는 것만: 지금 여는 약국(공개 운영시간으로 계산)·오늘 막차·밤·휴일 아이 진료·공영주차장. 집값·출퇴근은 아래로 내린다 */}
     {code && (
@@ -145,7 +139,6 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
           <li data-today-ph hidden><span class="i"><Icon name="pill" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div>{phHref && <a class="go" href={phHref}>보기 ›</a>}</li>
           {last && <li data-today-last data-wk={clock(last.wk)} data-hol={last.hol != null ? clock(last.hol) : ''} data-wk2={last.back ? clock(last.back.wk) : ''} data-hol2={last.back?.hol != null ? clock(last.back.hol) : ''}><span class="i"><Icon name="moon" size={18} /></span><div class="x"><p class="l"><span data-l>오늘 막차</span> · {last.st}역에서 타면(동 가운데서 직선 {last.km}km)</p><p class="v"><b></b><s> · {last.line} {last.term}행</s></p>{last.back && <p class="v v2"><b></b><s> · {last.line} {last.back.term}행</s></p>}</div></li>}
           {night && <li><span class="i"><Icon name="clock" size={18} /></span><div class="x"><p class="l">밤·휴일 아이 진료 · 동 가운데서 직선 {night.km}km</p><p class="v">{night.n}{night.hours && <s> · {night.hours}</s>}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}`} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: night.n, t: `밤·휴일 아이 진료 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}>지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
-          {pk.lots.length > 0 && <li><span class="i"><Icon name="square-parking" size={18} /></span><div class="x"><p class="l">공영주차장</p><p class="v">{pk.lots.length}곳 · {pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면</p></div>{pk.href && <a class="go" href={pk.href}>보기 ›</a>}</li>}
         </ul>
         <p class="kokd-today-m">이사 생각이 있다면 <a href="#kokd-pr">집값·출퇴근은 아래에 있어요 ↓</a></p>
       </section>
@@ -154,7 +147,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-shop-pts={JSON.stringify(shopPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
         <button type="button" aria-pressed="true" data-seg="price">집값</button>
         {shopPts.length > 0 && <button type="button" aria-pressed="false" data-seg="life">생활 가게</button>}
-        {tourPts.length > 0 && <button type="button" aria-pressed="false" data-seg="tour">천·공원·볼거리</button>}
+        {/* '천·공원·볼거리' 버튼은 뺐다(2026-12-04 '덜어 내기'): 구경 칸 '산책길 → 지도에 길'과 같은 일 */}
       </div>
     )}
 
@@ -204,7 +197,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       {lifeM.length > 0 && <div class={`kc-meters${lifeM.length > 1 ? ' two' : ''}`} set:html={lifeM.join('')} />}
       <ul class="kokd-life mt-2">
         <li><Icon name="square-parking" size={20} /><span>공영주차장</span><b>{pk.lots.length ? `${pk.lots.length}곳 · ${pk.lots.reduce((s, l) => s + (l.spaces ?? 0), 0).toLocaleString('ko-KR')}면` : '없음'}</b>{pk.href && <a href={pk.href}>보기</a>}</li>
-        {last && <li><Icon name="moon" size={20} /><span>{last.st}역에서 떠나는 막차<small> · 동 가운데서 직선 {last.km}km</small></span><b>평일 {clock(last.wk)}<small> · {last.line} {last.term}행{last.hol != null && ` · 휴일 ${clock(last.hol)}`}</small>{last.back && <small class="lt2">반대 방향 {last.back.term}행 · 평일 {clock(last.back.wk)}{last.back.hol != null && ` · 휴일 ${clock(last.back.hol)}`}</small>}</b></li>}
+        {/* 막차는 하루 카드 '늦은 밤'에 한 번만(2026-12-04 '겹치는 줄 정리') */}
         {life?.pop != null && <li><Icon name="home" size={20} /><span>사는 사람</span><b>{nf(life.pop)}명 · {nf(life.hh ?? 0)}세대</b></li>}
         {/* 약국은 개수 대신 '지금 여는 곳'으로 이어 줌(2026-12-03 사용자 추천안, 그저 데이터 원칙). 한 곳도 없으면 '없음'만 */}
         {life?.pharm != null && <li><Icon name="pill" size={20} /><span>약국</span>{life.pharm && phHref ? <a href={phHref}>지금 여는 약국 보기</a> : <b>{life.pharm ? '있음' : '없음'}</b>}</li>}
