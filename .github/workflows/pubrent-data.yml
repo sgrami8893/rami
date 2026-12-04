@@ -7,7 +7,7 @@ on:
     - cron: '57 16 * * *' # 매일 16:57 UTC = 01:57 한국 시각
   workflow_dispatch:
   pull_request:
-    paths: ['scripts/fetch-pubrent.ts', '.github/workflows/pubrent-data.yml']
+    paths: ['scripts/fetch-pubrent.ts', 'scripts/lib/pubrent-geo.ts', '.github/workflows/pubrent-data.yml']
 permissions:
   contents: write
 concurrency:

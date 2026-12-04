@@ -9,6 +9,7 @@
 // 사용: DATA_GO_KR_KEY=… node scripts/fetch-pubrent.ts   (--probe: 마포구 한 곳 응답 앞부분만 찍기)
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { LAWD, PROBE_RANGES } from './lib/rent-lawd.ts';
+import { pubGeo } from './lib/pubrent-geo.ts';
 
 const KEY = process.env.DATA_GO_KR_KEY ?? '';
 if (!KEY) throw new Error('DATA_GO_KR_KEY가 없어요');
@@ -125,15 +126,19 @@ const geo: Record<string, [number, number]> = existsSync(GEO) ? JSON.parse(readF
 const old: { h?: unknown[][] } = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : {};
 const oldXY = new Map<string, [number, number]>((old.h ?? []).map((r) => [String(r[0]), [Number(r[5]), Number(r[6])] as [number, number]]));
 const miss: { name: string; addr: string }[] = [];
+const pg = pubGeo();
+let byPnu = 0;
 const noticeOf = (h: House) => [...notices.values()].find((x) => (h.pnu && x.pnu.split(',').includes(h.pnu)) || x.hsmp.split(',').includes(h.name))?.id ?? '';
 const rows: (string | number | number[][])[][] = [];
 for (const h of [...houses.values()].sort((a, b) => a.id.localeCompare(b.id) || a.type.localeCompare(b.type))) {
-  const xy = h.xy ?? geo[h.addr] ?? oldXY.get(`${h.id}|${h.type}`) ?? null;
+  let xy = h.xy ?? geo[h.addr] ?? oldXY.get(`${h.id}|${h.type}`) ?? null;
+  if (!xy) { xy = pg.find(h.pnu); if (xy) byPnu++; }
   if (!xy) { miss.push({ name: h.name, addr: h.addr }); continue; }
   const units = h.units.sort((a, b) => a.area - b.area).slice(0, 8).map((u) => [u.area, u.dep, u.rent]);
   // [id|유형, 단지 이름, 공급 유형, 공급 기관, 세대 수, 위도, 경도, 도로명주소, 준공 해, [[전용㎡, 보증금 만원, 월세 만원]], 공고 id]
   rows.push([`${h.id}|${h.type}`, h.name, h.type, h.inst, h.hh, xy[0], xy[1], h.addr, h.year, units, noticeOf(h)]);
 }
+console.log(`실거래 건물 좌표(지번 ${pg.size.toLocaleString('ko-KR')}곳)로 PNU 맞춘 단지 ${byPnu}곳`);
 console.log(`단지 ${houses.size}곳(유형별) 중 좌표 있음 ${rows.length}곳, 좌표 없음 ${miss.length}곳, 매입임대·기숙사 ${buySeen.size}곳`);
 mkdirSync('scripts/fixtures/out', { recursive: true });
 writeFileSync(MISS, JSON.stringify(miss, null, 1) + '\n');
