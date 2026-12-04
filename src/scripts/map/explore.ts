@@ -9,14 +9,30 @@ import type { Ctx, Layer, Focus } from './shell.ts';
 import { createMap, releaseMap, esc, placeLabels, meIcon, reduced } from './base.ts';
 import { netFail, toast } from '../ui/toast.ts';
 import { dv } from '../dv.ts';
-import type { HomeT, Trait } from '../../lib/home-traits.ts';
+import type { HomeT, Trait, Chip } from '../../lib/home-traits.ts';
 import { getMyDong, setMyDong, type MyDong } from '../my-dong.ts';
 import { ICONS } from '../../lib/icons.ts';
 import { isOpenNow, hoursFromCol } from '../open-now.ts';
 import { kstNow } from '../../../scripts/lib/hours.ts';
 
 type Sg = [number, number, string, string | null];
-type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null];
+type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
+/** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
+type Lay = 'a' | 'st' | 'hub' | 'gr';
+const LAYS: [Lay, string, string][] = [
+  ['a', '두드러진 점', '수도권에서 드문 것'],
+  ['st', '역까지', '동 가운데서 걸어서'],
+  ['hub', '출근', '큰 직장 거리까지 대중교통 어림, 45분 안만'],
+  ['gr', '공원·천', '동 가운데서 걸어서'],
+];
+/** 칩 층 이름표 한 줄(값이 없으면 null → 이름표를 두지 않음) */
+const layLine = (c: Chip | null | undefined, k: Lay): string | null => {
+  if (!c) return null;
+  if (k === 'st') return c[0] != null ? `역 ${c[0]}분` : null;
+  if (k === 'hub') return c[1] && c[2] != null ? `${c[1]} 출근 ${c[2]}분` : null;
+  if (k === 'gr') return c[3] && c[4] != null ? `${c[3]} ${c[4]}분` : null;
+  return null;
+};
 type Mode = 'solo' | 'duo';
 const Z_DONG = 12;
 const MODE_KEY = 'dnkk:home:mode:v1', CAND_KEY = 'dnkk:kok:cand:v1', CAND_MAX = 3;
@@ -24,19 +40,24 @@ const AGE = { young: 26.4, kids: 5.7 }; // 수도권 사람 전체 비율(life.t
 
 const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
 
-/** 동 한 문단: 두드러진 점만 사람 말로(판정 없음). 고른 무리에 맞는 사실이 없으면 다른 무리 사실로라도 채워 빈 문장을 만들지 않는다 */
-export function sentence(name: string, t: Trait, mode: Mode): string {
+/** 동 한 문단: 두드러진 점만 사람 말로(판정 없음). 이름표에 뜬 사실을 먼저(2026-12-03 버그 찾기 3번: 이름표엔 있는데 카드엔 없었다), 그다음 고른 보기 순서. 세 가지까지 */
+export function sentence(name: string, t: Trait, mode: Mode, labels: string[] = []): string {
   const b = (x: string | number) => `<b>${esc(String(x))}</b>`;
-  const st = t.st ? `${esc(t.st[0])}역까지 ${t.st[2] ? `${b('오르막 없이')} ` : ''}걸어서 ${b(`${t.st[1]}분`)}쯤이에요.` : '';
-  const gr = t.gr ? `${esc(t.gr[0])}까지 ${mode === 'duo' ? '유모차로' : '걸어서'} ${t.gr[1]}분이에요.` : '';
-  const list = (xs: (string | 0 | undefined | false)[]) => xs.filter(Boolean) as string[];
-  const soloShops = list([t.la && `코인빨래방 ${b(`${t.la}분`)}`, t.gy && `헬스장 ${t.gy}분`]);
-  const duoShops = list([t.ma && `마트 ${b(`${t.ma}분`)}`, t.pe && `소아과 ${b(`${t.pe}분`)}`]);
-  const yo = t.yo ? `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).` : '';
-  const ki = t.ki ? `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).` : '';
-  const shops = (xs: string[]) => (xs.length ? `${xs.join(', ')} 거리예요.` : '');
-  let out = mode === 'solo' ? list([st, shops(soloShops), yo, gr]) : list([shops(duoShops), gr, st, ki]);
-  if (!out.length) out = list(mode === 'solo' ? [shops(duoShops), ki] : [shops(soloShops), yo]);
+  const part: Partial<Record<keyof Trait, string>> = {
+    st: t.st && `${esc(t.st[0])}역까지 ${t.st[2] ? `${b('오르막 없이')} ` : ''}걸어서 ${b(`${t.st[1]}분`)}쯤이에요.`,
+    hb: t.hb && `${esc(t.hb[0])}까지 대중교통으로 ${b(`${t.hb[1]}분`)}쯤이에요.`,
+    pe: t.pe && `소아과까지 걸어서 ${b(`${t.pe}분`)}이에요.`,
+    lb: t.lb && `도서관까지 걸어서 ${b(`${t.lb}분`)}이에요.`,
+    la: t.la && `코인빨래방까지 걸어서 ${b(`${t.la}분`)}이에요.`,
+    gr: t.gr && `${esc(t.gr[0])}까지 ${mode === 'duo' ? '유모차로' : '걸어서'} ${t.gr[1]}분이에요.`,
+    ls: t.ls && `가까운 역 평일 막차가 ${b(`${Math.floor(t.ls / 60) % 24}:${String(t.ls % 60).padStart(2, '0')}`)}이에요.`,
+    yo: t.yo && `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`,
+    ki: t.ki && `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`,
+  };
+  const KIND: [RegExp, keyof Trait][] = [[/^역 /, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/^막차/, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
+  const first = labels.map((l) => KIND.find(([re]) => re.test(l))?.[1] ?? 'gr');
+  const rest: (keyof Trait)[] = mode === 'solo' ? ['st', 'hb', 'lb', 'la', 'ls', 'yo', 'gr', 'pe', 'ki'] : ['pe', 'gr', 'st', 'hb', 'lb', 'ki', 'yo', 'la', 'ls'];
+  const out = [...new Set([...first, ...rest])].map((k) => part[k]).filter((x): x is string => !!x).slice(0, 3);
   if (!out.length) return `${esc(name)}${josa(name, '은', '는')} 아직 견줄 자료가 적어요. '이 동네 자세히'에서 다른 숫자를 볼 수 있어요.`;
   out[0] = `${esc(name)}${josa(name, '은', '는')} ${out[0]}`;
   return out.join(' ');
@@ -150,11 +171,24 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   wrap.addEventListener('kk:me', (e) => { const { lat, lng } = (e as CustomEvent<{ lat: number; lng: number }>).detail; showMe(lat, lng); }, { signal });
   const pc = () => matchMedia('(min-width: 1024px)').matches;
+  // 칩 줄(설계도 3-3 '지도 위 칩 줄 한 모양'): PC는 지도 왼쪽 위, 폰은 지도 위 조작판(갈림길) 아래 한 줄. 아래 작은 글씨로 무엇의 숫자인지
+  let lay: Lay = 'a';
+  // 설계도 '칩 줄 한 모양'(kd-mseg): 흰 판 하나에 칩, 기준 글자는 같은 판 안 작게(따로 뜬 설명 상자 없음)
+  const layBox = document.createElement('div');
+  layBox.className = 'leaflet-control mv-seg kd-mseg ex-lay'; layBox.setAttribute('role', 'group'); layBox.setAttribute('aria-label', '지도에 띄울 숫자'); layBox.dataset.l = '보기';
+  layBox.innerHTML = `${LAYS.map(([k, t]) => `<button type="button" data-lay="${k}" aria-pressed="${k === lay}">${t}</button>`).join('')}<span class="kd-mlegend"></span>`;
+  const layNote = layBox.querySelector<HTMLElement>('.kd-mlegend')!;
+  const paintLay = () => { layBox.querySelectorAll<HTMLButtonElement>('[data-lay]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lay === lay))); layNote.textContent = LAYS.find((x) => x[0] === lay)![2]; };
+  paintLay();
+  L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
+  layBox.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-lay]'); if (!b || b.dataset.lay === lay) return; lay = b.dataset.lay as Lay; paintLay(); void draw(); }, { signal });
   const place = () => {
     const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
     const host = slot ?? wrap;
     if (ctl.parentElement !== host) host.append(ctl);
     if (card.parentElement !== host) host.append(card);
+    const lh = slot ? wrap.querySelector<HTMLElement>('.leaflet-top.leaflet-left') ?? wrap : ctl; // PC 지도 왼쪽 위(다른 지도와 같은 자리), 폰은 갈림길 아래 한 줄
+    if (layBox.parentElement !== lh) { if (slot) lh.prepend(layBox); else lh.append(layBox); }
     wrap.classList.toggle('ex-on-map', !slot);
   };
   place();
@@ -240,7 +274,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const nb = d[4] || !idx ? null : idx.dong.filter((x) => x[4]).reduce<Dg | null>((m, x) => (!m || Math.hypot(x[0] - d[0], x[1] - d[1]) < Math.hypot(m[0] - d[0], m[1] - d[1]) ? x : m), null);
       card.hidden = false;
       card.innerHTML = `<div class="ex-card-h"><h2>${esc(d[2])}<small>${esc(d[5])}</small></h2><button type="button" class="ex-x" data-close aria-label="닫기">✕</button></div>
-        ${t ? `<p class="ex-card-p">${sentence(d[2], t[0], mode)}</p>` : '<p class="ex-card-p">이 동은 수도권 다른 동과 견줘 눈에 띄는 숫자가 아직 없어요.</p>'}
+        ${t ? `<p class="ex-card-p">${sentence(d[2], t[0], mode, tags(d))}</p>` : '<p class="ex-card-p">이 동은 수도권 다른 동과 견줘 눈에 띄는 숫자가 아직 없어요.</p>'}
         ${d[4] ? '' : `<p class="ex-card-src">전월세 거래가 적어 이 동만 정리한 화면은 아직 없어요.</p>`}
         ${t ? '<p class="ex-card-src">가까운 역·오르막·생활 가게·천변·인구 자료 가운데 수도권 다른 동과 견줘 눈에 띄는 숫자만 적었어요 · 걸어서 분은 어림</p>' : ''}
         <div class="ex-card-b">${d[4] ? `<a class="ex-btn is-p" href="${esc(d[4])}">이 동네 자세히</a>` : nb?.[4] ? `<a class="ex-btn is-p" href="${esc(nb[4])}">가까운 ${esc(nb[2])} 화면</a>` : ''}${d[6] ? `<button type="button" class="ex-btn" data-cand aria-pressed="${on}">${on ? '★ 담았어요' : '☆ 담기'}</button>` : ''}</div>`;
@@ -310,7 +344,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
     // 지도 위에 놓인 조작판·카드 자리는 비워 둔다(폰)
     let top = 2, bottom = size.y;
-    for (const el of [ctl, card]) if (el.parentElement === wrap && !el.hidden) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
+    for (const el of [ctl, card, layBox]) if (wrap.contains(el) && !el.hidden && (el === layBox || el.parentElement === wrap)) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
     const gap = z < Z_DONG ? 10 : 8;
     // 이름표를 다 붙인 뒤 한 번에 잰다(2026-12-03 확대 속도 점검: 하나 붙이고 재기를 되풀이해 줌 13에서 한 프레임 234ms, 느린 폰 412ms)
     const todo: [HTMLElement, [number, number]][] = [];
@@ -323,13 +357,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       // 고른 동 → 두드러진 점이 있는 동(더 드문 것 먼저는 서버 순서 대신 가운데 가까운 순) → 이름만
       const mid = size.divideBy(2);
       const list = idx!.dong.filter((d) => v.contains([d[0], d[1]])).map((d) => {
-        const on = tags(d).length > 0;
+        const on = lay === 'a' ? tags(d).length > 0 : !!layLine(d[8], lay);
         return { d, on, k: (d === sel || (mine && d[6] === mine.code) ? -1e9 : 0) + (on ? 0 : 1e6) + map.latLngToContainerPoint([d[0], d[1]]).distanceTo(mid) };
       }).sort((a, b) => a.k - b.k);
       for (const { d, on } of list) {
         // 눈에 띄는 값이 없는 동(2026-12-03 개선 21, 사용자 A안): 작은 흰 글자 대신 회색 잎. 둘째 줄은 걸어서 가는 천·공원 이름(없으면 이름만)
-        const tg = on ? shown(d) : [];
-        const line = tg.length ? tg.join(' · ') : on ? null : d[3];
+        const tg = on ? (lay === 'a' ? shown(d) : [layLine(d[8], lay)!]) : [];
+        const line = tg.length ? tg.join(' · ') : on || lay !== 'a' ? null : d[3]; // 칩 층에선 회색 공원 이름표를 끈다(한 번에 한 층)
         if (!on && !line && d !== sel && !(mine?.code != null && d[6] === mine.code)) continue; // 이름만 되풀이(바탕 지도 동 이름과 겹침)는 두지 않기(2026-12-04, 설계도 3-11)
         push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : line ? 'is-soft' : 'is-soft is-one', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
