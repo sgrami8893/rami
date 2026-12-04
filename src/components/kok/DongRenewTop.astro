@@ -1,0 +1,35 @@
+---
+// 재계약 오른 폭을 동 화면 맨 위 한 줄로(2026-12-04 '꼭 필요한 것' ③, 사용자 B안: 가장 많은 종류 하나, 누르면 전월세 화면).
+// 같은 집의 앞뒤 금액(국토부 전월세 실거래 '갱신' + 종전 금액). 집 종류마다 전세·월세 중 건수가 많은 쪽 하나, 가운데 값.
+// 사실 숫자만: 판정 말·경고 색 없음. 자세한 막대·건수는 전월세 화면 '재계약하면 얼마나 올랐나?'.
+import Icon from '../Icon.astro';
+import type { RentArea, RenewStats, ChangeDist } from '../../../scripts/lib/rent.ts';
+interface Props { a: RentArea; href: string }
+const { a, href } = Astro.props;
+const T = [['villa', '빌라'], ['officetel', '오피스텔'], ['house', '원룸·다가구'], ['apt', '아파트']] as const;
+const pick = (r?: RenewStats | null): { k: string; d: ChangeDist } | null => {
+  const j = r?.jeonse, w = r?.wolse;
+  if (j && (!w || j.n >= w.n)) return { k: '전세', d: j };
+  return w ? { k: '월세', d: w } : null;
+};
+const rows = T.map(([t, nm]) => ({ nm, p: pick(a.byType[t]?.renew as RenewStats | null | undefined) })).filter((x) => x.p) as { nm: string; p: { k: string; d: ChangeDist } }[];
+const sg = (v: number) => (v > 0 ? `+${v}%` : v < 0 ? `${v}%` : '그대로');
+const nf = (v: number) => v.toLocaleString('ko-KR');
+const top = rows[0];
+---
+{top && (
+  <a class="rrt-b" href={href}>
+    <span class="k">재계약하면 보통</span>
+    <b>{top.nm} {top.p.k} {sg(top.p.d.median)}</b>
+    <span class="s">최근 12개월 {nf(top.p.d.n)}건 · 같은 집 앞뒤 금액</span>
+    <Icon name="chevron-right" size={18} />
+  </a>
+)}
+<style>
+  .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: #EEF4F2; color: var(--color-ink); text-decoration: none; }
+  .rrt-b .k { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+  .rrt-b b { grid-column: 1; font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: #3B7366; }
+  .rrt-b .s { grid-column: 1; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
+  .rrt-b :global(svg) { grid-column: 2; grid-row: 1 / span 3; color: #3B7366; }
+  .rrt-b:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+</style>

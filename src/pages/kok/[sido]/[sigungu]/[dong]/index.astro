@@ -10,6 +10,7 @@ import DongTour from '../../../../../components/kok/DongTour.astro';
 import DongArt from '../../../../../components/kok/DongArt.astro';
 import DongShops from '../../../../../components/kok/DongShops.astro';
 import { shopsNear, shopsCover, shopSources, kidsNight, bikeNear } from '../../../../../lib/shops.ts';
+import DongRenewTop from '../../../../../components/kok/DongRenewTop.astro';
 import DongDay from '../../../../../components/kok/DongDay.astro';
 import DongNear from '../../../../../components/kok/DongNear.astro';
 import DongFact from '../../../../../components/kok/DongFact.astro';
@@ -123,8 +124,10 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
-    {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
+    {/* 재계약 오른 폭 맨 위 한 줄(2026-12-04 사용자 B안). 하루 카드 '2년 뒤 재계약' 줄은 하루 흐름이라 그대로 */}
+    <DongRenewTop a={a} href={rentPath(sido, a.sigungu, dong)} />
     <DongFact code={code} nb={nbLinks} />
+    {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
     <DongNear a={a} code={code} center={center} nb={nbLinks} />
     {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신). 자리: '구경' 칸 아래, '살면 하루' 위(우리 동네 지도 스레드와 맞춤) */}
     <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
