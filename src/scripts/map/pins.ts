@@ -402,6 +402,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       hoverEl = (vis?.getElement() as HTMLElement | undefined) ?? null;
       hoverEl?.classList.add('is-hover');
     },
+    // 목록 줄 누름(shell.ts): 그 핀이 묶음 속이면 풀릴 만큼 확대해서, 핀을 누른 것과 같게(고름 표시 + 카드)
+    select(id) {
+      const h = hrefOf(id), m = h ? markers.get(h) : null;
+      if (!h || !m) return;
+      if (!inLayer.has(h)) return; // 조건 칩에 걸러져 지도에 없는 곳
+      const ll = m.getLatLng();
+      if (map.getZoom() < 16 || !map.getBounds().pad(-0.1).contains(ll)) map.setView(ll, Math.max(map.getZoom(), 16), { animate: false });
+      const fire = () => { m.fire('click', { originalEvent: new MouseEvent('click') }); };
+      if (cluster.getVisibleParent(m) === m) fire(); else cluster.zoomToShowLayer(m, fire);
+    },
     filter(ids) {
       clearHover();
       // 목록 전체(필터 없음)와 같으면 다른 지역 핀도 함께

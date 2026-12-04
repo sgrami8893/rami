@@ -77,15 +77,15 @@ const desc = S ? `${place}의 공공 체육관·수영장 ${n(list.length)}곳(�
       <h2 class="v-cap !m-0">{d}</h2>
       <div>{g.map((x) => S ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span><span class="s">{(x as unknown as Sport).kind}</span><span class="s">{x.addr}</span>
+          <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}<span class="s">{(x as unknown as Sport).kind}</span><span class="s">{x.addr}</span>
             <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as unknown as Sport).tel} /></div>
         </article>) : P ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span>{C && (x as Clinic).dept && <span class="s">{(x as Clinic).dept.split(',').join(' · ')}</span>}<span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
+          <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}{C && (x as Clinic).dept && <span class="s">{(x as Clinic).dept.split(',').join(' · ')}</span>}<span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
             <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
         </article>) : (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
-          <div class="t"><span class="n">{x.name}</span><span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s">{x.addr}</span>
+          <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}<span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s">{x.addr}</span>
             <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} /></div>
         </article>))}</div>
     </section>
