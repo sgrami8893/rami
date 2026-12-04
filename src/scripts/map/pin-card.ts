@@ -23,4 +23,5 @@ export const wire = (body: HTMLElement, on: Record<string, () => void>) => { bod
   on[b.dataset.pcAct ?? '']?.();
 }; };
 /** 카드 닫기(다음 화면으로 넘어갈 때) */
-export const closePinCard = () => document.querySelector<HTMLButtonElement>('.mv-card:not([hidden]) .mv-card-close')?.click();
+// 다음 화면으로 넘어갈 때는 '카드 기록 칸'을 거두지 않는다(그 칸은 다음 화면이 바꿔 끼움: soft-nav·rent-bld). data-quiet로 shell.ts에 알림
+export const closePinCard = () => { const c = document.querySelector<HTMLElement>('.mv-card:not([hidden])'); if (!c) return; c.dataset.quiet = '1'; c.querySelector<HTMLButtonElement>('.mv-card-close')?.click(); delete c.dataset.quiet; };

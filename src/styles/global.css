@@ -2497,11 +2497,7 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-me span { display: none; }
 /* 첫 화면 할 일 칩·우리 동네(2026-12-03 시안 1·3·4·5). PC: 칩 → 우리 동네 한 줄 → 보기 칩 순서(.ex-row는 풀어서 순서만). 폰: 한 줄 가로 넘김 */
 .ex-row { display: contents; }
-.ex-do { order: -2; display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 10px; }
-.ex-do a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: #EEF4F1; color: var(--color-brand-press); font-weight: 700; font-size: calc(14px * var(--fs, 1)); text-decoration: none; white-space: nowrap; }
-.ex-do a:hover { background: #E2EDE8; }
-.ex-do a svg { color: var(--color-brand); flex: none; }
-.ex-do .m, .ex-mine-p { display: none; }
+.ex-mine-p { display: none; }
 .ex-mine { order: -1; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 14px 16px; border-radius: 16px; background: #F3F7F5; }
 .ex-mine[hidden], .ex-mine-p[hidden] { display: none; }
 .ex-mine-i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand); color: #fff; }
@@ -2519,10 +2515,7 @@ html.home-cmp-on { overflow: hidden; }
 .ex-on-map .ex-row { order: 0; display: flex; flex-basis: calc(100% + 24px); gap: 6px; margin: 0 -12px; padding: 2px 12px 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ex-on-map .ex-row::-webkit-scrollbar { display: none; }
 .ex-on-map .ex-row > * { flex: none; }
-.ex-on-map .ex-do { order: 0; flex-wrap: nowrap; gap: 6px; margin: 0; padding-left: 7px; border-left: 1px solid rgb(16 18 22 / .12); }
-.ex-on-map .ex-do a { min-height: 36px; padding: 0 13px; background: #fff; box-shadow: 0 1px 4px rgb(16 18 22 / .16); }
-.ex-on-map .ex-do .pc, .ex-on-map .ex-mine { display: none; }
-.ex-on-map .ex-do .m { display: inline; }
+.ex-on-map .ex-mine { display: none; }
 .ex-on-map .ex-mine-p:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--color-brand); color: #fff; font-weight: 700; font-size: calc(14px * var(--fs, 1)); box-shadow: 0 1px 4px rgb(16 18 22 / .16); text-decoration: none; white-space: nowrap; }
 .ex-on-map .ex-me-w { order: 4; flex-basis: 100%; gap: 6px; }
 .ex-on-map .ex-me-pin:not([hidden]) { min-height: 36px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgb(20 40 34 / .16); }
@@ -3171,7 +3164,6 @@ html.vc-on { overflow: hidden; }
 .ex-fk.is-p svg, .ex-fk.is-p small { color: rgb(255 255 255 / .85); }
 .ex-fk.is-p:hover { background: #31635A; }
 .ex-fk[aria-expanded="true"] { box-shadow: inset 0 0 0 2px #1F4A40; }
-.ex-do { order: 1; margin: 2px 0 0; }
 .ex-ask { order: -2; padding: 14px 16px; border-radius: 16px; background: #F3F7F5; }
 .ex-ask[hidden], .ex-ask-l[hidden] { display: none; }
 .ex-ctl.is-asking .ex-fork { display: none; }
@@ -3491,7 +3483,8 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
   @media (hover: hover) { html.app-split body #main > .v-lchips a:not([aria-current]):hover { background: #F3F7F5; } }
   html.app-split body #main:has(> .v-lchips) .v-filters > .v-mapf { top: 62px; }
   html.app-split body #main:has(> .v-lchips) ~ .map-pane .mv-legend, html.app-split:has(#main > .v-lchips) .map-pane .mv-legend { top: 112px; }
-  html.app-split #main:has(> .v-lchips) > .v-place { position: sticky; top: -20px; z-index: 30; margin: -20px -24px 6px; padding: 14px 24px 8px 16px; background: var(--color-card, #fff); box-shadow: 0 1px 0 var(--color-line); }
+  /* 2026-12-04 설계도 6단계 '판 맨 위 통일': 생활 지도도 집값·동 화면과 같은 회색 둥근 지역 칸. 목록을 내려도 붙어 있게(sticky)만 남기고, 위 틈은 판 색으로 가림 */
+  html.app-split #main:has(> .v-lchips) > .v-place { position: sticky; top: 0; z-index: 30; box-shadow: 0 -20px 0 8px var(--color-card, #fff); }
 }
 
 /* ── 동 화면 생활 가게·천·공원 핀(.tp)과 카드(.tp-pop)를 다른 지도 핀·카드와 같게(2026-12-04 핀·카드 통일 점검)

@@ -45,12 +45,7 @@ export function sentence(name: string, t: Trait, mode: Mode): string {
 
 const loadIdx = (): Promise<{ sgg: Sg[]; dong: Dg[] }> => fetch(dv('/geo/explore.json')).then((r) => (r.ok ? r.json() : { sgg: [], dong: [] })).catch(() => { netFail(); return { sgg: [], dong: [] }; });
 const ico = (n: keyof typeof ICONS, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-/** 할 일 칩: [주소, 아이콘, PC 글, 폰 글] */
-const DO: [string, keyof typeof ICONS, string, string][] = [
-  ['/pharmacy/', 'pill', '지금 여는 약국', '지금 여는 약국'],
-  ['/rent/', 'building', '실제 전월세 값', '전월세 값'],
-  ['/parking/', 'square-parking', '공영주차장', '주차장'],
-];
+// 할 일 칩(약국·전월세·주차장)은 2026-12-04 설계도 6단계에서 뺌: 메뉴를 화면 안에서 되풀이(5-3 버릴 것 3). 같은 곳은 왼쪽·아래 메뉴로
 const readCand = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CAND_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
 const writeCand = (v: string[]) => { try { localStorage.setItem(CAND_KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
 
@@ -86,8 +81,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 혼자/둘이·출퇴근·첫 계약 10걸음은 동네 찾기 안으로. 그 아래 생활 칩(말로 찾기 칸은 2026-12-03 사용자 결정으로 뺌, 찾기는 위 검색창 하나). 우리 동네가 있으면 맨 위 한 줄 + '이사 갈 동네 찾기'·'담은 동네 N곳'.
   // PC는 왼쪽 판에 카드·갈림길·찾기·칩 순서(.ex-row는 풀어서 순서만), 폰은 지도 위 한 줄(옆으로 넘김)
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
-    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div>
-    <nav class="ex-do" aria-label="여기서 볼 수 있는 것">${DO.map(([h, i, t, m]) => `<a href="${h}">${ico(i)}<span class="pc">${t}</span><span class="m">${m}</span></a>`).join('')}</nav></div>
+    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>
     <div class="ex-mine" hidden></div>
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>
       <form class="ex-ask-r" data-ask-f><input type="search" autocomplete="off" enterkeyhint="go" aria-labelledby="ex-ask-t" placeholder="동네 이름 · 예: 망원동" /><button type="button" class="ex-ask-loc" data-ask-loc>${ico('locate')}내 위치로</button></form>
@@ -171,7 +165,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (t.closest('[data-ask-x]')) { openAsk(false); return; }
     if (t.closest('[data-ask-loc]')) { askLoc(); return; }
     const pk = t.closest<HTMLElement>('[data-ask-pick]'); if (pk && idx) { const d = idx.dong.find((x) => x[6] === pk.dataset.askPick); if (d) pinGo(d); return; }
-    const a = t.closest<HTMLAnchorElement>('.ex-fk[href], .ex-do a'); if (a && !(e as MouseEvent).metaKey && !(e as MouseEvent).ctrlKey) { e.preventDefault(); go(a.href); return; }
+    const a = t.closest<HTMLAnchorElement>('.ex-fk[href]'); if (a && !(e as MouseEvent).metaKey && !(e as MouseEvent).ctrlKey) { e.preventDefault(); go(a.href); return; }
   }, { signal });
 
   // 동 이름 찾기(2026-12-03 버그 6): '망원동'·'수원 중동'·'수원시 중동'·'팔달구 중동'·'중동'(같은 이름 여럿이면 고르게)

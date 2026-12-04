@@ -60,9 +60,11 @@ const MENU_VIEW = 'dnkk:menu-view';
 let menuMem: string | null = null; // 내 위치에서 온 자리는 저장소 대신 여기(탭 메모리)
 // 메뉴(PC 왼쪽 세로 메뉴·폰 아래 메뉴)를 누르는 순간의 지도 자리를 적어 둔다. 새 화면 지도가 뜨면 위에서 이어 붙인다
 if (!(window as unknown as { __kkMenuView?: 1 }).__kkMenuView) { (window as unknown as { __kkMenuView?: 1 }).__kkMenuView = 1;
-  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href]'); const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
+  // 2026-12-04 설계도 3-10 #10: 본문 링크(동 화면 '재계약·사면' 줄, 목록 줄 등)로 지도 화면끼리 옮길 때도 적는다(soft). 이건 새 화면이 같은 지역일 때만 이어 받는다
+  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href], #main a[href]'); const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
     if (!a || !m || !m.getContainer().isConnected) return; const c = m.getCenter();
-    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: new URL(a.href, location.href).pathname });
+    const u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
+    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: u.pathname, soft: !a.closest('.v-tools, .v-tab') });
     // 내 위치로 옮긴 자리면 기기 저장소에 남기지 않고 이 탭 메모리로만 넘긴다(geo-hold.ts)
     if (meHeld()) { menuMem = v; return; }
     try { sessionStorage.setItem(MENU_VIEW, v); } catch { /* 없음 */ } }, true); }
@@ -107,6 +109,9 @@ function setup() {
   // 모바일 시트(sheet.ts). 아래 closeCard·fillCard가 쓰므로 먼저 선언
   let sheet: ReturnType<typeof mountSheet> | null = null;
   const closeCard = () => { if (card) card.hidden = true; cardKey = null; sheet?.card(false); for (const r of rowsOf()) r.removeAttribute('data-active'); };
+  // 뒤로 가기로 카드를 닫는다(2026-12-04 설계도 3-10 #9): 카드를 열 때 주소가 같은 기록 한 칸, 사람이 ✕·Esc로 닫으면 그 칸을 거둔다
+  const userClose = () => { const had = !card?.hidden, quiet = card?.dataset.quiet === '1'; closeCard(); if (had && !quiet && history.state?.kkCard) history.back(); };
+  addEventListener('popstate', () => { if (card && !card.hidden && !history.state?.kkCard) closeCard(); }, sig);
   const fillCard = (p: Pick, kb = false) => {
     if (!card) return;
     const set = (sel: string, t?: string | null) => { const el = card.querySelector<HTMLElement>(sel); if (el) { el.textContent = t ?? ''; el.hidden = !t; } };
@@ -116,13 +121,14 @@ function setup() {
     if (body) { body.replaceChildren(); body.hidden = !p.detail; }
     const a = card.querySelector<HTMLAnchorElement>('.mv-card-link');
     if (a) { a.hidden = !p.href || !!p.detail; if (p.href) a.href = p.href; const lb = p.linkLabel ?? '자세히 보기'; if (a.firstChild?.nodeType === 3) a.firstChild.textContent = lb; a.setAttribute('aria-label', p.linkLabel ? lb : `${p.title} 자세히 보기`); }
+    if (card.hidden && !history.state?.kkCard) history.pushState({ ...(history.state ?? {}), kkCard: 1 }, '');
     card.hidden = false; cardKey = p.key;
     sheet?.card(true);
     if (body && p.detail) p.detail(body);
     if (kb) card.focus();
   };
-  card?.querySelector('.mv-card-close')?.addEventListener('click', closeCard);
-  card?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeCard(); } });
+  card?.querySelector('.mv-card-close')?.addEventListener('click', userClose);
+  card?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); userClose(); } });
   card?.querySelector('.mv-card-link')?.addEventListener('click', () => { closeSheet(true); });
 
   const ctx: Ctx = {
@@ -134,7 +140,7 @@ function setup() {
         for (const r of rows) if (r !== row) r.removeAttribute('data-active');
         if (row) { row.setAttribute('data-active', ''); if (LG.matches && row.offsetParent !== null) row.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); } }
       if ((LG.matches || (sheetOn() && canvas.dataset.kind === 'rent')) && p.href && !p.detail) { void import('../soft-nav.ts').then((m) => m.navigate(new URL(p.href!, location.href))); return; }
-      if (cardKey === p.key && !card?.hidden) { closeCard(); return; }
+      if (cardKey === p.key && !card?.hidden) { userClose(); return; }
       fillCard(p, kb);
     },
     unpick(prefix) { if (cardKey?.startsWith(prefix) && !card?.hidden) closeCard(); },
@@ -155,10 +161,12 @@ function setup() {
     // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.
     // 담은 곳(담은 것을 한눈에)·동네 찾기(수도권에서 고르는 화면)는 그 화면이 정한 자리를 쓴다
     try { const raw = menuMem ?? sessionStorage.getItem(MENU_VIEW); menuMem = null;
-      const v = JSON.parse(raw ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string } | null;
+      const v = JSON.parse(raw ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string; soft?: boolean } | null;
       sessionStorage.removeItem(MENU_VIEW);
-      const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void } }).kkMap;
-      if (v && m && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname)) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
+      const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getBounds: () => { contains: (p: [number, number]) => boolean } } }).kkMap;
+      // 메뉴로 옮기면 담은 곳·동네 찾기 빼고 늘, 본문 링크로 옮기면 새 화면이 맞춘 범위 안에 보던 자리가 있을 때만(같은 지역)
+      const ok = v && m && Date.now() - v.t < 30000 && v.to === location.pathname && (v.soft ? !/^\/(my|kok)\/$/.test(location.pathname) && m.getBounds().contains([v.lat, v.lng]) : !/^\/(my|kok)\//.test(location.pathname));
+      if (v && m && ok) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
     } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }
     try {
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getCenter: () => { lat: number; lng: number }; getZoom: () => number; on: (e: string, f: () => void) => void; off: (e: string, f: () => void) => void } }).kkMap;

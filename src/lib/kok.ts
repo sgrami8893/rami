@@ -7,6 +7,7 @@ import { dongCode, compareIndex } from './move.ts';
 import { stats, DONG_PAGES, type RentArea } from './rent.ts';
 import { HistAcc, KOK, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { monthIndex } from '../../scripts/lib/rent-buildings.ts';
+import { SIDO, type SidoSlug } from '../../scripts/lib/regions.ts';
 
 type HouseHistFile = { v: 1; from: string; to: string; d: Record<string, KokHist> }; // 키 '시도|시군구|동'
 const houseFiles = Object.values(import.meta.glob<HouseHistFile>('../data/rent-house-hist.json', { eager: true, import: 'default' }));
@@ -76,4 +77,23 @@ export function neighbors(code: string | null, n = 4) {
   const kx = Math.cos((c[0] * Math.PI) / 180);
   return cmpRows.filter((r) => r[0] !== code && r[9]).map((r) => { const p = r[9] as [number, number]; return { r, d: Math.hypot(p[0] - c[0], (p[1] - c[1]) * kx) * 111 }; })
     .sort((a, b) => a.d - b.d).slice(0, n);
+}
+
+/** 동 화면 맨 위 지역 줄(2026-12-04 설계도 6단계 '판 맨 위 통일': 지역 줄 → 제목 → 답). 동네 화면엔 시·도·시·군·구 화면이 없어서
+ *  시·도·시·군·구를 고르면 그 안 첫 동(가나다순) 동 화면으로, '전체'는 첫 화면 동네 지도로 간다 */
+export function kokPlace(sido: string, sg: string, dong: string) {
+  const ko = (x: string, y: string) => x.localeCompare(y, 'ko');
+  const pages = KOK_PAGES.filter((a) => a.dong);
+  const first = (f: (a: (typeof pages)[number]) => boolean) => pages.filter(f).sort((x, y) => ko(x.dong!, y.dong!))[0];
+  const short = (s: string) => SIDO[s as SidoSlug].aliases[0];
+  const sidos = [...new Set(pages.map((a) => a.sido))];
+  const sggs = [...new Map(pages.filter((a) => a.sido === sido).map((a) => [a.sigungu, a.sigunguName])).entries()].sort((x, y) => ko(x[1], y[1]));
+  const dongs = pages.filter((a) => a.sido === sido && a.sigungu === sg).sort((x, y) => ko(x.dong!, y.dong!));
+  const sgName = sggs.find(([k]) => k === sg)?.[1] ?? sg;
+  const home = { label: '동네 지도로', href: '/' };
+  return [
+    { label: short(sido), items: sidos.map((s) => { const a = first((x) => x.sido === s); return { label: short(s), href: a ? kokPath(a.sido, a.sigungu, a.dong) : '/' }; }), all: home },
+    { label: sgName, items: sggs.map(([k, n]) => { const a = first((x) => x.sido === sido && x.sigungu === k); return { label: n, href: a ? kokPath(sido, k, a.dong) : '/' }; }), all: home },
+    { label: dong, items: dongs.map((a) => ({ label: a.dong!, href: kokPath(sido, sg, a.dong) })), all: home },
+  ];
 }

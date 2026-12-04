@@ -123,7 +123,8 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   // 빌드가 부품 스타일을 파일(<link rel=stylesheet>)로 뺐을 때도 같게: 없던 파일만 붙인다(2026-12-02 첫 화면→동 화면 '걸어서 닿는 생활'이 모양 없이 나옴)
   const links = new Set([...document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((x) => x.href));
   for (const ln of doc.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) { const h = new URL(ln.getAttribute('href') ?? '', url).href; if (!links.has(h)) { const n = document.importNode(ln, true) as HTMLLinkElement; n.href = h; document.head.append(n); } }
-  if (push) history.pushState({ soft: 1, depth }, '', url.href);
+  // 카드·목록 화면이 열려 있던 기록 칸(주소 같음, shell.ts kkCard·sheet.ts kkList)은 새 화면으로 바꿔 끼운다: 안 그러면 뒤로 가기 한 번이 헛돈다
+  if (push) { if (history.state?.kkCard || history.state?.kkList) history.replaceState({ soft: 1, depth }, '', url.href); else history.pushState({ soft: 1, depth }, '', url.href); }
   // 지도를 움직여 가운데 동네가 바뀐 경우(quiet): 주소만 바꿔 두고(뒤로 가기 기록은 쌓지 않음) 초점·스크롤·안내는 건드리지 않는다
   if (quiet) history.replaceState(history.state, '', url.href);
   current = keyOf(url);
