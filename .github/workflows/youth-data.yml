@@ -1,0 +1,57 @@
+# 청년 주거 지원 정책 받기(2026-12-04). 온통청년 오픈API(키 YOUTH_KEY) → src/data/youth.json.
+# 정책은 수시로 바뀌어서 매주 월요일 05:43(한국 시각)이면 충분하다. PR에서는 받아서 그 PR 브랜치에 커밋한다(화면에 실제 자료를 쓰게).
+name: 청년 정책 받기
+on:
+  schedule:
+    - cron: '43 20 * * 0' # 일요일 20:43 UTC = 월요일 05:43 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-youth.ts', '.github/workflows/youth-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('youth-pr-{0}', github.ref) || 'youth-data' }}
+  cancel-in-progress: false
+jobs:
+  youth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 받기
+        env:
+          YOUTH_KEY: ${{ secrets.YOUTH_KEY }}
+        run: node scripts/fetch-youth.ts 2>&1 | tee youth.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/youth.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 청년 정책 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      # 임시(시험용 PR에서만): 받은 기록을 PR 브랜치에 남겨 칸 이름·양을 본다. 병합 전에 이 단계를 지운다
+      - name: 기록 남기기(시험)
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p tmp-probe && cp youth.log tmp-probe/youth.log
+          git add -f tmp-probe/youth.log && git commit -q -m "[CF-Pages-Skip] 청년 정책 받기 기록(시험)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin "${{ github.head_ref }}" && git push -q origin "HEAD:${{ github.head_ref }}" && exit 0; sleep 10; done
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 청년 정책' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 youth.log >> "$GITHUB_STEP_SUMMARY" || true
