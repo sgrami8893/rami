@@ -5,6 +5,7 @@
 // 모양은 하루 시간 띠(2026-12-03 사용자 시안 A 선택).
 import { dayRows, type DayProps } from '../../lib/dong-day.ts';
 import { youthFor } from '../../lib/youth.ts';
+import { toolHref } from '../../lib/map-tools.ts';
 
 type Props = DayProps;
 const { a } = Astro.props;
@@ -12,6 +13,8 @@ const dong = a.dong!;
 const { rows, kid, maps } = dayRows(Astro.props);
 // 청년이라면(2026-12-04 사용자 선택): 이 시·도·시군구 청년 주거 지원, 시군구 것·지금 신청 중 먼저
 const youth = youthFor(a.sido, Astro.props.code?.slice(0, 5) ?? null);
+// 어린이집 지도(생활 지도 '어린이집' 칩)로 이어 주기: 이 시·군·구 화면
+const dcHref = kid?.cv ? toolHref('childcare', a.sido, a.sigungu) : null;
 const yTop = youth.slice(0, 5), yMore = youth.slice(5);
 // '집 공부' 칸의 지역 청년 주거 지원 화면(다른 작업에서 만듦)이 있을 때만 이어 준다
 const yStudy = Object.keys(import.meta.glob('../../lib/study-youth.ts')).length > 0 ? `/guide/study/local-youth-support/?sido=${a.sido}` : null;
@@ -27,10 +30,12 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
     {kid && (
       <details class="dkid" data-kid>
         <summary>아이가 있다면</summary>
-        {kid.v && <p class="v">{kid.v}</p>}
-        {kid.s && <p class="s">{kid.s}</p>}
+        {kid.cv && <p class="v">{kid.cv}</p>}
+        {kid.cs && <p class="s">{kid.cs}{dcHref && <> · <a href={dcHref}>어린이집 지도 ›</a></>}</p>}
         {kid.kv && <p class="v kv">{kid.kv}</p>}
         {kid.ks && <p class="s">{kid.ks}</p>}
+        {kid.v && <p class="v kv">{kid.v}</p>}
+        {kid.s && <p class="s">{kid.s}</p>}
       </details>
     )}
     {youth.length > 0 && (
@@ -70,6 +75,7 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .dkid[open] summary::after { transform: rotate(90deg); }
   .dkid .v { margin-top: 2px; }
   .dkid .kv { margin-top: 8px; }
+  .dkid .s a { color: var(--color-brand); font-weight: 700; }
   .dyo .ylist { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 6px; }
   .dyo .ylist li { display: flex; flex-direction: column; gap: 1px; }
   .dyo .ylist b { font-size: 15px; font-weight: 700; color: #1F2A27; }

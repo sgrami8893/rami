@@ -1,0 +1,48 @@
+# 어린이집 위치 받기(2026-12-04 개선 11). 어린이집정보공개포털 Open API(키 CHILDCARE_KEY) → src/data/life/childcare.json.
+# 어린이집은 문 열고 닫는 일이 잦아 매달 5일 06:29(한국 시각)이면 충분하다. PR에서는 받아서 그 PR 브랜치에 커밋한다(화면에 실제 자료를 쓰게).
+name: 어린이집 자료 받기
+on:
+  schedule:
+    - cron: '29 21 4 * *' # 매달 4일 21:29 UTC = 5일 06:29 한국 시각
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/fetch-childcare.ts', '.github/workflows/childcare-data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('childcare-pr-{0}', github.ref) || 'childcare-data' }}
+  cancel-in-progress: false
+jobs:
+  childcare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 받기
+        env:
+          CHILDCARE_KEY: ${{ secrets.CHILDCARE_KEY }}
+        run: node scripts/fetch-childcare.ts 2>&1 | tee childcare.log; exit ${PIPESTATUS[0]}
+      - name: 커밋
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "dongnekokkok-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/life/childcare.json
+          if git diff --cached --quiet; then echo "바뀐 데이터가 없어요"; exit 0; fi
+          git commit -q -m "[CF-Pages-Skip] 어린이집 자료 받기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          dest=${{ github.event_name == 'pull_request' && github.head_ref || 'dev' }}
+          for i in 1 2 3; do
+            git pull -q --rebase origin "$dest" && git push -q origin "HEAD:$dest" && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: 요약
+        if: always()
+        run: |
+          echo '### 어린이집 자료' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 childcare.log >> "$GITHUB_STEP_SUMMARY" || true

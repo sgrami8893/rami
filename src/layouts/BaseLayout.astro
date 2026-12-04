@@ -31,7 +31,7 @@ interface Props {
   jsonld?: object[];
   crumbs?: { name: string; href: string }[];
   /** 도구 페이지면 머리말에서 그 도구를 표시하고 바닥글 출처를 그 도구 것으로 */
-  tool?: ToolSlug | 'pharmacy' | 'clinic' | 'sports' | 'toilet';
+  tool?: ToolSlug | 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'childcare';
   /** 바닥글 출처를 직접 지정(출처가 여러 개인 도구) */
   sources?: { name: string; url: string; label: string; date: string }[];
   /** 지도 없는 화면에서 본문 폭을 넓게(표가 있는 소개 등) */
@@ -52,7 +52,7 @@ const isHome = Astro.url.pathname === '/';
 // 생활 지도(약국·주차장·화장실·발급기) 첫 진입(2026-12-03 사용자 '생활 지도 첫 진입 느린 거 같아'): 핀 목록은 Leaflet·묶음 코드를 다 받은 뒤에야
 // 받기 시작해 느린 4G 폰에서 3.1초에 출발했다 → HTML을 읽자마자 받기 시작. 맨 위 화면(/약국/ 등)은 멀리서 보는 시·군·구 이름 카드 자료도
 const lifeSeg = Astro.url.pathname.split('/')[1] ?? '';
-const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
+const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet', 'childcare'].includes(lifeSeg) ? lifeSeg : '';
 const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
 // 동 화면도 폰에서 지도 + 시트(2026-12-04 전체 설계도: 폰만 지도 없는 긴 한 단이던 화면)
 const dongPath = /^\/kok\/[^/]+\/[^/]+\/[^/]+\/$/.test(Astro.url.pathname);
@@ -71,7 +71,7 @@ const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장',
 // 전월세는 건물 아이콘(2026-12-03 사용자 추천안: 집(home) 모양이라 PC에서 첫 화면처럼 보였음)
 const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'building', life: 'map-life' };
 // 메뉴 묶음(2026-12-01 사용자 '메뉴가 너무 많아질 수 있으니 묶을 수 있는 건 묶으면서'): 주차장·발급기·약국·화장실은 '생활 지도' 한 칸, 안에서 칩(LifeChips)
-const LIFE = ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'];
+const LIFE = ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet', 'childcare'];
 const isLife = LIFE.includes(tool ?? '');
 const liveTools = [
   ...TOOLS.filter((t) => t.status === 'live' && !LIFE.includes(t.slug)).sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug)),

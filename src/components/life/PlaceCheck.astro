@@ -3,7 +3,7 @@
 // '지금도 있어요' 한 번, 또는 '없어졌어요' → 이유 하나. 글·로그인 없음. 서버(/api/check)가 준비 안 됐으면 나타나지 않는다.
 // 동작: src/scripts/participate.ts (이 틀을 고른 줄로 옮겨 붙인다)
 import { PARTICIPATE } from '../../lib/participate.ts';
-interface Props { kind: 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'parking' | 'muin' }
+interface Props { kind: 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'childcare' | 'parking' | 'muin' }
 const { kind } = Astro.props;
 const CHK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 ---

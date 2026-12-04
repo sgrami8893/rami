@@ -1,7 +1,7 @@
 // 생활 지도의 약국·공중화장실(2026-12-01 사용자 '약국 공중화장실처럼 지도로 만들 수 있는 애들은 지도로', '메뉴는 묶을 수 있는 건 묶으면서').
 // 주차장·발급기와 같은 지도(map/pins.ts, '모서리 콕' 핀)와 같은 주소 모양: /pharmacy/{시도}/{시군구}/, /toilet/{시도}/{시군구}/.
 // 동은 법정동 경계(emd)의 코드로 붙어 있다(scripts/fetch-life.ts·build-toilet.ts). 사실만, 순위·판정 없음.
-import { pharmacies, clinics, toilets, sportsRows } from './life.ts';
+import { pharmacies, clinics, toilets, sportsRows, childcareRows } from './life.ts';
 import { SIDO, SIGUNGU, type SidoSlug } from '../../scripts/lib/regions.ts';
 
 type Geo = { features: { properties: { k: string; c: string } }[] };
@@ -58,6 +58,18 @@ export const SPORT: Sport[] = sportsRows().flatMap(([id, name, lat, lng, code, a
   const w = where.get(code); if (!w) return [];
   return [{ id, name, lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr, tel, kind }];
 });
+/** 어린이집(2026-12-04 개선 11): 운영 중인 곳만. 운영시간·입소 대기는 자료에 없어(대기는 아이사랑 포털) 유형·정원만. 판정 없음 */
+export interface Daycare { id: string; name: string; lat: number; lng: number; code: string; sido: SidoSlug; sg: string; dong: string; addr: string; tel: string; kind: string; cap: number | null; now: number | null }
+/** 포털 XML이 &amp; 같은 글자를 그대로 넘겨서 되돌린다 */
+export const unent = (x: string) => x.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'" } as Record<string, string>)[e]);
+export const DAYCARE: Daycare[] = childcareRows().flatMap(([id, name, lat, lng, code, addr, tel, kind, cap, now]) => {
+  const w = where.get(code); if (!w) return [];
+  return [{ id, name: unent(name), lat, lng, code, sido: w[0], sg: w[1], dong: w[2], addr: unent(addr).replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim(), tel, kind, cap, now }];
+});
+/** 핀·칩에 쓰는 짧은 유형: 국공립 · 민간 · 가정 · 직장 · 법인(사회복지법인·법인·단체등) · 협동 */
+export const daycareKind = (k: string) => (/법인/.test(k) ? '법인' : k || '어린이집');
+/** 조건 칩 표시 글자: u 국공립 · m 민간 · h 가정 · w 직장 */
+export const daycareFlag = (k: string) => (k === '국공립' ? 'u' : k === '민간' ? 'm' : k === '가정' ? 'h' : k === '직장' ? 'w' : '');
 /** 평일(월~금) 가장 흔한 시간 */
 const weekday = (p: Pharmacy) => { const m = new Map<string, number>(); for (const d of p.days.slice(0, 5)) if (d) m.set(d.join('-'), (m.get(d.join('-')) ?? 0) + 1); const top = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return top ? (top.split('-') as [string, string]) : null; };
 const range = (r: [string, string] | null) => (r?.[0] === '0000' && r[1] === '2400' ? '24시간' : r ? `${t(r[0])}~${Number(r[1]) > 2400 ? (Number(r[1]) < 2500 ? `밤 12:${r[1].slice(2)}` : `새벽 ${t(String(Number(r[1]) - 2400).padStart(4, '0'))}`) : t(r[1])}` : '쉼');
@@ -144,4 +156,5 @@ export function regions<T extends { sido: SidoSlug; sg: string }>(list: T[], sid
 export const pharmPath = (s?: SidoSlug, sg?: string) => `/pharmacy/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const sportPath = (s?: SidoSlug, sg?: string) => `/sports/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const clinicPath = (s?: SidoSlug, sg?: string) => `/clinic/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
+export const daycarePath = (s?: SidoSlug, sg?: string) => `/childcare/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;
 export const toiletPath = (s?: SidoSlug, sg?: string) => `/toilet/${s ? `${s}/` : ''}${sg ? `${sg}/` : ''}`;

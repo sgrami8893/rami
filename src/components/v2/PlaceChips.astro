@@ -2,12 +2,13 @@
 // 생활 지도 조건 칩(2026-12-01 사용자 '몇 곳 몇 곳, 이게 궁금하냐' · '그저 데이터인지 진짜 원하는 건지').
 // 개수 칸 대신 사람들이 실제로 찾는 조건을 누르면 지도 핀이 그 조건으로 걸러진다(src/scripts/map/pins.ts matchOf, parking-chips.ts).
 // 주차장은 LotFilters가 같은 일을 한다. 판정 없이 신고된 시간·시설 사실만.
-interface Props { tool: 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'muin' }
+interface Props { tool: 'pharmacy' | 'clinic' | 'sports' | 'toilet' | 'childcare' | 'muin' }
 const { tool } = Astro.props;
 const CH: Record<Props['tool'], [string, string][]> = {
   pharmacy: [['open', '지금 여는 곳'], ['sun', '일요일'], ['late', '밤 9시 넘어서도']],
   clinic: [['open', '지금 여는 곳'], ['late', '밤 9시 넘어서도'], ['sun', '일요일'], ['hol', '공휴일']],
   sports: [['f-g', '체육관'], ['f-p', '수영장']],
+  childcare: [['f-u', '국공립'], ['f-m', '민간'], ['f-h', '가정'], ['f-w', '직장']],
   toilet: [['24h', '24시간'], ['f-d', '기저귀 교환대'], ['f-a', '장애인용 칸']],
   muin: [['open', '지금 되는 곳'], ['24h', '24시간'], ['wkend', '주말']],
 };
