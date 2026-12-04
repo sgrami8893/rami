@@ -398,6 +398,9 @@ html[data-rt="a"]:not([data-rk="w"]) .rm-aj { display: revert; }
 html[data-rt="a"][data-rk="w"] .rm-aw { display: revert; }
 html[data-rt="h"]:not([data-rk="w"]) .rm-hj { display: revert; }
 html[data-rt="h"][data-rk="w"] .rm-hw { display: revert; }
+/* 지도 '재계약' 보기(2026-12-04, html[data-rr="1"]): 답 카드·목록 값이 재계약 오른 폭으로. .pv = 시세, .rv = 재계약 */
+html:not([data-rr="1"]) .rv, html[data-rr="1"] .pv { display: none !important; }
+.rv-n { font-size: 12.5px; font-weight: 500; color: var(--color-ink-3); }
 
 /* ---- 지도 v2(2026-11-26 '지도도 처음부터'): 라벨·범례·카드 ---- */
 .v-row.is-hover { background: #F3F4F6; }
@@ -3434,3 +3437,11 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .ml-btn { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #CFDCD8; background: #fff; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
 .ml-ft { margin-top: 10px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); line-height: 1.5; }
 .ml-ft a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 비슷한 새 계약 '새'(2026-12-04 사용자 시안 3): 내 월세를 넣은 사람에게만, 동 이름표 오른쪽 위 작은 흰 알약. 숫자·색칠 없음 */
+.kk-area .kk-new { position: absolute; right: -9px; top: -11px; background: #fff; color: #3B7366; border: 2px solid #3B7366; font-size: 11.5px; font-weight: 800; font-style: normal; border-radius: 999px; padding: 1px 6px; line-height: 1.3; pointer-events: none; }
+.kk-area:has(.kk-new) { overflow: visible; }
+.kn-new { color: #3B7366; font-weight: 700; } /* 구경 칸 '비슷한 새 계약' 한 줄 */
+/* 전월세 지도 '재계약' 보기 한 줄: 위 [유형][전세·월세][시세·재계약] 줄 아래에 */
+.kd-mlegend.rn-legend { margin-top: 58px !important; }
+@media (max-width: 1023px) { .kd-mlegend.rn-legend { margin-top: 124px !important; margin-right: 10px !important; } }

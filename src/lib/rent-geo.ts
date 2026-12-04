@@ -29,6 +29,13 @@ const houseBands = (a: RentArea | undefined) => {
   const out = HB.flatMap(([k, lb]) => { const b = bs.find((x) => x.key === k); return b ? [[lb, b.n, b.jeonseMedian, b.wolseDepositMedian, b.wolseMonthlyMedian] as const] : []; });
   return out.length ? out : undefined;
 };
+/** 지도 '재계약' 보기(2026-12-04 사용자 시안 2 '시세/재계약'): [빌라 전세, 빌라 월세, 오피스텔 …, 아파트 …, 원룸 …] 같은 집 앞뒤 금액 오른 폭 가운데 값(%).
+ *  동 화면 '재계약 맨 위 한 줄'과 같은 자료(byType.renew), 10건 안 되면 null(숫자 없이 '재계약 적음') */
+export const RENEW_MIN = 10;
+const renews = (a: RentArea | undefined) => (['villa', 'officetel', 'apt', 'house'] as const).flatMap((t) => {
+  const r = a?.byType[t]?.renew;
+  return [r?.jeonse, r?.wolse].map((x) => (x && x.n >= RENEW_MIN ? x.median : null));
+});
 /** 거래 적음(회색): 동 페이지 색인 기준과 같은 최근 12개월 INDEX_MIN건 미만 */
 export const LOW_N = RENT_RULE.INDEX_MIN;
 export const fileOf = (sido: string, slug: string) => `${sido}__${slug}`;
@@ -64,7 +71,7 @@ export async function sggCollection() {
   const features = geo.features.map((f) => {
     const { sido, slug, l } = f.properties as { sido: SidoSlug; slug: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === null && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), ch: changes(sido, slug, null), b: buildingCount(fileOf(sido, slug)) } };
+    return { ...f, properties: { f: fileOf(sido, slug), nm: a?.sigunguName ?? slug, sd: sidoShort(sido), l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a ? rentPath(sido, slug) : null, m: metrics(a), ch: changes(sido, slug, null), rn: renews(a), b: buildingCount(fileOf(sido, slug)) } };
   });
   return { type: 'FeatureCollection', period: periodText(), low: LOW_N, breaks: Object.fromEntries(METRICS.map((k, i) => [k, breaks(i)])), features };
 }
@@ -79,7 +86,7 @@ export async function emdCollection(file: string) {
   const features = geo.features.map((f) => {
     const { k, c, l } = f.properties as { k: string; c: string; l: number[] };
     const a = stats.areas.find((x) => x.dong === k && x.sido === sido && x.sigungu === slug);
-    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), b: buildingCount(file, k), hb: houseBands(a) } };
+    return { ...f, properties: { k, c, l, n: a?.n ?? 0, na: a?.byType.apt?.n ?? 0, nh: a?.byType.house?.n ?? 0, h: a && hasDongPage(a) ? rentPath(sido, slug, k) : null, m: metrics(a), ch: changes(sido, slug, k), rn: renews(a), b: buildingCount(file, k), hb: houseBands(a) } };
   });
   return { type: 'FeatureCollection', features };
 }

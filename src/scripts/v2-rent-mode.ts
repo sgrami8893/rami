@@ -16,6 +16,12 @@ const paint = () => {
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rmK === m.k)));
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
   document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
+  // 지도 '재계약' 보기(2026-12-04): 전월세 화면에서만(저장 안 함). html[data-rr="1"]. 버튼 없는 화면으로 가면 끈다
+  const h = document.documentElement.dataset;
+  if (h.rr === '1' && !document.querySelector('[data-rm-r]')) delete h.rr;
+  document.querySelectorAll<HTMLButtonElement>('[data-rm-r]').forEach((b) => b.setAttribute('aria-pressed', String((h.rr === '1') === (b.dataset.rmR === '1'))));
+  // 목록 정렬 칩 '거래 많은 순' ↔ '재계약 많은 순'
+  document.querySelectorAll<HTMLButtonElement>('[data-vsort-v="n"]').forEach((b) => { b.dataset.l0 ??= b.textContent ?? ''; b.textContent = h.rr === '1' ? '재계약 많은 순' : b.dataset.l0; });
 };
 /** 기본(아파트)이 아니면 주소에 ?t=villa|officetel|house, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
 const syncUrl = (m: RentModeState) => {
@@ -59,8 +65,19 @@ export function initRentMode() {
   requestAnimationFrame(() => fitType(false));
   document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { paint(); syncUrl(rentMode()); fitType(false); }));
   document.addEventListener('click', (e) => {
+    const r = (e.target as Element).closest<HTMLButtonElement>('[data-rm-r]');
+    if (r) {
+      const h = document.documentElement.dataset;
+      if ((h.rr === '1') === (r.dataset.rmR === '1')) return;
+      if (r.dataset.rmR === '1') { h.rr = '1'; delete h.rc; } else delete h.rr;
+      paint();
+      document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
+      announce(h.rr === '1' ? '지도 숫자를 재계약하면 오른 폭으로 바꿨어요.' : '지도 숫자를 시세로 바꿨어요.');
+      return;
+    }
     const c = (e.target as Element).closest<HTMLButtonElement>('[data-rm-c]');
     if (c) {
+      if (document.documentElement.dataset.rr === '1') delete document.documentElement.dataset.rr;
       const h = document.documentElement.dataset;
       if (h.rc === '1') delete h.rc; else h.rc = '1';
       paint();

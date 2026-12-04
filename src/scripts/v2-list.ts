@@ -6,7 +6,7 @@ import { priceRange, priceOk } from './rent-filter.ts';
 const ko = (a: string, b: string) => a.localeCompare(b, 'ko');
 function valOf(r: HTMLElement) {
   const m = rentMode();
-  const raw = r.dataset[`v${m.t}${m.k}`] ?? r.dataset.v;
+  const raw = document.documentElement.dataset.rr === '1' && r.dataset[`r${m.t}${m.k}`] !== undefined ? r.dataset[`r${m.t}${m.k}`] : r.dataset[`v${m.t}${m.k}`] ?? r.dataset.v;
   return raw === undefined || raw === '' ? null : Number(raw);
 }
 function setup(box: HTMLElement) {
@@ -52,7 +52,8 @@ function setup(box: HTMLElement) {
         // 지금 보는 종류·전월세 값이 없는 동('거래 적음')은 아래로(2026-12-03 버그 81: 고양시 빌라 월세 '거래 많은 순' 1등이 '거래 적음')
         const x = valOf(a), y = valOf(b);
         if ((x === null) !== (y === null)) return x === null ? 1 : -1;
-        const t = rentMode().t, f = t === 'a' && a.dataset.na !== undefined ? 'na' : t === 'h' && a.dataset.nh !== undefined ? 'nh' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]);
+        const mm = rentMode(); if (document.documentElement.dataset.rr === '1' && a.dataset[`rn${mm.t}${mm.k}`] !== undefined) return Number(b.dataset[`rn${mm.t}${mm.k}`]) - Number(a.dataset[`rn${mm.t}${mm.k}`]); // 재계약 보기: 재계약 많은 순
+        const t = mm.t, f = t === 'a' && a.dataset.na !== undefined ? 'na' : t === 'h' && a.dataset.nh !== undefined ? 'nh' : 'n'; return Number(b.dataset[f]) - Number(a.dataset[f]);
       }
       if (k === 'nm') return ko(a.dataset.nm ?? '', b.dataset.nm ?? '');
       if (k === 'lo' || k === 'hi') {
