@@ -43,7 +43,7 @@ const { code } = Astro.props;
   .dv-bar span { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--kk-act); transition: width .4s ease; }
   @media (prefers-reduced-motion: reduce) { .dv-bar span { transition: none; } }
   .dv-num { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
-  .dv-num b { font-weight: 700; color: #2E5C51; }
+  .dv-num b { font-weight: 700; color: var(--color-brand-press); }
   .dv-num .me::after { content: ' · 내 표'; font-weight: 500; color: var(--color-ink-3); }
   .dv-num em { margin-left: auto; font-style: normal; color: var(--color-ink-3); }
   .dv-few { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }

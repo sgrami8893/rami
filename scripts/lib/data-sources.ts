@@ -186,6 +186,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/kinders.json')?.at),
   },
   {
+    id: 'youth', name: '청년 주거 지원 정책(동 화면 청년이라면)',
+    files: ['src/data/youth.json'],
+    origin: '온통청년 청년정책 오픈API(한국고용정보원, 키 YOUTH_KEY)', cycle: '수시(정책 등록·수정)',
+    mode: 'auto', how: 'youth-data.yml 매주 월 05:43', maxAgeDays: 14,
+    asOf: (c) => d10(c.json('src/data/youth.json')?.at),
+  },
+  {
     id: 'waste-fee', name: '대형폐기물 수수료(이사 차례 버릴 큰 짐, 2026-12-04)',
     files: ['src/data/life/waste-fee.json'],
     origin: '공공데이터포털 전국대형폐기물수거수수료정보표준데이터(키 DATA_GO_KR_KEY)', cycle: '수시(구마다 고칠 때)',

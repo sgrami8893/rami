@@ -22,7 +22,7 @@ function mount(root: HTMLElement) {
   const legend = (t: string | null) => {
     const lg = document.querySelector<HTMLElement>('.kd-mlegend');
     if (!lg) return;
-    if (t) { lg.dataset.dayOrig ??= lg.innerHTML; lg.innerHTML = `<b>지도</b> ${t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}`; lg.hidden = false; }
+    if (t) { lg.dataset.dayOrig ??= lg.innerHTML; lg.innerHTML = `${t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}`; lg.hidden = false; }
     else if (lg.dataset.dayOrig !== undefined) { lg.innerHTML = lg.dataset.dayOrig; delete lg.dataset.dayOrig; }
   };
   const mark = (k: string | null) => {

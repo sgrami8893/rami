@@ -216,7 +216,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <section class="kokd-seoul mt-5" aria-labelledby="kokd-seoul-h" data-seoul-more>
         <h2 id="kokd-seoul-h" class="kokd-h">서울 더 보기 <small>서울시만 공개하는 자료예요</small></h2>
         <ul class="kokd-today-l">
-          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener">지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: bike.n, t: `따릉이 대여소 · 걸어서 약 ${bike.min}분`, lat: bike.lat, lng: bike.lng, ic: 'bike' })}>지도 ›<span class="sr-only">(지도에서 자리 보기)</span></a></li>}
           {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
         </ul>
         {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}

@@ -11,7 +11,7 @@ interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: 
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---
 <div class={`v-rentmode flex flex-wrap gap-2 ${cls}`} hidden>
-  <div class="v-seg" role="group" aria-label="집 종류">
+  <div class="v-seg" role="group" aria-label="집 종류" data-l="종류">
     <button type="button" data-rm-t="a" aria-pressed="true">아파트</button>
     <button type="button" data-rm-t="v" aria-pressed="false">빌라</button>
     <button type="button" data-rm-t="o" aria-pressed="false">오피스텔</button>
@@ -20,13 +20,13 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
     {HAS_PUB && <button type="button" data-rm-p aria-pressed="false">공공임대</button>}
   </div>
   {kind && (
-    <div class="v-seg rm-kind" role="group" aria-label="전세·월세">
+    <div class="v-seg rm-kind" role="group" aria-label="전세·월세" data-l="조건">
       <button type="button" data-rm-k="j" aria-pressed="false">전세</button>
       <button type="button" data-rm-k="w" aria-pressed="true">월세</button>
     </div>
   )}
   {kind && (
-    <div class="v-seg" role="group" aria-label="지도 숫자">
+    <div class="v-seg rm-kind" role="group" aria-label="지도 숫자" data-l="보기">
       <button type="button" data-rm-r="0" aria-pressed="true">시세</button>
       <button type="button" data-rm-r="1" aria-pressed="false">재계약</button>
     </div>

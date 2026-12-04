@@ -48,10 +48,8 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
 
   // ---- 툴바(Leaflet 컨트롤: 오른쪽 위, 폰은 지도 위쪽 카드 아래로 자동) ----
   const bar = L.DomUtil.create('div', 'lo-bar');
-  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '생활 편의 시설 같이 보기');
-  const all = L.DomUtil.create('button', 'lo-all', bar) as HTMLButtonElement;
-  all.type = 'button'; all.dataset.lo = 'all'; all.setAttribute('aria-pressed', 'false');
-  all.innerHTML = '<span>생활<br>편의</span><em>모두</em>';
+  // 2026-12-04 전체 설계도(사용자 승인): 오른쪽 세로 칸 → 칩 줄 안 '생활 편의' 한 묶음, 한 번에 하나만(하나의 지도, 한 번에 한 층)
+  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '생활 편의 시설 같이 보기'); bar.dataset.l = '생활 편의';
   for (const t of TOOLS) {
     const b = L.DomUtil.create('button', 'lo-btn', bar) as HTMLButtonElement;
     b.type = 'button'; b.dataset.lo = t.k; b.setAttribute('aria-pressed', 'false');
@@ -62,7 +60,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   const ctl = new Ctl({ position: 'topright' }).addTo(map);
   // 폰(2026-12-03 사용자 T1안 '이름 칸 + 떠 있는 칩 한 줄'): 약국·주차장·화장실을 지도 위 칩 줄(빌라·월세·필터 옆)로 옮겨 한 줄로 민다. PC는 오른쪽 위 그대로
   const home = bar.parentElement; const mq = matchMedia('(max-width: 1023px)');
-  const seat = () => { const row = document.querySelector('#main .v-rentmode'); if (mq.matches && row) row.appendChild(bar); else if (home && bar.parentElement !== home) home.appendChild(bar); };
+  const seat = () => { const row = document.querySelector('#main .v-rentmode'); if (row) { if (bar.parentElement !== row) row.appendChild(bar); } else if (home && bar.parentElement !== home) home.appendChild(bar); };
   seat(); mq.addEventListener('change', seat, { signal });
   document.addEventListener('dnkk:swap', seat, { signal }); // 전월세끼리 옮겨 가면 본문(칩 줄)이 새로 바뀌어 다시 앉힌다
 
@@ -132,10 +130,10 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
   bar.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-lo]');
     if (!b) return;
-    const t = b.dataset.lo as Tool | 'all';
-    if (t === 'all') { const full = on.size === TOOLS.length; on.clear(); if (!full) TOOLS.forEach((x) => on.add(x.k)); }
-    else if (on.has(t)) on.delete(t); else { on.add(t); if (t === 'cctv') toast('생활방범 CCTV가 달린 자리예요. 찍는 방향과 켜져 있는지는 자료에 없어요', { key: 'lo-cctv' }); }
-    bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.lo === 'all' ? on.size === TOOLS.length : on.has(x.dataset.lo as Tool))));
+    const t = b.dataset.lo as Tool;
+    // 한 번에 하나: 누른 것이 켜져 있으면 끄고, 아니면 그것만 켠다
+    const was = on.has(t); on.clear(); if (!was) { on.add(t); if (t === 'cctv') toast('생활방범 CCTV가 달린 자리예요. 찍는 방향과 켜져 있는지는 자료에 없어요', { key: 'lo-cctv' }); }
+    bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', String(on.has(x.dataset.lo as Tool))));
     // CCTV를 켜면 건물 시세 핀을 흐리게(2026-12-03 사용자 '추천대로': 핀에 점이 가려서)
     map.getContainer().classList.toggle('kk-cctv', on.has('cctv'));
     hinted = false;

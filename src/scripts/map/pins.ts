@@ -48,7 +48,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   { const mq = matchMedia('(max-width: 1023px)');
     const seat = () => { const lch = document.querySelector<HTMLElement>('#main .v-lchips'), mf = document.querySelector<HTMLElement>('#main .v-filters > .v-mapf'); if (!lch || !mf) return;
       const st = lch as HTMLElement & { __home?: [Node | null, Node | null] }; st.__home ??= [lch.parentElement, lch.nextSibling];
-      if (mq.matches) { if (lch.parentElement !== mf) mf.prepend(lch); } else { const [home, next] = st.__home; if (home && lch.parentElement !== home) home.insertBefore(lch, next && next.parentNode === home ? next : null); } };
+      // 2026-12-04 전체 설계도(칩 줄 한 모양): PC도 지도 위 한 줄 [종류 | 조건]으로. 지도 없는 넓이(목록만)일 때만 판 제자리
+      if (mq.matches || document.documentElement.classList.contains('app-split')) { if (lch.parentElement !== mf) mf.prepend(lch); } else { const [home, next] = st.__home; if (home && lch.parentElement !== home) home.insertBefore(lch, next && next.parentNode === home ? next : null); } };
     seat(); mq.addEventListener('change', seat); document.addEventListener('dnkk:swap', seat);
     document.addEventListener('dnkk:unmount', () => { mq.removeEventListener('change', seat); document.removeEventListener('dnkk:swap', seat); }, { once: true }); }
   // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다

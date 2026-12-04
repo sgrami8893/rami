@@ -4,6 +4,7 @@
 // 핀은 버튼이라 키보드·화면 읽기로도 누를 수 있고, 누르면 카드(이름·종류·N분)가 뜬다. 길찾기·홈페이지는 카드 안 작은 링크(2026-12-03). 바깥 요청 없음(자료는 페이지에 실려 옴).
 import type Leaflet from 'leaflet';
 import { esc, LG, reduced } from './base.ts';
+import * as pin from './pin-card.ts';
 import { FEST_IC } from '../../../scripts/lib/tour.ts';
 import { SHOP_IC } from '../../../scripts/lib/shops.ts';
 export { FEST_IC };
@@ -104,14 +105,14 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 84 : 132], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
     requestAnimationFrame(place);
   };
-  // 핀 카드: 이름·종류·걸어서 N분·더 쓸 한 줄 + 작은 링크(바깥이면 '카카오맵 길찾기 ↗', 안이면 '자세히 ›')
+  // 핀 카드: 약국·주차장 카드와 같은 틀(2026-12-04 핀·카드 통일): 큰 이름 · 종류·걸어서 N분 · 더 쓸 한 줄 + 버튼 줄(.pd-act)
   const card = (p: TourPt, kind: string, from: HTMLElement) => {
-    const out = p.k === 'fest' ? '홈페이지 ↗' : '카카오맵에서 길찾기 ↗';
+    const act = p.k === 'fest' ? { label: '홈페이지', icon: 'external-link' } : p.ext ? { label: '길찾기', icon: 'direction-sign' } : { label: '자세히 보기', icon: 'chevron-right' };
     const html = `<div class="tpc" role="dialog" aria-label="${esc(p.n)}"><b class="tpc-n">${esc(p.n)}</b><span class="tpc-k">${esc([kind, p.t].filter(Boolean).join(' · '))}</span>${p.d ? `<span class="tpc-d">${esc(p.d)}</span>` : ''}`
-      + `<a class="tpc-a" href="${esc(p.href)}"${p.ext ? ' target="_blank" rel="noopener"' : ''}>${p.ext ? `${out}<span class="sr-only">(새 창)</span>` : '자세히 ›'}</a></div>`;
-    const pop = L.popup({ className: 'tp-pop', offset: [14, -30], maxWidth: 260, minWidth: 150, autoPanPaddingTopLeft: [16, LG.matches ? 96 : 140], autoPanPaddingBottomRight: [16, 16] }).setLatLng([p.lat, p.lng]).setContent(html).openOn(map);
+      + pin.acts([{ ...act, href: p.href, ext: !!p.ext, pri: true } as pin.Act]) + '</div>';
+    const pop = L.popup({ className: 'tp-pop', offset: [14, -54], maxWidth: 260, minWidth: 150, autoPanPaddingTopLeft: [16, LG.matches ? 96 : 140], autoPanPaddingBottomRight: [16, 16] }).setLatLng([p.lat, p.lng]).setContent(html).openOn(map);
     const pe = pop.getElement();
-    pe?.querySelector<HTMLElement>('.tpc-a')?.focus({ preventScroll: true });
+    pe?.querySelector<HTMLElement>('.pd-act a')?.focus({ preventScroll: true });
     pe?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); map.closePopup(pop); from.focus({ preventScroll: true }); } });
     pop.once('remove', () => { if (document.activeElement === document.body || !document.activeElement) from.focus({ preventScroll: true }); });
   };

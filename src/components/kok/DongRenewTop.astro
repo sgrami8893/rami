@@ -9,9 +9,10 @@ interface Props { a: RentArea; href: string }
 const { a, href } = Astro.props;
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const top = renewTop(a);
+// 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦: 빌라 +4.8%를 눌렀는데 전월세 화면은 기본 아파트 숫자였음)
 ---
 {top && (
-  <a class="rrt-b" href={href}>
+  <a class="rrt-b" href={`${href}?t=${top.t}`}>
     <span class="k">재계약하면 보통</span>
     <b>{top.nm} {top.k} {signPct(top.d.median)}</b>
     <span class="s">최근 12개월 {nf(top.d.n)}건 · 같은 집 앞뒤 금액</span>
@@ -21,8 +22,8 @@ const top = renewTop(a);
 <style>
   .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: #EEF4F2; color: var(--color-ink); text-decoration: none; }
   .rrt-b .k { font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
-  .rrt-b b { grid-column: 1; font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: #3B7366; }
+  .rrt-b b { grid-column: 1; font-size: calc(19px * var(--fs, 1)); font-weight: 800; color: var(--color-brand); }
   .rrt-b .s { grid-column: 1; font-size: calc(12.5px * var(--fs, 1)); color: var(--color-ink-3); }
-  .rrt-b :global(svg) { grid-column: 2; grid-row: 1 / span 3; color: #3B7366; }
+  .rrt-b :global(svg) { grid-column: 2; grid-row: 1 / span 3; color: var(--color-brand); }
   .rrt-b:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
 </style>
