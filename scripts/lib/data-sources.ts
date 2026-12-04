@@ -147,7 +147,7 @@ export const SOURCES: Source[] = [
     id: 'rent-new', name: '동마다 새로 올라온 전월세 계약(최근 8일, 2026-12-03)',
     files: ['src/data/rent-new.json'],
     origin: '국토교통부 실거래가 공개시스템 API(공공데이터포털) — 이번 달·지난달을 전날 받은 것과 견줌', cycle: '매일',
-    mode: 'auto', how: 'rent-new.yml 매일 05:07', maxAgeDays: 4,
+    mode: 'auto', how: 'rent-new.yml 매일 00:47', maxAgeDays: 4,
     asOf: (c) => d10(c.json('src/data/rent-new.json')?.at),
   },
   {
