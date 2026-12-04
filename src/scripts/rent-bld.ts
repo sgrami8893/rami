@@ -580,7 +580,9 @@ function mountTab() {
     bldOn(true, b);
     if (document.documentElement.classList.contains('msheet')) {
       const u = `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`;
-      if (pushed || location.hash.startsWith('#bld=')) history.replaceState(history.state, '', u); else { history.pushState(history.state, '', u); pushed = true; }
+      // 지도 카드에서 '이력 보기'로 왔으면 카드 기록 칸을 이 건물로 바꿔 끼운다(뒤로 한 번 = 카드 전 지도, 2026-12-04 설계도 3-10 #9)
+      if (history.state?.kkCard) { const { kkCard: _c, ...st } = history.state as Record<string, unknown>; history.replaceState(st, '', u); pushed = true; }
+      else if (pushed || location.hash.startsWith('#bld=')) history.replaceState(history.state, '', u); else { history.pushState(history.state, '', u); pushed = true; }
     } else history.replaceState(history.state, '', `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`); // PC도 주소에 건물을 남겨 그대로 복사해 보내면 그 건물이 열리게(2026-12-03 사용자). 뒤로 쌓지는 않는다
     const sts = all.filter((x) => x.t === b.t && x.near?.[0]).map((x) => x.near![0]);
     const range = homeOn() && sts.length >= 5 && b.dong === dong ? `이 동네 ${TYPE[b.t]} 가운데: 역까지 걸어서 ${Math.min(...sts)}분~${Math.max(...sts)}분` : null;

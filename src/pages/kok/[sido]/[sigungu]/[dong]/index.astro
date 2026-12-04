@@ -18,7 +18,8 @@ import DongNewDeals from '../../../../../components/kok/DongNewDeals.astro';
 import { dayRows, daySeo } from '../../../../../lib/dong-day.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
-import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
+import { KOK_PAGES, kokPath, kokPlace, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
+import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import { dongCode, parkingOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { kcBars, kcMeter } from '../../../../../lib/kc.ts';
@@ -118,8 +119,9 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
 <BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
   <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName}>
     {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
-    <a href="/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} /><span>동네 지도</span></a>
-    <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
+    {/* 2026-12-04 설계도 6단계 '판 맨 위 통일': 다른 지도 화면처럼 지역 줄 → 제목 → 답. '동네 찾기로' 돌아가기는 동네 찾기에서 조건을 걸고 왔을 때만(kok-dong.ts) */}
+    <PlaceBar levels={kokPlace(sido, a.sigungu, dong)} />
+    <a href="/kok/" class="kok-back" data-kok-back hidden><Icon name="chevron-left" size={18} /><span>동네 찾기</span></a>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게. 그 옆 '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에 두면 첫 화면이 그 동으로 열린다(kok-dong.ts, my-dong.ts) */}
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
     <DongArt rows={tour.art} />

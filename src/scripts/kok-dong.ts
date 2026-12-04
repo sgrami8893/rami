@@ -37,7 +37,7 @@ function mount(root: HTMLElement) {
   root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
   // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
   const back = root.querySelector<HTMLAnchorElement>('[data-kok-back]');
-  if (back && P.toString()) { back.href = `/kok/${qs}`; const t = back.querySelector('span'); if (t) t.textContent = '동네 찾기'; }
+  if (back && P.toString()) { back.href = `/kok/${qs}`; back.hidden = false; }
   // 동네 찾기 단계 세기(개선 34): 동네 찾기 결과에서 온 사람이 이 동의 전월세(시세·집 구경)로 넘어가면 'rent' 한 번. 단계 이름 말고는 안 보냄
   if (P.toString()) {
     const ev = funnel();

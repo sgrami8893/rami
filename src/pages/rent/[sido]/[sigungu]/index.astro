@@ -10,6 +10,7 @@ import RentNotes from '../../../../components/rent/RentNotes.astro';
 import RentBands from '../../../../components/rent/RentBands.astro';
 import PlaceBar from '../../../../components/v2/PlaceBar.astro';
 import RentMode from '../../../../components/v2/RentMode.astro';
+import Icon from '../../../../components/Icon.astro';
 import RentAnswer from '../../../../components/v2/RentAnswer.astro';
 import RentRow from '../../../../components/v2/RentRow.astro';
 import VList from '../../../../components/v2/VList.astro';
@@ -39,6 +40,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <Near class="mt-2" tool="rent" />
   <RentMode class="mt-3" />
   <RentAnswer a={a} />
+  <a class="v-first" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} name={a.sigunguName} cmp={{ name: SIDO[sido].aliases[0] }} />}
   <RentRenew a={a} name={a.sigunguName} />
   <VList label={`${a.sigunguName} 동별 전월세 시세`} count={`동 ${main.length}곳`} sorts={[{ v: 'n', label: '거래 많은 순' }, { v: 'lo', label: '낮은 순' }, { v: 'hi', label: '높은 순' }, { v: 'nm', label: '이름순' }]}>

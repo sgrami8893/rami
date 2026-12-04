@@ -1,7 +1,11 @@
 ---
 // 지역 고르기 칩(2026-12-01): 지역마다 '856곳' 같은 개수를 붙인 목록 대신 이름만. 고르면 그 지역 지도·목록으로.
+// 2026-12-04 설계도 6단계(5-3 버릴 것 4): 지도 옆 이름 버튼 격자는 지도 이름표가 같은 일을 해서 '다른 시·군·구 보기' 접힘 하나로.
+// 링크는 그대로 HTML에 있어 검색엔진이 읽는다
+import Fold from './Fold.astro';
 interface Props { label: string; items: { label: string; href: string }[] }
 const { label, items } = Astro.props;
 ---
-<h2 class="v-cap">{label}</h2>
-<ul class="flex flex-wrap gap-2">{items.map((it) => <li><a class="v-chip" href={it.href}>{it.label}</a></li>)}</ul>
+<div class="v-folds mt-4"><Fold title={`다른 ${label} 보기`}>
+  <ul class="flex flex-wrap gap-2">{items.map((it) => <li><a class="v-chip" href={it.href}>{it.label}</a></li>)}</ul>
+</Fold></div>
