@@ -200,6 +200,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/life/waste-fee.json')?.at),
   },
   {
+    id: 'childcare', name: '어린이집 위치(동 화면 아이가 있다면, 개선 11)',
+    files: ['src/data/life/childcare.json'],
+    origin: '어린이집정보공개포털 어린이집 기본정보 조회 Open API(키 CHILDCARE_KEY)', cycle: '수시(인가·폐지)',
+    mode: 'auto', how: 'childcare-data.yml 매달 5일 06:29', maxAgeDays: 40,
+    asOf: (c) => d10(c.json('src/data/life/childcare.json')?.at),
+  },
+  {
     id: 'er', name: '응급실(동 화면 아플 때, 개선 10)',
     files: ['src/data/life/er.json'],
     origin: '국립중앙의료원 전국 병·의원 찾기 서비스(공공데이터포털 15000736, 응급실 운영 여부)', cycle: '수시(지정 변경)',
