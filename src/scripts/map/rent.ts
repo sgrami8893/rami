@@ -208,10 +208,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 고르기 전(2026-12-03 개선 22: 지도가 비어 보였다): 값 없이 이름만 옅게. 시·군·구 단계는 시군구 이름, 가까이는 동 이름
     if (kokOn() && !kokHit) {
       kokTopL.clearLayers();
-      const view0 = map.getBounds().pad(0.1);
-      if (vl() === 'sgg') { for (const f of sgg.features) { const p = f.properties; if (view0.contains(p.l)) addLabel(p.l, p.nm, null, p.n, true, sggByF.get(p.f)); } }
-      else for (const [, lyr] of dongAll) { const p = lyr.feature.properties; if (view0.contains(p.l)) addLabel(p.l, p.k, null, p.n, true, lyr, true); }
-      requestAnimationFrame(layoutLabels); return;
+      // 2026-12-04 사용자 '여기 두 개 핀은 의도인가': 이름만 옅게 띄운 알약이 바탕 지도의 시·군·구·동 이름과 똑같이 두 번 보였다 → 이름만 되풀이하는 이름표는 두지 않는다(설계도 3-11). 경계선은 그대로
+      return;
     }
     if (kokOn() && vl() === 'sgg') { drawKokTop(); return; }
     kokTopL.clearLayers();
@@ -860,7 +858,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (lk !== linkSeq || !x.n) return; // 다른 줄을 골랐거나, 출퇴근 곳(목적지 핀 하나로)
         arm(map);
         L.circleMarker(x.to, { interactive: false, radius: 6, color: '#3B7366', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(candL);
-        L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'kok-to-wrap', iconSize: [0, 0], html: `<span class="kok-to"><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>` }) }).addTo(candL);
+        L.marker(x.to, { interactive: false, keyboard: false, zIndexOffset: 1400, icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl"><b>${esc(x.n)}</b>${x.t ? `<s>${esc(x.t)}</s>` : ''}</span>` }) /* 표준 잎 핀 */ }).addTo(candL);
       });
     }
     // 둘이 살아요: 함께 사는 사람이 자주 오가는 곳(2026-12-03 버그 5)

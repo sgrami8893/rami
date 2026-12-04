@@ -85,7 +85,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     }
     for (const d of v.dots ?? []) L.circleMarker(d, { radius: 4.5, interactive: false, stroke: false, fillColor: '#9AA3AD', fillOpacity: 0.9 }).addTo(group);
     const hAt = v.circle?.c ?? v.homeAt;
-    if (v.home && hAt) L.marker(hAt, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
+    if (v.home && hAt) L.marker(hAt, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl is-sel"><b>${esc(v.home)}</b></span>` }) /* 표준 잎 핀(옛 검은 알약) */ }).addTo(group);
     for (const ln of v.lines ?? []) L.polyline(ln, v.dash ? { className: 'tp-line tp-dash', interactive: false, color: '#3B7366', weight: 3, opacity: 0.9, dashArray: '1 8', lineCap: 'round' } : { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
       // 핀을 누르면 바로 바깥(카카오맵)으로 나가지 않고 우리 카드부터(2026-12-03 사용자). 길찾기는 카드 안 작은 링크

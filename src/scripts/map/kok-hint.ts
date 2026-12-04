@@ -39,6 +39,7 @@ export function kokHint(L: typeof Leaflet, map: Leaflet.Map, signal: AbortSignal
     }).sort((a, b) => a.k - b.k);
     const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
     for (const { d, line } of list) {
+      if (!line) continue; // 이름만 되풀이(바탕 지도 동 이름과 겹침)는 두지 않기(2026-12-04, 설계도 3-11)
       const m = L.marker([d[0], d[1]], { keyboard: true, title: '', icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl ${line ? '' : 'is-plain'}"><b>${esc(d[2])}</b>${line ? `<s>${esc(line)}</s>` : ''}</span>` }) });
       m.on('click', () => map.flyTo([d[0], d[1]], Math.max(map.getZoom() + 1, 14), { animate: !reduced() }));
       m.addTo(lbl);

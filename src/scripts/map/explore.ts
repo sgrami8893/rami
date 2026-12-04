@@ -288,6 +288,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     map.flyTo(c, z, { animate: !reduced() });
   };
   W2.kkFocus = focus; signal.addEventListener('abort', () => { if (W2.kkFocus === focus) delete W2.kkFocus; });
+  // 멀리서 지도를 누르면 그 자리를 동 단계로(이름표 대신 바탕 지도 이름을 보고 누른다)
+  const farTap = (e: Leaflet.LeafletMouseEvent) => { if (map.getZoom() < Z_DONG) map.flyTo(e.latlng, Z_DONG + 1, { animate: !reduced() }); };
+  map.on('click', farTap); signal.addEventListener('abort', () => map.off('click', farTap));
 
   // ── 이름표 ──
   const label = (name: string, line: string | null, ll: [number, number], cls: string, aria: string, onClick: () => void) => {
@@ -314,8 +317,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const push = (el: HTMLElement | null, ll: [number, number]) => { if (el) todo.push([el, ll]); };
     const measure = (el: HTMLElement, ll: [number, number], w: number, h: number) => { const p = map.latLngToContainerPoint(ll); if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
     if (z < Z_DONG) {
-      // 멀리서는 시·군·구 이름만. 누르면 동 단계로 확대
-      for (const s of idx!.sgg.filter((s) => v.contains([s[0], s[1]]))) push(label(s[2], null, [s[0], s[1]], 'is-plain', `${s[2]}. 눌러서 확대`, () => map.flyTo([s[0], s[1]], Z_DONG + 1, { animate: !reduced() })), [s[0], s[1]]);
+      // 멀리서는 우리 이름표를 두지 않는다(2026-12-04 사용자 '여기 두 개 핀은 의도인가': 바탕 지도의 시·군·구 이름과 똑같은 이름이 두 번 보였다).
+      // 이름만 되풀이하는 이름표는 두지 않기(설계도 3-11). 지도를 누르면 그 자리 동 단계로 확대(아래 farTap)
     } else {
       // 고른 동 → 두드러진 점이 있는 동(더 드문 것 먼저는 서버 순서 대신 가운데 가까운 순) → 이름만
       const mid = size.divideBy(2);
@@ -327,6 +330,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         // 눈에 띄는 값이 없는 동(2026-12-03 개선 21, 사용자 A안): 작은 흰 글자 대신 회색 잎. 둘째 줄은 걸어서 가는 천·공원 이름(없으면 이름만)
         const tg = on ? shown(d) : [];
         const line = tg.length ? tg.join(' · ') : on ? null : d[3];
+        if (!on && !line && d !== sel && !(mine?.code != null && d[6] === mine.code)) continue; // 이름만 되풀이(바탕 지도 동 이름과 겹침)는 두지 않기(2026-12-04, 설계도 3-11)
         push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : line ? 'is-soft' : 'is-soft is-one', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
     }
