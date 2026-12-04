@@ -6,6 +6,7 @@
 import Icon from '../Icon.astro';
 import FilterSheet from './FilterSheet.astro';
 import { HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
+import { HAS_SALE } from '../../lib/sale.ts';
 interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: string }
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 ---
@@ -17,9 +18,10 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
     {HAS_HOUSE && <button type="button" data-rm-t="h" aria-pressed="false" aria-label="원룸·다가구">원룸</button>}
   </div>
   {kind && (
-    <div class="v-seg" role="group" aria-label="전세·월세" data-l="조건">
+    <div class="v-seg" role="group" aria-label="전세·월세·매매" data-l="조건">
       <button type="button" data-rm-k="j" aria-pressed="false">전세</button>
       <button type="button" data-rm-k="w" aria-pressed="true">월세</button>
+      {HAS_SALE && <button type="button" data-rm-s aria-pressed="false">매매</button>}
     </div>
   )}
   {kind && (

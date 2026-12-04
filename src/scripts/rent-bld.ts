@@ -121,6 +121,28 @@ export function repArea(b: Bld, k: 'j' | 'w', span: number): { area: number; tex
   const md = k === 'w' ? midDeal(ds) : null;
   return { area, text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: !!yr, dep: md ? md.dep : med(ds.map((d) => d.dep)), mon: md ? md.mon : null };
 }
+/** 지도 '매매' 칩(2026-12-04 설계도 5단계): 건물 알약 값 = 매매 많은 면적의 최근 1년(없으면 3년) 매매 중위. 매매 없으면 null */
+export function repSale(b: Bld, span: number): { area: number; text: string; n: number; yr: boolean; p: number } | null {
+  let best: { area: number; ps: number[]; yr: boolean } | null = null;
+  const by = new Map<number, { m: number; p: number }[]>();
+  for (const u of b.sales) { const a = Math.round(u.area); by.set(a, [...(by.get(a) ?? []), ...u.deals]); }
+  for (const yrOnly of [true, false]) {
+    for (const [a, ds] of by) { const xs = yrOnly ? ds.filter((d) => d.m > span - 12) : ds; if (xs.length && (!best || xs.length > best.ps.length)) best = { area: a, ps: xs.map((d) => d.p), yr: yrOnly }; }
+    if (best) break;
+  }
+  if (!best) return null;
+  const p = med(best.ps);
+  return { area: best.area, text: short(p), n: best.ps.length, yr: best.yr, p };
+}
+/** 매매 묶음 알약 범위 '3.1~4.5억' */
+export function saleRange(bs: Bld[], span: number): string | null {
+  const vs = bs.map((b) => repSale(b, span)?.p).filter((x): x is number => x !== undefined);
+  if (!vs.length) return null;
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  if (lo === hi) return short(lo);
+  const e = (v: number) => Math.round(v / 1000) / 10;
+  return lo >= 10000 ? `${e(lo)}~${e(hi)}억` : `${short(lo)}~${short(hi)}`;
+}
 /** 단지 면적별 알약(2026-11-30 사용자 승인 '단지 확대하면 면적별 가격'): 면적마다 최근 1년(없으면 3년) 중위. 거래 많은 6개까지, 작은 면적부터 */
 export function areasOf(b: Bld, k: 'j' | 'w', span: number): { area: number; text: string; n: number }[] {
   const by = new Map<number, Unit['deals']>();
@@ -213,13 +235,17 @@ export function saleCard(box: HTMLElement, f: BldFile, b: Bld, area: number, ren
   const yr = (m: number) => m > f.span - 12;
   const s1 = sd.filter((d) => yr(d.m)), j1 = rent.filter((d) => d.mon === 0 && yr(d.m));
   const sm = s1.length ? med(s1.map((d) => d.p)) : null, jm = j1.length ? med(j1.map((d) => d.dep)) : null;
-  const head = h('p', 'bs-h', `${m2py(area)} 매매`);
+  // 2026-12-04 설계도 5단계: 같은 넓이 '빌리면 / 사면' 한 장(전세 시세 · 매매 시세 · 차이). 둘 다 있을 때만, 없으면 예전 모양
+  const head = h('p', 'bs-h', sm !== null && jm !== null ? `${m2py(area)} · 빌리면 / 사면` : `${m2py(area)} 매매`);
   const grid = h('div', 'bs-grid');
   const cell = (label: string, val: string, sub: string) => { const c = h('div', 'bs-c'); c.append(h('span', 'l', label), h('b', 'v num', val), h('span', 's', sub)); return c; };
   if (!sd.length) { box.replaceChildren(head, emptyBox({ art: 'nodata', size: 'inline', title: '이 면적은 최근 3년 매매 신고가 없어요' })); return; }
-  grid.append(sm !== null ? cell(s1.length > 1 ? '매매 시세' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
-  if (sm !== null && jm !== null) grid.append(cell('집값 대비 전세금', `${Math.round((jm / sm) * 100)}%`, `같은 넓이 전세 시세 ${short(jm)}(${j1.length}건)`));
-  else grid.append(cell('집값 대비 전세금', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
+  if (sm !== null && jm !== null) {
+    grid.classList.add('bs-3');
+    grid.append(cell('빌리면(전세)', short(jm), `최근 1년 ${j1.length}건`), cell('사면(매매)', short(sm), `최근 1년 ${s1.length}건`),
+      cell('차이', sm >= jm ? short(sm - jm) : `−${short(jm - sm)}`, `집값 대비 전세금 ${Math.round((jm / sm) * 100)}%`));
+  } else grid.append(sm !== null ? cell(s1.length > 1 ? '매매 시세' : '최근 1년 매매', short(sm), s1.length > 1 ? `최근 1년 ${s1.length}건` : `${ymText(f.from, s1[0].m)} 계약`) : cell('최근 매매', short(sd[0].p), `${ymText(f.from, sd[0].m)} 계약`));
+  if (sm === null || jm === null) grid.append(cell('집값 대비 전세금', '-', sm === null ? '최근 1년 매매가 없어 안 셌어요' : '최근 1년 전세가 없어 안 셌어요'));
   const recent = h('p', 'bs-list');
   recent.append(h('span', 'k', '최근 3년 매매'), ...sd.slice(0, 4).map((d) => h('span', 'd num', `${ymText(f.from, d.m).slice(2)} ${short(d.p)}`)), ...(sd.length > 4 ? [h('span', 'd', `외 ${sd.length - 4}건`)] : []));
   const cap = h('p', 'bs-cap', '같은 건물·같은 면적의 다른 집 거래끼리 나눈 값이에요. 층·향·수리 상태에 따라 실제 집값과 달라요.');
@@ -401,13 +427,15 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const nb = nearBox(b, b.near, opts.range ?? null, wantKids(), f.night), go = goBox(b, opts.sg);
   // 집 볼 때 체크리스트(2026-12-03 사용자 B안): 이름 바로 아래 '열기' 카드 하나 → 전체 화면
   const vc = visitCard(b.id, b.name);
+  // 조건 '매매'(2026-12-04 설계도 5단계)일 땐 '빌리면 / 사면' 카드를 이름 바로 아래로
+  const saleUp = document.documentElement.dataset.rs === '1' && b.sales.length > 0;
   if (full) {
     const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
     const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
     const more = h('h4', 'bld-more-h', '이 건물 더 보기');
     const hasMore = !!(facts || renew || b.sales.length);
-    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, vc, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, tipsBlock(), note);
-  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, vc, loanSlot, ...(nb ? [nb] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), saleBox, ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), tipsBlock(), note);
+    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, ...(saleUp ? [saleBox] : []), vc, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), ...(saleUp ? [] : [saleBox]), tipsBlock(), note);
+  } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, ...(saleUp ? [saleBox] : []), vc, loanSlot, ...(nb ? [nb] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), ...(saleUp ? [] : [saleBox]), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), tipsBlock(), note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
 }
@@ -433,8 +461,10 @@ function mountTab() {
   let fit: Map<string, NonNullable<ReturnType<typeof fitInfo>>> | null = null;
   const pick = () => {
     list = all.filter((b) => b.t === bldType());
+    const sale = document.documentElement.dataset.rs === '1';
+    if (sale) list.sort((a, c) => Number(c.sales.length > 0) - Number(a.sales.length > 0)); // 매매 있는 집 먼저(그 안은 요즘 거래 많은 순 그대로)
     fit = null;
-    if ((priceRange() || homeOn()) && f && bldType() !== 3) {
+    if (!sale && (priceRange() || homeOn()) && f && bldType() !== 3) {
       const k = rentMode().k, m = new Map<string, NonNullable<ReturnType<typeof fitInfo>>>();
       for (const b of list) { const x = fitInfo(b, k, f.span); if (x) m.set(b.id, x); }
       fit = m;
@@ -448,7 +478,7 @@ function mountTab() {
       }
     }
     const order = keys.map((k) => PRI_WORD[k]).filter(Boolean).join(' → ');
-    if (count) count.textContent = bldType() === 3 ? '원룸·다가구는 건물별 거래가 없어요' : fit ? `${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · ${order ? `${order} 순` : priceRange() ? '이 값에 많이 계약된 순' : '최근 계약 많은 순'}` : `${TYPE[bldType()]} · 요즘 거래 많은 순`;
+    if (count) count.textContent = bldType() === 3 ? '원룸·다가구는 건물별 거래가 없어요' : fit ? `${TYPE[bldType()]} ${list.length.toLocaleString('ko-KR')}곳 · ${order ? `${order} 순` : priceRange() ? '이 값에 많이 계약된 순' : '최근 계약 많은 순'}` : sale ? `${TYPE[bldType()]} · 매매 있는 집 먼저` : `${TYPE[bldType()]} · 요즘 거래 많은 순`;
   };
   // 집 구경: 출퇴근 곳(동네 찾기 ?to=)이 있으면 집마다 출퇴근 분을 이 브라우저에서 계산해 두고 줄 세우기·한 줄에 쓴다
   let place: Place | null = null, keys: ReturnType<typeof sortKeys> = [];
@@ -489,6 +519,13 @@ function mountTab() {
         t.append(name, h('span', 's', `${yr ? `${yr}년 지음 · ` : ''}${py(x.area)}평쯤${x.yr ? '' : ' · 3년 사이'}`));
         nl = homeOn() ? nearLine(b.near, place, comT.get(b.id) ?? null, keys[0], wantKids()) : null;
         v.append(document.createTextNode(x.text));
+      } else if (document.documentElement.dataset.rs === '1') {
+        // 조건 '매매'(2026-12-04 설계도 5단계): 줄 값 = 가장 최근 매매
+        const sd = b.sales.flatMap((u) => u.deals.map((d) => ({ ...d, a: u.area })));
+        t.append(name, h('span', 's', `${b.jibun} · ${TYPE[b.t]}${sd.length ? ` · 3년 매매 ${sd.length}건` : ''}`));
+        const d = sd.length ? sd.reduce((x, c) => (c.m > x.m || (c.m === x.m && c.p > x.p) ? c : x)) : null;
+        if (d) v.append(document.createTextNode(short(d.p)), h('small', '', `${ymText(f!.from, d.m)} 매매 · ${m2py(d.a)}`));
+        else v.append(h('small', '', '3년 매매 없음'));
       } else {
         // 고른 종류(월세/전세)의 가장 최근 계약을 먼저(2026-12-03 버그 찾기: 월세를 골라도 전세가 보였다). 그 종류가 없을 때만 다른 종류
         const kNow = rentMode().k, mine = kindDeals(b.units.flatMap((u) => u.deals), kNow);

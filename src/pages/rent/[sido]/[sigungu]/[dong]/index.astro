@@ -74,30 +74,33 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <PlaceBar levels={rentPlace(sido, a.sigungu, dong)} />
   {/* 동네 찾기 '이 동네 집 구경하기'로 왔을 때(?home=1) 말하듯 한 문장 + 담은 동네 탭(home-head.ts). 그때는 동 요약·탭을 숨김 */}
   {bs.many > 0 && <div class="home-head" data-home-head data-code={code ?? ''} data-dong={dong} hidden></div>}
-  <h1 class="v-h1 home-sr">{place} <span class="rt-v">빌라 </span><span class="rt-o">오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span>전월세</h1>
+  <h1 class="v-h1 home-sr">{place} <span class="rt-v">빌라 </span><span class="rt-o">오피스텔 </span><span class="rt-a">아파트 </span><span class="rt-h">원룸·다가구 </span><span class="rs-off">전월세</span><span class="rs-on">매매</span></h1>
   <Near class="mt-2 home-hide" tool="rent" />
   <RentMode class="mt-3 home-hide" />
   {/* 동 요약: 건물을 고르면 접는다(html.bld-on, rent-bld.ts. 2026-12-01 사용자 '건물 골랐으면 이건 안 보여 줘도') */}
   {/* 유형별 거래 수: 전에 고른 유형이 이 동에 없으면 있는 유형으로 바꾸고 알린다(v2-rent-mode.ts, 2026-12-03 버그 찾기 28번 송도동 빌라 빈 지도) */}
   <div class="dong-top home-hide" data-dong-code={code ?? undefined} data-rt-n={`${a.byType.villa?.n ?? 0},${a.byType.officetel?.n ?? 0},${a.byType.apt?.n ?? 0},${a.byType.house?.n ?? 0}`} data-dong-name={dong}>
   <RentAnswer a={a} compare={{ v: cmp('villa'), o: cmp('officetel'), a: cmp('apt'), h: cmp('house') }} />
-  <RentHouseLine a={a} />
-  {/* 흐름·전세가율·재계약은 한 상자에 줄로(2026-12-01 사용자 '조금 정신없어') */}
-  <div class="dong-more">
-  {/* 재계약을 맨 앞으로(2026-12-04 '꼭 필요한 것' ⑤: 간판 숫자 먼저) */}
-  <RentRenew a={a} name={dong} />
-  {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
-  <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
-  </div>
+  <div class="rs-off"><RentHouseLine a={a} /></div>
+  {/* 2026-12-04 설계도 5단계: 재계약·3년 흐름·전세가율 접힘 셋은 답 카드 '오른 폭' 한 줄로 줄이고, 접힘은 '시세' 탭 맨 위로 옮김 */}
+  {/* 처음이라면 · 집 공부(설계도 0장: 폰 집 공부 자리) */}
+  <a class="v-first" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
   </div>
   <div class="home-hide"><Tabs tabs={tabs} label={`${dong} 전월세 보기`} /></div>
   <section id="tab-sise" role="tabpanel" class="v-panel" hidden={bs.many > 0}>
     <h2 class="sr-only">{dong} 시세</h2>
+    <div class="dong-more">
+    <RentRenew a={a} name={dong} />
+    {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
+    <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
+    </div>
     <RentRange a={a} />
     {bs.many > 0 && <RentBusy file={file} dong={dong} />}
     <p class="v-cap">넓이별 시세</p>
     <RentBands a={a} />
     <div class="v-folds" style="margin-top:12px"><Fold title="계약 정보"><RentQuarters a={a} /></Fold></div>
+    {/* 맨 위 답·시세 탭과 같은 숫자라 맨 아래에서 시세 탭 안으로 옮김(2026-12-04 설계도 5단계). 글은 그대로 있어 검색엔 읽힘 */}
+    <div class="v-folds"><Fold title="숫자로 한눈에 정리"><RentSummary a={a} place={place} parent={sg} parentName={a.sigunguName} /></Fold></div>
   </section>
   {bs.many > 0 && (
     <section id="tab-bld" role="tabpanel" class="v-panel">
@@ -128,8 +131,6 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
       <a href={x.href} class="v-tool" data-t={x.k}><span class="ic" aria-hidden="true"><Icon name={x.ic} size={22} /></span><span class="t"><b>{x.t}</b><span>{x.s}</span></span><Icon name="chevron-right" size={18} class="chev" /></a>
     ))}</div>
   </>}
-  {/* 맨 위 답·시세 탭과 같은 숫자라 접어 둠(2026-12-04 '꼭 필요한 것' ⑤). 글은 그대로 있어 검색엔 읽힘 */}
-  <div class="v-folds"><Fold title="숫자로 한눈에 정리"><RentSummary a={a} place={place} parent={sg} parentName={a.sigunguName} /></Fold></div>
   <div class="v-folds"><RentNotes /></div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 전월세 지도`} />}
