@@ -21,6 +21,7 @@ async function page(no: number): Promise<{ items: any[]; total: number }> {
         const body = j?.response?.body, head = j?.response?.header;
         if (head && head.resultCode && head.resultCode !== '00') throw new Error(`응답 코드 ${head.resultCode} ${head.resultMsg}`);
         const it = body?.items; const items = Array.isArray(it) ? it : Array.isArray(it?.item) ? it.item : it?.item ? [it.item] : [];
+        if (!items.length) console.log(`빈 응답 내용: ${hide(t.slice(0, 400))}`);
         return { items, total: Number(body?.totalCount ?? 0) };
       }
       console.log(`HTTP ${r.status} ${hide(t.slice(0, 200))}`);
