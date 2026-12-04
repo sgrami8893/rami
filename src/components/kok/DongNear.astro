@@ -27,7 +27,7 @@ const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
       {hasMr && (
         <li data-kn-rent>
           <span class="i"><Icon name="wallet" size={18} /></span>
-          <div class="x"><p class="l" data-kn-rl>내 월세와 견주기</p><p class="v" data-kn-rv>내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요</p><p class="s" data-kn-rs hidden></p></div>
+          <div class="x"><p class="l" data-kn-rl>내 월세와 견주기</p><p class="v" data-kn-rv>내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요</p><p class="s" data-kn-rs hidden></p><p class="s kn-new" data-kn-new hidden></p></div>
           <button type="button" class="go" data-kn-rent-go aria-expanded="false" aria-controls="kn-form">넣기</button>
         </li>
       )}
@@ -64,3 +64,4 @@ const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
     <details class="kok-fold mt-2"><summary>이렇게 셌어요</summary><p class="kok-note">한 달 값은 최근 12개월 같은 종류·넓이 집의 보통 월세에 보통 보증금 × 연 {RATE}% ÷ 12(법정 전환율 상한)를 더한 값이에요. 걸어서 10분은 직선 약 {WALK10_M}m(길을 돌아가는 것까지 어림), 공원은 경계까지 잰 거리예요. 지금 여는 곳은 공개된 운영시간으로 셌고, 병원은 밤·휴일에도 여는 곳만 자료에 있어요. 공원 경계·천 물길은 OpenStreetMap(© OpenStreetMap 기여자)과 전국도시공원정보표준데이터예요.</p></details>
   </section>
 )}
+

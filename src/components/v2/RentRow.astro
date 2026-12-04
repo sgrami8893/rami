@@ -9,15 +9,20 @@ const x = modeVals(a);
 const KIND_NOTE: Record<string, string> = { vj: '빌라 전세', vw: '빌라 월세', oj: '오피스텔 전세', ow: '오피스텔 월세', aj: '아파트 전세', aw: '아파트 월세', hj: '원룸·다가구 전세', hw: '원룸·다가구 월세' };
 const na = a.byType.apt?.n ?? 0, nh = a.byType.house?.n ?? 0;
 const FEW = 20;
+// 지도 '재계약' 보기(2026-12-04): 같은 집 재계약 오른 폭(가운데 값, 10건부터). data-r{mode}=값, data-rn{mode}=건수(정렬용)
+const RT = { v: 'villa', o: 'officetel', a: 'apt', h: 'house' } as const;
+const rnOf = (m: string) => { const d = a.byType[RT[m[0] as keyof typeof RT]]?.renew?.[m[1] === 'j' ? 'jeonse' : 'wolse']; return d && d.n >= 10 ? d : null; };
+const rdata = Object.fromEntries(MODES.flatMap((m) => { const d = rnOf(m); return [[`data-r${m}`, d ? d.median : ''], [`data-rn${m}`, d ? d.n : 0]]; }));
 ---
-<div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-vhj={modeNum('hj', x)} data-vhw={modeNum('hw', x)} data-dvw={x.vw?.dep ?? ''} data-dow={x.ow?.dep ?? ''} data-daw={x.aw?.dep ?? ''} data-dhw={x.hw?.dep ?? ''} data-na={na} data-nh={nh} data-key={mapKey ?? a.dong ?? a.sigungu}>
+<div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-vhj={modeNum('hj', x)} data-vhw={modeNum('hw', x)} data-dvw={x.vw?.dep ?? ''} data-dow={x.ow?.dep ?? ''} data-daw={x.aw?.dep ?? ''} data-dhw={x.hw?.dep ?? ''} data-na={na} data-nh={nh} data-key={mapKey ?? a.dong ?? a.sigungu} {...rdata}>
   <div class="t">
     {href ? <a class="n" href={href}>{name}</a> : <span class="n">{name}</span>}
     {/* 2026-12-01 사용자 '그저 데이터인지 진짜 원하는 건지': 줄마다 '거래 11,776건' 대신, 거래가 적어 값이 흔들릴 때만 알려 준다 */}
     {(sub || pre || a.n < FEW || na < FEW || nh < FEW) && <span class="s">{sub ?? <>{pre}{a.n < FEW && <span class="rt-va">{pre ? ' · ' : ''}거래가 적어 참고만 해 주세요</span>}{na < FEW && <span class="rt-a">{pre ? ' · ' : ''}거래가 적어 참고만 해 주세요</span>}{nh < FEW && <span class="rt-h">{pre ? ' · ' : ''}거래가 적어 참고만 해 주세요</span>}</>}</span>}
   </div>
   <div class="val">
-    {MODES.map((m) => { const t = modeText(m, x); return <span class={`rm-${m}`}>{t ?? <span class="text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-3">거래 적음</span>}<span class="sr-only"> {KIND_NOTE[m]} 시세</span></span>; })}
+    {MODES.map((m) => { const d = rnOf(m); return <span class={`rv rm-${m}`}>{d ? <>{d.median === 0 ? '그대로' : `${d.median > 0 ? '+' : ''}${d.median}%`}<small class="rv-n"> {d.n}건</small></> : <span class="text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-3">재계약 적음</span>}<span class="sr-only"> {KIND_NOTE[m]} 재계약하면 오른 폭</span></span>; })}
+    {MODES.map((m) => { const t = modeText(m, x); return <span class={`pv rm-${m}`}>{t ?? <span class="text-[length:calc(15px*var(--fs,1))] font-semibold text-ink-3">거래 적음</span>}<span class="sr-only"> {KIND_NOTE[m]} 시세</span></span>; })}
   </div>
   {href && <Icon name="chevron-right" size={18} class="chev" />}
 </div>

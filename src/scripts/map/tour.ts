@@ -15,13 +15,19 @@ const KIND: Record<TourPt['k'], string> = { market: '시장', park: '공원', si
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
 /** circle: 걸어서 10분 원(2026-12-03) · dots: 지금 닫힌 곳(이름 없이 회색 점) · polys: 공원 경계(옅은 초록) · home: 원 가운데 '여기' 핀 글자 */
 export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number;
-  circle?: { c: [number, number]; r: number; t: string }; dots?: [number, number][]; polys?: [number, number][][]; home?: string; fit?: 'circle' };
+  circle?: { c: [number, number]; r: number; t: string }; dots?: [number, number][]; polys?: [number, number][][]; home?: string; fit?: 'circle';
+  /** homeAt: 원 없이 '여기' 글자를 놓을 자리 · dash: 선을 점선으로(길이 아니라 방향만, 하루 카드 2026-12-04) */
+  homeAt?: [number, number]; dash?: boolean };
 
 let cur: TourView | null = null;
 // 걸어서 10분 원의 약국·병원 아이콘(2026-12-03)
 const EXTRA_IC: Record<string, string> = {
   pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
   clinic: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  // 하루 카드 지도(2026-12-04): 출퇴근 곳·막차 역·응급실
+  work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+  train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/><path d="m8 21 2-4M16 21l-2-4"/>',
+  er: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
 };
 export const tourNow = () => cur;
 /** 둘러보기 핀 켜기(null이면 끄기). 지도가 아직 없으면 붙을 때 그린다 */
@@ -77,8 +83,9 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
       L.marker([v.circle.c[0] + v.circle.r / 111_320, v.circle.c[1]], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-rt">${esc(v.circle.t)}</span>` }) }).addTo(group);
     }
     for (const d of v.dots ?? []) L.circleMarker(d, { radius: 4.5, interactive: false, stroke: false, fillColor: '#9AA3AD', fillOpacity: 0.9 }).addTo(group);
-    if (v.home && v.circle) L.marker(v.circle.c, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
-    for (const ln of v.lines ?? []) L.polyline(ln, { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
+    const hAt = v.circle?.c ?? v.homeAt;
+    if (v.home && hAt) L.marker(hAt, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'tp-wrap', iconSize: [0, 0], html: `<span class="tp-home">${esc(v.home)}</span>` }) }).addTo(group);
+    for (const ln of v.lines ?? []) L.polyline(ln, v.dash ? { className: 'tp-line tp-dash', interactive: false, color: '#3B7366', weight: 3, opacity: 0.9, dashArray: '1 8', lineCap: 'round' } : { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
       // 핀을 누르면 바로 바깥(카카오맵)으로 나가지 않고 우리 카드부터(2026-12-03 사용자). 길찾기는 카드 안 작은 링크
       const kind = p.kind ?? KIND[p.k];
