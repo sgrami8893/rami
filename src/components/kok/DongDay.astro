@@ -4,11 +4,16 @@
 // 걸어서 가는 천·공원, 월세 가운데 값, 재계약 오른 폭. 판정·추천 말 없음, 사실 숫자만.
 // 모양은 하루 시간 띠(2026-12-03 사용자 시안 A 선택).
 import { dayRows, type DayProps } from '../../lib/dong-day.ts';
+import { youthFor } from '../../lib/youth.ts';
 
 type Props = DayProps;
 const { a } = Astro.props;
 const dong = a.dong!;
 const { rows, kid } = dayRows(Astro.props);
+// 청년이라면(2026-12-04 사용자 선택): 이 시·도·시군구 청년 주거 지원, 시군구 것·지금 신청 중 먼저
+const youth = youthFor(a.sido, Astro.props.code?.slice(0, 5) ?? null);
+const yTop = youth.slice(0, 5), yMore = youth.slice(5);
+const yWho = ({ seoul: '서울시', gyeonggi: '경기도', incheon: '인천시' } as Record<string, string>)[a.sido] + (youth.some((y) => y.local) ? `·${a.sigunguName}` : '');
 const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
 {rows.length >= 4 && (
@@ -26,13 +31,28 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
         {kid.ks && <p class="s">{kid.ks}</p>}
       </details>
     )}
+    {youth.length > 0 && (
+      <details class="dkid dyo" data-fold="kk-youth-open">
+        <summary>청년이라면</summary>
+        <p class="s">{yWho} 청년 주거 지원 {youth.length}개{youth.some((y) => y.open) && ` · 지금 신청 중 ${youth.filter((y) => y.open).length}개`}</p>
+        <ul class="ylist">
+          {yTop.map((y) => <li><a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a><span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}
+        </ul>
+        {yMore.length > 0 && (
+          <details class="ymore"><summary>{yMore.length}개 더 보기</summary>
+            <ul class="ylist">{yMore.map((y) => <li><a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a><span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}</ul>
+          </details>
+        )}
+        <p class="s">받을 수 있는지는 소득·나이 조건이 달라 공고에서 확인하세요. 나라 지원(버팀목 대출·청년 월세 등)은 <a href="https://www.myhome.go.kr" target="_blank" rel="noopener">마이홈포털<span class="sr-only">(새 창)</span></a>에 모여 있어요. 자료: 온통청년</p>
+      </details>
+    )}
     <p class="dday-n">거리·시간은 {dong} 가운데(집이 모인 곳)에서 잰 실제 기록이에요. 집마다 달라요.</p>
   </section>
 )}
 <script>
   // 펼친 상태를 이 기기에 기억(묻는 창 없이)
-  const K = 'kk-kid-open';
-  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-kid]')) {
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-kid], details[data-fold]')) {
+    const K = d.dataset.fold ?? 'kk-kid-open';
     try { if (localStorage.getItem(K) === '1') d.open = true; } catch {}
     d.addEventListener('toggle', () => { try { localStorage.setItem(K, d.open ? '1' : '0'); } catch {} });
   }
@@ -45,6 +65,13 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .dkid[open] summary::after { transform: rotate(90deg); }
   .dkid .v { margin-top: 2px; }
   .dkid .kv { margin-top: 8px; }
+  .dyo .ylist { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 6px; }
+  .dyo .ylist li { display: flex; flex-direction: column; gap: 1px; }
+  .dyo .ylist a { font-size: 14.5px; font-weight: 700; color: #1F2A27; text-decoration: underline; text-decoration-color: #B7CEC8; text-underline-offset: 3px; }
+  .dyo .yw { font-size: 12.5px; color: #6B7280; }
+  .dyo .yw.on { color: #3B7366; font-weight: 700; }
+  .dyo .ymore summary { cursor: pointer; font-size: 13px; color: #3B7366; min-height: 32px; display: inline-flex; align-items: center; }
+  .dyo .s a { color: #3B7366; }
   .dday { margin: 14px 0 6px; padding: 16px 18px 12px; border-radius: 16px; background: #F3F7F5; border: 1px solid #DCE6E3; }
   .dday-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; margin-bottom: 10px; }
   .dday-n { margin-top: 8px; font-size: 12px; color: #6B7280; }
