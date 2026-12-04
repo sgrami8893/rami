@@ -38,6 +38,6 @@ export function youthFor(sido: string, sgg: string | null, today = new Date(Date
     const w = when(r[8], today);
     const lo = Number(r[10]), hi = Number(r[11]);
     const age = lo > 0 && hi > 0 && hi <= 45 ? `만 ${lo}~${hi}세` : '';
-    return { name: clean(r[1]), kind: r[2], when: w.t, open: w.open, age, url: r[9] || `https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/${r[0]}`, local: local(r) };
+    return { name: clean(r[1]), kind: r[2], when: w.t, open: w.open, age, url: /^https?:\/\//.test(r[9]) ? r[9] : '', local: local(r) };
   }).sort((a, b) => Number(b.local) - Number(a.local) || Number(b.open) - Number(a.open) || Number(b.kind.startsWith('전월세')) - Number(a.kind.startsWith('전월세')));
 }

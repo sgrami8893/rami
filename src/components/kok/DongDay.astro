@@ -13,6 +13,8 @@ const { rows, kid } = dayRows(Astro.props);
 // 청년이라면(2026-12-04 사용자 선택): 이 시·도·시군구 청년 주거 지원, 시군구 것·지금 신청 중 먼저
 const youth = youthFor(a.sido, Astro.props.code?.slice(0, 5) ?? null);
 const yTop = youth.slice(0, 5), yMore = youth.slice(5);
+// '집 공부' 칸의 지역 청년 주거 지원 화면(다른 작업에서 만듦)이 있을 때만 이어 준다
+const yStudy = Object.keys(import.meta.glob('../../lib/study-youth.ts')).length > 0 ? `/guide/study/local-youth-support/?sido=${a.sido}` : null;
 const yWho = ({ seoul: '서울시', gyeonggi: '경기도', incheon: '인천시' } as Record<string, string>)[a.sido] + (youth.some((y) => y.local) ? `·${a.sigunguName}` : '');
 const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
@@ -36,13 +38,14 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
         <summary>청년이라면</summary>
         <p class="s">{yWho} 청년 주거 지원 {youth.length}개{youth.some((y) => y.open) && ` · 지금 신청 중 ${youth.filter((y) => y.open).length}개`}</p>
         <ul class="ylist">
-          {yTop.map((y) => <li><a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a><span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}
+          {yTop.map((y) => <li>{y.url ? <a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a> : <b>{y.name}</b>}<span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}
         </ul>
         {yMore.length > 0 && (
           <details class="ymore"><summary>{yMore.length}개 더 보기</summary>
-            <ul class="ylist">{yMore.map((y) => <li><a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a><span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}</ul>
+            <ul class="ylist">{yMore.map((y) => <li>{y.url ? <a href={y.url} target="_blank" rel="noopener">{y.name}<span class="sr-only">(새 창)</span></a> : <b>{y.name}</b>}<span class:list={['yw', { on: y.open }]}>{[y.when, y.age].filter(Boolean).join(' · ')}</span></li>)}</ul>
           </details>
         )}
+        {yStudy && <p class="ystudy"><a href={yStudy}>청년 주거 지원이 뭔지 쉽게 알아보기 ›</a></p>}
         <p class="s">받을 수 있는지는 소득·나이 조건이 달라 공고에서 확인하세요. 나라 지원(버팀목 대출·청년 월세 등)은 <a href="https://www.myhome.go.kr" target="_blank" rel="noopener">마이홈포털<span class="sr-only">(새 창)</span></a>에 모여 있어요. 자료: 온통청년</p>
       </details>
     )}
@@ -67,11 +70,14 @@ const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:3
   .dkid .kv { margin-top: 8px; }
   .dyo .ylist { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 6px; }
   .dyo .ylist li { display: flex; flex-direction: column; gap: 1px; }
+  .dyo .ylist b { font-size: 14.5px; font-weight: 700; color: #1F2A27; }
   .dyo .ylist a { font-size: 14.5px; font-weight: 700; color: #1F2A27; text-decoration: underline; text-decoration-color: #B7CEC8; text-underline-offset: 3px; }
   .dyo .yw { font-size: 12.5px; color: #6B7280; }
   .dyo .yw.on { color: #3B7366; font-weight: 700; }
   .dyo .ymore summary { cursor: pointer; font-size: 13px; color: #3B7366; min-height: 32px; display: inline-flex; align-items: center; }
   .dyo .s a { color: #3B7366; }
+  .dyo .ystudy { margin: 6px 0 2px; }
+  .dyo .ystudy a { font-size: 13.5px; font-weight: 700; color: #3B7366; display: inline-flex; align-items: center; min-height: 32px; }
   .dday { margin: 14px 0 6px; padding: 16px 18px 12px; border-radius: 16px; background: #F3F7F5; border: 1px solid #DCE6E3; }
   .dday-h { font-size: calc(18px * var(--fs, 1)); font-weight: 800; color: #1B1F26; margin-bottom: 10px; }
   .dday-n { margin-top: 8px; font-size: 12px; color: #6B7280; }

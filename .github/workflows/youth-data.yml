@@ -41,15 +41,6 @@ jobs:
             sleep 10
           done
           exit 1
-      # 임시(시험용 PR에서만): 받은 기록을 PR 브랜치에 남겨 칸 이름·양을 본다. 병합 전에 이 단계를 지운다
-      - name: 기록 남기기(시험)
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          git config user.name "dongnekokkok-data-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p tmp-probe && cp youth.log tmp-probe/youth.log
-          git add -f tmp-probe/youth.log && git commit -q -m "[CF-Pages-Skip] 청년 정책 받기 기록(시험)" || exit 0
-          for i in 1 2 3; do git pull -q --rebase origin "${{ github.head_ref }}" && git push -q origin "HEAD:${{ github.head_ref }}" && exit 0; sleep 10; done
       - name: 요약
         if: always()
         run: |
