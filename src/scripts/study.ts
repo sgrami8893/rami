@@ -23,22 +23,54 @@ export function initStudyIndex() {
   const root = document.querySelector<HTMLElement>('[data-study-index]');
   if (!root) return;
   markSeen(root);
+  const done = new Set(read(KEY));
   // 처음 10걸음 진행(kk-first 도장 수)
   const f = q<HTMLAnchorElement>(root, '.sd-first');
-  if (f) {
-    const all = Number(f.dataset.firstN || 10), n = Math.min(all, read('kk-first').length);
-    q(f, '.sd-bar i')!.style.width = `${(n / all) * 100}%`;
-    q(f, '.sd-first-n')!.textContent = n ? `${n}/${all}` : '시작';
-  }
-  // 폰: 장마다 두 질문만, 'N개 더 보기'로 펼침(PC는 CSS로 늘 다 보임)
+  if (f) { const all = Number(f.dataset.firstN || 10), n = Math.min(all, read('kk-first').length); q(f, '.sd-first-n')!.textContent = n ? ` · ${n}/${all}` : ''; }
+  // 때 고르기(탭): 카드마다 봤어요/지금 볼 차례, 진행 고리
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-sit]')];
+  const paths = [...root.querySelectorAll<HTMLElement>('[data-path]')];
+  paths.forEach((p) => {
+    const cards = [...p.querySelectorAll<HTMLAnchorElement>('.sd-cd')];
+    const n = cards.filter((a) => done.has(a.dataset.slug!)).length;
+    const nx = cards.find((a) => !done.has(a.dataset.slug!));
+    cards.forEach((a) => {
+      const on = done.has(a.dataset.slug!), s = a.querySelector('.sd-cd-s')!, go = a.querySelector('.sd-cd-go')!;
+      a.classList.toggle('is-seen', on); a.classList.toggle('is-next', a === nx && n > 0);
+      s.textContent = on ? ' · 봤어요' : a === nx && n > 0 ? ' · 지금 볼 차례' : '';
+      go.textContent = on ? '다시 보기 ›' : '1분 보기 ›';
+    });
+    const ring = q(p, '.sd-ring');
+    if (ring) { ring.style.setProperty('--p', `${(n / cards.length) * 100}%`); q(ring, 'span')!.textContent = `${n}/${cards.length}`; }
+    const pn = q(p, '.sd-path-n'); if (pn && n) pn.textContent = `${cards.length}장 중 ${n}장 봤어요`;
+  });
+  const pick = (key: string, focus = false) => {
+    tabs.forEach((t) => { const on = t.dataset.sit === key; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+    paths.forEach((p) => { p.hidden = p.dataset.path !== key; });
+    try { localStorage.setItem('kk-study-sit', key); } catch { /* 무시 */ }
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t.dataset.sit!));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length].dataset.sit!, true); }
+    });
+  });
+  // 주소 #s-… 는 그 때, 아니면 지난번에 고른 때
+  const hash = decodeURIComponent(location.hash.slice(1));
+  let last = ''; try { last = localStorage.getItem('kk-study-sit') || ''; } catch { /* 무시 */ }
+  const want = hash.startsWith('s-') ? hash.slice(2) : last;
+  if (tabs.some((t) => t.dataset.sit === want)) pick(want); else pick(tabs[0]?.dataset.sit ?? '');
+  // 모든 질문(9장 목차)은 접어 두고, #ch-… 나 '목차로 모두 보기'로 오면 펼친다
+  const all = q<HTMLDetailsElement>(root, '.sd-all');
+  root.querySelector('[data-open-all]')?.addEventListener('click', () => { if (all) all.open = true; });
   root.querySelectorAll<HTMLButtonElement>('.sd-more').forEach((b) => b.addEventListener('click', () => {
     const sec = b.closest('.sd-ch')!; const open = sec.classList.toggle('is-open');
     b.setAttribute('aria-expanded', String(open));
     b.textContent = open ? '접기' : `${sec.querySelectorAll('.sd-x').length}개 더 보기`;
   }));
-  // 주소에 #ch-… 로 오면 그 장을 펼쳐 둔다
-  const h = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  if (h?.classList.contains('sd-ch')) h.querySelector<HTMLButtonElement>('.sd-more')?.click();
+  const h = hash.startsWith('ch-') ? document.getElementById(hash) : null;
+  if (h && all) { all.open = true; h.querySelector<HTMLButtonElement>('.sd-more')?.click(); requestAnimationFrame(() => h.scrollIntoView()); }
 }
 
 function ox(root: HTMLElement) {

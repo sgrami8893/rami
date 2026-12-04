@@ -593,6 +593,43 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+
+/** 첫 화면 '지금 어떤 때인가요?'(2026-12-04 사용자 "10개 목록 보이니 누르기도 싫던데" → A안 내 상황부터).
+ *  때마다 질문 몇 개를 카드로, 카드마다 사실 한 줄(hook)을 먼저 보여 준다. 숫자 hook은 페이지가 빌드 때 채운다({renew}). */
+export type SituationKey = 'first' | 'renew' | 'leave' | 'buy';
+export interface Situation { key: SituationKey; name: string; hook: string; items: { slug: string; tag: string; hook: string }[] }
+export const SITUATIONS: Situation[] = [
+  { key: 'first', name: '처음 계약해요', hook: '대항력은 전입신고한 날이 아니라 <b>다음 날 0시</b>부터', items: [
+    { slug: 'market-price', tag: '시세', hook: '정해진 시세는 없어요. 실제 거래를 줄 세운 <b>가운데 값</b>이에요' },
+    { slug: 'registry-read', tag: '서류', hook: '갑구에서 <b>주인</b>, 을구에서 <b>빚</b>을 찾아요' },
+    { slug: 'priority-rights', tag: '지키기', hook: '전입신고한 날이 아니라 <b>다음 날 0시</b>부터예요' },
+    { slug: 'brokerage-fee', tag: '돈', hook: '보증금 500만·월세 40만이면 상한 <b>16만 5천 원</b>' },
+    { slug: 'deposit-insurance', tag: '지키기', hook: 'HUG·HF·SGI서울보증 <b>세 곳</b>에서 다뤄요' },
+    { slug: 'youth-rent-support', tag: '지원', hook: '월 최대 <b>20만 원</b>, 최대 24개월(2026년 공고)' },
+  ] },
+  { key: 'renew', name: '재계약 앞둬요', hook: '재계약 <b>{renewSame}%</b>는 금액이 그대로였어요', items: [
+    { slug: 'renew-how-much', tag: '오른 폭', hook: '갱신요구권을 쓰면 <b>5%</b>까지. 실제로는 {renewSame}%가 그대로' },
+    { slug: 'renewal-right', tag: '권리', hook: '끝나기 <b>6~2개월 전</b>, 한 번 쓸 수 있어요' },
+    { slug: 'implicit-renewal', tag: '말 없이', hook: '아무 말 없으면 <b>같은 조건 2년</b>' },
+    { slug: 'leave-early', tag: '중간에', hook: '갱신된 계약은 알리고 <b>3개월 뒤</b> 끝나요' },
+    { slug: 'repairs', tag: '수리', hook: '살 수 있게 유지할 책임은 <b>집주인</b>에게' },
+    { slug: 'rent-tax-credit', tag: '돈', hook: '월세 세액공제엔 <b>집주인 동의가 필요 없어요</b>' },
+  ] },
+  { key: 'leave', name: '이사 나가요', hook: '끝나기 <b>2개월 전</b>까지 말 안 하면 2년 연장', items: [
+    { slug: 'tell-landlord', tag: '알리기', hook: '끝나기 <b>2개월 전</b>까지, 날짜가 남게' },
+    { slug: 'deposit-not-returned', tag: '돌려받기', hook: '<b>임차권등기</b>를 마치면 이사해도 권리가 남아요' },
+    { slug: 'restore-on-leave', tag: '원상복구', hook: '살면서 <b>자연히 낡은 것</b>까지는 아니에요' },
+    { slug: 'leave-early', tag: '중간에', hook: '처음 계약 기간엔 <b>합의</b>가 필요해요' },
+  ] },
+  { key: 'buy', name: '처음 사 봐요', hook: '집값 말고 <b>취득세·중개보수·등기비</b>가 더 들어요', items: [
+    { slug: 'buy-total-cost', tag: '드는 돈', hook: '<b>취득세·중개보수·등기 비용</b>이 더 들어요' },
+    { slug: 'buy-real-price', tag: '실거래', hook: '국토부 실거래가 공개시스템, 우리 지도 <b>매매 칸</b>도 같은 자료' },
+    { slug: 'buy-registry', tag: '서류', hook: '파는 사람이 <b>진짜 주인</b>인지 등기부로 봐요' },
+    { slug: 'buy-ltv-dsr', tag: '대출 규칙', hook: '빌릴 수 있는 돈을 정하는 <b>두 잣대</b>' },
+    { slug: 'buy-subscription', tag: '청약', hook: '새 아파트 분양받을 사람을 정하는 방법, <b>청약홈</b>' },
+  ] },
+];
+
 export const lessonsOf = (k: ChapterKey) => LESSONS.filter((l) => l.ch === k);
 export const lessonHref = (l: Lesson) => l.href ?? studyPath(l.slug);
 /** 화면이 있는 질문(이미 있는 글로 가는 것 빼고) */
