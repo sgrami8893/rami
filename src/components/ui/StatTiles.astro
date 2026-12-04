@@ -12,8 +12,8 @@ const grid = cols === 4 ? 'grid-cols-2 sm:grid-cols-4' : cols === 3 ? 'grid-cols
     const body = (
       <>
         <span class={`block text-cap ${t.tone === 'ok' ? 'text-ok' : 'text-ink-3'}`}>{t.label}</span>
-        <span class="mt-0.5 block text-[length:calc(20px*var(--fs,1))] font-bold leading-tight text-ink tabular-nums">{t.value.split(' / ').map((v, i) => <>{i > 0 && ' / '}<span class="num inline-block">{v}</span></>)}</span>
-        {t.sub && <span class={`mt-1 block text-[length:calc(14px*var(--fs,1))] leading-snug tabular-nums ${t.href ? 'font-semibold text-brand' : 'text-ink-2'}`}>{t.sub}</span>}
+        <span class="mt-0.5 block text-[length:var(--text-h2)] font-bold leading-tight text-ink tabular-nums">{t.value.split(' / ').map((v, i) => <>{i > 0 && ' / '}<span class="num inline-block">{v}</span></>)}</span>
+        {t.sub && <span class={`mt-1 block text-[length:var(--text-cap)] leading-snug tabular-nums ${t.href ? 'font-semibold text-brand' : 'text-ink-2'}`}>{t.sub}</span>}
       </>
     );
     return (

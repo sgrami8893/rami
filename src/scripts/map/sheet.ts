@@ -12,7 +12,7 @@ import { LG, reduced } from './base.ts';
 export type SheetState = 'peek' | 'half' | 'full' | 'card';
 
 export const sheetOn = () => document.documentElement.classList.contains('msheet');
-export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || location.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
+export const sheetWanted = () => !LG.matches && (document.documentElement.dataset.home === '1' || document.documentElement.dataset.dong === '1' || location.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(document.documentElement.dataset.tool ?? ''));
 
 type Opts = { signal: AbortSignal; settle: (s: SheetState) => void; initial: () => SheetState };
 
@@ -102,9 +102,12 @@ export function mountSheet(o: Opts) {
   document.addEventListener('click', (e) => {
     if (!sheetOn() || !(e.target as Element).closest?.('#sh-toggle')) return;
     html.classList.add('sh-swap'); window.setTimeout(() => html.classList.remove('sh-swap'), 200);
+    // 뒤로 가기로 목록을 닫는다(2026-12-04 설계도 3-10 #9): 목록으로 갈 때 주소가 같은 기록 한 칸, 버튼으로 지도로 돌아오면 그 칸을 거둔다
+    if (state === 'full' && history.state?.kkList) { set('peek'); history.back(); return; }
     set(state === 'full' ? 'peek' : 'full');
-    if (state === 'full') main().scrollTop = 0;
+    if (state === 'full') { main().scrollTop = 0; history.pushState({ ...(history.state ?? {}), kkList: 1 }, ''); }
   }, sig);
+  addEventListener('popstate', () => { if (sheetOn() && state === 'full' && !history.state?.kkList) set('peek'); }, sig);
   // 키보드(Tab)로 본문 안(위치 줄·손잡이 밖)에 들어가면 펼쳐서 보이게. 터치·스크립트가 옮긴 초점은 그대로
   let kb = false;
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab') kb = true; }, sig);

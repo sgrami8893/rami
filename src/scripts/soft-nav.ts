@@ -102,12 +102,13 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   // 머리말 도구 메뉴의 '지금 도구' 표시와 문서 정보
   // 홈('/')은 어느 도구도 아님(전월세로 떨어지면 안 됨: 2026-11-26 맥락 이탈 점검)
   // 메뉴 세 곳(PC 세로 메뉴·시트 탭·폰 메뉴 줄)의 '지금' 표시는 새 화면 HTML 것을 그대로 옮긴다(약국·화장실도 '생활 지도'로, 2026-12-01)
-  for (const sel of ['.v-tools a', '.v-tab a']) {
+  for (const sel of ['.v-tools a', '.v-tab a', '.v-rail-end a']) {
     const mine = [...document.querySelectorAll<HTMLAnchorElement>(sel)], theirs = [...doc.querySelectorAll<HTMLAnchorElement>(sel)];
     mine.forEach((a, i) => { const c = theirs[i]?.getAttribute('aria-current'); if (c) a.setAttribute('aria-current', c); else a.removeAttribute('aria-current'); });
   }
   document.documentElement.dataset.tool = doc.documentElement.dataset.tool ?? '';
   if (doc.documentElement.dataset.home) document.documentElement.dataset.home = doc.documentElement.dataset.home; else delete document.documentElement.dataset.home;
+  if (doc.documentElement.dataset.dong) document.documentElement.dataset.dong = doc.documentElement.dataset.dong; else delete document.documentElement.dataset.dong;
   // 검색 시트는 본문 밖이라 새 화면의 도구로 맞춰 준다(주차장 화면 검색이 전월세 우선으로 남지 않게)
   const sheet = document.getElementById('v-sheet'), nsheet = doc.getElementById('v-sheet');
   if (sheet) sheet.dataset.tool = nsheet?.dataset.tool ?? '';
@@ -122,7 +123,8 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   // 빌드가 부품 스타일을 파일(<link rel=stylesheet>)로 뺐을 때도 같게: 없던 파일만 붙인다(2026-12-02 첫 화면→동 화면 '걸어서 닿는 생활'이 모양 없이 나옴)
   const links = new Set([...document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((x) => x.href));
   for (const ln of doc.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) { const h = new URL(ln.getAttribute('href') ?? '', url).href; if (!links.has(h)) { const n = document.importNode(ln, true) as HTMLLinkElement; n.href = h; document.head.append(n); } }
-  if (push) history.pushState({ soft: 1, depth }, '', url.href);
+  // 카드·목록 화면이 열려 있던 기록 칸(주소 같음, shell.ts kkCard·sheet.ts kkList)은 새 화면으로 바꿔 끼운다: 안 그러면 뒤로 가기 한 번이 헛돈다
+  if (push) { if (history.state?.kkCard || history.state?.kkList) history.replaceState({ soft: 1, depth }, '', url.href); else history.pushState({ soft: 1, depth }, '', url.href); }
   // 지도를 움직여 가운데 동네가 바뀐 경우(quiet): 주소만 바꿔 두고(뒤로 가기 기록은 쌓지 않음) 초점·스크롤·안내는 건드리지 않는다
   if (quiet) history.replaceState(history.state, '', url.href);
   current = keyOf(url);

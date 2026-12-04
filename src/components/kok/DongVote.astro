@@ -30,23 +30,23 @@ const { code } = Astro.props;
 <style>
   /* 한 줄씩(2026-12-02 사용자 '넣어줘'): 질문 왼쪽, 맞아요·아니에요 오른쪽. 상자 없이 얇은 구분선만. 결과·안내는 그 아래 줄 전체 */
   .dv { display: grid; }
-  .dv-q { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid #EEF1F0; }
+  .dv-q { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--color-brand-weak); }
   .dv-q > :not(.dv-t):not(.dv-btns) { grid-column: 1 / -1; }
-  .dv-t { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .dv-t { font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); }
   .dv-btns { display: flex; gap: 6px; }
-  .dv-btns button { min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid #DCE5E2; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+  .dv-btns button { min-height: 40px; min-width: 44px; padding: 0 12px; border-radius: 999px; background: var(--color-card); border: 1px solid var(--color-pin-body); font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); white-space: nowrap; }
   .dv-q [hidden] { display: none; }
   .dv-btns button:disabled { opacity: .55; }
   .dv-btns button:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
   .dv-res { margin-top: 10px; }
-  .dv-bar { height: 10px; border-radius: 99px; background: #DCE5E2; overflow: hidden; }
+  .dv-bar { height: 10px; border-radius: 99px; background: var(--color-pin-body); overflow: hidden; }
   .dv-bar span { display: block; width: 0; height: 100%; border-radius: 99px; background: var(--kk-act); transition: width .4s ease; }
   @media (prefers-reduced-motion: reduce) { .dv-bar span { transition: none; } }
-  .dv-num { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
-  .dv-num b { font-weight: 700; color: #2E5C51; }
+  .dv-num { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: var(--text-cap); color: var(--color-ink-2); }
+  .dv-num b { font-weight: 700; color: var(--color-brand-press); }
   .dv-num .me::after { content: ' · 내 표'; font-weight: 500; color: var(--color-ink-3); }
   .dv-num em { margin-left: auto; font-style: normal; color: var(--color-ink-3); }
-  .dv-few { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  .dv-few { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: var(--text-cap); color: var(--color-ink-2); }
   .dv-few svg { color: var(--kk-act); flex: none; }
   .dv-few em { margin-left: auto; font-style: normal; color: var(--color-ink-3); white-space: nowrap; }
   .dv-ts:not([hidden]) { margin-top: 8px; }

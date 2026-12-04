@@ -37,7 +37,7 @@ function mount(root: HTMLElement) {
   root.querySelectorAll<HTMLAnchorElement>('[data-keep-q], [data-ask]').forEach((a) => { if (qs) a.href = `${a.getAttribute('href')}${qs}`; });
   // 맨 위 돌아가기: 동네 찾기에서 조건을 걸고 왔으면 그 목록으로, 아니면 첫 화면 '동네 지도'(2026-12-03)
   const back = root.querySelector<HTMLAnchorElement>('[data-kok-back]');
-  if (back && P.toString()) { back.href = `/kok/${qs}`; const t = back.querySelector('span'); if (t) t.textContent = '동네 찾기'; }
+  if (back && P.toString()) { back.href = `/kok/${qs}`; back.hidden = false; }
   // 동네 찾기 단계 세기(개선 34): 동네 찾기 결과에서 온 사람이 이 동의 전월세(시세·집 구경)로 넘어가면 'rent' 한 번. 단계 이름 말고는 안 보냄
   if (P.toString()) {
     const ev = funnel();
@@ -297,7 +297,7 @@ const SEG_IC: Record<string, string> = {
 function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
   document.querySelector('.kd-mseg')?.remove(); document.querySelector('.kd-mlegend')?.remove();
   const box = document.createElement('div');
-  box.className = 'leaflet-control mv-seg kd-mseg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에 보일 것');
+  box.className = 'leaflet-control mv-seg kd-mseg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에 보일 것'); box.dataset.l = '보기';
   const mine = btns.map((b) => {
     const n = document.createElement('button'); n.type = 'button';
     n.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SEG_IC[b.dataset.seg ?? ''] ?? ''}</svg><span>${esc(b.textContent ?? '')}</span>`;
@@ -306,9 +306,10 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
   });
   // 지도 숫자가 무엇의 값인지 한 줄로(2026-12-02 디자인 점검: '5.5억'만 떠서 처음 집 구하는 사람이 겁먹음). 집값 칸일 때만
   const D = document.documentElement, rt = (D.dataset.rt ?? 'a') as KokType;
-  const legend = document.createElement('p');
-  legend.className = 'leaflet-control kd-mlegend';
-  legend.innerHTML = `<b>지도 숫자</b> ${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년 실거래 시세`;
+  // 2026-12-04 전체 설계도: 지도 위 따로 뜬 설명 상자는 버리고, 같은 흰 판 안 작은 기준 글자로
+  const legend = document.createElement('span');
+  legend.className = 'kd-mlegend';
+  legend.innerHTML = `${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년`;
   const paint = () => {
     mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
     legend.hidden = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg !== 'price';
@@ -317,7 +318,7 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
   ['mousedown', 'dblclick', 'touchstart', 'wheel'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   const put = (tries = 0) => {
     const at = document.querySelector('.map-canvas .leaflet-top.leaflet-left');
-    if (at) { at.prepend(box); box.after(legend); seg.dataset.onMap = '1'; return; }
+    if (at) { at.prepend(box); box.append(legend); seg.dataset.onMap = '1'; return; }
     if (tries < 40) setTimeout(() => put(tries + 1), 150);
   };
   put();

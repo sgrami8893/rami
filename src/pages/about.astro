@@ -102,23 +102,23 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
 <style>
   .ab-hero { padding: 8px 0 4px; }
   .ab-logo { display: flex; margin: 0; }
-  .ab-wm { display: inline-flex; color: #3B7366; }
+  .ab-wm { display: inline-flex; color: var(--color-brand); }
   .ab-h { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--color-ink); }
   .ab-h2 { margin-bottom: 2px; }
-  .ab-ic { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 10px 10px 10px 3px; background: #E6F1EC; color: #2F5F54; }
+  .ab-ic { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 10px 10px 10px 3px; background: var(--color-pin-body); color: var(--color-brand-press); }
   .ab-see { margin-top: 10px; display: grid; gap: 12px; }
   .ab-see li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.7; }
   .ab-see li .ab-ic { margin-top: 1px; }
-  .ab-big { margin-top: 20px; font-size: calc(26px * var(--fs, 1)); line-height: 1.45; font-weight: 800; color: var(--color-ink); letter-spacing: -0.02em; }
+  .ab-big { margin-top: 20px; font-size: var(--text-title); line-height: 1.45; font-weight: 800; color: var(--color-ink); letter-spacing: -0.02em; }
   .ab-story p { line-height: 1.85; }
   .ab-story p + p { margin-top: 14px; }
-  .ab-note { padding: 16px 18px; border-radius: 16px; background: #F1F6F4; }
-  .ab-note h2 { color: #2F5F54; margin-bottom: 6px; }
+  .ab-note { padding: 16px 18px; border-radius: 16px; background: var(--color-brand-weak); }
+  .ab-note h2 { color: var(--color-brand-press); margin-bottom: 6px; }
   .ab-note p { line-height: 1.8; }
   .ab-keep { margin-top: 8px; }
   .ab-src { margin-top: 6px; }
-  .ab-src > summary { display: inline-flex; min-height: 40px; align-items: center; cursor: pointer; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
-  .ab-src[open] { font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
+  .ab-src > summary { display: inline-flex; min-height: 40px; align-items: center; cursor: pointer; font-size: var(--text-cap); font-weight: 600; color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
+  .ab-src[open] { font-size: var(--text-cap); color: var(--color-ink-3); }
   .ab-keep li { position: relative; padding: 6px 0 6px 22px; }
-  .ab-keep li::before { content: ''; position: absolute; left: 4px; top: 15px; width: 8px; height: 8px; border-radius: 0 8px 8px 8px; background: #3B7366; }
+  .ab-keep li::before { content: ''; position: absolute; left: 4px; top: 15px; width: 8px; height: 8px; border-radius: 0 8px 8px 8px; background: var(--color-brand); }
 </style>

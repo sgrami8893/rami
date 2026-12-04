@@ -28,20 +28,20 @@ const CHK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 <style is:global>
   .v-row.pc-on { flex-wrap: wrap; }
   .v-row.pc-on > .pc { flex-basis: 100%; }
-  .pc { margin: 10px 0 2px; padding: 12px; border-radius: 14px; background: var(--card-fill, #F4F7F6); }
-  .pc-t { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-2); }
+  .pc { margin: 10px 0 2px; padding: 12px; border-radius: 14px; background: var(--card-fill, var(--color-brand-weak)); }
+  .pc-t { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: var(--text-cap); color: var(--color-ink-2); }
   .pc-t svg, .pc-ok svg { color: var(--kk-act); flex: none; }
-  .pc-flag { margin-bottom: 8px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-warn); }
-  .pc-q { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); }
+  .pc-flag { margin-bottom: 8px; font-size: var(--text-cap); font-weight: 600; color: var(--color-warn); }
+  .pc-q { font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); }
   .pc-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .pc-b button { min-height: 44px; border-radius: 12px; background: #fff; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); box-shadow: 0 1px 2px rgb(16 24 22 / .06); }
+  .pc-b button { min-height: 44px; border-radius: 12px; background: var(--color-card); font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); box-shadow: var(--shadow-float); }
   .pc-c { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .pc-c button { min-height: 44px; padding: 0 14px; border-radius: 99px; background: #fff; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--color-ink); box-shadow: 0 1px 2px rgb(16 24 22 / .06); }
+  .pc-c button { min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--color-card); font-size: var(--text-cap); font-weight: 600; color: var(--color-ink); box-shadow: var(--shadow-float); }
   .pc button:disabled { opacity: .55; }
   .pc button:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
-  .pc-ok { display: flex; gap: 6px; align-items: flex-start; font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: #2E5C51; }
+  .pc-ok { display: flex; gap: 6px; align-items: flex-start; font-size: var(--text-cap); font-weight: 700; color: var(--color-brand-press); }
   .pc-ok:focus { outline: none; }
-  .pc-ok small { display: block; margin-top: 2px; font-weight: 500; color: var(--color-ink-3); font-size: calc(13px * var(--fs, 1)); }
+  .pc-ok small { display: block; margin-top: 2px; font-weight: 500; color: var(--color-ink-3); font-size: var(--text-sm); }
   .pc [data-ts]:not([hidden]) { margin-top: 8px; }
 </style>
 <script>

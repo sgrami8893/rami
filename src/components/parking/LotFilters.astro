@@ -9,9 +9,12 @@ import EmptyState from '../ui/EmptyState.astro';
 ---
 <div class="v-filters mt-4 flex flex-wrap items-center gap-2" data-map-only={mapOnly ? '' : undefined}>
   <div role="group" aria-label="조건으로 거르기" class="v-mapf flex flex-wrap gap-2">
+    {/* 칩 줄 한 모양(2026-12-04 전체 설계도): 조건 칩을 흰 판 하나에 */}
+    <div class="kk-cg" data-l="조건">
     {free && <button type="button" data-filter="free" aria-pressed="false" class={chip}>무료만</button>}
     <button type="button" data-filter="open" aria-pressed="false" class={chip}>지금 여는 곳</button>
     <button type="button" data-filter="24h" aria-pressed="false" class={chip}>24시간</button>
+    </div>
     <FilterSheet tool="parking" />
   </div>
   {sort && !mapOnly && (

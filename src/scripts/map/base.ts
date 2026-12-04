@@ -7,6 +7,7 @@ import type * as Leaflet from 'leaflet';
 import { toast } from '../ui/toast.ts';
 import glCss from 'maplibre-gl/dist/maplibre-gl.css?url'; // 예비 지도 쓸 때만 <link>로 붙인다
 import { arm, mountMotion } from './motion.ts';
+import { holdFromMe, releaseByUser } from '../geo-hold.ts';
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
 // 동쪽을 넉넉히(129.6): 넓은 PC 화면에서 지도 범위 제한 때문에 수도권이 오른쪽으로 밀리던 문제(2026-11-27)
@@ -139,6 +140,7 @@ export async function createMap(canvas: HTMLElement) {
         loc.classList.remove('is-busy');
         const ll = L.latLng(p.coords.latitude, p.coords.longitude);
         if (!area.contains(ll)) { toast('지금 계신 곳이 수도권 밖이라 지도를 옮기지 않았어요.'); return; }
+        holdFromMe(); // 이 자리는 내 위치: 손으로 움직이기 전까지 동 화면 따라가기·지도 자리 저장 안 함(geo-hold.ts)
         meMk?.remove();
         meMk = L.circleMarker(ll, { radius: 8, weight: 3, color: '#fff', fillColor: KK, fillOpacity: 1, interactive: false }).addTo(map);
         map.setView(ll, Math.max(map.getZoom(), 15));
@@ -482,7 +484,8 @@ export const SYNC_Z = { sido: 10, sgg: 12, dong: 15 } as const;
 export const DONG_CARD_Z = 13;
 export const syncLevel = (z: number) => (z >= SYNC_Z.dong ? 'dong' : z >= SYNC_Z.sgg ? 'sgg' : z >= SYNC_Z.sido ? 'sido' : 'home');
 /** 사용자가 지도를 직접 움직였는지(끌기·휠·두 번 누르기·핀치·키보드·확대 버튼). 처음 맞춘 화면에서는 따라가지 않는다 */
-export function watchTouch(map: Leaflet.Map, on: () => void, signal?: AbortSignal) {
+export function watchTouch(map: Leaflet.Map, on0: () => void, signal?: AbortSignal) {
+  const on = () => { releaseByUser(); on0(); }; // 사람이 직접 움직이면 '내 위치에서 온 자리'가 풀린다(geo-hold.ts)
   map.on('dragstart', on);
   const el = map.getContainer();
   for (const ev of ['wheel', 'touchstart', 'keydown', 'dblclick']) el.addEventListener(ev, on, { passive: true, signal });

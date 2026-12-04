@@ -8,6 +8,7 @@ import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { ICONS } from '../../lib/icons.ts';
 import { arm } from './motion.ts';
+import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
 import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
@@ -48,7 +49,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   { const mq = matchMedia('(max-width: 1023px)');
     const seat = () => { const lch = document.querySelector<HTMLElement>('#main .v-lchips'), mf = document.querySelector<HTMLElement>('#main .v-filters > .v-mapf'); if (!lch || !mf) return;
       const st = lch as HTMLElement & { __home?: [Node | null, Node | null] }; st.__home ??= [lch.parentElement, lch.nextSibling];
-      if (mq.matches) { if (lch.parentElement !== mf) mf.prepend(lch); } else { const [home, next] = st.__home; if (home && lch.parentElement !== home) home.insertBefore(lch, next && next.parentNode === home ? next : null); } };
+      // 2026-12-04 전체 설계도(칩 줄 한 모양): PC도 지도 위 한 줄 [종류 | 조건]으로. 지도 없는 넓이(목록만)일 때만 판 제자리
+      if (mq.matches || document.documentElement.classList.contains('app-split')) { if (lch.parentElement !== mf) mf.prepend(lch); } else { const [home, next] = st.__home; if (home && lch.parentElement !== home) home.insertBefore(lch, next && next.parentNode === home ? next : null); } };
     seat(); mq.addEventListener('change', seat); document.addEventListener('dnkk:swap', seat);
     document.addEventListener('dnkk:unmount', () => { mq.removeEventListener('change', seat); document.removeEventListener('dnkk:swap', seat); }, { once: true }); }
   // 핀 안 아이콘 = 메뉴 칩과 같은 '콕 라인'(2026-12-01 사용자 A안 '흰 판 + 콕 라인 아이콘'). src/lib/icons.ts 한 곳에서 가져온다
@@ -294,7 +296,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 이 시·군·구에 따로 화면이 있는 동(주차장이 여럿인 동만 있다): 위쪽 고르기 줄의 동 목록에서 읽는다
   const dongPage = (name: string) => document.querySelector<HTMLAnchorElement>(`#main [data-place] .v-pick[data-level="2"] [data-pop-grid] a[data-nm="${CSS.escape(name)}"]`);
   const sync = async (again = true) => {
-    if (!touched || active || !isParking() || freeOnly()) return;
+    if (!touched || active || !isParking() || freeOnly() || meHeld()) return; // 내 위치로 옮긴 자리면 따라가지 않는다(geo-hold.ts)
     sggFc ??= getFc('/geo/area/sgg.json');
     const fc = await sggFc; if (!fc) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];

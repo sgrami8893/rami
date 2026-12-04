@@ -54,7 +54,9 @@ const isHome = Astro.url.pathname === '/';
 const lifeSeg = Astro.url.pathname.split('/')[1] ?? '';
 const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
 const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
-const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
+// 동 화면도 폰에서 지도 + 시트(2026-12-04 전체 설계도: 폰만 지도 없는 긴 한 단이던 화면)
+const dongPath = /^\/kok\/[^/]+\/[^/]+\/[^/]+\/$/.test(Astro.url.pathname);
+const sheetTool = split && (isHome || dongPath || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
 const tileOrigin = !nvEarly && split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -65,7 +67,7 @@ const sources = (tool ? [tool] : TOOLS.filter((t) => t.status === 'live').map((t
 if (Astro.props.sources) sources.splice(0, sources.length, ...Astro.props.sources);
 // 도구 탭: 메인인 전월세가 먼저(2026-11-26 합의)
 const ORDER = ['rent', 'parking', 'muin'];
-const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '전월세', life: '생활 지도' };
+const SHORT: Record<string, string> = { muin: '발급기', parking: '주차장', rent: '집값', life: '생활 지도' }; // 2026-12-04 전체 설계도(사용자 승인): 매매 칩이 들어와 메뉴 이름 '전월세' → '집값'
 // 전월세는 건물 아이콘(2026-12-03 사용자 추천안: 집(home) 모양이라 PC에서 첫 화면처럼 보였음)
 const ICON: Record<string, string> = { muin: 'file-text', parking: 'square-parking', rent: 'building', life: 'map-life' };
 // 메뉴 묶음(2026-12-01 사용자 '메뉴가 너무 많아질 수 있으니 묶을 수 있는 건 묶으면서'): 주차장·발급기·약국·화장실은 '생활 지도' 한 칸, 안에서 칩(LifeChips)
@@ -88,7 +90,7 @@ const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === '
 const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
-<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE_UI ? '1' : undefined} data-map={sheetTool ? '1' : undefined} data-home={isHome && sheetTool ? '1' : undefined}>
+<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE_UI ? '1' : undefined} data-map={sheetTool ? '1' : undefined} data-home={isHome && sheetTool ? '1' : undefined} data-dong={dongPath && sheetTool ? '1' : undefined}>
   <head>
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음.
@@ -143,9 +145,9 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       <nav aria-label="도구" class="v-tools">
         {/* 대표 콘텐츠 '동네 콕보기'(2026-12-01)가 맨 앞. /kok/ 아래에선 이것만 '지금' 표시 */}
         {/* PC 맨 위 '동네' 칸(2026-12-03 사용자 추천안): 폰 아래 메뉴 첫 칸과 같게 첫 화면·동 화면에서 켜짐. 사이트 정체성 '동네라는 범주가 큰 사이트' */}
-        <a href="/" aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={24} /><span>동네</span></a>
-        {/* 우리 동네(2026-12-03 사용자 ㅇㅇ): 이 기기에 둔 사람만 보임. 주소·켜짐은 my-dong.ts initMineNav가 채운다 */}
-        <a href="/" data-mine-nav hidden><Icon name="home" size={24} /><span>우리 동네</span></a>
+        {/* 2026-12-04 전체 설계도(사용자 승인): 메뉴는 PC·폰 같은 5칸(동네 · 동네 찾기 · 집값 · 생활 지도 · 담은 곳). '우리 동네' 칸은 없애고,
+            우리 동네를 둔 사람은 '동네' 칸이 그 동을 연다(my-dong.ts initMineNav). 그 동 화면에서 누르면 첫 화면 */}
+        <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={24} /><span>동네</span></a>
         <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
         {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
@@ -154,6 +156,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       {/* PC 세로 메뉴 아래쪽: 찾기·소개(글자 크기는 2026-12-02부터 바닥글) */}
       <div class="v-rail-end">
         <button type="button" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={22} /><span>찾기</span></button>
+        {/* 집 공부(2026-12-04 전체 설계도): 메뉴 5칸을 넘기지 않고 PC 메뉴 아래에. 폰은 '담은 곳' 맨 위 줄 */}
+        <a href="/guide/" aria-current={isGuide ? 'page' : undefined}><Icon name="book-open" size={22} /><span>집 공부</span></a>
         <a href="/about/"><Icon name="info" size={22} /><span>소개</span></a>
       </div>
       <button type="button" class="v-hsearch" data-sheet-open aria-controls="v-sheet"><Icon name="search" size={18} />{JUSO.enabled ? '동네·역·주소·건물 찾기' : '동네·역 이름으로 찾기'}</button>
@@ -191,8 +195,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). docs/screens/README.md */}
     <nav class="v-tab" aria-label="메뉴">
       {/* 첫 칸 '동네'(2026-12-02 사용자 '모바일은 메인 따로 없어' → A안): 누르면 첫 화면 '동네 알아 가기 지도'. 동네 찾기(/kok/)는 첫 화면 버튼으로 들어가고, 거기서도 이 칸이 켜진다 */}
-      <a href="/" aria-current={isKok || Astro.url.pathname === '/' ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
-      <a href="/" data-mine-nav hidden><Icon name="home" size={22} /><span>우리 동네</span></a>
+      <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
+      <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>
     </nav>

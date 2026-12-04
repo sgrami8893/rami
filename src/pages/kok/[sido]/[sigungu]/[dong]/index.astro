@@ -18,7 +18,8 @@ import DongNewDeals from '../../../../../components/kok/DongNewDeals.astro';
 import { dayRows, daySeo } from '../../../../../lib/dong-day.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
-import { KOK_PAGES, kokPath, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
+import { KOK_PAGES, kokPath, kokPlace, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
+import PlaceBar from '../../../../../components/v2/PlaceBar.astro';
 import { dongCode, parkingOf } from '../../../../../lib/move.ts';
 import { SIDO, type SidoSlug } from '../../../../../../scripts/lib/regions.ts';
 import { kcBars, kcMeter } from '../../../../../lib/kc.ts';
@@ -116,22 +117,17 @@ const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, pa
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
 <BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
-  <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName} data-sheet-start="half">
+  <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName}>
     {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
-    <a href="/" class="kok-back" data-kok-back><Icon name="chevron-left" size={18} /><span>동네 지도</span></a>
-    <p class="kok-eye mt-1">{SIDO[sido].aliases[0]} {sgName}</p>
+    {/* 2026-12-04 설계도 6단계 '판 맨 위 통일': 다른 지도 화면처럼 지역 줄 → 제목 → 답. '동네 찾기로' 돌아가기는 동네 찾기에서 조건을 걸고 왔을 때만(kok-dong.ts) */}
+    <PlaceBar levels={kokPlace(sido, a.sigungu, dong)} />
+    <a href="/kok/" class="kok-back" data-kok-back hidden><Icon name="chevron-left" size={18} /><span>동네 찾기</span></a>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게. 그 옆 '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에 두면 첫 화면이 그 동으로 열린다(kok-dong.ts, my-dong.ts) */}
     <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {/* 재계약 오른 폭 맨 위 한 줄(2026-12-04 사용자 B안). 하루 카드 '2년 뒤 재계약' 줄은 하루 흐름이라 그대로 */}
     <DongRenewTop a={a} href={rentPath(sido, a.sigungu, dong)} />
-    <DongFact code={code} nb={nbLinks} />
-    {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
-    <DongNear a={a} code={code} center={center} nb={nbLinks} />
-    {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신). 자리: '구경' 칸 아래, '살면 하루' 위(우리 동네 지도 스레드와 맞춤) */}
-    <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
-    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
     {/* 사실 줄(사는 사람·천·공원)은 뺐다(2026-12-04 '겹치는 줄 정리'): 천·공원은 하루 카드 '주말', 사는 사람은 '생활' 칸에 있음 */}
     {/* 오늘 우리 동네(2026-12-03 사용자 시안 A 'ㅇㅇ'): 이 동을 우리 동네로 둔 기기에서만 보인다(kok-dong.ts todayMine).
         사는 사람이 오늘 쓰는 것만: 지금 여는 약국(공개 운영시간으로 계산)·오늘 막차·밤·휴일 아이 진료·공영주차장. 집값·출퇴근은 아래로 내린다 */}
@@ -165,8 +161,19 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <a class="kok-open" data-route target="_blank" rel="noopener" hidden>카카오맵 길 찾기<span class="sr-only">(새 창)</span></a>
       </div>
     </section>
-    <a class="kokd-ask mt-3" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
 
+    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
+    <DongFact code={code} nb={nbLinks} />
+    {/* 더 보기(2026-12-04 전체 설계도, 사용자 승인): 동 화면 17칸 → 8칸. 맨 위는 답(재계약) · 하루 카드 · 알고 보면.
+        나머지(구경·새 계약·집값 막대·집 구경·생활 가게·생활·둘러보기·서울 더 보기·한 표)는 지우지 않고 이 접힘 하나로(접힘은 2단까지).
+        집값 시세 숫자는 집값 화면이 맡고, 여기 막대는 접힘 안 참고로 남긴다 */}
+    <details class="kokd-moreall mt-5" data-more-all>
+      <summary><span><b>{dong} 더 보기</b><small>구경 · 새 계약 · 집값 · 생활 가게 · 생활 · 둘러보기 · 한 표</small></span></summary>
+    <a class="kokd-ask mt-2" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
+    {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
+    <DongNear a={a} code={code} center={center} nb={nbLinks} />
+    {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신). 자리: '구경' 칸 아래, '살면 하루' 위(우리 동네 지도 스레드와 맞춤) */}
+    <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
     <!-- 순서(2026-12-02 사용자 시안 3): 출퇴근 → 집값 → 집 구경 → 걸어서 생활 → 생활 → 둘러보기 → 한 표 → 다음 동네 -->
     <!-- ② 집값 -->
     {main && (
@@ -216,7 +223,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <section class="kokd-seoul mt-5" aria-labelledby="kokd-seoul-h" data-seoul-more>
         <h2 id="kokd-seoul-h" class="kokd-h">서울 더 보기 <small>서울시만 공개하는 자료예요</small></h2>
         <ul class="kokd-today-l">
-          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener">지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: bike.n, t: `따릉이 대여소 · 걸어서 약 ${bike.min}분`, lat: bike.lat, lng: bike.lng, ic: 'bike' })}>지도 ›<span class="sr-only">(지도에서 자리 보기)</span></a></li>}
           {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
         </ul>
         {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}
@@ -226,6 +233,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     {/* 우리 동네 화면이면 출퇴근·집값·집 구경을 여기로 내린다(kok-dong.ts todayMine) */}
     <div data-mine-below hidden></div>
     <DongVote code={code} />
+    </details>
     <!-- ⑤ 다음 동네(옆 동네를 끝으로 옮기고 그 동네 소개 한 줄을 붙임, 2026-12-01 '정감') -->
     {nb.length > 0 && (
       <section class="mt-5" aria-labelledby="kokd-nb">

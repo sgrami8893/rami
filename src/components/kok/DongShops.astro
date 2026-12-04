@@ -53,22 +53,22 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
 <style>
   /* 상자 대신 선 하나로 나눈 목록(2026-12-02 디자인 점검: 칩·카드·타일이 모두 상자라 눈이 쉴 곳이 없었음) */
   .ds { display: block; }
-  .ds li + li { border-top: 1px solid #EEF1F0; }
+  .ds li + li { border-top: 1px solid var(--color-brand-weak); }
   .ds-i { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 44px; padding: 8px 2px; color: var(--color-ink); text-decoration: none; }
   a.ds-i:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
   a.ds-i:hover .ds-k { text-decoration: underline; text-underline-offset: 3px; }
   .ds-ic { display: grid; place-items: center; width: 28px; height: 28px; color: var(--kk-act); }
-  .ds-k { font-size: calc(15px * var(--fs, 1)); font-weight: 700; }
-  .ds-m { grid-column: 4; grid-row: 1; font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
-  .ds-n { grid-column: 3; grid-row: 1; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-k { font-size: var(--text-cap); font-weight: 700; }
+  .ds-m { grid-column: 4; grid-row: 1; font-size: var(--text-cap); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
+  .ds-n { grid-column: 3; grid-row: 1; font-size: var(--text-sm); color: var(--color-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .is-none .ds-ic { color: var(--color-ink-3); }
-  .is-none .ds-m { grid-column: 3 / 5; justify-self: end; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
+  .is-none .ds-m { grid-column: 3 / 5; justify-self: end; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); }
   .dc li { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 10px 2px; }
-  .dc li + li { border-top: 1px solid #EEF1F0; }
-  .dc-m { justify-self: end; font-size: calc(14px * var(--fs, 1)); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
-  .dc-bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: #E6EEEC; overflow: hidden; }
+  .dc li + li { border-top: 1px solid var(--color-brand-weak); }
+  .dc-m { justify-self: end; font-size: var(--text-cap); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
+  .dc-bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: var(--color-pin-body); overflow: hidden; }
   .dc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--kk-act); }
   .dn-a { text-decoration: underline; text-underline-offset: 3px; }
   .dn-a:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
-  .dc-far { grid-column: 2 / 4; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+  .dc-far { grid-column: 2 / 4; font-size: var(--text-sm); color: var(--color-ink-3); }
 </style>

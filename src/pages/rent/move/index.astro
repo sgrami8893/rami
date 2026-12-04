@@ -3,15 +3,14 @@
 // 12줄 체크리스트를 없애고 '보증금을 지키는 신고 3가지 + 마감 날짜'만 남긴다. 이사·계약 날을 넣으면 마감일을 바로 계산(저장 안 함).
 // 법 근거(사실만, 판정·권유 없음): 주민등록법 제16조(전입 14일), 주택임대차보호법 제3조·제3조의2(대항력·우선변제), 부동산 거래신고 등에 관한 법률 제6조의2·제6조의5(임대차 신고 30일, 신고 시 확정일자).
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import MapView from '../../../components/v2/MapView.astro';
-import MapPill from '../../../components/v2/MapPill.astro';
 import Icon from '../../../components/Icon.astro';
 import MoveTimeline from '../../../components/rent/MoveTimeline.astro';
-import { RENT_MAP, RENT_SOURCES } from '../../../lib/rent.ts';
+import { RENT_SOURCES } from '../../../lib/rent.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' }, { name: '계약하고 꼭 할 일', href: '/rent/move/' }];
 ---
 <BaseLayout title="전월세 계약하고 꼭 할 일 3가지 | 전입신고·확정일자·임대차 신고 마감일" description="전월세 계약 뒤 보증금을 지키려면 전입신고(이사 14일 안), 확정일자, 주택임대차 신고(계약 30일 안)를 해야 해요. 날짜를 넣으면 마감일을 바로 알려 줘요." crumbs={crumbs} tool="rent" sources={RENT_SOURCES}>
-  <div id="move" data-sheet-start="full">
+  {/* 2026-12-04 설계도 6단계: 목록 화면이라 지도·'생활 편의' 칸을 뺌(5-1 #12). 지도는 메뉴 '집값'에서 */}
+  <div id="move">
     <h1 class="v-h1">계약하고 꼭 할 일 3가지</h1>
     <p class="mt-1 text-body text-ink-2">보증금을 지키려면 이 세 가지를 기한 안에 해야 해요.</p>
     <div class="mv-dates mt-4">
@@ -47,8 +46,6 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
     <MoveTimeline />
     <p class="mt-4 text-cap text-ink-3">넣은 날짜는 이 화면에서 계산만 하고 저장하지 않아요. 제도는 바뀔 수 있으니 주민센터 안내가 기준이에요(2026년 11월 기준).</p>
   </div>
-  <MapPill />
-  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="수도권 전월세 지도" />}
 </BaseLayout>
 <script>
   import { initMovePage } from '../../../scripts/move-page.ts';
