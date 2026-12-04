@@ -54,7 +54,9 @@ const isHome = Astro.url.pathname === '/';
 const lifeSeg = Astro.url.pathname.split('/')[1] ?? '';
 const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic', 'sports', 'toilet'].includes(lifeSeg) ? lifeSeg : '';
 const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
-const sheetTool = split && (isHome || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
+// 동 화면도 폰에서 지도 + 시트(2026-12-04 전체 설계도: 폰만 지도 없는 긴 한 단이던 화면)
+const dongPath = /^\/kok\/[^/]+\/[^/]+\/[^/]+\/$/.test(Astro.url.pathname);
+const sheetTool = split && (isHome || dongPath || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
 const tileOrigin = !nvEarly && split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -88,7 +90,7 @@ const hasCrumbLd = jsonld.some((j) => (j as { '@type'?: string })['@type'] === '
 const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE_URL).href })) }] : [];
 ---
 <!doctype html>
-<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE_UI ? '1' : undefined} data-map={sheetTool ? '1' : undefined} data-home={isHome && sheetTool ? '1' : undefined}>
+<html lang="ko" class={split ? 'app-split' : undefined} data-tool={tool ?? ''} data-dv={DATA_V} data-hh={HAS_HOUSE_UI ? '1' : undefined} data-map={sheetTool ? '1' : undefined} data-home={isHome && sheetTool ? '1' : undefined} data-dong={dongPath && sheetTool ? '1' : undefined}>
   <head>
     <meta charset="utf-8" />
     <!-- 첫 그리기 전에 이 브라우저에 저장된 선택(글자 크기, 전월세 유형·전세/월세)을 적용(깜빡임 방지). localStorage에만 있음.

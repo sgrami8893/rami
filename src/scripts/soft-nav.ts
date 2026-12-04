@@ -108,6 +108,7 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   }
   document.documentElement.dataset.tool = doc.documentElement.dataset.tool ?? '';
   if (doc.documentElement.dataset.home) document.documentElement.dataset.home = doc.documentElement.dataset.home; else delete document.documentElement.dataset.home;
+  if (doc.documentElement.dataset.dong) document.documentElement.dataset.dong = doc.documentElement.dataset.dong; else delete document.documentElement.dataset.dong;
   // 검색 시트는 본문 밖이라 새 화면의 도구로 맞춰 준다(주차장 화면 검색이 전월세 우선으로 남지 않게)
   const sheet = document.getElementById('v-sheet'), nsheet = doc.getElementById('v-sheet');
   if (sheet) sheet.dataset.tool = nsheet?.dataset.tool ?? '';
