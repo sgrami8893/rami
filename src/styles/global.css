@@ -3491,3 +3491,16 @@ html[data-pub="1"] #main > :not(.v-place):not(.v-rentmode):not(.pub-panel):not(s
 .mv-card-body .pr-ft { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: calc(12px * var(--fs, 1)); color: var(--color-ink-3); }
 .mv-card-body .pr-ft a { font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #2E5C51); text-decoration: underline; text-underline-offset: 3px; }
 .pub-panel .pr-guide { margin-top: 10px; } .pub-panel .pr-guide a { font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #2E5C51); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 대형폐기물 수수료(이사 차례 '버릴 큰 짐' 아래, 2026-12-04) */
+.wf { margin: 10px 0 2px 30px; padding: 12px 14px; border-radius: 14px; background: var(--color-surface-2, #F3F5F4); }
+.wf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wf-h { font-size: calc(14.5px * var(--fs, 1)); font-weight: 800; color: var(--color-ink); }
+.wf-pick select { font: inherit; font-size: calc(13.5px * var(--fs, 1)); font-weight: 700; color: var(--kk-act, #3B7366); background: #fff; border: 1px solid var(--color-line, #DDE3E0); border-radius: 999px; padding: 6px 12px; min-height: 36px; max-width: 9.5em; }
+.wf-hint { margin: 6px 0 0; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.wf-rows { margin: 8px 0 0; }
+.wf-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--color-line, #E4E8E6); font-size: calc(14px * var(--fs, 1)); }
+.wf-rows div:first-child { border-top: 0; }
+.wf-rows dt { color: var(--color-ink-2, #333D4B); }
+.wf-rows dd { margin: 0; font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.wf-src { margin: 8px 0 0; font-size: calc(12.5px * var(--fs, 1)); line-height: 1.55; color: var(--color-ink-3); }
