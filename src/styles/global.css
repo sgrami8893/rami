@@ -263,6 +263,10 @@ html[data-rk="w"] .v-ans-row > div:last-child { order: -1; } /* 월세 기본(20
 .v-row .t { min-width: 0; flex: 1; }
 .v-row .n { display: block; font-size: calc(17px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); overflow-wrap: anywhere; }
 .v-row a.n::after { content: ''; position: absolute; inset: 0; }
+/* 약국·병원·체육관·화장실 줄 이름 = 지도에서 그 곳 보기 버튼(2026-12-04). 줄의 다른 빈 곳을 눌러도 같다(shell.ts) */
+.v-row button.n { padding: 0; border: 0; background: none; font: inherit; font-size: calc(17px * var(--fs, 1)); font-weight: 700; text-align: left; cursor: pointer; }
+.v-row:has(> .t > button.n[data-map-go]) { cursor: pointer; }
+@media (hover: hover) { .v-row button.n[data-map-go]:hover { color: #3B7366; text-decoration: underline; text-underline-offset: 3px; } }
 .v-row .s { display: block; margin-top: 1px; font-size: calc(14px * var(--fs, 1)); color: var(--color-ink-3); }
 .v-row .val { text-align: right; font-size: calc(17px * var(--fs, 1)); color: var(--color-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v-row .val small { display: block; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--color-ink-3); }
@@ -3256,11 +3260,13 @@ html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > s { bac
 html body .mv-lbl-wrap .kk-area.kk-tl:not(#kk-x).is-zero:not(.kk-card) > b { color: #6B7684; }
 html[data-kokd="1"] body .kk-area.kk-tl > b::before { content: none; }
 /* 생활 지도 장소 핀: 윗줄 = 이름(묶음은 'N곳'), 아랫줄 = 아이콘 + 값 */
-.map-hit .kk-pl { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: 0; padding: 0; overflow: hidden; border-radius: 16px 3px 16px 3px / 20px 3px 20px 3px; max-width: 190px; }
+.map-hit .kk-pl { display: inline-grid; grid-template-columns: auto 1fr; align-items: center; gap: 0; padding: 0; overflow: hidden; border-radius: 16px 3px 16px 3px / 20px 3px 20px 3px; max-width: 190px; }
 .map-hit .kk-pl > .nm, .map-hit .kk-pl > .nm[class] { display: block; order: -1; grid-column: 1 / -1; width: max-content; min-width: 100%; max-width: 170px; box-sizing: border-box; padding: 3px 12px 2px 12px; background: #3B7366; color: #fff; font-size: calc(11.5px * var(--fs, 1)); font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .map-hit .kk-pl > .kk-pi { width: 20px; height: 20px; margin: 4px 5px 4px 6px; }
 .map-hit .kk-pl > b { margin: 0 12px 0 0; text-align: left; }
 .map-hit .kk-pl > em { display: none; }
+/* 묶음 핀(44~52px 칸 안 flex)이 overflow: hidden 때문에 칸 너비로 줄어 '체'·'1,0'에서 잘리던 것(2026-12-04 사용자 캡처) → 제 너비로 칸 가운데에 선다 */
+.map-hit > .kk-pl { flex: none; }
 .map-hit .kk-pl.kk-free > .nm { background: #1F4A40; }
 .map-hit.is-active .kk-pl { background: #E6F1EC; }
 .map-hit.is-active .kk-pl > .nm { background: #1F4A40; color: #fff; }
