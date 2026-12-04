@@ -84,9 +84,10 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentHouseLine a={a} />
   {/* 흐름·전세가율·재계약은 한 상자에 줄로(2026-12-01 사용자 '조금 정신없어') */}
   <div class="dong-more">
+  {/* 재계약을 맨 앞으로(2026-12-04 '꼭 필요한 것' ⑤: 간판 숫자 먼저) */}
+  <RentRenew a={a} name={dong} />
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} dong={dong} name={dong} cmp={{ sigungu: a.sigungu, name: a.sigunguName }} />}
   <RentSale sido={sido} sigungu={a.sigungu} dong={dong} />
-  <RentRenew a={a} name={dong} />
   </div>
   </div>
   <div class="home-hide"><Tabs tabs={tabs} label={`${dong} 전월세 보기`} /></div>
@@ -127,7 +128,8 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
       <a href={x.href} class="v-tool" data-t={x.k}><span class="ic" aria-hidden="true"><Icon name={x.ic} size={22} /></span><span class="t"><b>{x.t}</b><span>{x.s}</span></span><Icon name="chevron-right" size={18} class="chev" /></a>
     ))}</div>
   </>}
-  <RentSummary a={a} place={place} parent={sg} parentName={a.sigunguName} />
+  {/* 맨 위 답·시세 탭과 같은 숫자라 접어 둠(2026-12-04 '꼭 필요한 것' ⑤). 글은 그대로 있어 검색엔 읽힘 */}
+  <div class="v-folds"><Fold title="숫자로 한눈에 정리"><RentSummary a={a} place={place} parent={sg} parentName={a.sigunguName} /></Fold></div>
   <div class="v-folds"><RentNotes /></div>
   <MapPill />
   {RENT_MAP && <MapView slot="map" kind="rent" focus={{ sido, slug: a.sigungu, dong }} title={`${dong} 주변 전월세 지도`} />}
