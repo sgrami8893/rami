@@ -1,7 +1,7 @@
 // 어린이집 위치 받기(2026-12-04 개선 11). 동 화면 '아이가 있다면'에서 가장 가까운 어린이집까지 걸어서 분.
 // 자료: 어린이집정보공개포털 '어린이집 기본정보 조회' Open API(키 CHILDCARE_KEY, 2026-12-04).
 //   http://api.childcare.go.kr/mediate/rest/cpmsapi030/cpmsapi030/request?key=…&arcode=11110 (XML, 시군구 코드마다)
-// 운영 중(정상)만. 결과 src/data/life/childcare.json: { at, rows: [[이름, 위도, 경도, 유형(국공립·민간·가정…), 정원|null], …] }
+// 운영 중(정상)만. 개발키는 칸마다 시험 값('04' 등)만 주므로 운영키가 있어야 한다(2026-12-04). 결과 src/data/life/childcare.json: { at, rows: [[이름, 위도, 경도, 유형(국공립·민간·가정…), 정원|null], …] }
 // 받은 곳이 너무 적으면 저장하지 않는다(예전 파일 유지).
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { LAWD } from './lib/rent-lawd.ts';
