@@ -29,19 +29,17 @@ export const isMyDongPage = (path = location.pathname) => { const m = getMyDong(
 /** PC 왼쪽 메뉴·폰 아래 메뉴의 '우리 동네' 칸(2026-12-03 사용자 ㅇㅇ "우리 동네는 어디서 보는 거야?").
  *  둔 사람만 보이고, 우리 동네 화면에선 이 칸이 켜지고 바로 앞 '동네' 칸은 꺼진다. 폰 아래 메뉴는 4칸 → 5칸 */
 export function initMineNav() {
+  // 2026-12-04 전체 설계도: '우리 동네' 칸 대신 '동네' 칸이 우리 동네를 연다. 우리 동네 화면에 있을 땐 첫 화면(동네 지도)으로
   const paint = () => {
     const m = getMyDong(), here = isMyDongPage();
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-mine-nav]')) {
-      a.hidden = !m;
-      if (m) { a.href = m.href; a.title = `우리 동네 ${m.name}`; }
-      const home = a.previousElementSibling as HTMLElement | null;
-      if (here) { a.setAttribute('aria-current', 'page'); if (home?.hasAttribute('aria-current')) { home.removeAttribute('aria-current'); home.dataset.mineOff = '1'; } }
-      else { a.removeAttribute('aria-current'); if (home?.dataset.mineOff) { home.setAttribute('aria-current', 'page'); delete home.dataset.mineOff; } }
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-home-nav]')) {
+      a.href = m && !here ? m.href : '/';
+      if (m && !here) a.title = `우리 동네 ${m.name}`; else a.removeAttribute('title');
     }
     document.documentElement.classList.toggle('has-mine', !!m);
   };
   paint();
   // 화면이 바뀌면 soft-nav가 메뉴 켜짐을 새 화면대로 맞춘 뒤라, 이전에 꺼 둔 표시는 버린다
-  document.addEventListener('dnkk:swap', () => { document.querySelectorAll<HTMLElement>('[data-mine-off]').forEach((x) => delete x.dataset.mineOff); paint(); });
+  document.addEventListener('dnkk:swap', paint);
   document.addEventListener('dnkk:mydong', paint);
 }

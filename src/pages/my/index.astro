@@ -18,6 +18,11 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
   <div id="my" class="my" data-sheet-start="full" data-steps={JSON.stringify(steps)}>
     <h1 class="text-title font-bold text-ink">담은 곳</h1>
     <p class="my-sub">이 기기에만 저장돼요.</p>
+    {/* 2026-12-04 전체 설계도: 메뉴에서 빠진 '우리 동네'와, 폰에서 집 공부로 들어가는 길을 맨 위 두 줄로 */}
+    <nav class="my-top" aria-label="우리 동네·집 공부">
+      <a href="/" data-my-mine hidden><Icon name="home" size={20} /><span><span data-my-mine-n>우리 동네</span><small>메뉴 '동네'를 누르면 바로 열려요</small></span><Icon name="chevron-right" size={18} /></a>
+      <a href="/guide/"><Icon name="book-open" size={20} /><span>집 공부<small>처음 10걸음 · 계약 질문 · 용어 사전</small></span><Icon name="chevron-right" size={18} /></a>
+    </nav>
 
     <div class="my-empty" data-my-empty hidden>
       <p class="my-empty-t">아직 담은 동네도, 집도 없어요</p>
@@ -85,6 +90,8 @@ const steps = STEPS.map((s) => [s.slug, s.short, firstPath(s.slug)]);
   import { onPage } from '../../scripts/soft-nav.ts';
   import { initLease } from '../../scripts/my-lease.ts';
   onPage(() => initLease());
+  import { getMyDong } from '../../scripts/my-dong.ts';
+  onPage(() => { const m = getMyDong(), a = document.querySelector<HTMLAnchorElement>('[data-my-mine]'); if (!a) return; a.hidden = !m; if (m) { a.href = m.href; const n = a.querySelector('[data-my-mine-n]'); if (n) n.textContent = `우리 동네 ${m.name}`; } });
   import { readHomes, cmpBtn } from '../../scripts/home-cand.ts';
   import { loadMyIndex, readCand } from '../../scripts/my-data.ts';
   import { dv } from '../../scripts/dv.ts';

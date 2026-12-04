@@ -1713,7 +1713,7 @@ svg .kd { fill: var(--kk-act, var(--color-brand)); stroke: none; }
   .v-tools a, .v-rail-end > * { flex-direction: column; justify-content: center; gap: 4px; width: 64px; min-height: 64px; padding: 8px 0; border-radius: 16px; font-size: 12.5px; font-weight: 600; color: var(--color-ink-3); }
   .v-tools a > svg { display: block; }
   .v-tools a:hover, .v-rail-end > *:hover { background: #EBEFED; color: var(--color-ink); }
-  .v-tools a[aria-current] { background: #E4EEEA; color: #2F5F54; font-weight: 800; }
+  .v-tools a[aria-current], .v-rail-end > a[aria-current] { background: #E4EEEA; color: #2F5F54; font-weight: 800; }
   .v-tools a[aria-current]::after { display: none; }
   .v-hd .v-hsearch, .v-hd .v-hbtn.s { display: none !important; }
   .v-rail-end { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: auto; }
@@ -1919,12 +1919,11 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .v-tab { display: none; }
 @media (max-width: 1023px) {
   :root { --tb: calc(58px + env(safe-area-inset-bottom)); }
-  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
+  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
     background: #fff; box-shadow: 0 -1px 0 rgb(25 31 40 / .06); }
   .v-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font-size: calc(12px * min(var(--fs, 1), 1.15)); font-weight: 600; color: #6B7684; white-space: nowrap; }
   .v-tab a svg { color: var(--color-line-strong); }
   .v-tab a[aria-current] { color: var(--kk-act); font-weight: 800; }
-  html.has-mine .v-tab { grid-template-columns: repeat(5, minmax(0, 1fr)); } /* 우리 동네 칸이 있으면 5칸(2026-12-03) */
   .v-tab a[hidden] { display: none; }
   .v-tab a[aria-current] svg { color: var(--kk-act); }
   .v-tab a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -4px; border-radius: 12px; }
@@ -3098,8 +3097,6 @@ html.vc-on { overflow: hidden; }
 }
 
 .v-tools a[hidden] { display: none; }
-/* 우리 동네 칸: 첫 그림부터 자리를 잡게(머리 인라인 스크립트가 has-mine을 먼저 붙임). 주소는 my-dong.ts가 채운다 */
-html.has-mine a[data-mine-nav][hidden] { display: flex; }
 /* 오늘 우리 동네(2026-12-03 사용자 시안 A): 우리 동네로 둔 동 화면 맨 위 */
 .kokd-today { margin: 18px 0 4px; padding: 16px 16px 4px; border-radius: 16px; background: #F3F7F5; }
 .kokd-today[hidden] { display: none; }
@@ -3512,3 +3509,12 @@ button.tp:focus-visible { outline: 2.5px solid var(--color-ink); outline-offset:
 .tpc-k, .tpc-d { font-size: calc(13.5px * var(--fs, 1)); color: var(--color-ink-2, var(--color-ink-2)); }
 .tpc .pd-act { margin-top: 10px; }
 .leaflet-container .tpc .pd-act a.v-btn.pri { color: #fff; text-decoration: none; }
+
+/* 담은 곳 맨 위 '우리 동네'·'집 공부' 줄(2026-12-04 전체 설계도: 메뉴에서 '우리 동네' 칸을 빼고, 폰에서 집 공부로 들어가는 길) */
+.my-top { display: grid; gap: 8px; margin: 12px 0 4px; }
+.my-top a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border-radius: var(--radius-m); background: var(--color-bg); color: var(--color-ink); }
+.my-top a:hover { background: var(--color-pin-body); }
+.my-top a > svg:first-child { flex: none; color: var(--color-brand); }
+.my-top a > span { flex: 1; min-width: 0; font-weight: 700; font-size: var(--text-cap); }
+.my-top a small { display: block; font-weight: 500; font-size: var(--text-sm); color: var(--color-ink-3); }
+.my-top a > svg:last-child { flex: none; color: var(--color-ink-3); }

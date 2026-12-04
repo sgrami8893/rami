@@ -38,7 +38,7 @@ const { tool } = Astro.props;
   let rows: Row[] | null = null;
   let opener: HTMLElement | null = null;
   const TOOL_KEY: Record<string, 'r' | 'p' | 'm'> = { rent: 'r', parking: 'p', muin: 'm' };
-  const LABEL = { r: '전월세', p: '주차장', m: '발급기' } as const;
+  const LABEL = { r: '집값', p: '주차장', m: '발급기' } as const;
   const svg = (n: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
   const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
   const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';

@@ -102,7 +102,7 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
   // 머리말 도구 메뉴의 '지금 도구' 표시와 문서 정보
   // 홈('/')은 어느 도구도 아님(전월세로 떨어지면 안 됨: 2026-11-26 맥락 이탈 점검)
   // 메뉴 세 곳(PC 세로 메뉴·시트 탭·폰 메뉴 줄)의 '지금' 표시는 새 화면 HTML 것을 그대로 옮긴다(약국·화장실도 '생활 지도'로, 2026-12-01)
-  for (const sel of ['.v-tools a', '.v-tab a']) {
+  for (const sel of ['.v-tools a', '.v-tab a', '.v-rail-end a']) {
     const mine = [...document.querySelectorAll<HTMLAnchorElement>(sel)], theirs = [...doc.querySelectorAll<HTMLAnchorElement>(sel)];
     mine.forEach((a, i) => { const c = theirs[i]?.getAttribute('aria-current'); if (c) a.setAttribute('aria-current', c); else a.removeAttribute('aria-current'); });
   }
