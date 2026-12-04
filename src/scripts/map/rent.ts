@@ -809,10 +809,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 폰: 건물 카드를 연 채 아파트→빌라로 바꾸면 핀은 사라지는데 카드만 남았다(2026-12-03 버그 찾기 40번). 종류가 바뀌면 건물 카드를 닫는다(전세↔월세는 그대로)
   // '재계약' 보기일 때 지도 숫자가 무엇인지 한 줄(2026-12-04, 숫자마다 기준 보이기)
   const rnLegend = () => {
-    let lg = map.getContainer().querySelector<HTMLElement>('.rn-legend');
+    // 2026-12-04 전체 설계도: 지도 위 따로 뜬 설명 상자 대신 칩 줄 '보기' 판 안 작은 기준 글자로
+    let lg = document.querySelector<HTMLElement>('.rn-legend');
     if (!rnOn()) { lg?.remove(); return; }
-    if (!lg) { lg = document.createElement('p'); lg.className = 'leaflet-control kd-mlegend rn-legend'; map.getContainer().querySelector('.leaflet-top.leaflet-left')?.append(lg); }
-    lg.innerHTML = `<b>지도 숫자</b> ${esc(kindLabel())} 재계약하면 오른 폭 · 같은 집 앞뒤 금액, 최근 12개월 가운데 값`;
+    const at = document.querySelector('#main .v-rentmode [data-l="보기"]');
+    if (!lg && at) { lg = document.createElement('span'); lg.className = 'kd-mlegend rn-legend'; at.append(lg); }
+    if (lg) lg.innerHTML = `${esc(kindLabel())} 같은 집 앞뒤 · 12개월`;
   };
   rnLegend();
   document.addEventListener('rent:mode', rnLegend, sig);

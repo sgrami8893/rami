@@ -161,7 +161,7 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
       if (!lg) { if (tries < 30) setTimeout(() => put(tries + 1), 200); return; }
       lg.dataset.orig ??= lg.innerHTML;
       if (!me) { lg.innerHTML = lg.dataset.orig; return; }
-      lg.innerHTML = `<b>지도 숫자</b> 내 ${me.mon > 0 ? `한 달 ${mineM}만` : `전세 ${esc(won(me.dep))}`}과의 차이 · 같은 ${TN[me.t]} ${BN[me.b]}`;
+      lg.innerHTML = `내 ${me.mon > 0 ? `한 달 ${mineM}만` : `전세 ${esc(won(me.dep))}`}과 차이 · ${TN[me.t]} ${BN[me.b]}`;
     };
     put();
   }
