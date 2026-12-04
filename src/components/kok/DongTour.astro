@@ -25,7 +25,9 @@ const has = (k: string) => cards.some((r) => r.k === k);
 ---
 {cards.length > 0 && (
 <section class="mt-5" aria-labelledby="kokd-tour" data-tour>
-  <h2 id="kokd-tour" class="kokd-h">{walk ? <>걸어서 둘러보기 <small>동 가운데에서 {WALK_MAX}분 안 · 어림</small></> : '동네 둘러보기'}</h2>
+  {/* 접힌 한 줄(2026-12-04 '덜어 내기'): 천·공원은 하루 카드 '주말'과 구경 칸 '산책길'에 이미 있어서, 카드는 펼친 사람만 */}
+  <details class="dt-fold">
+  <summary><h2 id="kokd-tour" class="kokd-h">{walk ? '걸어서 둘러보기' : '동네 둘러보기'} <small>{cards.length}곳{walk && <> · 동 가운데에서 {WALK_MAX}분 안</>}</small></h2></summary>
   <div class="dt-wrap mt-2">
   <button type="button" class="dt-nav dt-prev" data-dir="-1" aria-label="둘러보기 앞 카드 보기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <button type="button" class="dt-nav dt-next" data-dir="1" aria-label="둘러보기 다음 카드 보기" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -47,6 +49,7 @@ const has = (k: string) => cards.some((r) => r.k === k);
   {/* 자료 출처는 소개 페이지에 모음(2026-12-03 사용자 '면책 위험 아니면 다 옮겨'). 여기엔 어림·날짜 안내만 */}
   {(walk || has('fest')) && <details class="kok-fold mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '축제 날짜는 바뀔 수 있어요'}</summary><p class="kok-note">{walk && (has('water') ? '동 가운데에서 직선거리로 어림한 걸리는 시간이에요(천은 가장 가까운 물가까지).' : '동 가운데에서 직선거리로 어림한 걸리는 시간이에요.')}{has('fest') && `${walk ? ' ' : ''}축제는 날짜가 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.`}</p></details>}
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 공원·산책길: `}>빠진 공원·산책길 알려 주기</button>}
+</details>
 </section>
 )}
 <style is:global>
@@ -74,6 +77,12 @@ const has = (k: string) => cards.some((r) => r.k === k);
   .dt-prev { left: -6px; }
   .dt-next { right: -6px; }
   .dt-nav[hidden] { display: none; }
+  .dt-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; list-style: none; cursor: pointer; border-radius: 12px; }
+  .dt-fold > summary::-webkit-details-marker { display: none; }
+  .dt-fold > summary::after { content: '보기 ›'; flex: none; font-size: calc(14px * var(--fs, 1)); font-weight: 700; color: var(--kk-act); }
+  .dt-fold[open] > summary::after { content: '접기 ‹'; }
+  .dt-fold > summary:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+  .dt-fold > summary .kokd-h { margin: 0; }
   @media not ((hover: hover) and (pointer: fine)) { .dt-nav { display: none !important; } }
   .dt-img { width: 100%; height: 84px; margin-bottom: 8px; border-radius: 10px; object-fit: cover; background: #E6ECEA; }
   .dt-fest .dt-ic { color: #8A5A12; }
