@@ -17,6 +17,7 @@ import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
 import { arm, growLine } from './motion.ts';
+import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
@@ -749,7 +750,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (ac.signal.aborted) return; // 다른 메뉴로 넘어간 뒤 늦게 온 따라가기(지도 멈춤)로 전월세에 되돌아오지 않게
     const tap = tapNav; tapNav = false;
     if (!tap && (document.documentElement.classList.contains('bld-on') || /^#bldg?=/.test(location.hash))) return;
-    if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return; // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
+    if (!touched || budget || cmpOn() || kokOn() || document.documentElement.dataset.tour === '1') return;
+    if (meHeld()) return; // 내 위치로 옮긴 자리면 그 동 화면으로 따라가지 않는다(서버·주소창·분석 도구에 내 동이 남지 않게, geo-hold.ts) // 둘러보기 핀(map/tour.ts)을 보는 중엔 따라가지 않는다
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
     const s = sgg.features.find((f) => inPoly(pt, f.geometry))?.properties;
     // 단계 값은 주차장과 같다(base.ts SYNC_Z). 동 화면이 없는 동(아파트만 있는 동 등)은 시·군·구 화면에 머문다
