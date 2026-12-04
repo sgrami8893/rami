@@ -7,14 +7,14 @@ import { SITE_NAME } from '../../config.ts';
 export function getStaticPaths() { return LIFE_GUIDES.map((g) => ({ params: { slug: g.slug }, props: { g } })); }
 const { g } = Astro.props as { g: LifeGuide };
 const abs = (p: string) => new URL(p, Astro.site).href;
-const crumbs = [{ name: '홈', href: '/' }, { name: '생활 가이드', href: LIFE_BASE }, { name: g.title, href: lifePath(g) }];
+const crumbs = [{ name: '홈', href: '/' }, { name: '집 공부', href: LIFE_BASE }, { name: g.title, href: lifePath(g) }];
 const blocks = g.blocks(); // set:html 은 직접 쓴 가이드 문장에만
 const others = LIFE_GUIDES.filter((o) => o.slug !== g.slug);
 ---
 <BaseLayout tool={g.tool} title={g.title} description={g.description} crumbs={crumbs}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), article({ headline: g.title, description: g.description, url: abs(lifePath(g)), published: g.published, modified: g.modified, publisher: SITE_NAME, citations: g.sources.map((s) => s.url) })]}>
   <article class="text-body text-ink-2 [&_p_a]:font-semibold [&_p_a]:text-brand [&_li_a]:font-semibold [&_li_a]:text-brand">
-    <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>생활 가이드</a></p>
+    <p class="v-cap" style="margin-top:0"><a href={LIFE_BASE}>집 공부</a></p>
     <h1 class="v-h1">{g.title}</h1>
     <p class="mt-1 text-cap text-ink-3">작성 {g.published} · 최종 수정 {g.modified} · {SITE_NAME}</p>
     <p class="mt-4 rounded-2xl bg-bg p-4 font-semibold text-ink">{g.summary}</p>
