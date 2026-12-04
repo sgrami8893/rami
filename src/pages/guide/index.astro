@@ -1,25 +1,53 @@
 ---
-// 집 공부(2026-12-04 A안 장 목차): 생활 가이드를 넓힌 곳. 처음 10걸음(입문) + 8장 질문 + 용어 사전.
+// 집 공부(2026-12-04 A안 장 목차 → 같은 날 '내 상황부터' A안): 맨 위 '지금 어떤 때인가요?' 네 칸, 고르면 그때 질문 카드 몇 장.
+// 처음 10걸음·용어 사전은 작은 링크, 9장 목차는 접힌 '모든 질문'(검색·#ch-… 링크용으로 늘 페이지에 있음).
 // 본 질문은 초록으로 바뀐다(이 기기 localStorage 'kk-study'에만, 서버로 가지 않음). 폰은 장마다 두 질문만 보이고 'N개 더'로 펼친다.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import '../../styles/first.css';
 import '../../styles/study.css';
 import { LIFE_GUIDES, lifePath } from '../../lib/guides-life.ts';
 import { FIRST_BASE, FIRST_TITLE, STEPS } from '../../lib/first-steps.ts';
-import { CHAPTERS, LESSONS, lessonsOf, lessonHref, STUDY_BASE, STUDY_TITLE, WORDS_PATH, WORDS } from '../../lib/study.ts';
+import { CHAPTERS, LESSONS, SITUATIONS, lessonsOf, lessonHref, STUDY_BASE, STUDY_TITLE, WORDS_PATH, WORDS } from '../../lib/study.ts';
+import { renewTotals, STUDY_PERIOD } from '../../lib/study-samples.ts';
 import { breadcrumb, itemList } from '../../lib/jsonld.ts';
 const crumbs = [{ name: '홈', href: '/' }, { name: STUDY_TITLE, href: STUDY_BASE }];
 const abs = (p: string) => new URL(p, Astro.site).href;
 // 질문으로 바로 가지 않는 글(동네 고르기·서류·주차)은 맨 아래 '글로 더 읽기'로
 const inLessons = new Set(LESSONS.map((l) => l.href).filter(Boolean));
+const rt = renewTotals();
+const fill = (t: string) => t.replaceAll('{renewSame}', String(rt.same));
+const bySlug = new Map(LESSONS.map((l) => [l.slug, l]));
 const others = LIFE_GUIDES.filter((g) => !inLessons.has(lifePath(g)));
 ---
 <BaseLayout wide title={`${STUDY_TITLE} | 전월세 계약·보증금 지키기·청년 주거 지원, 질문 하나에 1분`} description="처음 자취·신혼집을 구하는 세입자가 알아 두면 좋은 전세·월세 차이, 등기부 읽기, 보증금 지키기, 재계약, 이사 나갈 때, 청년 월세·공공임대·주거급여까지 질문 하나에 1분씩. 법 조문과 공식 안내를 쉬운 말로 옮겼어요." crumbs={crumbs}
   jsonld={[breadcrumb(crumbs.map((c) => ({ name: c.name, url: abs(c.href) }))), itemList(LESSONS.map((l) => ({ name: l.q, url: abs(lessonHref(l)) })))]}>
   <div class="sd" data-study-index>
     <h1 class="v-h1">{STUDY_TITLE}</h1>
-    <p class="mt-1 text-body text-ink-2">세입자가 알아 두면 좋은 집·계약·지원 이야기를 질문 하나에 1분씩. 법과 공식 안내에 적힌 사실만 쉬운 말로 옮겼어요.</p>
-    <a href={FIRST_BASE} class="sd-first" data-first-n={STEPS.length}><span><small>처음이라면 여기부터</small><b>{FIRST_TITLE}</b><span>시세부터 잔금 날까지 순서대로 눌러 보며</span></span><em><span class="sd-bar" aria-hidden="true"><i></i></span><span class="sd-first-n">시작</span></em></a>
+    <p class="mt-1 text-body text-ink-2">지금 어떤 때인가요? 고르면 그때 필요한 것만 한 장씩 보여 드려요.</p>
+    <div class="sd-sit" role="tablist" aria-label="지금 어떤 때인가요">
+      {SITUATIONS.map((x, i) => (
+        <button type="button" role="tab" id={`s-${x.key}-t`} aria-controls={`s-${x.key}`} aria-selected={i === 0 ? 'true' : 'false'} data-sit={x.key} class="sd-st">
+          <b>{x.name}</b><span set:html={fill(x.hook)} />{x.key === 'renew' && <small>수도권 갱신 계약 {(rt.n / 10000).toFixed(1)}만 건, {STUDY_PERIOD}</small>}
+        </button>
+      ))}
+    </div>
+    {SITUATIONS.map((x, i) => (
+      <section class="sd-path" id={`s-${x.key}`} role="tabpanel" aria-labelledby={`s-${x.key}-t`} hidden={i !== 0} data-path={x.key}>
+        <div class="sd-path-h"><h2>{x.name} · <span class="sd-path-n">{x.items.length}장</span></h2><span class="sd-ring" aria-hidden="true"><span>0/{x.items.length}</span></span></div>
+        <ol class="sd-cards">
+          {x.items.map((it, k) => { const l = bySlug.get(it.slug)!; return (
+            <li><a href={lessonHref(l)} data-slug={l.slug} class="sd-cd"><small><span>{k + 1} · {it.tag}</span><em class="sd-cd-s"></em></small><b>{l.q}</b><span set:html={fill(it.hook)} /><i class="sd-cd-go">1분 보기 ›</i></a></li>
+          ); })}
+        </ol>
+      </section>
+    ))}
+    <div class="sd-links">
+      <a href={FIRST_BASE} class="sd-first" data-first-n={STEPS.length}>{FIRST_TITLE}<span class="sd-first-n"></span></a>
+      <a href={WORDS_PATH}>용어 사전 {WORDS.length}개</a>
+      <a href="#sd-all" data-open-all>{CHAPTERS.length}장 목차로 모두 보기</a>
+    </div>
+    <details class="sd-all" id="sd-all">
+      <summary>모든 질문 {LESSONS.length}개 · {CHAPTERS.length}장 목차</summary>
     <div class="sd-chs">
       {CHAPTERS.map((c) => { const ls = lessonsOf(c.key); return (
         <section class="sd-ch" id={`ch-${c.key}`} aria-labelledby={`ch-${c.key}-h`}>
@@ -29,7 +57,6 @@ const others = LIFE_GUIDES.filter((g) => !inLessons.has(lifePath(g)));
         </section>
       ); })}
     </div>
-    <a href={WORDS_PATH} class="sd-dict"><b>용어 사전</b><span>대항력·근저당·전세가율… 가나다순 {WORDS.length}개</span><em aria-hidden="true">›</em></a>
     {others.length > 0 && (
       <section class="mt-6">
         <h2 class="v-cap" style="margin-top:0">글로 더 읽기</h2>
@@ -38,6 +65,7 @@ const others = LIFE_GUIDES.filter((g) => !inLessons.has(lifePath(g)));
         </ul>
       </section>
     )}
+    </details>
     <p class="fs-note">법 조문과 공식 안내를 쉬운 말로 옮긴 일반 정보예요. 내 계약에 어떻게 적용되는지는 대한법률구조공단(132) 같은 공식 창구에 물어볼 수 있어요.</p>
   </div>
   <script>import { initStudyIndex } from '../../scripts/study.ts'; initStudyIndex();</script>

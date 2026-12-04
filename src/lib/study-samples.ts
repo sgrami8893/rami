@@ -32,3 +32,14 @@ export function priceSamples(k = 24): PriceSample[] {
   });
   return spread(xs, k);
 }
+
+/** 수도권 전체 재계약(시·군·구 칸만 더해 겹치지 않게): 건수와 그대로·5% 넘게·내림 비율(%) */
+export function renewTotals() {
+  let n = 0, same = 0, down = 0, over5 = 0;
+  for (const a of stats.areas) {
+    if (a.dong !== null) continue;
+    for (const t of Object.values(a.byType)) for (const d of [t?.renew?.jeonse, t?.renew?.wolse]) if (d) { n += d.n; same += d.same; down += d.down; over5 += d.over5; }
+  }
+  const p = (x: number) => (n ? Math.round((x / n) * 100) : 0);
+  return { n, same: p(same), down: p(down), over5: p(over5) };
+}
