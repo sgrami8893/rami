@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-03T19:27:43.689Z",
+ "updated": "2026-12-05T18:23:28.324Z",
  "targets": 189534,
- "have": 5109,
- "coverage": 0.027,
+ "have": 5135,
+ "coverage": 0.0271,
  "lastRun": {
-  "calls": 182,
-  "got": 88,
-  "miss": 1,
+  "calls": 56,
+  "got": 26,
+  "miss": 0,
   "stopped": ""
  }
 }
