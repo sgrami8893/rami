@@ -13,7 +13,8 @@ mkdirSync(OUT, { recursive: true });
 // [이름, 주소, 누르기 전 할 일(선택), 누를 핀 선택자들(앞에서부터 보이는 첫 것), 카드 선택자들]
 const CASES = [
   ['첫 화면 동 이름표', '/', null, ['.ex-lbl:not(.is-soft)'], ['.ex-card:not([hidden])']],
-  ['전월세 건물 핀', '/rent/seoul/mapo-gu/망원동/', null, ['.kk-lf'], ['.mv-card:not([hidden])', '.leaflet-popup']],
+  // PC는 건물 핀을 누르면 판에 건물 이력이 열려요(설계도 2-2 '건물 이력 | 판 카드'), 폰은 카드 → 2026-12-07 점검에서 PC '카드 안 보임' 잘못 알림 고침
+  ['전월세 건물 핀', '/rent/seoul/mapo-gu/망원동/', null, ['.kk-lf'], ['.mv-card:not([hidden])', '.leaflet-popup', '#rent-bld .bld-hist:not([hidden])', '.bld-hist:not([hidden])']],
   ['약국 핀', '/pharmacy/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['화장실 핀', '/toilet/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['공영주차장 핀', '/parking/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],

@@ -28,6 +28,14 @@ import { HAS_BUILDINGS, buildingSplit, buildingRows } from '../../../../../lib/r
 import { fileOf } from '../../../../../lib/rent-geo.ts';
 import { elevOf, ELEV_MEDIAN, ELEV_SOURCE, FLAT_M } from '../../../../../lib/elev.ts';
 import { lastOf, clock, LAST_SOURCE } from '../../../../../lib/lasttrain.ts';
+import { KINDER_AT } from '../../../../../lib/kinders.ts';
+import { SCHOOL_AT } from '../../../../../lib/schools.ts';
+// '아이가 있다면' 접힘(어린이집·유치원·학교)이 쓰는 자료도 출처에(2026-12-07 전체 점검: 동 화면 출처에 빠져 있었음)
+const KID_SOURCES = [
+  ...(LIFE_BASIS.childcare ? [{ name: '어린이집정보공개포털 어린이집 기본정보(보건복지부·한국보육진흥원)', url: 'https://info.childcare.go.kr', label: '수집일', date: LIFE_BASIS.childcare }] : []),
+  ...(KINDER_AT ? [{ name: '유치원알리미 유치원 공시(교육부)', url: 'https://e-childschoolinfo.moe.go.kr', label: '수집일', date: KINDER_AT }] : []),
+  ...(SCHOOL_AT ? [{ name: '학교알리미 학교 공시(교육부)', url: 'https://www.schoolinfo.go.kr', label: '수집일', date: SCHOOL_AT }] : []),
+];
 import { pharmPath, PHARM } from '../../../../../lib/life-places.ts';
 import { progsOf } from '../../../../../lib/programs.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
@@ -116,7 +124,7 @@ const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithG
 const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, park: near.park, homes }), dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`);
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
+<BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : []), ...KID_SOURCES]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
   <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName}>
     {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
     {/* 2026-12-04 설계도 6단계 '판 맨 위 통일': 다른 지도 화면처럼 지역 줄 → 제목 → 답. '동네 찾기로' 돌아가기는 동네 찾기에서 조건을 걸고 왔을 때만(kok-dong.ts) */}

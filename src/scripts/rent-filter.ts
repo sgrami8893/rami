@@ -59,13 +59,15 @@ export const filterOn = () => !!priceRange() || !isAll(get('ar'));
 // ---- 글자 ----
 // 1억 미만 천 단위는 '3천'(짧게, 폰 한 줄에 구간 버튼이 다 들어가게)
 const money = (k: Key, v: number) => (k === 'pm' ? `${v}만` : v === 0 ? '0' : v < 10000 && v % 1000 === 0 ? `${v / 1000}천` : short(v));
-/** '1~2억', '2억 이상', '1억 이하', 면적은 '40~60㎡ · 12~18평' */
-export const rngText = (k: Key, [lo, hi]: Rng, pyOn = true) => {
-  if (k === 'ar') {
-    const m = hi === null ? `${lo}㎡ 이상` : lo === 0 ? `${hi}㎡ 이하` : `${lo}~${hi}㎡`;
-    const p = hi === null ? `${py(lo)}평 이상` : lo === 0 ? `${py(hi)}평 이하` : `${py(lo)}~${py(hi)}평`;
-    return pyOn ? `${m} · ${p}` : m;
-  }
+/** 면적 구간 글자 두 쪽: 평(먼저)과 ㎡(괄호). 평 먼저 규칙(2026-12-05)은 src/lib/pyeong.ts */
+const arParts = ([lo, hi]: Rng) => ({
+  p: hi === null ? `${py(lo)}평 이상` : lo === 0 ? `${py(hi)}평 이하` : `${py(lo)}~${py(hi)}평`,
+  m: hi === null ? `${lo}㎡ 이상` : lo === 0 ? `${hi}㎡ 이하` : `${lo}~${hi}㎡`,
+});
+/** '1~2억', '2억 이상', '1억 이하', 면적은 '12~18평(40~60㎡)'(full=false면 '12~18평') */
+export const rngText = (k: Key, r: Rng, full = true) => {
+  const [lo, hi] = r;
+  if (k === 'ar') { const { p, m } = arParts(r); return full ? `${p}(${m})` : p; }
   const pre = k === 'pm' ? '월 ' : '';
   if (hi === null) return lo === 0 ? '전체' : `${pre}${money(k, lo)} 이상`;
   if (lo === 0) return `${pre}${money(k, hi)} 이하`;
@@ -74,10 +76,10 @@ export const rngText = (k: Key, [lo, hi]: Rng, pyOn = true) => {
   const ua = a.replace(/[\d.,]/g, ''), ub = b.replace(/[\d.,]/g, '');
   return `${pre}${ua === ub ? a.replace(ua, '') : a}~${b}`;
 };
-const rngSay = (k: Key, r: Rng) => rngText(k, r).replace('㎡', '제곱미터').replace('~', '에서 ');
+const rngSay = (k: Key, r: Rng) => rngText(k, r).replace(/㎡/g, '제곱미터').replace('(', ', ').replace(')', '').replace(/~/g, '에서 ');
 /** 칩 글자: 아무것도 안 골랐으면 '가격'·'면적' */
 const chipText = (which: 'p' | 'a') => {
-  if (which === 'a') { const r = get('ar'); return isAll(r) ? '면적' : rngText('ar', r!).replace(' · ', '·'); }
+  if (which === 'a') { const r = get('ar'); return isAll(r) ? '면적' : rngText('ar', r!, false); }
   if (rentMode().k === 'j') { const r = get('pj'); return isAll(r) ? '가격' : rngText('pj', r!); }
   const d = get('pd'), m = get('pm');
   if (isAll(d) && isAll(m)) return '가격';
@@ -106,13 +108,13 @@ function block(k: Key, onChange: () => void) {
   const lo = mk('lo'), hi = mk('hi');
   slider.append(fillEl, lo, hi);
   const ends = h('div', 'rf-ends'); ends.setAttribute('aria-hidden', 'true');
-  ends.append(h('span', '', k === 'ar' ? '0㎡' : '0'), h('span', '', k === 'ar' ? `${steps[steps.length - 2]}㎡ 넘게` : `${money(k, steps[steps.length - 2] as number)} 넘게`));
+  ends.append(h('span', '', k === 'ar' ? '0평' : '0'), h('span', '', k === 'ar' ? `${py(steps[steps.length - 2] as number)}평 넘게` : `${money(k, steps[steps.length - 2] as number)} 넘게`));
   const paint = () => {
     const [a, b] = cur();
     lo.value = String(a); hi.value = String(b);
     const n = steps.length - 1;
     fillEl.style.left = `${(a / n) * 100}%`; fillEl.style.right = `${100 - (b / n) * 100}%`;
-    const vt = (i: number) => { const v = steps[i]; return v === null ? '제한 없음' : k === 'ar' ? `${v}제곱미터, 약 ${py(v)}평` : k === 'pm' ? `월 ${v}만 원` : v === 0 ? '0원' : `${short(v)} 원`; };
+    const vt = (i: number) => { const v = steps[i]; return v === null ? '제한 없음' : k === 'ar' ? `약 ${py(v)}평, ${v}제곱미터` : k === 'pm' ? `월 ${v}만 원` : v === 0 ? '0원' : `${short(v)} 원`; };
     lo.setAttribute('aria-valuetext', vt(a)); hi.setAttribute('aria-valuetext', vt(b));
     const r: Rng = [steps[a] as number, steps[b]];
     val.textContent = isAll(r) ? '전체' : rngText(k, r);
@@ -123,7 +125,7 @@ function block(k: Key, onChange: () => void) {
     c.type = 'button'; c.dataset.v = `${r[0]}-${r[1] ?? ''}`;
     // 버튼 글자는 짧게('~1억', '1~2억', '5억~'), 화면 읽기는 '1억 이하'처럼 풀어서
     const tight = (t: string) => t.replace(/^월 /, '').replace(/^(.+) 이하$/, '~$1').replace(/^(.+) 이상$/, '$1~');
-    if (k === 'ar') { c.append(h('b', '', tight(rngText('ar', r, false))), h('small', '', tight(rngText('ar', r).split(' · ')[1]))); } else c.textContent = tight(rngText(k, r));
+    if (k === 'ar') { const { p, m } = arParts(r); c.append(h('b', '', tight(p)), h('small', '', tight(m))); } else c.textContent = tight(rngText(k, r));
     c.setAttribute('aria-label', rngSay(k, r));
     c.addEventListener('click', () => { const same = c.getAttribute('aria-pressed') === 'true'; set(k, same ? null : r); paint(); onChange(); });
     chips.append(c);
@@ -180,7 +182,7 @@ export function mountFilterPanel(box: HTMLElement, which: 'p' | 'a') {
   const keys: Key[] = which === 'a' ? ['ar'] : k === 'j' ? ['pj'] : ['pd', 'pm'];
   const blocks = keys.map((x) => block(x, () => { paintChips(); fire(); }));
   const note = h('p', 'rf-note', which === 'a'
-    ? '건물이 보일 만큼 확대하면 그 면적 거래로만 가격을 보여 줘요. 평은 ㎡를 3.3으로 나눈 어림값이에요.'
+    ? '건물이 보일 만큼 확대하면 그 면적 거래로만 가격을 보여 줘요. 평은 ㎡를 3.3으로 나눠 반올림한 어림값이에요.'
     : `동네는 최근 12개월 시세, 건물은 최근 1년 대표 가격으로 걸러요. 범위 밖 동네는 회색이에요.`);
   box.append(...blocks.map((b) => b.el), note);
   return { keys, blocks, paint: () => blocks.forEach((b) => b.paint()) };
@@ -215,7 +217,7 @@ export function paintChips() {
     const on = which === 'a' ? !isAll(get('ar')) : !!priceRange();
     b.querySelector('.rf-cur')!.textContent = txt;
     b.classList.toggle('is-on', on);
-    b.setAttribute('aria-label', on ? `${which === 'a' ? '면적' : '가격'} 조건 ${txt.replace(/㎡/g, '제곱미터')}, 바꾸기` : `${which === 'a' ? '면적' : '가격'}으로 거르기`);
+    b.setAttribute('aria-label', on ? `${which === 'a' ? '면적' : '가격'} 조건 ${txt}, 바꾸기` : `${which === 'a' ? '면적' : '가격'}으로 거르기`);
   });
 }
 
