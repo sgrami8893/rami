@@ -6,11 +6,11 @@ export interface Pair<T> { last: T | null; prev: T | null; note?: string }
 export interface Numbers {
   weeks: { last: Week; prev: Week };
   /** Cloudflare Web Analytics: 방문(visits)·페이지 본 수(pageviews) 주 합계 */
-  visits: Pair<{ visits: number; views: number }>;
+  visits: Pair<{ visits: number; views: number; kokViews?: number }>;
   /** 구글 서치 콘솔: 검색 노출·클릭 주 합계 */
   google: Pair<{ impressions: number; clicks: number }>;
   /** 동네 찾기(/api/ev): 시작(open)·끝까지(list) 주 합계 */
-  kok: Pair<{ open: number; list: number }>;
+  kok: Pair<{ open: number; list: number; steps?: Record<string, number> }>;
   /** 구글 색인 비율: 사이트맵 주소 중 표본을 URL 검사로 확인(사이트맵 API의 '색인됨' 숫자는 구글이 더 이상 채우지 않음) */
   index?: { submitted: number; checked: number; indexed: number } | null;
   indexNote?: string;
@@ -37,6 +37,15 @@ export function sumKok(days: { day: string; n: Record<string, number> }[], w: We
   let open = 0, list = 0;
   for (const d of days) if (d.day >= w.from && d.day <= w.to) { open += d.n.open ?? 0; list += d.n.list ?? 0; }
   return { open, list };
+}
+
+/** 동네 찾기 단계 이름(functions/lib/stats.ts FUNNEL·EXTRA와 같은 순서). 어디서 많이 나가는지 보려고 단계마다 센다(2026-12-07) */
+export const KOK_STEPS: readonly [string, string][] = [['open', '시작'], ['to', '회사·학교'], ['price', '집값'], ['list', '결과'], ['dong', '동네 열기'], ['rent', '집 구경'], ['cand', '나란히']];
+/** 주마다 단계별 합계(link 포함) */
+export function sumKokSteps(days: { day: string; n: Record<string, number> }[], w: Week) {
+  const out: Record<string, number> = Object.fromEntries([...KOK_STEPS.map(([k]) => k), 'link'].map((k) => [k, 0]));
+  for (const d of days) if (d.day >= w.from && d.day <= w.to) for (const k of Object.keys(out)) out[k] += d.n[k] ?? 0;
+  return out;
 }
 
 const fmt = (n: number) => n.toLocaleString('ko-KR');
@@ -98,6 +107,10 @@ export function report(x: Numbers): { line: string; md: string } {
     const r = k.last.open ? ` · ${Math.round((k.last.list / k.last.open) * 100)}%` : '';
     parts.push(`동네 찾기 끝까지 ${fmt(k.last.list)}번${k.prev ? ` (전주 ${fmt(k.prev.list)}번)` : ''}`);
     rows.push(`- **동네 찾기**: 시작 ${fmt(k.last.open)}번${vs(k.last.open, k.prev?.open)}, 끝까지 ${fmt(k.last.list)}번${vs(k.last.list, k.prev?.list)}${r}.`);
+    const kv = x.visits.last?.kokViews;
+    if (kv != null) rows.push(`  - 동네 찾기 화면(/kok/)을 연 수(Cloudflare): ${fmt(kv)}번.`);
+    const st = k.last.steps;
+    if (st) rows.push(`  - 단계별: ${KOK_STEPS.map(([key, t]) => `${t} ${fmt(st[key] ?? 0)}`).join(' → ')} · 링크로 결과부터 ${fmt(st.link ?? 0)}번. (회사·학교는 건너뛸 수 있어 집값보다 작을 수 있어요)`);
   } else {
     parts.push('동네 찾기 연결 전');
     rows.push(`- **동네 찾기**: 아직 자동으로 못 가져와요${k.note ? `(${k.note})` : ''}. [동네 찾기 통계](${LINKS.kok})에서 운영자 키로 봐요.`);

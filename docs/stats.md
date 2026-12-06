@@ -15,8 +15,10 @@
 
 - `to`는 출퇴근을 안 고르면 건너뛰는 단계라 `price`보다 작을 수 있어요.
 - `link`: 공유 링크·새로 고침으로 결과부터 연 횟수(단계 비율에는 넣지 않음).
-- 세지 않는 경우: localhost, 자동 점검 브라우저(webdriver), 브라우저의 추적 거부(GPC) 신호.
-- 보내지 않는 것: 회사·학교, 예산, 고른 동, 위치, 기기 정보. 쿠키·기기 저장소도 안 써요. 코드: `src/scripts/funnel.ts`, `functions/api/ev.ts`, `functions/lib/stats.ts`, 테스트 `scripts/test/stats.test.ts`.
+- 세지 않는 경우: localhost, 자동 점검 브라우저(webdriver), 브라우저의 추적 거부(GPC) 신호, **운영자·점검 기기**(`/api/ev?me=1`을 한 번 열거나 그 화면의 '이 기기는 세지 않기'를 켠 브라우저).
+- ⚠ 2026-12-07 확인: 11/30~12/6 '시작 57'은 대부분 12-02·03 우리 점검·시험(그때는 첫 화면이 곧 동네 찾기라 첫 화면만 열어도 '시작'). 12-04~06은 시작 2번. 사용자 PC의 Claude 브라우저·사용자 본인 브라우저에서 `/api/ev?me=1`을 한 번 열어 두면 섞이지 않아요.
+- 매주 숫자(이슈 #309)에 단계별 줄과 /kok/ 연 수(Cloudflare)가 같이 나와요. 손으로 돌릴 때는 Actions → '매주 숫자' → Run workflow에서 comment를 끄면 댓글 없이 실행 기록에만 남아요.
+- 보내지 않는 것: 회사·학교, 예산, 고른 동, 위치, 기기 정보. 쿠키·기기 저장소에 쓰지 않아요(운영자·점검 기기 표시만 읽어요). 코드: `src/scripts/funnel.ts`, `functions/api/ev.ts`, `functions/lib/stats.ts`, 테스트 `scripts/test/stats.test.ts`.
 
 ## 켜는 법 (한 번)
 

@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '47 18 * * 0' # 매주 월요일 03:47(한국 시각). 04:10 전체 점검이 이슈 #309 최신 댓글을 읽어 아침 보고에 한 줄(2026-12-03 사용자 '숫자 보고도 전체 점검에 합쳐')
   workflow_dispatch:
+    inputs:
+      comment:
+        description: "이슈 '매주 숫자'에 댓글 남기기(끄면 실행 기록·요약에만)"
+        type: boolean
+        default: true
 permissions:
   contents: read
   issues: write
@@ -38,7 +43,7 @@ jobs:
           node scripts/weekly-numbers.ts --out weekly.md --json weekly.json
           cat weekly.md >> "$GITHUB_STEP_SUMMARY"
       - name: 이슈 '매주 숫자'에 댓글
-        if: always() && hashFiles('weekly.json') != ''
+        if: always() && hashFiles('weekly.json') != '' && github.event.inputs.comment != 'false'
         uses: actions/github-script@v7
         with:
           script: |
