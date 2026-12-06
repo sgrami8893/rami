@@ -21,6 +21,7 @@
     "check-data": "node scripts/check-data.ts",
     "site-health": "node scripts/site-health.ts",
     "test": "node --test scripts/test/*.test.ts",
+    "build-bld-file": "node --max-old-space-size=4096 scripts/build-bld-file.ts",
     "fetch-bld": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-bld.ts",
     "fetch-life": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-life.ts",
     "fetch-shops": "node --max-old-space-size=4096 --env-file-if-exists=.env scripts/fetch-shops.ts",

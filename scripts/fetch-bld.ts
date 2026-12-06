@@ -10,9 +10,10 @@
 //
 // 1) 응답 형식 확인: npm run fetch-bld -- --sample   (강남구 대치동 1건 표제부의 필드 이름·예시 값을 보여 줌, 저장 안 함)
 // 2) 수집:          npm run fetch-bld -- --max-calls 9000 --delay 120
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync, readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { loadEmdCodes, loadTargets, loadRegFiles, saveRegFiles, parseJibun } from './lib/bld-targets.ts';
 import { parsePage, type Page } from './lib/parking-api.ts';
+import { summarize, pickRows, num, parking, type Reg } from './lib/bld-sum.ts';
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
@@ -21,31 +22,12 @@ const MAX_CALLS = opt('--max-calls', 9000), DELAY = opt('--delay', 120), MAX_MIN
 const STARTED = Date.now();
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const BASE = 'https://apis.data.go.kr/1613000/BldRgstHubService';
-const OUT = 'src/data/bld-reg', REPORT = 'src/data/bld-reg.report.json';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class Quota extends Error {}
 
-const SIDO_FILES = ['seoul', 'gyeonggi', 'incheon'] as const;
-type Sido = (typeof SIDO_FILES)[number];
 /** 한 지번의 요약: [사용승인 YYYYMM|'', 주용도, 구조, 세대수, 가구수, 호수, 승강기, 주차대수|null, 주건축물 동 수, 연면적㎡] */
-export type Reg = [string, string, string, number, number, number, number, number | null, number, number];
-type RegFile = { v: 1; sido: Sido; updated: string; r: Record<string, Reg>; miss: Record<string, string> };
-
-// ---- 지번 → 법정동코드: 경계 자료(src/data/geo/emd/{sido}__{sgg}.json)의 동 이름 k → 코드 c(동 8자리, 리 10자리) ----
-const emdCode = new Map<string, string>();
-for (const f of readdirSync('src/data/geo/emd')) {
-  const g = JSON.parse(await readFile(`src/data/geo/emd/${f}`, 'utf8')) as { features: { properties: { k: string; c: string } }[] };
-  const file = f.replace(/\.json$/, '');
-  for (const ft of g.features) emdCode.set(`${file}|${ft.properties.k}`, ft.properties.c.padEnd(10, '0'));
-}
-const parseJibun = (j: string) => {
-  const m = j.match(/^(산)?(\d+)(?:-(\d+))?$/);
-  return m ? { plat: m[1] ? '1' : '0', bun: m[2].padStart(4, '0'), ji: (m[3] ?? '0').padStart(4, '0') } : null;
-};
-
-const num = (v: unknown) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : 0; };
-const mode = (xs: string[]) => { const c = new Map<string, number>(); for (const x of xs) if (x) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
-const parking = (it: Record<string, unknown>) => num(it.indrMechUtcnt) + num(it.oudrMechUtcnt) + num(it.indrAutoUtcnt) + num(it.oudrAutoUtcnt);
+export type { Reg };
+const emdCode = await loadEmdCodes();
 
 let calls = 0;
 async function call(op: string, q: Record<string, string>): Promise<Page> {
@@ -76,32 +58,19 @@ async function call(op: string, q: Record<string, string>): Promise<Page> {
   throw new Error(`${op} 4번 실패: ${last}`);
 }
 
-/** 한 지번의 표제부(+필요하면 총괄표제부) → 요약. 결과가 없으면 null */
+/** 한 지번의 표제부(+필요하면 총괄표제부) → 요약. 결과가 없으면 null(요약 규칙은 scripts/lib/bld-sum.ts, 통째 파일과 같음) */
 async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: string }): Promise<Reg | null> {
   const q = { sigunguCd: code10.slice(0, 5), bjdongCd: code10.slice(5), platGbCd: p.plat, bun: p.bun, ji: p.ji };
   const t = await call('getBrTitleInfo', q);
   for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(DELAY); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
   if (!t.items.length) return null;
-  // 주건축물 중 집(공동·단독주택, 오피스텔)만 센다: 아파트 지번엔 상가동(판매시설)도 함께 있다(2026-12-01 대치동 316 응답 확인)
-  const main = t.items.filter((x) => String(x.mainAtchGbCd ?? '0') === '0');
-  const home = main.filter((x) => /주택/.test(String(x.mainPurpsCdNm ?? '')) || /오피스텔|아파트|다세대|연립|다가구|주택/.test(String(x.etcPurps ?? '')));
-  const rows = home.length ? home : main.length ? main : t.items;
-  const days = rows.map((x) => String(x.useAprDay ?? '').trim()).filter((d) => /^\d{6}/.test(d)).sort();
-  let hhld = 0, fmly = 0, ho = 0, elev = 0, park = 0, area = 0;
-  for (const x of rows) {
-    hhld += num(x.hhldCnt); fmly += num(x.fmlyCnt); ho += num(x.hoCnt);
-    elev += num(x.rideUseElvtCnt) + num(x.emgenUseElvtCnt); park += parking(x); area += num(x.totArea);
-  }
-  let pk: number | null = park;
-  // 주건축물이 여러 동이면 단지 전체 주차대수는 총괄표제부에 있다(동별 표제부엔 0인 경우가 많음)
-  if (main.length > 1) {
+  let recap = 0;
+  if (pickRows(t.items).main.length > 1) {
     await sleep(DELAY);
     const r = await call('getBrRecapTitleInfo', q);
-    const tot = r.items.reduce((s, x) => s + (num(x.totPkngCnt) || parking(x)), 0);
-    if (tot) pk = tot; else if (!park) pk = null;
+    recap = r.items.reduce((s, x) => s + (num(x.totPkngCnt) || parking(x)), 0);
   }
-  return [days[0]?.slice(0, 6) ?? '', mode(rows.map((x) => String(x.mainPurpsCdNm ?? '').trim())), mode(rows.map((x) => String(x.strctCdNm ?? '').trim())),
-    hhld, fmly, ho, elev, pk, rows.length, Math.round(area)];
+  return summarize(t.items, recap);
 }
 
 async function sample() {
@@ -126,36 +95,10 @@ async function main() {
   if (flag('--sample')) { await sample(); return; }
 
   // 1) 대상 지번 모으기(전월세 + 매매 건물), 거래가 많은 순
-  const want = new Map<string, { sido: Sido; key: string; code10: string; p: NonNullable<ReturnType<typeof parseJibun>>; w: number }>();
-  let noCode = 0;
-  const addFrom = (sido: Sido, rows: unknown[][], weight: (b: unknown[]) => number) => {
-    for (const b of rows) {
-      const [sgg, dong, jibun] = b as [string, string, string];
-      const key = `${sgg}|${dong}|${jibun}`;
-      const prev = want.get(`${sido}|${key}`);
-      if (prev) { prev.w += weight(b); continue; }
-      const code10 = emdCode.get(`${sido}__${sgg}|${dong}`), p = parseJibun(jibun);
-      if (!code10 || !p) { noCode++; continue; }
-      want.set(`${sido}|${key}`, { sido, key, code10, p, w: weight(b) });
-    }
-  };
-  const histLen = (h: unknown) => (Array.isArray(h) ? (h as unknown[][]).reduce((s, a) => s + Math.floor((a.length - 1) / 3), 0) : 0);
-  for (const dir of ['src/data/rent-buildings', 'src/data/sale-buildings']) {
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
-      const d = JSON.parse(await readFile(`${dir}/${f}`, 'utf8')) as { sido: Sido; b: unknown[][] };
-      if (!SIDO_FILES.includes(d.sido)) continue;
-      addFrom(d.sido, d.b, (b) => histLen(dir.includes('rent') ? b[8] : b[4]));
-    }
-  }
+  const { want, noCode } = await loadTargets(emdCode);
 
-  // 2) 이미 받은 것 불러오기
-  await mkdir(OUT, { recursive: true });
-  const files = new Map<Sido, RegFile>();
-  for (const s of SIDO_FILES) {
-    const f = `${OUT}/${s}.json`;
-    files.set(s, existsSync(f) ? JSON.parse(await readFile(f, 'utf8')) : { v: 1, sido: s, updated: '', r: {}, miss: {} });
-  }
+  // 2) 이미 받은 것 불러오기(통째 파일로 채운 것 포함 — 여기선 아직 없는 지번만 부른다)
+  const files = await loadRegFiles();
   const today = new Date().toISOString().slice(0, 10);
   const MISS_RETRY_DAYS = 90; // 없던 지번은 90일 뒤에 다시 본다(새로 사용승인된 건물)
   const todo = [...want.values()].filter((x) => {
@@ -168,11 +111,7 @@ async function main() {
 
   // 3) 받기
   let got = 0, miss = 0, stopped = '';
-  const save = async () => {
-    for (const [s, F] of files) { F.updated = today; await writeFile(`${OUT}/${s}.json`, JSON.stringify(F)); }
-    const done = [...want.values()].filter((x) => files.get(x.sido)!.r[x.key]).length;
-    await writeFile(REPORT, JSON.stringify({ updated: new Date().toISOString(), targets: want.size, have: done, coverage: +(done / Math.max(1, want.size)).toFixed(4), lastRun: { calls, got, miss, stopped } }, null, 1));
-  };
+  const save = () => saveRegFiles(files, want, today, { calls, got, miss, stopped });
   try {
     for (const [i, x] of todo.entries()) {
       if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) { stopped = `${MAX_MIN}분 경과`; break; }

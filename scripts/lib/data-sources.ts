@@ -87,9 +87,15 @@ export const SOURCES: Source[] = [
   {
     id: 'bld-reg', name: '건물 정보(건축물대장 표제부)',
     files: ['src/data/bld-reg/', 'src/data/bld-reg.report.json'],
-    origin: '국토교통부 건축HUB 건축물대장 API(공공데이터포털)', cycle: '수시',
-    mode: 'auto', how: 'bld-reg.yml 매일 02:37 — 하루 한도 안에서 이어 받기', maxAgeDays: 4,
+    origin: '국토교통부 건축HUB 건축물대장 — 대용량 통째 파일(매달 20일, hub.go.kr) + API(공공데이터포털)', cycle: '매월(통째 파일), 수시(API)',
+    mode: 'auto', how: '달마다 PC: hub.go.kr 대용량 데이터 제공 → 건축물대장 표제부·총괄표제부 zip을 .cache\\inbox 에 넣고 npm run pc-refresh. 그 사이 새 건물은 bld-reg.yml 매일 02:37 API가 채움', maxAgeDays: 4,
     asOf: (c) => d10(c.json('src/data/bld-reg.report.json')?.updated),
+    // 통째 파일은 매달 20일에 지난달 자료가 나온다 → 마지막으로 넣은 지 45일 넘으면 PC 일로 알림(2026-12-07)
+    extra: (c) => {
+      const at = d10(c.json('src/data/bld-reg.report.json')?.file?.at);
+      if (!at) return ['건물 정보가 아직 통째 파일로 채워지지 않았어요 → hub.go.kr 대용량 데이터 제공에서 건축물대장 표제부·총괄표제부를 받아 .cache\\inbox 에 넣고 npm run pc-refresh'];
+      return daysBetween(at, c.today) > 45 ? [`건물 정보 통째 파일을 넣은 지 ${daysBetween(at, c.today)}일 — 새 달 파일(매달 20일)을 받아 npm run pc-refresh`] : [];
+    },
   },
   {
     id: 'life-api', name: '생활 자료(인구·나이대·약국·밤·주말 병원)',
