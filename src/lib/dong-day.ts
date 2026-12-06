@@ -109,7 +109,7 @@ return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: 
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
-export function daySeo(d: ReturnType<typeof dayRows>, dong: string, place: string) {
+export function daySeo(d: ReturnType<typeof dayRows>, dong: string, place: string, sg = '') {
   if (d.rows.length < 4) return null;
   const short = (c: string) => c.replace(/^(밤|새벽|오후) /, '');
   const head = [d.hub && `출근 ${d.hub.min}분`, d.last && `막차 ${short(clock(d.last.wk))}`, d.wol && `월세 ${d.wol.txt}`].filter(Boolean);
@@ -123,5 +123,6 @@ export function daySeo(d: ReturnType<typeof dayRows>, dong: string, place: strin
     d.walk && `${d.walk.n.replace(/\s*\([^)]*\)/g, '')} 걸어서 ${d.walk.min}분`,
     d.wol && `${d.wol.nm} 월세 시세 ${d.wol.txt}(최근 12개월 ${d.wol.n.toLocaleString('ko-KR')}건)`,
   ].filter(Boolean);
-  return { title: `${dong} 살면 하루 | ${head.join('·')}`, description: `${place}에 살면: ${facts.join(', ')}.` };
+  // 제목은 사람들이 실제로 치는 'OO구 OO동 살기 어때' 꼴로(2026-12-07 검색 노출 스레드). 같은 이름 동(중동 등)이 많아 구 이름을 앞에 붙인다. 판정 말은 쓰지 않음
+  return { title: `${sg ? `${sg} ` : ''}${dong} 살기 어때요? ${head.join('·')}`, description: `${place}에 살면: ${facts.join(', ')}.` };
 }
