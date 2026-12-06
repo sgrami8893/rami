@@ -6,7 +6,7 @@ export interface Pair<T> { last: T | null; prev: T | null; note?: string }
 export interface Numbers {
   weeks: { last: Week; prev: Week };
   /** Cloudflare Web Analytics: 방문(visits)·페이지 본 수(pageviews) 주 합계 */
-  visits: Pair<{ visits: number; views: number }>;
+  visits: Pair<{ visits: number; views: number; kokViews?: number }>;
   /** 구글 서치 콘솔: 검색 노출·클릭 주 합계 */
   google: Pair<{ impressions: number; clicks: number }>;
   /** 동네 찾기(/api/ev): 시작(open)·끝까지(list) 주 합계 */
@@ -107,6 +107,8 @@ export function report(x: Numbers): { line: string; md: string } {
     const r = k.last.open ? ` · ${Math.round((k.last.list / k.last.open) * 100)}%` : '';
     parts.push(`동네 찾기 끝까지 ${fmt(k.last.list)}번${k.prev ? ` (전주 ${fmt(k.prev.list)}번)` : ''}`);
     rows.push(`- **동네 찾기**: 시작 ${fmt(k.last.open)}번${vs(k.last.open, k.prev?.open)}, 끝까지 ${fmt(k.last.list)}번${vs(k.last.list, k.prev?.list)}${r}.`);
+    const kv = x.visits.last?.kokViews;
+    if (kv != null) rows.push(`  - 동네 찾기 화면(/kok/)을 연 수(Cloudflare): ${fmt(kv)}번.`);
     const st = k.last.steps;
     if (st) rows.push(`  - 단계별: ${KOK_STEPS.map(([key, t]) => `${t} ${fmt(st[key] ?? 0)}`).join(' → ')} · 링크로 결과부터 ${fmt(st.link ?? 0)}번. (회사·학교는 건너뛸 수 있어 집값보다 작을 수 있어요)`);
   } else {

@@ -36,11 +36,32 @@ async function cfWeek(token: string, account: string, w: Week) {
   const g = j.data?.viewer.accounts[0]?.rumPageloadEventsAdaptiveGroups[0];
   return { visits: g?.sum.visits ?? 0, views: g?.count ?? 0 };
 }
+/** 지난주 날짜·주소별 페이지 본 수(동네 찾기로 들어오는 길을 보려고, 2026-12-07). 실행 기록에만 쓰고, /kok/ 합계는 보고 한 줄에 */
+async function cfPaths(token: string, account: string, w: Week) {
+  const f: Record<string, unknown>[] = [{ datetime_geq: kstStartIso(w.from) }, { datetime_lt: kstStartIso(new Date(Date.parse(w.to + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)) }];
+  if (env('CF_SITE_TAG')) f.push({ siteTag: env('CF_SITE_TAG') });
+  const query = `query($a:String!,$f:AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject){viewer{accounts(filter:{accountTag:$a}){rumPageloadEventsAdaptiveGroups(limit:1000,filter:$f,orderBy:[count_DESC]){count sum{visits} dimensions{date requestPath}}}}}`;
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': UA },
+    body: JSON.stringify({ query, variables: { a: account, f: { AND: f } } }),
+  });
+  const j = await r.json() as { data?: { viewer: { accounts: { rumPageloadEventsAdaptiveGroups: { count: number; sum: { visits: number }; dimensions: { date: string; requestPath: string } }[] }[] } }; errors?: { message: string }[] };
+  if (j.errors?.length) throw new Error(j.errors[0].message);
+  return j.data?.viewer.accounts[0]?.rumPageloadEventsAdaptiveGroups ?? [];
+}
 {
   const token = env('CF_ANALYTICS_TOKEN') || env('CLOUDFLARE_API_TOKEN'), account = env('CLOUDFLARE_ACCOUNT_ID');
   if (!token || !account) out.visits.note = 'Cloudflare 키 없음';
   else try { out.visits.last = await cfWeek(token, account, weeks.last); out.visits.prev = await cfWeek(token, account, weeks.prev); }
   catch (e) { out.visits.note = `Cloudflare: ${short(e)}`; console.error('Cloudflare', e); }
+  if (token && account) try {
+    const g = await cfPaths(token, account, weeks.last);
+    const byPath = new Map<string, number>();
+    for (const x of g) byPath.set(x.dimensions.requestPath, (byPath.get(x.dimensions.requestPath) ?? 0) + x.count);
+    console.log(`[weekly] paths top ${JSON.stringify([...byPath].sort((a, b) => b[1] - a[1]).slice(0, 25))}`);
+    for (const x of g.filter((x) => x.dimensions.requestPath === '/' || x.dimensions.requestPath.startsWith('/kok')).sort((a, b) => a.dimensions.date.localeCompare(b.dimensions.date))) console.log(`[weekly] path ${x.dimensions.date} ${x.dimensions.requestPath} views ${x.count} visits ${x.sum.visits}`);
+    if (out.visits.last) out.visits.last.kokViews = byPath.get('/kok/') ?? 0;
+  } catch (e) { console.error('Cloudflare paths', e); }
   lap('cloudflare');
 }
 
