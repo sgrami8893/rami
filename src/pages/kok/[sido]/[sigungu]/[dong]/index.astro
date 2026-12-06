@@ -16,6 +16,8 @@ import DongNear from '../../../../../components/kok/DongNear.astro';
 import DongFact from '../../../../../components/kok/DongFact.astro';
 import DongNewDeals from '../../../../../components/kok/DongNewDeals.astro';
 import { dayRows, daySeo } from '../../../../../lib/dong-day.ts';
+import { KINDER_AT } from '../../../../../lib/kinders.ts';
+import { SCHOOL_AT } from '../../../../../lib/schools.ts';
 import DongVote from '../../../../../components/kok/DongVote.astro';
 import { RENT_MAP, RENT_SOURCES, rentShare, rentPath, dongIndexable, stats, IS_MOCK, periodText, type RentArea } from '../../../../../lib/rent.ts';
 import { KOK_PAGES, kokPath, kokPlace, capitalMid, neighbors, cmpRow } from '../../../../../lib/kok.ts';
@@ -113,10 +115,17 @@ const ageMax = main?.by ? Math.max(40, year - main.by, main.cap.by ? year - main
 const ageM = main?.by ? kcMeter({ label: `건물 나이 · ${main.name}`, v: year - main.by, max: ageMax, txt: `${year - main.by}년`, sub: `${main.by}년쯤 지은 집이 가운데`, ref: main.cap.by ? year - main.cap.by : null, refL: main.cap.by ? `수도권 ${year - main.cap.by}년` : undefined, ends: ['새 건물', `${ageMax}년`] }) : null;
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 // 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택): '하루' 카드가 그려지는 동은 그 숫자로, 아니면 원래 글
-const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, park: near.park, homes }), dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`);
+const dayAll = dayRows({ a, code, center, cover, last, water: near.water, park: near.park, homes });
+const seo = daySeo(dayAll, dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`);
+// '아이가 있다면' 칸에 쓴 자료도 출처에 적는다(2026-12-07 전체 점검 F-2: 생활 지도 어린이집 화면엔 있는데 동 화면엔 없었음)
+const kidSources = [
+  ...(dayAll.dc.length ? [{ name: '어린이집정보공개포털 어린이집 기본정보(보건복지부·한국보육진흥원)', url: 'https://info.childcare.go.kr', label: '수집일', date: LIFE_BASIS.childcare ?? '미상' }] : []),
+  ...(dayAll.kin.length ? [{ name: '유치원알리미 유치원 공시(교육부)', url: 'https://e-childschoolinfo.moe.go.kr', label: '수집일', date: KINDER_AT ?? '미상' }] : []),
+  ...(dayAll.kids.length ? [{ name: '학교알리미 학교 공시(교육부)', url: 'https://www.schoolinfo.go.kr', label: '수집일', date: SCHOOL_AT ?? '미상' }] : []),
+];
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
-<BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : [])]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
+<BaseLayout title={seo?.title ?? `${sgName} ${dong} 동네 정리 | 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : []), ...kidSources]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
   <div id="kokd" data-rt-n={TYPES.map(([t]) => a.byType[t]?.n ?? 0).join(',')} data-elev={elev ? JSON.stringify(elev.ups) : undefined} data-code={code ?? ''} data-name={dong} data-sg={a.sigunguName}>
     {/* 맨 위 돌아가기(2026-12-03 사용자 추천안): 보통은 첫 화면 '동네 지도'로. 동네 찾기에서 조건을 걸고 온 경우만 kok-dong.ts가 '동네 찾기'로 바꾼다 */}
     {/* 2026-12-04 설계도 6단계 '판 맨 위 통일': 다른 지도 화면처럼 지역 줄 → 제목 → 답. '동네 찾기로' 돌아가기는 동네 찾기에서 조건을 걸고 왔을 때만(kok-dong.ts) */}

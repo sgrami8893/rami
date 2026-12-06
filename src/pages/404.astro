@@ -6,11 +6,11 @@ import Icon from '../components/Icon.astro';
 import { TOOLS } from '../config.ts';
 import { LIFE_TOOLS, toolHref, toolKeys } from '../lib/map-tools.ts';
 import type { IconName } from '../lib/icons.ts';
-// 2026-12-01 최종 점검: 메뉴와 같은 세 칸(콕보기 · 전월세 · 생활 지도). 주차장·발급기를 따로 두지 않는다
+// 2026-12-01 최종 점검: 메뉴와 같은 이름(동네 찾기 · 집값 · 생활 지도, 2026-12-07 옛 이름 '전월세 지도' 고침). 주차장·발급기를 따로 두지 않는다
 const life = toolKeys().find((k) => LIFE_TOOLS.includes(k));
 const rentLive = TOOLS.some((t) => t.slug === 'rent' && t.status === 'live');
 const tools: { path: string; icon: IconName; label: string }[] = [
-  ...(rentLive ? [{ path: '/kok/', icon: 'navigation' as IconName, label: '동네 찾기' }, { path: '/rent/', icon: 'home' as IconName, label: '전월세 지도' }] : []),
+  ...(rentLive ? [{ path: '/kok/', icon: 'navigation' as IconName, label: '동네 찾기' }, { path: '/rent/', icon: 'home' as IconName, label: '집값' }] : []),
   ...(life ? [{ path: toolHref(life)!, icon: 'map-life' as IconName, label: '생활 지도' }] : []),
 ];
 ---

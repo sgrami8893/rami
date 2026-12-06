@@ -90,6 +90,15 @@ export const SOURCES: Source[] = [
     origin: '국토교통부 건축HUB 건축물대장 API(공공데이터포털)', cycle: '수시',
     mode: 'auto', how: 'bld-reg.yml 매일 02:37 — 하루 한도 안에서 이어 받기', maxAgeDays: 4,
     asOf: (c) => d10(c.json('src/data/bld-reg.report.json')?.updated),
+    // 날짜만 보면 놓친다: 받기가 50~60번 부르고 빨간불로 끝나도 report는 매일 저장돼 '갱신됨'으로 보였다(2026-12-03~06, 2.7%에서 6일 멈춤)
+    extra: (c) => {
+      const r = c.json('src/data/bld-reg.report.json');
+      const run = r?.lastRun;
+      if (!r || !run || (r.coverage ?? 0) >= 0.95) return [];
+      if ((run.got ?? 0) >= 500) return [];
+      const why = run.stopped ? `멈춤: ${run.stopped}` : '멈춤 이유 없음(빨간불로 끝났을 수 있어요)';
+      return [`지난 실행에 ${run.got ?? 0}곳만 받았어요(호출 ${run.calls ?? 0}번, ${why}) → 받은 비율 ${((r.coverage ?? 0) * 100).toFixed(1)}%에서 안 늘고 있어요. Actions '건물 정보 받기' 기록 확인`];
+    },
   },
   {
     id: 'life-api', name: '생활 자료(인구·나이대·약국·밤·주말 병원)',

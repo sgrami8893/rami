@@ -67,7 +67,8 @@ const sources = D
   : P
   ? [{ name: '국립중앙의료원 전국 약국 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15000576/openapi.do', label: '수집일', date: LIFE_BASIS.pharm ?? '미상' }]
   : [{ name: '행정안전부 공중화장실 정보(공공데이터포털)', url: 'https://www.data.go.kr/data/15012892/standard.do', label: '기준일', date: LIFE_BASIS.toilet ?? '미상' }];
-const title = D ? `${place} 어린이집 ${n(list.length)}곳 | 국공립·민간·가정 어린이집 위치와 정원` : S ? `${place} 체육관·수영장 ${n(list.length)}곳 | 구민 체육센터·공공 수영장 위치` : C ? `${place} 밤·주말 병원 ${n(list.length)}곳 | 일요일·공휴일·야간 진료 의원` : P ? `${place} 약국 ${n(list.length)}곳 | 운영시간·일요일·밤늦게 여는 약국` : `${place} 공중화장실 ${n(list.length)}곳 | 개방시간·위치`;
+// 제목은 할 일 중심, 개수 자랑 없이(설계도 5-3 #8, 2026-12-07 전체 점검). 개수는 설명·h1에만
+const title = D ? `${place} 어린이집 찾기 | 국공립·민간·가정 어린이집 위치와 정원` : S ? `${place} 체육관·수영장 찾기 | 구민 체육센터·공공 수영장 위치` : C ? `${place} 밤·주말 병원 찾기 | 일요일·공휴일·야간 진료 의원` : P ? `${place} 약국 찾기 | 운영시간·일요일·밤늦게 여는 약국` : `${place} 공중화장실 찾기 | 개방시간·위치`;
 const desc = D ? `${place}에서 운영 중인 어린이집 ${n(list.length)}곳의 위치와 유형(국공립·민간·가정·직장), 정원을 지도와 목록으로 확인하세요.` : S ? `${place}의 공공 체육관·수영장 ${n(list.length)}곳(지자체·공공기관이 운영하는 곳)의 위치와 전화번호를 지도와 목록으로 확인하세요.` : C ? `${place}에서 평일 밤 9시 넘어서까지, 일요일, 공휴일에 진료하는 의원·병원 ${n(list.length)}곳의 위치와 요일별 진료 시간을 지도와 목록으로 확인하세요.` : P ? `${place} 약국 ${n(list.length)}곳의 위치와 요일별 운영시간. 일요일·공휴일에 여는 약국, 평일 밤 9시 넘어서까지 여는 약국을 지도와 목록으로 찾아보세요.`
   : `${place} 공중화장실·개방화장실 ${n(list.length)}곳의 위치와 개방시간, 비상벨·기저귀 교환대 여부를 확인하세요.`;
 ---

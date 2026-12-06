@@ -67,3 +67,12 @@ test('특일 정보 API 응답 읽기', () => {
   assert.throws(() => parseHolidays('{"OpenAPI_ServiceResponse":{"cmmMsgHeader":{"errMsg":"SERVICE_KEY_IS_NOT_REGISTERED_ERROR","returnReasonCode":"30"}}}'), /API 오류 30/);
   assert.throws(() => parseHolidays('<OpenAPI_ServiceResponse><cmmMsgHeader><returnReasonCode>30</returnReasonCode></cmmMsgHeader></OpenAPI_ServiceResponse>'), /JSON이 아니에요/);
 });
+
+test('건물 정보: 날짜는 새것이어도 받은 곳이 거의 없으면 알린다(2026-12-03~06 2.7%에서 멈춤)', () => {
+  const stuck = { updated: '2026-12-06T18:22:17Z', targets: 189534, have: 5162, coverage: 0.0272, lastRun: { calls: 61, got: 27, miss: 0, stopped: '' } };
+  const f = judge(ctx('2026-12-07', { 'src/data/bld-reg.report.json': stuck }), []).findings.filter((x) => x.id === 'bld-reg');
+  assert.equal(f.length, 1);
+  assert.match(f[0].text, /27곳만/);
+  const fine = { ...stuck, lastRun: { calls: 15000, got: 9000, miss: 50, stopped: '공공데이터포털 하루 호출 한도 초과(22)' } };
+  assert.equal(judge(ctx('2026-12-07', { 'src/data/bld-reg.report.json': fine }), []).findings.filter((x) => x.id === 'bld-reg').length, 0);
+});

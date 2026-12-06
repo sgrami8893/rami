@@ -13,6 +13,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { parsePage, type Page } from './lib/parking-api.ts';
+import { callApi, Quota, type CallState, type CallDeps } from './lib/bld-call.ts';
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
@@ -22,8 +23,7 @@ const STARTED = Date.now();
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const BASE = 'https://apis.data.go.kr/1613000/BldRgstHubService';
 const OUT = 'src/data/bld-reg', REPORT = 'src/data/bld-reg.report.json';
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-class Quota extends Error {}
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 const SIDO_FILES = ['seoul', 'gyeonggi', 'incheon'] as const;
 type Sido = (typeof SIDO_FILES)[number];
@@ -47,40 +47,19 @@ const num = (v: unknown) => { const n = Number(String(v ?? '').replace(/,/g, '')
 const mode = (xs: string[]) => { const c = new Map<string, number>(); for (const x of xs) if (x) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
 const parking = (it: Record<string, unknown>) => num(it.indrMechUtcnt) + num(it.oudrMechUtcnt) + num(it.indrAutoUtcnt) + num(it.oudrAutoUtcnt);
 
-let calls = 0;
-async function call(op: string, q: Record<string, string>): Promise<Page> {
-  if (calls >= MAX_CALLS) throw new Quota(`오늘 호출 상한 ${MAX_CALLS}회`);
+// 부르기·되풀이·쉬기는 lib/bld-call.ts(빈 응답이면 30·60·120초 쉬고 간격을 늘림, 그래도 안 되면 Quota로 저장 후 초록)
+const st: CallState = { calls: 0, maxCalls: MAX_CALLS, delay: DELAY, throttled: 0 };
+const deps: CallDeps = { fetch: (u) => fetch(u, { signal: AbortSignal.timeout(30_000) }), sleep, parse: parsePage };
+function call(op: string, q: Record<string, string>): Promise<Page> {
   const k = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
-  const u = `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ numOfRows: '100', pageNo: '1', ...q })}`;
-  let last = '';
-  for (let a = 1; a <= 4; a++) {
-    calls++;
-    try {
-      const res = await fetch(u, { signal: AbortSignal.timeout(30_000) });
-      const text = await res.text();
-      if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
-      try { return parsePage(text); } catch (e) {
-        const m = (e as Error).message;
-        if (/API 오류 22\b|LIMITED_NUMBER/i.test(m) || /LIMITED_NUMBER/i.test(text)) throw new Quota('공공데이터포털 하루 호출 한도 초과(22)');
-        if (/API 오류 (20|30|31|32)\b|SERVICE_ACCESS_DENIED|SERVICE_KEY_IS_NOT_REGISTERED/i.test(m + text)) throw new Quota(`인증·활용신청 문제: ${m}`);
-        throw e;
-      }
-    } catch (e) {
-      if (e instanceof Quota) throw e;
-      last = (e as Error).message;
-      if (a < 4) await sleep(2000 * 2 ** (a - 1));
-    }
-  }
-  // 429(너무 자주 부름)가 4번이면 오늘은 여기까지: 받은 만큼 저장·커밋하고 다음 실행이 이어 받는다(2026-12-01 밤 1만 곳 받은 뒤 통째로 실패한 일)
-  if (/HTTP 429/.test(last)) throw new Quota(`${op} HTTP 429가 4번(너무 자주 부름) — 다음 실행에 이어서`);
-  throw new Error(`${op} 4번 실패: ${last}`);
+  return callApi(op, `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ numOfRows: '100', pageNo: '1', ...q })}`, st, deps);
 }
 
 /** 한 지번의 표제부(+필요하면 총괄표제부) → 요약. 결과가 없으면 null */
 async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: string }): Promise<Reg | null> {
   const q = { sigunguCd: code10.slice(0, 5), bjdongCd: code10.slice(5), platGbCd: p.plat, bun: p.bun, ji: p.ji };
   const t = await call('getBrTitleInfo', q);
-  for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(DELAY); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
+  for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(st.delay); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
   if (!t.items.length) return null;
   // 주건축물 중 집(공동·단독주택, 오피스텔)만 센다: 아파트 지번엔 상가동(판매시설)도 함께 있다(2026-12-01 대치동 316 응답 확인)
   const main = t.items.filter((x) => String(x.mainAtchGbCd ?? '0') === '0');
@@ -95,7 +74,7 @@ async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: s
   let pk: number | null = park;
   // 주건축물이 여러 동이면 단지 전체 주차대수는 총괄표제부에 있다(동별 표제부엔 0인 경우가 많음)
   if (main.length > 1) {
-    await sleep(DELAY);
+    await sleep(st.delay);
     const r = await call('getBrRecapTitleInfo', q);
     const tot = r.items.reduce((s, x) => s + (num(x.totPkngCnt) || parking(x)), 0);
     if (tot) pk = tot; else if (!park) pk = null;
@@ -171,7 +150,7 @@ async function main() {
   const save = async () => {
     for (const [s, F] of files) { F.updated = today; await writeFile(`${OUT}/${s}.json`, JSON.stringify(F)); }
     const done = [...want.values()].filter((x) => files.get(x.sido)!.r[x.key]).length;
-    await writeFile(REPORT, JSON.stringify({ updated: new Date().toISOString(), targets: want.size, have: done, coverage: +(done / Math.max(1, want.size)).toFixed(4), lastRun: { calls, got, miss, stopped } }, null, 1));
+    await writeFile(REPORT, JSON.stringify({ updated: new Date().toISOString(), targets: want.size, have: done, coverage: +(done / Math.max(1, want.size)).toFixed(4), lastRun: { calls: st.calls, got, miss, stopped, throttled: st.throttled, delayMs: st.delay } }, null, 1));
   };
   try {
     for (const [i, x] of todo.entries()) {
@@ -179,16 +158,16 @@ async function main() {
       const reg = await fetchParcel(x.code10, x.p);
       const F = files.get(x.sido)!;
       if (reg) { F.r[x.key] = reg; delete F.miss[x.key]; got++; } else { F.miss[x.key] = today; miss++; }
-      if (i % 500 === 499) { console.log(`  ${i + 1}곳 (받음 ${got}, 없음 ${miss}, 호출 ${calls})`); await save(); }
-      await sleep(DELAY);
+      if (i % 500 === 499) { console.log(`  ${i + 1}곳 (받음 ${got}, 없음 ${miss}, 호출 ${st.calls}, 간격 ${st.delay}ms)`); await save(); }
+      await sleep(st.delay);
     }
   } catch (e) {
-    if (!(e instanceof Quota)) { await save(); throw e; }
+    if (!(e instanceof Quota)) { stopped = `실패: ${(e as Error).message}`.slice(0, 200); await save(); throw e; }
     stopped = e.message;
     if (/인증·활용신청/.test(e.message)) { await save(); console.error(e.message); process.exit(1); }
   }
   await save();
-  console.log(`끝: 받음 ${got}, 없음 ${miss}, 호출 ${calls}${stopped ? `, 멈춤: ${stopped}` : ''}`);
+  console.log(`끝: 받음 ${got}, 없음 ${miss}, 호출 ${st.calls}, 빈 응답 쉼 ${st.throttled}번${stopped ? `, 멈춤: ${stopped}` : ''}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

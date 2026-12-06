@@ -105,7 +105,7 @@ const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string }) | n
   cs: dc.length ? `가장 가까운 어린이집${dc.length > 1 ? '과 국공립' : ''}(직장 어린이집 빼고) · 입소는 아이사랑에서 대기 신청해요` : undefined,
   ks: kin.length ? `가장 가까운 유치원${kin.length > 1 ? '(사립)과 공립' : ''} · 입학은 '처음학교로' 추첨이에요` : undefined,
 } : null;
-return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+return { rows, maps, er, kid, kids, kin, dc, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
