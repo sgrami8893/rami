@@ -1,0 +1,25 @@
+# 구글 색인 진단(2026-12-07). 서치 콘솔 API로 사이트맵 상태와 갈래별 표본 URL 검사 결과를 요약에 남긴다(읽기 전용).
+# 수동 실행: Actions 탭 → '구글 색인 진단' → Run workflow. 이 파일이나 스크립트를 고친 PR에서도 한 번 돈다.
+name: 구글 색인 진단
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['scripts/gsc-diagnose.ts', '.github/workflows/gsc-diagnose.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: https://dongnekokkok.kr
+      GSC_SA_JSON: ${{ secrets.GSC_SA_JSON }}
+      GSC_SITE: ${{ vars.GSC_SITE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/gsc-diagnose.ts --per 6
