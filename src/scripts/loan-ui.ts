@@ -126,7 +126,7 @@ export function openLoan(ctx: LoanCtx, from?: HTMLElement) {
 
   // 보증금 입력은 한 번만 만들고(입력 중 초점 유지), 아래만 다시 그린다
   const form = h('form', 'loan-form');
-  const lab = h('label', 'home-seen-i'); const inp = h('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.value = won(dep); inp.placeholder = '예: 1억 9천';
+  const lab = h('label', 'home-seen-i'); const inp = h('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.value = won(dep); inp.placeholder = '예: 1억 9,000만';
   lab.append(h('span', '', '보증금'), inp);
   const go = h('button', 'v-btn sec', '계산'); go.type = 'submit';
   form.append(lab, go);

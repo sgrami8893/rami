@@ -78,7 +78,7 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
             <p class="v-rise">오른 폭{rOk && <> · 재계약 전세 <b class="num">{sg(rj!.median)}</b><span> ({rj!.n.toLocaleString('ko-KR')}건)</span></>}{up !== null && <> · 매매 평당 1년 <b class="num">{sg(up)}</b></>}</p>
           ); })()}
         </div>
-      ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}
+      ) : <div class="rs-off"><EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." /></div>}
     </div>
   ); })}
 </div>

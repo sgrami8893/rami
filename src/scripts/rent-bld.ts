@@ -77,7 +77,8 @@ const kindDeals = (ds: Unit['deals'], k: 'j' | 'w') => ds.filter((d) => (k === '
 /** 월세 대표 한 건: 보증금·월세 중위를 따로 내면 실제로 없는 조합(예: 3.3억/4)이 나온다(2026-11-29 점검) →
  *  보증금을 월세로 바꾼 값(전환율 5.25%)으로 줄 세워 가운데 거래 한 건을 그대로 쓴다 */
 const midDeal = (ds: { dep: number; mon: number }[]) => [...ds].sort((a, c) => a.dep * 0.0525 / 12 + a.mon - (c.dep * 0.0525 / 12 + c.mon))[Math.floor((ds.length - 1) / 2)];
-const wol = (ds: { dep: number; mon: number }[], full = false) => { const d = midDeal(ds); return `${d.dep >= 10000 || full ? short(d.dep) : d.dep.toLocaleString('ko-KR')}/${d.mon}`; };
+// 월세 끝에도 '만'(2026-12-07 전체 점검 C-6: 건물 핀 '1.7억/250'만 단위가 빠져 동 이름표 '2억/125만'과 달랐다)
+const wol = (ds: { dep: number; mon: number }[], full = false) => { const d = midDeal(ds); return `${d.dep >= 10000 || full ? short(d.dep) : d.dep.toLocaleString('ko-KR')}/${d.mon}만`; };
 export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n: number; yr: boolean } | null {
   const all = kindDeals(b.units.flatMap((u) => u.deals), k);
   if (!all.length) return null;
@@ -426,14 +427,14 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
   const nb = nearBox(b, b.near, opts.range ?? null, wantKids(), f.night), go = goBox(b, opts.sg);
   // 집 볼 때 체크리스트(2026-12-03 사용자 B안): 이름 바로 아래 '열기' 카드 하나 → 전체 화면
   const vc = visitCard(b.id, b.name);
-  // 조건 '매매'(2026-12-04 설계도 5단계)일 땐 '빌리면 / 사면' 카드를 이름 바로 아래로
+  // 조건 '매매'(2026-12-04 설계도 5단계)일 땐 '빌리면 / 사면' 카드를 이름 바로 아래로(폰 전체 화면도 월세 시세보다 위, 2026-12-07 전체 점검 C-5)
   const saleUp = document.documentElement.dataset.rs === '1' && b.sales.length > 0;
   if (full) {
     const sub = h('span', 'bld-top-s', `${b.dong} ${b.jibun} · ${TYPE[b.t]}${b.reg?.[0] ? ` · ${b.reg[0].slice(0, 4)}년` : b.by ? ` · ${b.by}년` : ''}`);
     const tt = top.querySelector('.bld-top-t')!; const col = h('span', 'bld-top-c'); tt.replaceWith(col); col.append(tt, sub);
     const more = h('h4', 'bld-more-h', '이 건물 더 보기');
     const hasMore = !!(facts || renew || b.sales.length);
-    box.replaceChildren(top, btn, star ? title.parentElement! : title, ans, ...(saleUp ? [saleBox] : []), vc, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), ...(saleUp ? [] : [saleBox]), tipsBlock(), note);
+    box.replaceChildren(top, btn, star ? title.parentElement! : title, ...(saleUp ? [saleBox] : []), ans, vc, loanSlot, ...(nb ? [nb] : []), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), ...(hasMore ? [more] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), ...(saleUp ? [] : [saleBox]), tipsBlock(), note);
   } else box.replaceChildren(top, btn, star ? title.parentElement! : title, meta, ...(saleUp ? [saleBox] : []), vc, loanSlot, ...(nb ? [nb] : []), ...(facts ? [facts] : []), ...(renew ? [renew] : []), ...(saleUp ? [] : [saleBox]), ctl, autoNote, bandRow, body, sum, ...(seen ? [seen.el] : []), ...(go ? [go] : []), tipsBlock(), note);
   title.focus();
   announce(`${b.name || '건물'} 실거래 이력을 보여 줘요.`);
