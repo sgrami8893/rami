@@ -52,9 +52,14 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;font-va
 <p>페이지 방문 수·어디서 들어왔는지는 Cloudflare 대시보드 → Web Analytics에서 봐요.</p>
 <form id="f"><input id="k" type="password" autocomplete="current-password" placeholder="운영자 키(CHECK_ADMIN_KEY)" aria-label="운영자 키" required>
 <select id="d" aria-label="기간"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option></select><button>보기</button></form>
+<p id="me" style="margin-top:8px"><label><input id="mec" type="checkbox" style="flex:none;min-width:0;width:auto;margin-right:6px">이 기기(브라우저)는 동네 찾기 숫자에 세지 않기</label> <small>— 운영자·점검 때 누른 것이 섞이지 않게. 주소 끝에 ?me=1을 붙여 열어도 켜져요.</small></p>
 <div id="out" aria-live="polite"></div>
 </main><script>
 const $=(s)=>document.querySelector(s),out=$('#out');
+// 운영자·점검 기기 빼기(2026-12-07: 지난주 57번 중 대부분이 우리 점검·시험이었다). 이 기기 저장소에 표시만 하고, 화면 쪽(src/scripts/funnel.ts ME_KEY)이 읽는다
+const ME='kk:ev:me';
+try{if(new URLSearchParams(location.search).get('me')==='1')localStorage.setItem(ME,'1');$('#mec').checked=localStorage.getItem(ME)==='1'}catch{}
+$('#mec').addEventListener('change',(e)=>{try{e.target.checked?localStorage.setItem(ME,'1'):localStorage.removeItem(ME)}catch{}});
 const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>'&#'+c.charCodeAt(0)+';');
 try{$('#k').value=sessionStorage.getItem('kk:ev:key')||''}catch{}
 async function load(){

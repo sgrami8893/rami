@@ -91,6 +91,7 @@ function mount(root: HTMLElement) {
   let place2: Place | null = null, slot: 1 | 2 = 1;
   let commuteOf: ((r: Row) => Commute | null) = () => null;
   let flownTo = '';
+  let sortPicked = P.has('sort'); // 사람이 정렬 칸을 직접 눌렀는지(공유 링크의 sort도 그대로 존중)
 
   const save = () => { try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 화면은 그대로 */ } };
   const setUrl = () => {
@@ -152,6 +153,8 @@ function mount(root: HTMLElement) {
   };
   const go = (step: typeof st.step) => {
     if (step !== 'cand') { closeFull(); if (cardOn) { cardOn = false; delete html.kokCmap; card().hidden = true; } }
+    // 정렬을 직접 고르지 않았으면 결과 때마다 다시 정한다(2026-12-07: 중요한 것 없이 '다음' → 회사 고름 → '예산 안 많은 순'이 눌린 채였다. 제목은 '출퇴근이 가장 짧은 3곳')
+    if (step === 'list' && !sortPicked) st.sort = st.pr.length ? 'pri' : place ? 'near' : 'many';
     st.step = step; root.dataset.step = step;
     setUrl(); // 목록의 '동네 보기' 링크가 주소(?k=&dep=&mon=)를 그대로 붙이므로 그리기 전에(2026-12-03 버그 10: 동 화면에서 예산이 사라졌다)
     if (fresh && step !== 'pri') ev(step);
@@ -633,7 +636,7 @@ function mount(root: HTMLElement) {
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
     if (fresh && t.closest('a.kok-open, .kok-ax a[href^="/kok/"]')) ev('dong');
-    const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { st.sort = s.dataset.sort as 'near' | 'many' | 'wide'; st.shown = PAGE; setUrl(); renderList(); return; }
+    const s = t.closest<HTMLButtonElement>('[data-sort]'); if (s && !s.disabled) { sortPicked = true; st.sort = s.dataset.sort as 'near' | 'many' | 'wide'; st.shown = PAGE; setUrl(); renderList(); return; }
     const ty = t.closest<HTMLButtonElement>('[data-t]'); if (ty) { st.t = ty.dataset.t as KokType; st.shown = PAGE; press('[data-t]', (b) => b.dataset.t === st.t); setUrl(); if (st.step === 'list') { paintMap(); renderList(); } announce(`${TN[st.t]}로 바꿨어요.`); return; }
     const f = t.closest<HTMLButtonElement>('[data-fly]'); if (f) { const r = byCode.get(f.dataset.fly!); if (r?.[9]) { st.focus = r[0]; document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' })); document.dispatchEvent(new CustomEvent('kok:go', { detail: r[9] })); /* 폰 목록 화면이면 지도 화면으로 바꾼 뒤 그 동으로 */ } return; }
     const a = t.closest<HTMLButtonElement>('[data-add]'); if (a) { toggle(a.dataset.add!); return; }
