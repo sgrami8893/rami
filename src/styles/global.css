@@ -3558,6 +3558,8 @@ button.pub-line { width: 100%; text-align: left; margin-top: 0; }
 .wf-rows dt { color: var(--color-ink-2, var(--color-ink-strong)); }
 .wf-rows dd { margin: 0; font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .wf-src { margin: 8px 0 0; font-size: var(--text-xs); line-height: 1.55; color: var(--color-ink-3); }
+.wf-src a, .wf-go a { color: var(--kk-act, var(--color-brand)); font-weight: 700; }
+.wf-go { margin: 8px 0 0; font-size: var(--text-sm); }
 
 /* ── 생활 지도 PC(2026-12-04 사용자 '지도에서 바꿔도 되는 것들은 지도에서 바꾸는 게 편하지 않아? 약국 병원 이런 거', '스크롤 내릴 때 상단 영역 남아 있게')
    · 약국·병원·체육관·주차장·화장실 칩은 지도 위 맨 윗줄, 조건 칩(지금 여는 곳 등)은 그 아랫줄

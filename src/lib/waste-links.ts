@@ -1,0 +1,46 @@
+// 대형폐기물 신고 페이지(2026-12-07, 시·군·구청 누리집에서 직접 열어 확인). 수수료 표(waste-fee.ts)에 있는 38곳만.
+// [주소, 신고 페이지면 true / 누리집 첫 화면이면 false]. 공식 API가 없어 손으로 모은 것 —
+// 매주 월 전체 점검(D-1)과 scripts/test/waste-links.test.ts가 수수료 표의 구가 여기 다 있는지 본다. 주소가 바뀌면 이 표만 고친다.
+export const WASTE_LINK_CHECKED = '2026-12-07';
+export const WASTE_LINKS: Record<string, [string, boolean]> = {
+  'seoul/jongno-gu': ['https://www.jongno.go.kr/Main.do?menuNo=1169', true],
+  'seoul/gwanak-gu': ['https://smartclean.gwanak.go.kr/', true],
+  'seoul/seocho-gu': ['https://www.seocho.go.kr/site/seocho/01/10103070301002018030701.jsp', true],
+  'seoul/nowon-gu': ['https://smartclean.nowon.kr/', true],
+  'seoul/jungnang-gu': ['https://www.smartclean-jungnang.kr/', true],
+  'seoul/jung-gu': ['https://www.junggu.seoul.kr/content.do?cmsid=14192', true],
+  'seoul/yangcheon-gu': ['https://www.yangcheon.go.kr/site/yangcheon/05/10509020900002024112711.jsp', true],
+  'seoul/guro-gu': ['https://www.guro.go.kr/www/infoExhaust.do?key=2649', true],
+  'seoul/yongsan-gu': ['https://www.yongsan.go.kr/portal/main/contents.do?menuNo=200672', true],
+  'seoul/gangseo-gu': ['https://www.gangseo.seoul.kr/gs010206', true],
+  'seoul/seongbuk-gu': ['https://smartclean.sb.go.kr/', true],
+  'seoul/gangnam-gu': ['https://clean.gangnam.go.kr/', true],
+  'gyeonggi/namyangju-si': ['https://www.nyj.go.kr/', false],
+  'gyeonggi/suwon-si': ['https://www.suwon.go.kr/sw-www/deptHome/dep_env/env_03/env_03_11/env_03_06_02.jsp', true],
+  'gyeonggi/gwangmyeong-si': ['https://www.gm.go.kr/pt/partInfo/en/cleaning/biggarbage/PTMN224.jsp', true],
+  'gyeonggi/goyang-si': ['http://clean.gys.or.kr/clean/request', true],
+  'gyeonggi/siheung-si': ['https://www.siheung.go.kr/portal/waste/main.do', true],
+  'gyeonggi/ansan-si': ['https://waste.ansan.go.kr/bigclean', true],
+  'gyeonggi/yongin-si': ['https://www.yongin.go.kr/', false],
+  'gyeonggi/icheon-si': ['https://www.icheon.go.kr/depart/waste/index.do?mid=0505000000', true],
+  'gyeonggi/yeoju-si': ['https://www.yeoju.go.kr/', false],
+  'gyeonggi/anyang-si': ['https://www.anyang.go.kr/', false],
+  'gyeonggi/dongducheon-si': ['https://www.ddc.go.kr/ddc/contents.do?key=1875', true],
+  'gyeonggi/paju-si': ['https://www.paju.go.kr/www/www_02/environment/environment_05/environment_05_01/environment_05_01_04/environment_05_01_04_01.jsp', true],
+  'gyeonggi/gapyeong-gun': ['https://clean.gp.go.kr/', true],
+  'gyeonggi/hwaseong-si': ['https://www.hscity.go.kr/www/partInfo/trnsportEnvrn/gatda.jsp', true],
+  'gyeonggi/gwacheon-si': ['https://www.gccity.go.kr/dept/contents.do?mId=0604010000', true],
+  'gyeonggi/anseong-si': ['https://www.anseong.go.kr/', false],
+  'gyeonggi/yangpyeong-gun': ['https://www.yp21.go.kr/www/contents.do?key=4668', true],
+  'gyeonggi/pyeongtaek-si': ['https://www.pyeongtaek.go.kr/waste/main.do', true],
+  'gyeonggi/osan-si': ['https://www.osan.go.kr/', false],
+  'gyeonggi/yangju-si': ['https://www.yangju.go.kr/www/contents.do?key=693', true],
+  'incheon/gyeyang-gu': ['https://www.gyeyang.go.kr/open_content/main/part/clean/waste.jsp', true],
+  'incheon/michuhol-gu': ['https://www.michuhol.go.kr/main/content.do?sq=442', true],
+  'incheon/ganghwa-gun': ['https://www.ganghwa.go.kr/main/part/clean/detritus_large.jsp', true],
+  'incheon/namdong-gu': ['https://www.namdong.go.kr/main/area/clean/dumps.jsp', true],
+  'incheon/seohae-gu': ['https://www.seohae.go.kr/open_content/main/part/clean/detritus_big.jsp', true],
+  'incheon/jemulpo-gu': ['https://www.jemulpo.go.kr/main/area/clean/waste_large.jsp', true],
+};
+/** 냉장고·세탁기 같은 큰 가전은 수수료 없이 방문 수거(환경부·E-순환거버넌스). */
+export const APPLIANCE_PICKUP = 'https://www.15990903.or.kr/';
