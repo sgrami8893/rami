@@ -7,7 +7,7 @@
 // 조문은 2026-12-04 기준(korea.legal 인용·법제처 생활법령·복지로 공고로 대조). 법이 바뀌면 이 파일만 고친다.
 // href가 있는 질문은 이미 있는 글(/guide/…)로 바로 간다(같은 내용을 두 번 쓰지 않기).
 import type { Source } from './guides.ts';
-import { HAS_PUB } from './pubrent.ts';
+import { HAS_PUB, pubOpen } from './pubrent.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, brokerFee } from '../../scripts/lib/rent-calc.ts';
 
 export const STUDY_BASE = '/guide/';
@@ -50,8 +50,8 @@ const S = {
   applyhome: { name: '청약홈(한국부동산원, 청약 신청·모집 공고)', url: 'https://www.applyhome.co.kr' },
 } satisfies Record<string, Source | ((a: string) => Source)>;
 
-/** 공공임대 지도(/rent/?pub=1): 자료(src/data/pubrent.json)가 들어와 전월세 지도에 '공공임대' 칩이 보일 때만 켠다 */
-export const PUB_MAP_READY = HAS_PUB;
+/** 공공임대 접수 중 공고(/rent/?pub=1, 집값 판 '공공임대' 줄): 접수 중 공고가 있을 때만 켠다(2026-12-05) */
+export const PUB_MAP_READY = HAS_PUB && pubOpen().length > 0;
 
 export type ChapterKey = 'kind' | 'numbers' | 'papers' | 'protect' | 'signing' | 'living' | 'leaving' | 'support' | 'buy';
 /** tag: 장 이름 옆 작은 표(실제 숫자가 있는 장·지도로 이어지는 장) */
@@ -507,7 +507,7 @@ export const LESSONS: Lesson[] = [
       '<b>행복주택</b>은 대학생·청년·신혼부부를 주로 생각한 집이고, <b>전세임대</b>는 내가 고른 집을 LH 등이 전세로 얻어 다시 빌려주는 방식이에요.',
       '모집 공고는 마이홈포털에서 지역·대상별로 모아 볼 수 있어요.',
     ],
-    map: PUB_MAP_READY ? { label: '지도에서 공공임대 보기', href: '/rent/?pub=1' } : undefined,
+    map: PUB_MAP_READY ? { label: '지금 접수 중인 공공임대 공고 보기', href: '/rent/?pub=1' } : undefined,
     ox: { q: '전세임대는 공공이 지은 아파트에만 들어갈 수 있다?', a: false, why: '전세임대는 이미 있는 집을 공공기관이 전세로 얻어 다시 빌려주는 방식이에요.' },
     sources: [S.publicHousing, S.myhome],
   },

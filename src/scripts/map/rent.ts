@@ -691,8 +691,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const lifeMount = () => { if (!lifeOv && location.pathname.startsWith('/rent/')) lifeOv = mountLifeOverlay(ctx, L, map, ac.signal); };
   lifeMount();
   document.addEventListener('dnkk:swap', lifeMount, { signal: ac.signal });
-  // 공공임대 지도(2026-12-04): 집 종류 칩 '공공임대'를 고르면 단지 핀·왼쪽 목록(map/pubrent.ts)
-  const pubOv = document.querySelector('[data-rm-p]') ? mountPubRent(ctx, L, map, ac.signal) : null;
+  // 공공임대 접수 중(2026-12-05): 판 한 줄 [data-rm-p]을 누르면 공고 목록·접수 중 단지 핀(map/pubrent.ts). 켤 때만 자료를 받는다
+  const pubOv = mountPubRent(ctx, L, map, ac.signal);
   const sig = { signal: ac.signal };
   // 동네 찾기 '중요한 것' 고르는 동안 지도가 바로 답한다(2026-12-02 시안 6A)
   if (kokOn()) void import('./kok-hint.ts').then((m) => m.kokHint(L, map, ac.signal));

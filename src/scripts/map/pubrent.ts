@@ -1,10 +1,8 @@
-// 공공임대 지도(2026-12-04 사용자 '공공임대지도', 시안 public-rental/ '집 종류 칩' 안 고름).
-// - 전월세 지도 집 종류 칩 '공공임대'(html[data-pub="1"])를 고르면 시세 핀·동 이름표를 숨기고 공공임대 단지 잎 핀을 그린다.
-//   핀: 띠 = 단지 이름, 값 = 가장 작은 집 보증금/월세(금액 없으면 공급 유형), 아래 = 유형·세대 수. 접수 중 공고가 있으면 '접수 중' 꼬리표.
-// - 핀을 누르면 우리 카드 먼저(넓이별 보증금·월세·공고 상태), 바깥(마이홈포털)은 카드 안 작은 링크.
-// - 왼쪽 판(#main)에는 지도에 보이는 칸의 '지금 접수 중 공고'와 단지 목록을 그린다(지도를 옮기면 따라 바뀜).
-// - 매입임대·공공기숙사는 집을 골라 들어가는 게 아니라 공고로 배정돼서 핀을 찍지 않고 개수 한 줄만(scripts/fetch-pubrent.ts).
-// - 판정·추천 말 없음: 이름·유형·기관·세대 수·금액·접수 기간만.
+// 공공임대 '지금 접수 중'(2026-12-05 사용자 "접수 중인 것만 보여 주면 되고 따로 메뉴가 있어야 하나" → 집값 판 안 한 줄).
+// - 집값 판 '처음이라면' 아래 한 줄([data-rm-p], RentPubLine.astro)을 누르면 html[data-pub="1"]: 판이 접수 중 공고 목록으로 바뀐다.
+//   지도 위(칩 줄·오른쪽)는 늘리지 않는다(설계도 3-4).
+// - 지도에는 접수 중 공고가 걸린 단지만 잎 핀(.kk-lf)으로. 목록 '지도'를 누르면 그 단지로 가서 우리 카드(넓이별 보증금·월세·접수 기간).
+// - 바깥(마이홈포털)은 카드·목록의 작은 '공고 ↗' 링크로만. 판정·추천 말 없음.
 import type * as Leaflet from 'leaflet';
 import { dv } from '../dv.ts';
 import { arm } from './motion.ts';
@@ -12,7 +10,6 @@ import { toast } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 import type { PubFile, PubRow, PubNotice } from '../../lib/pubrent.ts';
 
-const MAX_PINS = 70; // 한 화면 잎 핀 상한(나머지는 작은 점)
 const MYHOME = 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const won = (man: number) => (man >= 10000 ? `${Math.floor(man / 10000)}억${man % 10000 ? ` ${(man % 10000).toLocaleString('ko-KR')}만` : ''}` : `${man.toLocaleString('ko-KR')}만`);
@@ -29,7 +26,6 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
   const pane = map.getPane('pubPane') ?? map.createPane('pubPane');
   pane.style.zIndex = '610'; // 시세 핀(markerPane 600) 위
   const layer = L.layerGroup().addTo(map);
-  const dots = L.canvas({ pane: 'pubPane', padding: 0.2 });
   let data: Promise<PubFile> | null = null;
   const load = () => (data ??= fetch(dv('/geo/pubrent.json')).then((r) => (r.ok ? r.json() as Promise<PubFile> : Promise.reject(new Error(String(r.status))))).catch((e) => { data = null; throw e; }));
   let sel = '';
@@ -49,90 +45,70 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     } }, kb);
   };
 
-  // ---- 왼쪽 판 ----
+  // ---- 왼쪽 판: 접수 중 공고 목록 ----
   const panel = () => {
     let el = document.querySelector<HTMLElement>('#main .pub-panel');
     if (!el) {
       const at = document.querySelector('#main .v-rentmode') ?? document.querySelector('#main .v-place');
       if (!at) return null;
-      el = document.createElement('section'); el.className = 'pub-panel'; el.setAttribute('aria-label', '공공임대 단지');
+      el = document.createElement('section'); el.className = 'pub-panel'; el.setAttribute('aria-label', '공공임대 접수 중 공고');
       at.after(el);
-      el.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-pub-k]'); if (b) void focusRow(b.dataset.pubK!); });
+      el.addEventListener('click', (e) => {
+        const b = (e.target as Element).closest<HTMLElement>('[data-pub-k]'); if (b) void focusRow(b.dataset.pubK!); // '‹ 집값으로'는 v2-rent-mode.ts가 받는다
+      });
     }
     return el;
   };
   const focusRow = async (k: string) => {
     const d = await load(); const r = d.h.find((x) => x[0] === k); if (!r) return;
-    if (!map.getBounds().pad(-0.15).contains([r[5], r[6]])) map.setView([r[5], r[6]], Math.max(map.getZoom(), 15));
+    map.setView([r[5], r[6]], Math.max(map.getZoom(), 15));
     openCard(r, new Map(d.n.map((x) => [x[0], x])), false);
   };
-  const paintPanel = (d: PubFile, inView: PubRow[], ns: Map<string, PubNotice>) => {
+  const paintPanel = (d: PubFile) => {
     const el = panel(); if (!el) return;
-    const rows = inView.slice(0, 60);
-    const nIds = new Set(inView.map((r) => r[10]).filter(Boolean));
-    // 지도 칸 단지에 걸린 공고 + 같은 시·군·구 공고(단지가 안 걸린 매입임대 공고 등). 없으면 같은 시·도 공고 수만
-    const sggs = new Set<string>(); for (const r of inView) { const m = /^(서울특별시|인천광역시|경기도)\s+(\S+(?:\s\S+구)?)/.exec(r[7]); if (m) sggs.add(m[2]); }
-    const near = d.n.filter((x) => nIds.has(x[0]) || (x[8] && sggs.has(x[8])));
-    const types: Record<string, number> = {}; for (const r of inView) types[r[2]] = (types[r[2]] ?? 0) + 1;
-    const buy = Object.values(d.buy).reduce((a, b) => a + b, 0);
-    el.innerHTML = `<h2 class="pr-h">지도에 보이는 공공임대 <b>${inView.length.toLocaleString('ko-KR')}곳</b></h2>
-      <p class="pr-lead">행복주택·국민임대 같은 공공임대 단지와 기본 보증금·월세예요${d.sample ? ' <b>(견본 자료)</b>' : ''}</p>
-      <div class="pr-box"><p class="pr-bk">지금 접수 중인 공고</p>${near.length ? `<ul>${near.slice(0, 4).map((x) => `<li><a href="${esc(x[6] || MYHOME)}" target="_blank" rel="noopener"><span class="n">${esc(x[1])}</span><span class="m">${esc(instName(x[2]))} · ${esc(x[3])} · <b>${esc(noticeState(x))}</b> ↗</span></a></li>`).join('')}</ul>` : `<p class="pr-none">이 근처엔 지금 접수 중인 공고가 없어요.</p>`}<a class="pr-all" href="${MYHOME}" target="_blank" rel="noopener">수도권 공고 모두 보기(마이홈포털) ↗</a></div>
-      ${inView.length ? `<p class="pr-types">${Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${esc(k)} ${v}</span>`).join('')}</p>` : ''}
-      ${rows.length ? `<ul class="pr-list">${rows.map((r) => { const u = r[9][0]; return `<li><button type="button" data-pub-k="${esc(r[0])}"${r[0] === sel ? ' aria-current="true"' : ''}><span class="a"><span class="t">${esc(r[1])}</span><span class="b">${esc(r[2])} · ${esc(instName(r[3]))}${r[4] ? ` · ${r[4].toLocaleString('ko-KR')}세대` : ''}${r[10] ? ' · <b>접수 중</b>' : ''}</span></span><span class="r">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}<small>가장 작은 집 ${+u[0].toFixed(0)}㎡</small>` : '<small>금액 자료 없음</small>'}</span></button></li>`; }).join('')}</ul>${inView.length > rows.length ? `<p class="pr-more">지도를 확대하면 나머지 ${(inView.length - rows.length).toLocaleString('ko-KR')}곳도 보여요</p>` : ''}`
-        : '<p class="pr-none">지도에 보이는 칸에 공공임대 단지가 없어요. 지도를 옮기거나 축소해 보세요.</p>'}
-      <p class="pr-note">빌라를 한 채씩 사서 빌려주는 <b>매입임대</b>·공공기숙사(수도권 ${buy.toLocaleString('ko-KR')}곳)는 지도에 찍지 않아요. 집을 골라 들어가는 게 아니라 공고로 신청하면 배정돼요.</p>
+    const t = today();
+    const ns = d.n.filter((x) => !x[5] || x[5] >= t).sort((a, b) => a[4].localeCompare(b[4]) || a[5].localeCompare(b[5]));
+    const byN = new Map<string, PubRow>(); for (const r of d.h) if (r[10] && !byN.has(r[10])) byN.set(r[10], r);
+    const place = document.querySelector('#main .v-h1')?.textContent?.trim().split(/\s/)[0] ?? '';
+    const where = (x: PubNotice) => `${x[7].replace(/특별시|광역시/, '').replace('경기도', '경기')}${x[8] ? ` ${x[8]}` : ''}`;
+    el.innerHTML = `<button type="button" class="pr-back" data-pub-back>‹ ${esc(place)} 집값으로</button>
+      <h2 class="pr-h">공공임대 <b>지금 접수 중 ${ns.length}건</b></h2>
+      <p class="pr-lead">수도권 공고 · 접수 날짜 빠른 순${ns.some((x) => byN.has(x[0])) ? ' · <b>지도</b>를 누르면 그 단지로 가요' : ''}${d.sample ? ' <b>(견본 자료)</b>' : ''}</p>
+      ${ns.length ? `<ul class="pr-ns">${ns.map((x) => { const r = byN.get(x[0]); return `<li><div class="a"><p class="n">${esc(x[1].replace(/^\[[^\]]+\]\s*/, ''))}</p><p class="m">${esc(where(x))} · ${esc(instName(x[2]))} · ${esc(x[3])} · <b>${esc(noticeState(x))}</b></p></div>${r ? `<button type="button" class="go" data-pub-k="${esc(r[0])}" aria-label="${esc(r[1])} 지도에서 보기">지도</button>` : `<a class="out" href="${esc(x[6] || MYHOME)}" target="_blank" rel="noopener" aria-label="${esc(x[1])} 공고 보기(새 창)">공고 ↗</a>`}</li>`; }).join('')}</ul>`
+        : '<p class="pr-none">지금 수도권에서 접수 중인 공공임대 공고가 없어요.</p>'}
       <p class="pr-guide"><a href="/guide/study/public-rental-types/">공공임대 종류(행복주택·국민임대…) 알아보기 ›</a></p>
-      <p class="pr-src">자료: 마이홈포털 공공임대 단지정보·모집공고(국토교통부) · ${esc(d.at)} 기준 · 금액은 기본형이고 실제 계약 조건은 공고를 따라요</p>`;
+      <p class="pr-src">자료: 마이홈포털 모집공고(국토교통부) · ${esc(d.at)} 기준 · 금액·자격은 공고를 따라요 · <a href="${MYHOME}" target="_blank" rel="noopener">공고 모두 보기 ↗</a></p>`;
   };
 
-  const pinHtml = (r: PubRow, open: boolean) => {
+  const pinHtml = (r: PubRow) => {
     const u = r[9][0];
-    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${+u[0].toFixed(0)}㎡` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span>${open ? '<em class="pr-tag">접수 중</em>' : ''}</span>`;
+    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${+u[0].toFixed(0)}㎡` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
   };
+  let painted = false;
   const draw = async () => {
     const my = ++seq;
-    if (!on()) { layer.clearLayers(); return; }
+    if (!on()) { layer.clearLayers(); painted = false; return; }
     let d: PubFile;
     try { d = await load(); } catch { toast('공공임대 자료를 못 받았어요. 잠시 뒤 다시 해 주세요', { key: 'pub-fail' }); return; }
     if (my !== seq || !on()) return;
+    if (!painted || !document.querySelector('#main .pub-panel')) { paintPanel(d); painted = true; }
     const ns = new Map(d.n.map((x) => [x[0], x]));
-    const b = map.getBounds();
-    const inView = d.h.filter((r) => b.contains([r[5], r[6]]))
-      .sort((x, y) => Number(!!y[10]) - Number(!!x[10]) || Number(y[9].length > 0) - Number(x[9].length > 0) || y[4] - x[4]);
-    paintPanel(d, inView, ns);
     layer.clearLayers();
-    // 겹치면 뒤 순서는 작은 점(접수 중 → 금액 있는 곳 → 세대 많은 곳 순으로 잎 핀)
-    const boxes: [number, number, number, number][] = [];
-    const order = [...inView].sort((x, y) => Number(y[0] === sel) - Number(x[0] === sel));
-    let pins = 0;
-    for (const r of order) {
-      const p = map.latLngToContainerPoint([r[5], r[6]]);
-      const w = Math.min(200, Math.max(112, 34 + r[1].length * 11)), box: [number, number, number, number] = [p.x - 4, p.y - 58, p.x + w, p.y + 4];
-      const hit = boxes.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]));
-      if ((hit || pins >= MAX_PINS) && r[0] !== sel) {
-        L.circleMarker([r[5], r[6]], { renderer: dots, pane: 'pubPane', radius: 5, weight: 2, color: '#fff', fillColor: '#3B7366', fillOpacity: 1 })
-          .on('click', (e) => { L.DomEvent.stopPropagation(e); openCard(r, ns, false); }).addTo(layer);
-        continue;
-      }
-      boxes.push(box); pins++;
-      const m = L.marker([r[5], r[6]], { pane: 'pubPane', keyboard: true, zIndexOffset: r[0] === sel ? 1000 : r[10] ? 500 : 0, title: r[1], alt: r[1],
-        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r, !!r[10]) }) });
+    // 접수 중 공고가 걸린 단지만(수도권 몇 곳뿐이라 겹침 처리 없이 모두 잎 핀)
+    for (const r of d.h.filter((x) => x[10])) {
+      const m = L.marker([r[5], r[6]], { pane: 'pubPane', keyboard: true, zIndexOffset: r[0] === sel ? 1000 : 0, title: r[1], alt: r[1],
+        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r) }) });
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); openCard(r, ns, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${r[1]}, ${r[2]}${r[10] ? ', 접수 중' : ''}`); });
+      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${r[1]}, ${r[2]}, 접수 중`); });
       m.addTo(layer);
     }
   };
   let tm = 0;
-  const later = () => { clearTimeout(tm); tm = window.setTimeout(() => void draw(), 80); };
-  map.on('moveend', later);
   document.addEventListener('rent:pub', () => {
     if (!on()) { sel = ''; ctx.unpick?.('pub:'); document.querySelector('#main .pub-panel')?.remove(); layer.clearLayers(); return; }
-    arm(map);
-    // 멀리(시·도 단계)서 켜면 단지가 너무 빽빽해서 한 단계 당겨 온다
-    if (map.getZoom() < 12) map.setZoom(12); else void draw();
+    arm(map); painted = false; void draw(); (document.querySelector('#main') as HTMLElement | null)?.scrollTo?.(0, 0);
   }, { signal });
-  document.addEventListener('dnkk:swap', () => { if (on()) requestAnimationFrame(() => void draw()); }, { signal });
-  if (on()) { if (map.getZoom() < 12) map.setZoom(12); else void draw(); }
-  return { destroy() { clearTimeout(tm); map.off('moveend', later); layer.remove(); document.querySelector('#main .pub-panel')?.remove(); } };
+  document.addEventListener('dnkk:swap', () => { painted = false; if (on()) requestAnimationFrame(() => void draw()); }, { signal });
+  if (on()) void draw();
+  return { destroy() { clearTimeout(tm); layer.remove(); document.querySelector('#main .pub-panel')?.remove(); } };
 }

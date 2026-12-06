@@ -28,6 +28,7 @@ import Tabs from '../../../../../components/v2/Tabs.astro';
 import Fold from '../../../../../components/v2/Fold.astro';
 import MapPill from '../../../../../components/v2/MapPill.astro';
 import Icon from '../../../../../components/Icon.astro';
+import RentPubLine from '../../../../../components/v2/RentPubLine.astro';
 import { RENT_MAP, RENT_SOURCES, stats, DONG_PAGES, rentPath, dongIndexable, IS_MOCK, rentShare, rentDescription, allN, KINDS, type RentArea } from '../../../../../lib/rent.ts';
 import { rentPlace, amt } from '../../../../../lib/rent-view.ts';
 import { HAS_BUILDINGS, buildingSplit, buildingListSsr } from '../../../../../lib/rent-buildings.ts';
@@ -85,6 +86,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   {/* 2026-12-04 설계도 5단계: 재계약·3년 흐름·전세가율 접힘 셋은 답 카드 '오른 폭' 한 줄로 줄이고, 접힘은 '시세' 탭 맨 위로 옮김 */}
   {/* 처음이라면 · 집 공부(설계도 0장: 폰 집 공부 자리) */}
   <a class="v-first rs-off" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
+  <RentPubLine />
   <a class="v-first rs-on" href="/guide/#ch-buy"><span>처음 사는 거라면</span> 집 공부 · 처음 집 사기(실거주)<Icon name="chevron-right" size={16} /></a>
   </div>
   <div class="home-hide"><Tabs tabs={tabs} label={`${dong} 전월세 보기`} /></div>
