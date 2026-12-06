@@ -18,10 +18,10 @@ const waste = wasteTable();
               <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label>
                 {x.key === 'trash' && waste.length > 0 && (
                   <div class="wf" data-wf>
-                    <div class="wf-top"><b class="wf-h" data-wf-h>구별 대형폐기물 수수료</b>
+                    <div class="wf-top"><b class="wf-h" data-wf-h>시·군·구별 대형폐기물 수수료</b>
                       <label class="wf-pick">
-                        <select data-wf-sel aria-label="대형폐기물 수수료를 볼 구 고르기">
-                          <option value="">구 고르기</option>
+                        <select data-wf-sel aria-label="대형폐기물 수수료를 볼 시·군·구 고르기">
+                          <option value="">시·군·구 고르기</option>
                           {waste.map((w) => <option value={w.k}>{w.nm}</option>)}
                         </select>
                       </label>

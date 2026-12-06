@@ -46,7 +46,7 @@ test('우대: 자녀는 하나만, 합계 0.5%p 상한(다자녀 0.7은 그대�
 });
 
 test('금액 글', () => {
-  assert.equal(won(15000), '1억 5천'); assert.equal(won(4000), '4천'); assert.equal(won(12000), '1억 2천'); assert.equal(won(30000), '3억'); assert.equal(won(3500), '3,500만');
+  assert.equal(won(15000), '1억 5,000만'); assert.equal(won(4000), '4,000만'); assert.equal(won(12000), '1억 2,000만'); assert.equal(won(30000), '3억'); assert.equal(won(3500), '3,500만');
 });
 
 test('은행 상품 이름·판정 말이 자료에 없다', () => {
