@@ -11,7 +11,8 @@ const all = newDealsOf(sido, sigungu, dong);
 const MAX = 60;
 const rows = all.slice(0, MAX);
 const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
-const price = (r: NewRow) => (r[4] ? `${amt(r[3]).replace(/만$/, '')} / ${r[4]}만` : `전세 ${amt(r[3])}`);
+// 보증금에도 '만'(2026-12-07 전체 점검 C-6: '월세 500 / 45만'만 보증금 단위가 빠져 답 카드 '2,000만 / 70만'과 달랐다)
+const price = (r: NewRow) => (r[4] ? `${amt(r[3])} / ${r[4]}만` : `전세 ${amt(r[3])}`);
 const dayTxt = (d: number) => `${Math.floor((d % 10000) / 100)}월 ${d % 100}일`;
 const days = [...new Set(rows.map((r) => r[0]))];
 const SHOW = 8;
