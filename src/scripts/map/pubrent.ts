@@ -73,10 +73,10 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     const place = document.querySelector('#main .v-h1')?.textContent?.trim().split(/\s/)[0] ?? '';
     const where = (x: PubNotice) => `${x[7].replace(/특별시|광역시/, '').replace('경기도', '경기')}${x[8] ? ` ${x[8]}` : ''}`;
     el.innerHTML = `<button type="button" class="pr-back" data-pub-back>‹ ${esc(place)} 집값으로</button>
-      <h2 class="pr-h">공공임대 <b>지금 접수 중 ${ns.length}건</b></h2>
+      <h2 class="pr-h">공공임대 <b>접수 중·곧 접수 ${ns.length}건</b></h2>
       <p class="pr-lead">수도권 공고 · 접수 날짜 빠른 순${ns.some((x) => byN.has(x[0])) ? ' · <b>지도</b>를 누르면 그 단지로 가요' : ''}${d.sample ? ' <b>(견본 자료)</b>' : ''}</p>
       ${ns.length ? `<ul class="pr-ns">${ns.map((x) => { const r = byN.get(x[0]); return `<li><div class="a"><p class="n">${esc(x[1].replace(/^\[[^\]]+\]\s*/, ''))}</p><p class="m">${esc(where(x))} · ${esc(instName(x[2]))} · ${esc(x[3])} · <b>${esc(noticeState(x))}</b></p></div>${r ? `<button type="button" class="go" data-pub-k="${esc(r[0])}" aria-label="${esc(r[1])} 지도에서 보기">지도</button>` : `<a class="out" href="${esc(x[6] || MYHOME)}" target="_blank" rel="noopener" aria-label="${esc(x[1])} 공고 보기(새 창)">공고 ↗</a>`}</li>`; }).join('')}</ul>`
-        : '<p class="pr-none">지금 수도권에서 접수 중인 공공임대 공고가 없어요.</p>'}
+        : '<p class="pr-none">지금 수도권에서 접수 중이거나 곧 접수하는 공공임대 공고가 없어요.</p>'}
       <p class="pr-guide"><a href="/guide/study/public-rental-types/">공공임대 종류(행복주택·국민임대…) 알아보기 ›</a></p>
       <p class="pr-src">자료: 마이홈포털 모집공고(국토교통부) · ${esc(d.at)} 기준 · 금액·자격은 공고를 따라요 · <a href="${MYHOME}" target="_blank" rel="noopener">공고 모두 보기 ↗</a></p>`;
   };

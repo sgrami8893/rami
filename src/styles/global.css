@@ -3712,3 +3712,15 @@ html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a svg { d
    PC는 다른 지도처럼 왼쪽 위, 폰은 갈림길 아래 한 줄(넘치면 옆으로 민다) */
 .ex-on-map .ex-ctl > .ex-lay { order: 9; }
 html:root:root:root body .map-pane .ex-on-map .ex-ctl > .mv-seg.kd-mseg.ex-lay { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* 동 화면 지도 종류·전세/월세 칩(2026-12-07 사용자 전체 점검 결정 1번): 흰 판 안 [아파트 월세 ▾], 누르면 아래 작은 판에서 고른다. 동 화면 집값 숫자가 모두 이 값을 따른다 */
+html:root:root:root body .map-pane .mv-seg.kd-mseg > button.kd-mkind { gap: 3px; margin-left: 4px; padding: 0 10px; border: 1px solid var(--color-brand-line); color: var(--color-ink); font-weight: 700; }
+html:root:root:root body .map-pane .mv-seg.kd-mseg > button.kd-mkind svg { display: inline; color: var(--color-brand); }
+html:root:root:root body .map-pane .mv-seg.kd-mseg > button.kd-mkind[hidden] { display: none; }
+.map-pane .kd-mkp { clear: both; display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0 10px !important; padding: 8px; border-radius: var(--radius-m); background: var(--color-card); box-shadow: var(--shadow-float); pointer-events: auto; }
+.map-pane .kd-mkp[hidden] { display: none; }
+.map-pane .kd-mkg { display: flex; gap: 2px; }
+.map-pane .kd-mkg button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--color-ink-2); font-size: var(--text-cap); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.map-pane .kd-mkg button[aria-pressed="true"] { background: var(--color-brand); color: var(--color-card); font-weight: 700; }
+.map-pane .kd-mkg button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+@media (hover: hover) { .map-pane .kd-mkg button:not([aria-pressed="true"]):hover { background: var(--color-bg); color: var(--color-ink); } }
+@media (max-width: 1023px) { html.msheet:not([data-sheet="peek"]) .map-pane .kd-mkp { margin-left: 12px !important; } }

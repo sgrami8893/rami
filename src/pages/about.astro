@@ -49,7 +49,7 @@ import { HAS_PAGES as rentLive, IS_MOCK as rentMock, periodText as rentPeriod, H
         <li><span class="ab-ic"><Icon name="map" size={16} /></span><span><a href="/" class="underline">동네 지도</a>(첫 화면): 동네마다 평균보다 두드러진 점(가까운 역·평지·천변·생활 가게·또래 비율 같은 것)을 이름표로 보여 줘요. 동 이름을 누르면 그 동네 화면으로 가요.</span></li>
         <li><span class="ab-ic"><Icon name="map-pin" size={16} /></span><span>동네 화면: 걸어서 닿는 편의점·코인빨래방·소아과·동물병원·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 사는 분들이 누른 '동네 한 표'를 한 화면에 모았어요.</span></li>
         {rentLive && !rentMock && <li><span class="ab-ic"><Icon name="search" size={16} /></span><span><a href="/kok/" class="underline">동네 찾기</a>: 회사나 학교까지 걸리는 시간과 예산으로 이사 갈 동네를 찾고, 마음에 둔 동네를 나란히 견줘요. 동네 화면에서 시세·출퇴근·생활 시설·동네 이야기를 한 번에 봐요.</span></li>}
-        {rentLive && !rentMock && <li><span class="ab-ic"><Icon name="building" size={16} /></span><span><a href="/rent/" class="underline">집값</a>: 아파트·빌라·오피스텔 전월세{saleLive && !saleMock && '·매매'} 실거래를 동네와 건물별로 보여 주고(건물마다 최근 3년){pubLive && ', 지금 접수 중인 공공임대 공고를 한 줄로 알려 주고'}, 중개보수·전월세 전환 계산기를 함께 둬요.</span></li>}
+        {rentLive && !rentMock && <li><span class="ab-ic"><Icon name="building" size={16} /></span><span><a href="/rent/" class="underline">집값</a>: 아파트·빌라·오피스텔 전월세{saleLive && !saleMock && '·매매'} 실거래를 동네와 건물별로 보여 주고(건물마다 최근 3년){pubLive && ', 접수 중이거나 곧 접수하는 공공임대 공고를 한 줄로 알려 주고'}, 중개보수·전월세 전환 계산기를 함께 둬요.</span></li>}
         <li><span class="ab-ic"><Icon name="map-life" size={16} /></span><span><a href="/pharmacy/" class="underline">생활 지도</a>: 지금 여는 약국, 밤·주말에 여는 병원, 체육관·수영장, 어린이집{parkingLive && ', 공영주차장 요금'}, 공중화장실을 지도에서 보여 줘요.</span></li>
       </ul>
       <p class="mt-3 text-cap text-ink-3">본 사이트는 정부·지자체 공식 사이트가 아닌 민간 정보 제공 서비스이며, 공공기관과 제휴하거나 승인을 받은 곳이 아니에요. 민원 서류를 직접 발급하거나 부동산 거래를 중개하지 않아요.</p>

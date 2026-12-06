@@ -89,12 +89,40 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844, isMob
 {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await p.goto(`${BASE}/kok/seoul/mapo-gu/${encodeURIComponent('망원동')}/`, { waitUntil: 'networkidle' });
-  const href = await p.evaluate(() => document.querySelector('a[href*="s=1"]')?.getAttribute('href'));
+  const href = await p.evaluate(() => [...document.querySelectorAll('a[href*="s=1"]')].find((e) => e.getClientRects().length)?.getAttribute('href'));
   if (!href) bad.push('동 화면에 매매(s=1) 링크가 없음');
   else {
     const t = new URL(href, 'http://x').searchParams.get('t');
     await p.goto(new URL(href, BASE).href, { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
     check('동 화면 사면 보통 → 집값', await read(p), { t: { villa: 'v', officetel: 'o', apt: 'a', house: 'h' }[t] ?? t, mode: 's' });
+  }
+  await p.close();
+}
+// 동 화면 집값 숫자가 모두 지도 종류 칩 하나를 따르나(2026-12-07 사용자 전체 점검 결정 1번): 재계약·사면·한 달 집값·옆 동네 막대 제목
+for (const [path, vp] of [['/kok/incheon/bupyeong-gu/부평동/', { width: 1280, height: 800 }], ['/kok/gyeonggi/seongnam-si/정자동/', { width: 1280, height: 800 }]]) {
+  const p = await b.newPage({ viewport: vp });
+  await p.goto(`${BASE}${encodeURI(path)}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  const kokRead = () => p.evaluate(() => {
+    const vis = (e) => e.getClientRects().length > 0;
+    const t = (s) => [...document.querySelectorAll(s)].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim());
+    return { rt: document.documentElement.dataset.rt, rk: document.documentElement.dataset.rk, chip: t('.kd-mkind')[0] ?? '', ren: t('#kokd a.rrt-b:not(.rrt-s), #kokd p.rrt-b:not(.rrt-s)'), buy: t('#kokd .rrt-s'), mon: t('.dday li').filter((x) => /집값/.test(x)), y2: t('.dday li').filter((x) => /재계약/.test(x)), nb: t('#kokd-nb') };
+  });
+  const kokCheck = (tag, s) => {
+    const type = { a: '아파트', v: '빌라', o: '오피스텔', h: '원룸·다가구' }[s.rt], k = s.rk === 'j' ? '전세' : '월세';
+    const say = (m) => bad.push(`${tag}: ${m}`);
+    if (!s.chip.includes(`${type} ${k}`)) say(`지도 종류 칩이 '${type} ${k}'가 아님: ${s.chip}`);
+    if (s.ren.length !== 1 || !s.ren[0].includes(`${type} ${k}`)) say(`재계약 줄이 하나가 아니거나 종류가 다름: ${s.ren.join(' / ')}`);
+    if (s.buy.length > 1 || (s.buy[0] && !s.buy[0].includes(type))) say(`사면 줄 종류가 다름: ${s.buy.join(' / ')}`);
+    if (s.mon.length > 1 || (s.mon[0] && !s.mon[0].includes(`${type} ${k}`))) say(`하루 카드 집값 줄 종류가 다름: ${s.mon.join(' / ')}`);
+    if (s.y2.length) say(`하루 카드에 재계약 숫자가 또 있음: ${s.y2.join(' / ')}`);
+    if (s.nb[0] && !s.nb[0].includes(`${type} ${k}`)) say(`옆 동네 막대 제목 종류가 다름: ${s.nb[0]}`);
+  };
+  kokCheck(`${path} 처음`, await kokRead());
+  for (const [kt, kk] of [['v', 'j'], ['o', 'w'], ['a', 'w']]) {
+    if (!(await p.locator('.kd-mkind').isVisible())) { bad.push(`${path}: 지도 종류 칩이 안 보임`); break; }
+    await p.click('.kd-mkind'); await p.click(`.kd-mkp [data-kt="${kt}"]`).catch(() => {}); await p.click(`.kd-mkp [data-kk="${kk}"]`).catch(() => {});
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    kokCheck(`${path} ${kt}${kk}`, await kokRead());
   }
   await p.close();
 }

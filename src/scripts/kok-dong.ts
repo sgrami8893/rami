@@ -284,7 +284,7 @@ function tourSeg(root: HTMLElement) {
     announce(k === 'life' ? `지도에 종류마다 가장 가까운 생활 가게 ${shop.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : k === 'tour' ? `지도에 걸어서 15분 안 ${pts.length}곳을 보여 줘요. 가격 카드는 잠시 숨겨요.` : '지도에 집값을 다시 보여 줘요.');
   };
   btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.seg ?? 'price')));
-  mapSeg(seg, btns);
+  mapSeg(seg, btns, root);
 }
 
 // 지도에 보일 것은 지도 위에(2026-12-02 사용자 A안 '이런 지도 필터들은 지도로 이동'): 목록의 탭은 숨기고, 같은 세 칸을 지도 왼쪽 위 흰 판(지도 도구와 같은 모양)으로.
@@ -294,8 +294,8 @@ const SEG_IC: Record<string, string> = {
   life: '<path d="M4 9h16l-1-4H5Z"/><path d="M5 9v10h14V9"/><path d="M10 19v-5h4v5"/>',
   tour: '<path d="M12 21v-6"/><path d="M8 15h8a4 4 0 0 0 1.3-7.8A5 5 0 0 0 7.6 6 4.6 4.6 0 0 0 8 15Z"/>',
 };
-function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
-  document.querySelector('.kd-mseg')?.remove(); document.querySelector('.kd-mlegend')?.remove();
+function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) {
+  document.querySelector('.kd-mseg')?.remove(); document.querySelector('.kd-mlegend')?.remove(); document.querySelector('.kd-mkp')?.remove();
   const box = document.createElement('div');
   box.className = 'leaflet-control mv-seg kd-mseg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에 보일 것'); box.dataset.l = '보기';
   const mine = btns.map((b) => {
@@ -305,24 +305,60 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
     box.append(n); return n;
   });
   // 지도 숫자가 무엇의 값인지 한 줄로(2026-12-02 디자인 점검: '5.5억'만 떠서 처음 집 구하는 사람이 겁먹음). 집값 칸일 때만
-  const D = document.documentElement, rt = (D.dataset.rt ?? 'a') as KokType;
+  const D = document.documentElement;
   // 2026-12-04 전체 설계도: 지도 위 따로 뜬 설명 상자는 버리고, 같은 흰 판 안 작은 기준 글자로
   const legend = document.createElement('span');
   legend.className = 'kd-mlegend';
-  legend.innerHTML = `${esc(TN[rt] ?? '아파트')} ${D.dataset.rk === 'w' ? '월세' : '전세'} · 최근 1년`;
+  legend.textContent = '최근 1년';
+  // 종류·전세/월세 칩(2026-12-07 사용자 전체 점검 결정 1번 추천대로): 동 화면 집값 숫자(재계약·사면·한 달 집값·옆 동네)는 모두 지도에서 고른 이 종류 하나를 따른다.
+  // 숫자 줄은 종류마다 다 그려 두고 html[data-rt][data-rk]로 하나만 보여서(CSS .rm-vj…) 바꿔도 다시 그리지 않는다. 고른 값은 집값 화면과 같은 저장값(dnkk:rm:v1)
+  const n = (root.dataset.rtN ?? '').split(',').map(Number), order = ['v', 'o', 'a', 'h'] as const;
+  const kinds = order.filter((t, i) => (n[i] ?? 0) > 0 && (t !== 'h' || D.dataset.hh === '1'));
+  const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'kd-mkind'; kb.setAttribute('aria-expanded', 'false'); kb.setAttribute('aria-controls', 'kd-mkp');
+  const pop = document.createElement('div'); pop.className = 'leaflet-control kd-mkp'; pop.id = 'kd-mkp'; pop.hidden = true;
+  pop.innerHTML = `<div class="kd-mkg" role="group" aria-label="집 종류">${kinds.map((t) => `<button type="button" data-kt="${t}">${esc(TN[t])}</button>`).join('')}</div><div class="kd-mkg" role="group" aria-label="전세·월세"><button type="button" data-kk="j">전세</button><button type="button" data-kk="w">월세</button></div>`;
+  const paintKind = () => {
+    const rt = (D.dataset.rt ?? 'a') as KokType, rk = D.dataset.rk === 'j' ? 'j' : 'w';
+    kb.innerHTML = `<span>${esc(TN[rt] ?? '아파트')} ${rk === 'w' ? '월세' : '전세'}</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    kb.setAttribute('aria-label', `지도와 이 화면 집값 숫자: ${TN[rt] ?? '아파트'} ${rk === 'w' ? '월세' : '전세'}. 눌러서 바꾸기`);
+    pop.querySelectorAll<HTMLButtonElement>('[data-kt]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kt === rt)));
+    pop.querySelectorAll<HTMLButtonElement>('[data-kk]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kk === rk)));
+  };
+  const open = (y: boolean) => { pop.hidden = !y; kb.setAttribute('aria-expanded', String(y)); };
+  kb.addEventListener('click', (e) => { e.stopPropagation(); open(pop.hidden === true); });
+  pop.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-kt], [data-kk]');
+    if (!b) return;
+    if (b.dataset.kt) D.dataset.rt = b.dataset.kt; else D.dataset.rk = b.dataset.kk!;
+    rtBack = null; // 사람이 고른 종류는 떠날 때 되돌리지 않는다
+    try { const v = `${D.dataset.rt}${D.dataset.rk}`; if (v === 'aw') localStorage.removeItem('dnkk:rm:v1'); else localStorage.setItem('dnkk:rm:v1', v); } catch { /* 이번 화면만 */ }
+    paintKind();
+    document.dispatchEvent(new CustomEvent('rent:mode'));
+    announce(`지도와 이 화면 집값 숫자를 ${TN[(D.dataset.rt ?? 'a') as KokType]} ${D.dataset.rk === 'j' ? '전세' : '월세'}로 바꿨어요.`);
+  });
+  const outside = (e: Event) => { if (!pop.hidden && !pop.contains(e.target as Node) && e.target !== kb) open(false); };
+  const esc2 = (e: KeyboardEvent) => { if (e.key === 'Escape' && !pop.hidden) { open(false); kb.focus(); } };
+  document.addEventListener('click', outside); document.addEventListener('keydown', esc2);
+  document.addEventListener('rent:mode', paintKind);
+  paintKind();
   const paint = () => {
     mine.forEach((n, i) => n.setAttribute('aria-pressed', btns[i].getAttribute('aria-pressed') ?? 'false'));
     legend.hidden = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg !== 'price';
+    kbShow();
   };
+  const kbShow = () => { kb.hidden = legend.hidden || kinds.length === 0 || legend.textContent !== '최근 1년'; if (kb.hidden) open(false); };
+  // 하루 카드 '지도'·내 월세와 견주기가 기준 글자를 잠시 다른 층 설명으로 바꾸면 종류 칩도 잠시 숨긴다(지도 숫자가 집값 시세가 아니라서)
+  new MutationObserver(kbShow).observe(legend, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   paint();
   ['mousedown', 'dblclick', 'touchstart', 'wheel'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   const put = (tries = 0) => {
     const at = document.querySelector('.map-canvas .leaflet-top.leaflet-left');
-    if (at) { at.prepend(box); box.append(legend); seg.dataset.onMap = '1'; return; }
+    if (at) { at.prepend(box); box.append(kb, legend); box.after(pop); seg.dataset.onMap = '1'; return; }
     if (tries < 40) setTimeout(() => put(tries + 1), 150);
   };
   put();
-  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); legend.remove(); document.removeEventListener('dnkk:swap', off); };
+  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); legend.remove(); pop.remove(); document.removeEventListener('click', outside); document.removeEventListener('keydown', esc2); document.removeEventListener('rent:mode', paintKind); document.removeEventListener('dnkk:swap', off); };
   document.addEventListener('dnkk:swap', off);
 }
 

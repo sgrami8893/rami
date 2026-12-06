@@ -1,39 +1,67 @@
 ---
-// 재계약 오른 폭을 동 화면 맨 위 한 줄로(2026-12-04 '꼭 필요한 것' ③, 사용자 B안: 가장 많은 종류 하나, 누르면 전월세 화면).
-// 같은 집의 앞뒤 금액(국토부 전월세 실거래 '갱신' + 종전 금액). 집 종류마다 전세·월세 중 건수가 많은 쪽 하나, 가운데 값.
+// 재계약 오른 폭을 동 화면 맨 위 한 줄로(2026-12-04 '꼭 필요한 것' ③, 누르면 집값 화면). 재계약 숫자는 동 화면에 이 한 곳만(2026-12-07 결정 1, 하루 카드 '2년 뒤 재계약' 줄은 뺌).
+// 같은 집의 앞뒤 금액(국토부 전월세 실거래 '갱신' + 종전 금액). 지도에서 고른 종류·전세/월세의 가운데 값.
 // 사실 숫자만: 판정 말·경고 색 없음. 자세한 막대·건수는 전월세 화면 '재계약하면 얼마나 올랐나?'.
 import Icon from '../Icon.astro';
-import type { RentArea } from '../../../scripts/lib/rent.ts';
-import { renewTop, signPct } from '../../lib/renew-top.ts';
+import type { RentArea, RenewStats } from '../../../scripts/lib/rent.ts';
+import { RENEW_TYPES, signPct } from '../../lib/renew-top.ts';
 import { dongSale } from '../../lib/sale.ts';
 import { m2py } from '../../lib/pyeong.ts';
 interface Props { a: RentArea; href: string }
 const { a, href } = Astro.props;
 const nf = (v: number) => v.toLocaleString('ko-KR');
-const top = renewTop(a);
-// 그 아래 '사면 얼마' 한 줄(2026-12-04 설계도 0장·3-9): 최근 1년 매매가 가장 많은 종류 하나, 누르면 집값 화면 '매매'(?s=1)
+// 2026-12-07 사용자 전체 점검 결정 1번 추천대로: 동 화면 집값 숫자는 모두 지도에서 고른 종류·전세/월세 하나를 따른다.
+// 종류(4) × 전세·월세(2)를 다 그려 두고 html[data-rt][data-rk]로 하나만 보인다(CSS .rm-vj…, 칩을 바꿔도 다시 그리지 않아 깜빡임 없음).
+// 고른 종류 자료가 없으면 다른 종류로 바꾸지 않고 '자료가 적어요' 한 줄.
+const K = { v: 'villa', o: 'officetel', a: 'apt', h: 'house' } as const;
+const NM = Object.fromEntries(RENEW_TYPES) as Record<string, string>;
+const ren = (['v', 'o', 'a', 'h'] as const).flatMap((c) => (['j', 'w'] as const).map((k) => {
+  const t = K[c], r = a.byType[t]?.renew as RenewStats | null | undefined, d = k === 'j' ? r?.jeonse : r?.wolse;
+  return { cls: `rm-${c}${k}`, t, nm: NM[t], k: k === 'j' ? '전세' : '월세', d: d ?? null };
+}));
+const anyRen = ren.some((x) => x.d);
+// 그 아래 '사면 얼마' 한 줄(2026-12-04 설계도 0장·3-9): 고른 종류의 최근 1년 매매, 누르면 집값 화면 '매매'(?s=1). 원룸·다가구는 매매 자료가 없다
 const ds = a.dong ? dongSale(a.sido, a.sigungu, a.dong) : null;
-const ST = [[0, 'villa', '빌라'], [1, 'officetel', '오피스텔'], [2, 'apt', '아파트']] as const;
-const buy = ST.map(([i, t, nm]) => ({ t, nm, s: ds?.[i] })).filter((x) => x.s?.med != null).sort((x, y) => y.s!.n - x.s!.n)[0];
+const ST = [[0, 'villa', '빌라', 'v'], [1, 'officetel', '오피스텔', 'o'], [2, 'apt', '아파트', 'a']] as const;
+const buy = ST.map(([i, t, nm, c]) => ({ t, nm, c, s: ds?.[i]?.med != null ? ds[i] : null }));
+const anyBuy = buy.some((x) => x.s);
 const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${nf(v)}만`);
-// 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦: 빌라 +4.8%를 눌렀는데 전월세 화면은 기본 아파트 숫자였음)
+// 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦)
 ---
-{top && (
-  <a class="rrt-b" href={`${href}?t=${top.t}`}>
+{anyRen && ren.map((x) => <div class={x.cls}>{x.d ? (
+  <a class="rrt-b" href={`${href}?t=${x.t}`}>
     <span class="k">재계약하면 보통</span>
-    <b>{top.nm} {top.k} {signPct(top.d.median)}</b>
-    <span class="s">최근 12개월 {nf(top.d.n)}건 · 같은 집 앞뒤 금액</span>
+    <b>{x.nm} {x.k} {signPct(x.d.median)}</b>
+    <span class="s">최근 12개월 {nf(x.d.n)}건 · 같은 집 앞뒤 금액</span>
     <Icon name="chevron-right" size={18} />
   </a>
-)}
-{buy && (
-  <a class="rrt-b rrt-s" href={`${href}?t=${buy.t}&s=1`}>
+) : (
+  <p class="rrt-b rrt-none">
+    <span class="k">재계약하면 보통</span>
+    <b>{x.nm} {x.k} 재계약 자료가 적어요</b>
+    <span class="s">최근 12개월 같은 집 재계약 기록이 적어 숫자를 안 보여요 · 지도 위 종류를 바꿔 볼 수 있어요</span>
+  </p>
+)}</div>)}
+{anyBuy && [...buy.map((x) => <div class={`rt-${x.c}`}>{x.s ? (
+  <a class="rrt-b rrt-s" href={`${href}?t=${x.t}&s=1`}>
     <span class="k">사면 보통</span>
-    <b>{buy.nm} {eok(buy.s!.med!)}{buy.s!.area && <small> · 실사용 {m2py(buy.s!.area)} 안팎</small>}</b>
-    <span class="s">최근 1년 매매 {nf(buy.s!.n)}건</span>
+    <b>{x.nm} {eok(x.s.med!)}{x.s.area && <small> · 실사용 {m2py(x.s.area)} 안팎</small>}</b>
+    <span class="s">최근 1년 매매 {nf(x.s.n)}건</span>
     <Icon name="chevron-right" size={18} />
   </a>
-)}
+) : (
+  <p class="rrt-b rrt-s rrt-none">
+    <span class="k">사면 보통</span>
+    <b>{x.nm} 매매 자료가 적어요</b>
+    <span class="s">최근 1년 {x.nm} 매매가 적어 숫자를 안 보여요</span>
+  </p>
+)}</div>), (
+  <div class="rt-h"><p class="rrt-b rrt-s rrt-none">
+    <span class="k">사면 보통</span>
+    <b>원룸·다가구는 매매 자료가 없어요</b>
+    <span class="s">매매는 빌라·오피스텔·아파트만 있어요</span>
+  </p></div>
+)]}
 <style>
   .rrt-b { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--color-brand-weak); color: var(--color-ink); text-decoration: none; }
   .rrt-b .k { font-size: var(--text-sm); color: var(--color-ink-3); }
@@ -43,5 +71,6 @@ const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${
   .rrt-s { margin-top: 6px; background: var(--color-bg); }
   .rrt-s b { color: var(--color-ink); }
   .rrt-s b small { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
+  .rrt-none b { font-size: var(--text-body); color: var(--color-ink-2); }
   .rrt-b:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
 </style>

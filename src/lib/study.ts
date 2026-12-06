@@ -507,7 +507,7 @@ export const LESSONS: Lesson[] = [
       '<b>행복주택</b>은 대학생·청년·신혼부부를 주로 생각한 집이고, <b>전세임대</b>는 내가 고른 집을 LH 등이 전세로 얻어 다시 빌려주는 방식이에요.',
       '모집 공고는 마이홈포털에서 지역·대상별로 모아 볼 수 있어요.',
     ],
-    map: PUB_MAP_READY ? { label: '지금 접수 중인 공공임대 공고 보기', href: '/rent/?pub=1' } : undefined,
+    map: PUB_MAP_READY ? { label: '접수 중·곧 접수하는 공공임대 공고 보기', href: '/rent/?pub=1' } : undefined,
     ox: { q: '전세임대는 공공이 지은 아파트에만 들어갈 수 있다?', a: false, why: '전세임대는 이미 있는 집을 공공기관이 전세로 얻어 다시 빌려주는 방식이에요.' },
     sources: [S.publicHousing, S.myhome],
   },
