@@ -3,7 +3,7 @@
 import { HUBS, hubRows, hubLL } from './commute-hubs.ts';
 import { CLINIC, PHARM, pharmFacts } from './life-places.ts';
 import { clock } from './lasttrain.ts';
-import { shopsNear, type ShopCover } from './shops.ts';
+import type { ShopCover } from './shops.ts';
 import type { RentArea } from './rent.ts';
 import { kidSchools, schoolShort } from './schools.ts';
 import { erNear } from './er.ts';
@@ -13,8 +13,8 @@ import { kidsNight } from './shops.ts';
 import type { TourView, TourPt } from '../scripts/map/tour.ts';
 
 export type DayProps = {
-  a: RentArea; code: string | null; center: [number, number] | null; cover: ShopCover[];
-  last: { wk: number; st: string; km?: number; at?: [number, number]; line: string; term: string } | null;
+  a: RentArea; code: string | null; center: [number, number] | null; cover?: ShopCover[];
+  last: { wk: number; st: string; km?: number; at?: [number, number]; line: string; term: string; back?: { term: string; wk: number } | null } | null;
   water?: { n: string; min: number } | null; park?: { n: string; min: number } | null;
   homes?: [number, number][];
 };
@@ -22,7 +22,7 @@ export type DayRow = { k: string; t: string; v: string; s: string; s2?: string }
 /** 하루 카드 줄을 누르면 지도에 그 자리(2026-12-04 사용자 '콘텐츠 최대한 지도로' 시안 1). view = 둘러보기 핀 층 그대로, seg/btn = 이미 있는 지도 버튼을 대신 누름 */
 export type DayMap = { view?: TourView; seg?: string; btn?: string };
 
-export function dayRows({ a, code, center, cover, last, water, park, homes = [] }: DayProps) {
+export function dayRows({ a, code, center, last, water, park, homes = [] }: DayProps) {
 
 const dong = a.dong!;
 const nf = (v: number) => v.toLocaleString('ko-KR');
@@ -31,8 +31,6 @@ const km = (p: [number, number], q: [number, number]) => Math.hypot((p[0] - q[0]
 
 // 아침: 큰 직장 거리 15곳 중 가까운 두 곳(45분 안)
 const hubs = code ? HUBS.map((h) => ({ h, r: hubRows(h).find((x) => x.code === code) })).filter((x) => x.r).sort((x, y) => x.r!.min - y.r!.min).slice(0, 2) : [];
-// 저녁: 편의점(집들에서 잰 값)
-const conv = cover.find((c) => c.k === 'conv');
 // 아플 때: 걸어서 15분쯤(1km) 안, 평일 밤 9시 넘어 여는 병원·의원 / 밤 10시 넘어 여는 약국
 const R = 1;
 const lateClinicL = center ? CLINIC.filter((c) => km(center, [c.lat, c.lng]) <= R && pharmFacts(c).late) : [];
@@ -49,8 +47,10 @@ const ren = rn?.wolse ? { k: '월세', ...rn.wolse } : rn?.jeonse ? { k: '전세
 const pct = (v: number) => (v > 0 ? `${v}% 올림` : v < 0 ? `${-v}% 내림` : '그대로');
 const walk = water ?? park;
 
-// 생활 편의(상권, 2026-12-03 사용자 '학군 상권도 필요'): 개수 대신 종류마다 가장 가까운 곳까지 걸어서 분(소상공인 상가정보)
-const near = shopsNear(center).filter((x) => ['mart', 'daiso', 'cafe', 'laundry', 'gym'].includes(x.k) && x.min != null).map((x) => `${x.label} ${x.min}분`);
+// '생활 편의'(편의점·마트·카페·헬스장 걸어서 분) 줄은 뺐다(2026-12-07 사용자 전체 점검 결정 3번 추천대로: 어디나 있는 것, src/lib/common.ts).
+// 가게는 동 화면 '걸어서 닿는 생활' 칸에 그대로 있다.
+// 늦은 밤: 집 앞 역 막차 두 방향(2026-12-07 결정 2). 회사→집 막차는 출퇴근 칸에서 회사를 넣으면 따로 나온다
+const lastV = last ? [`${clock(last.wk)} ${last.term}행`, last.back ? `${clock(last.back.wk)} ${last.back.term}행` : ''].filter(Boolean).join(' · ') : '';
 // 아이 키우기(학군, 2026-12-03 사용자 '학군 상권도 필요'): 초·중학교까지 분·학급당 학생 수는 교육부 학교 위치·학교알리미 공시가 들어오면 칸을 넣는다
 // 아이 학교(개선 32): 가장 가까운 공립 초·중학교까지 걸어서(집들 가운데 값), 초등 학급당 학생 수
 const kids = kidSchools(homes, center);
@@ -72,7 +72,7 @@ if (center && hubs.length) {
   const hp = hubs.map((x) => ({ x, ll: hubLL(x.h) })).filter((y): y is { x: typeof y.x; ll: [number, number] } => !!y.ll);
   if (hp.length) maps.am = { view: { pts: hp.map(({ x, ll }) => pt(x.h.name, `${x.r!.min}분 · ${x.r!.how}`, ll, 'work', '출퇴근 곳')), center, home, homeAt: center, lines: hp.map(({ ll }) => [center, ll]), dash: true, label: `${dong}에서 아침 출근 · 대중교통 어림, 선은 방향만`, maxZoom: 15 } };
 }
-if (center && last?.at) maps.night = { view: { pts: [pt(`${last.st}역`, `막차 평일 ${clock(last.wk)} · ${last.term}행`, last.at, 'train', `${last.line} 막차`)], center, home, homeAt: center, lines: [[center, last.at]], dash: true, label: `${dong} 늦은 밤 · 가장 가까운 역 막차`, maxZoom: 16 } };
+if (center && last?.at) maps.night = { view: { pts: [pt(`${last.st}역`, `집 앞 역 막차 평일 ${lastV}`, last.at, 'train', `${last.line} 막차`)], center, home, homeAt: center, lines: [[center, last.at]], dash: true, label: `${dong} 늦은 밤 · 집 앞 역 막차`, maxZoom: 16 } };
 if (center) {
   const pts: TourPt[] = [
     ...(er ? [pt(er.name, `직선 ${er.km}km`, [er.lat, er.lng], 'er', '응급실(24시간)')] : []),
@@ -82,13 +82,11 @@ if (center) {
   ];
   if (pts.length) maps.sick = { view: { pts, center, circle: { c: center, r: R * 1000, t: '걸어서 15분쯤(1km)' }, home, label: `${dong} 아플 때 · 밤에 여는 병원·약국과 응급실`, maxZoom: 16 } };
 }
-maps.pm = { seg: 'life' };
 maps.wkd = { btn: 'data-kn-walk-go' };
 const rows: DayRow[] = [
   hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
-  conv ? { k: 'pm', t: '생활 편의', v: `편의점 ${conv.text}`, s: near.length ? `걸어서 ${near.join(' · ')}` : '이 동네 집들에서 걸어서 잰 값' } : null,
   { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `동 가운데서 걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
-  last ? { k: 'night', t: '늦은 밤', v: `막차 평일 ${clock(last.wk)}`, s: `${last.st}역에서 ${last.line} ${last.term}행 · 동 가운데서 가장 가까운 역${last.km != null ? `(직선 ${last.km}km)` : ''}` } : null,
+  last ? { k: 'night', t: '늦은 밤 · 집 앞 역 막차', v: `${last.st}역 평일 ${lastV}`, s: `${last.line} · 동 가운데서 가장 가까운 역${last.km != null ? `(직선 ${last.km}km)` : ''}` } : null,
   walk ? { k: 'wkd', t: '주말', v: `${walk.n.replace(/\s*\([^)]*\)/g, '')}까지 걸어서 ${walk.min}분`, s: water && park ? `공원까지 ${park.min}분` : '' } : null,
   wol ? { k: 'mon', t: '한 달 집값', v: `${wol.nm} 월세 ${amt(wol.dep)}/${wol.mon}만`, s: `최근 12개월 ${nf(wol.n)}건의 가운데 값` } : null,
   ren ? { k: 'y2', t: '2년 뒤 재계약', v: `보통 ${pct(ren.median)}`, s: `${wol?.nm ?? ''} ${ren.k} 재계약 ${nf(ren.n)}건 · 그대로 ${nf(ren.same)}건 · 5% 넘게 ${nf(ren.over5)}건` } : null,
@@ -105,19 +103,17 @@ const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string }) | n
   cs: dc.length ? `가장 가까운 어린이집${dc.length > 1 ? '과 국공립' : ''}(직장 어린이집 빼고) · 입소는 아이사랑에서 대기 신청해요` : undefined,
   ks: kin.length ? `가장 가까운 유치원${kin.length > 1 ? '(사립)과 공립' : ''} · 입학은 '처음학교로' 추첨이에요` : undefined,
 } : null;
-return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, conv: conv?.text ?? null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+return { rows, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */
 export function daySeo(d: ReturnType<typeof dayRows>, dong: string, place: string) {
   if (d.rows.length < 4) return null;
-  const short = (c: string) => c.replace(/^(밤|새벽|오후) /, '');
-  const head = [d.hub && `출근 ${d.hub.min}분`, d.last && `막차 ${short(clock(d.last.wk))}`, d.wol && `월세 ${d.wol.txt}`].filter(Boolean);
+  const head = [d.hub && `출근 ${d.hub.min}분`, d.last && `막차 ${clock(d.last.wk)}`, d.wol && `월세 ${d.wol.txt}`].filter(Boolean);
   if (head.length < 2) return null;
   const sick = d.lateClinic || d.latePharm ? `밤 9시 넘어 여는 ${[d.lateClinic && `병원 ${d.lateClinic}곳`, d.latePharm && `약국 ${d.latePharm}곳`].filter(Boolean).join('·')}` : '';
   const facts = [
     d.hub && `${d.hub.name} ${d.hub.min}분`,
-    d.conv && `편의점 ${d.conv}`,
     sick,
     d.last && `막차 평일 ${clock(d.last.wk)}(${d.last.st}역)`,
     d.walk && `${d.walk.n.replace(/\s*\([^)]*\)/g, '')} 걸어서 ${d.walk.min}분`,

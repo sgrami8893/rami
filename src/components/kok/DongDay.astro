@@ -1,6 +1,6 @@
 ---
 // '여기 살면 하루'(2026-12-03 방향 결정: 동네 중심, '이 동네에 살면 내 하루가 어떻게 되나'를 실제 숫자로).
-// 동 화면 맨 위 카드. 기존 자료만: 큰 직장 거리까지 대중교통 분(출퇴근지 15곳, 45분 안), 편의점 걸어서, 막차, 밤 9시 넘어 여는 병원·약국,
+// 동 화면 맨 위 카드. 기존 자료만: 큰 직장 거리까지 대중교통 분(출퇴근지 15곳, 45분 안), 집 앞 역 막차(두 방향), 밤 9시 넘어 여는 병원·약국,
 // 걸어서 가는 천·공원, 월세 가운데 값, 재계약 오른 폭. 판정·추천 말 없음, 사실 숫자만.
 // 모양은 하루 시간 띠(2026-12-03 사용자 시안 A 선택).
 import { dayRows, type DayProps } from '../../lib/dong-day.ts';
@@ -19,7 +19,7 @@ const yTop = youth.slice(0, 5), yMore = youth.slice(5);
 // '집 공부' 칸의 지역 청년 주거 지원 화면(다른 작업에서 만듦)이 있을 때만 이어 준다
 const yStudy = Object.keys(import.meta.glob('../../lib/study-youth.ts')).length > 0 ? `/guide/study/local-youth-support/?sido=${a.sido}` : null;
 const yWho = ({ seoul: '서울시', gyeonggi: '경기도', incheon: '인천시' } as Record<string, string>)[a.sido] + (youth.some((y) => y.local) ? `·${a.sigunguName}` : '');
-const clockOf: Record<string, string> = { am: '08:00', pm: '19:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
+const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
 ---
 {rows.length >= 4 && (
   <section class="dday" aria-labelledby="dday-h" data-dday data-name={dong} data-maps={JSON.stringify(maps)}>
