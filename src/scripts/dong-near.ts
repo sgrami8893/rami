@@ -13,6 +13,7 @@ import { nearPark, type ParkRow } from '../../scripts/lib/parks.ts';
 import { walkMin } from '../../scripts/lib/tour.ts';
 import { toast } from './ui/toast.ts';
 import { announce } from './copy.ts';
+import { AREA_BAND_PY, decadePy, bigPy } from '../lib/pyeong.ts';
 import { getMyDong, isMyDongPage } from './my-dong.ts';
 
 type MrBand = [number | null, number, number | null];
@@ -22,7 +23,7 @@ type MyRent = { t: 'v' | 'o' | 'a' | 'h'; b: number; dep: number; mon: number };
 const KEY = 'dnkk:myrent:v1', SPOT = 'dnkk:homespot:v1';
 const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
 const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
-const BN = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'];
+const BN = AREA_BAND_PY;
 const MIN_N = 5; // 같은 종류·넓이 거래가 이보다 적으면 '거래 적음'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
@@ -144,7 +145,7 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
         const hit = rows.filter((r) => r[0] === TI[me.t] && bandOf(r[1]) === me.b && (me.mon > 0 ? r[3] > 0 : r[3] === 0));
         if (!hit.length) continue;
         const r = hit[0];
-        m[c] = `${md} 올라온 새 계약 · ${TN[me.t]} ${r[1]}㎡대 ${r[3] > 0 ? `${won(r[2])}/${r[3]}만` : `전세 ${won(r[2])}`}${hit.length > 1 ? ` 외 ${hit.length - 1}건` : ''}`;
+        m[c] = `${md} 올라온 새 계약 · ${TN[me.t]} ${decadePy(r[1], false)} ${r[3] > 0 ? `${won(r[2])}/${r[3]}만` : `전세 ${won(r[2])}`}${hit.length > 1 ? ` 외 ${hit.length - 1}건` : ''}`;
       }
       myNew(Object.keys(m).length ? m : null);
       const nb = JSON.parse(box.dataset.nb || '[]') as { c: string; n: string }[];
@@ -202,7 +203,7 @@ function w10Row(box: HTMLElement, code: string, name: string, R: number, mine: b
     const pin = (lat: number, lng: number, n: string, kind: string, ic: string, d?: string, t = mins(lat, lng)): TourPt => ({ n, kind, d, k: 'shop', ic, lat, lng, t, href: `https://map.kakao.com/link/map/${encodeURIComponent(n)},${lat},${lng}`, ext: true });
     const pts: TourPt[] = [...op.map((p) => pin(p[0], p[1], p[2], '약국', 'pill', `지금 열어요${until(p[3], p[4]) ? ` · ${until(p[3], p[4])}` : ''}`)),
       ...oc.map((p) => pin(p[0], p[1], p[2], '밤·휴일 병원', 'clinic', `지금 진료해요${until(p[3], p[4]) ? ` · ${until(p[3], p[4])}` : ''}`)),
-      ...w.pk.map((p) => ({ ...pin(p[1], p[2], p[0], '공원', '', p[4] >= 10_000 ? `넓이 약 ${(p[4] / 10_000).toFixed(1)}만㎡` : undefined, p[3] <= 0 ? '바로 앞' : `${p[3]}분`), k: 'park' as const })),
+      ...w.pk.map((p) => ({ ...pin(p[1], p[2], p[0], '공원', '', p[4] >= 10_000 ? `넓이 ${bigPy(p[4])}` : undefined, p[3] <= 0 ? '바로 앞' : `${p[3]}분`), k: 'park' as const })),
       ...w.mt.map((p) => pin(p[0], p[1], p[2], '마트', 'mart', '운영시간 자료가 없어요'))];
     const dots = [...w.ph.filter((p) => !op.includes(p)), ...w.cl.filter((p) => !oc.includes(p))].map((p) => [p[0], p[1]] as [number, number]);
     setTour({ pts, dots, circle: { c: w.c, r: R, t: '걸어서 10분' }, home: at === 'home' ? '우리 집' : at === 'spot' ? '고른 자리' : `${name} 가운데`, label: `${name} 걸어서 10분`, fit: 'circle', maxZoom: 16 });

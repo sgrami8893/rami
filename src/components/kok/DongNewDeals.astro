@@ -1,9 +1,10 @@
 ---
 // 동마다 새로 올라온 전월세 계약(2026-12-03 사용자 B안: 평소엔 한 줄, 누르면 날짜별 목록).
 // 자료: src/data/rent-new.json(매일 00:47 rent-new.yml이 전날과 견줘 새로 생긴 줄만 더함, 최근 8일).
-// 보이는 것: 집 종류·넓이(10㎡ 단위)·보증금/월세·계약한 달·올라온 날·재계약. 층·지번·건물 이름·계약일 없음. 판정 말 없음.
+// 보이는 것: 집 종류·넓이(10㎡ 단위, 평 먼저 '6~9평(20㎡대)')·보증금/월세·계약한 달·올라온 날·재계약. 층·지번·건물 이름·계약일 없음. 판정 말 없음.
 // '어제'·'오늘'과 '이번 주' 건수는 보는 날 기준으로 브라우저가 다시 센다(배포가 늦어도 맞게). 내 월세(dnkk:myrent:v1)를 넣었으면 같은 집 줄에 색.
 import { newDealsOf, NEW_TYPE, type NewRow } from '../../lib/rent-new.ts';
+import { decadePy } from '../../lib/pyeong.ts';
 interface Props { sido: string; sigungu: string; dong: string }
 const { sido, sigungu, dong } = Astro.props;
 const all = newDealsOf(sido, sigungu, dong);
@@ -22,7 +23,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
     <summary>
       <span class="dot" aria-hidden="true"></span>
       <span class="t">
-        <span data-nd-day>{dayTxt(first[0])}</span> {dong} 새 계약 <b data-nd-n>{firstDay.length}건</b> · {NEW_TYPE[first[1]]} {first[2]}㎡대 <b>{price(first)}</b>{firstDay.length > 1 && <> 외 {firstDay.length - 1}건</>}
+        <span data-nd-day>{dayTxt(first[0])}</span> {dong} 새 계약 <b data-nd-n>{firstDay.length}건</b> · {NEW_TYPE[first[1]]} {decadePy(first[2], false)} <b>{price(first)}</b>{firstDay.length > 1 && <> 외 {firstDay.length - 1}건</>}
         <small><span data-nd-week>최근 8일 {all.length}건</span> · 매일 새벽 갱신<span data-nd-mine hidden></span></small>
       </span>
       <span class="chev" aria-hidden="true"><span class="o">보기</span><span class="c">접기</span></span>
@@ -36,7 +37,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
             <ul>
               {xs.map((r) => (
                 <li data-t={r[1]} data-a={r[2]}>
-                  <span class="ty">{NEW_TYPE[r[1]]}<small>{r[2]}㎡대</small></span>
+                  <span class="ty">{NEW_TYPE[r[1]]}<small>{decadePy(r[2])}</small></span>
                   <span class="pr">{r[4] ? <>월세 </> : null}<span class="nw">{price(r)}</span>{r[6] === 1 && <i>재계약</i>}</span>
                   <span class="ym">{r[5] % 100}월 계약</span>
                 </li>
@@ -80,7 +81,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
         const band = (a: number) => (a < 20 ? 0 : a < 40 ? 1 : a < 60 ? 2 : a < 85 ? 3 : 4); // 넓이는 10㎡ 단위로 내린 값이라 띠는 어림
         const mine = lis.filter((li) => Number(li.dataset.t) === T[m.t] && band(Number(li.dataset.a)) === m.b);
         mine.forEach((li) => li.classList.add('me'));
-        const BL = ['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'], TL = ['빌라', '오피스텔', '아파트', '원룸·다가구'];
+        const BL = AREA_BAND_PY, TL = ['빌라', '오피스텔', '아파트', '원룸·다가구'];
         const s = box.querySelector<HTMLElement>('[data-nd-mine]');
         if (s && mine.length) { s.textContent = ` · 내 집과 같은 ${TL[T[m.t]]} ${BL[m.b]} ${mine.length}건`; s.hidden = false; }
       }

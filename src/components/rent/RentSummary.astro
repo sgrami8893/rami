@@ -5,6 +5,7 @@ import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { amt } from '../../lib/rent-view.ts';
 import { periodText } from '../../lib/rent.ts';
 import { kcBars, kcSeg } from '../../lib/kc.ts';
+import { bandPy, bandPyShort } from '../../lib/pyeong.ts';
 interface Props { a: RentArea; place: string; parent?: RentArea; parentName?: string; dongs?: RentArea[] }
 const { a, place, parent, parentName, dongs = [] } = Astro.props;
 const n = (x: number) => x.toLocaleString('ko-KR');
@@ -51,8 +52,7 @@ if (a.n && main) {
   ], { label: `${lb} 거래 중 전세와 월세`, named: true }) });
   const bands = t.bands.filter((b) => b.n > 0);
   const bt = bands.reduce((x, b) => x + b.n, 0), bm = Math.max(...bands.map((b) => b.n), 1);
-  const short = (l: string) => l.replace('㎡ 이하', '㎡↓').replace('㎡ 초과', '㎡↑').replace('㎡', '');
-  if (bands.length >= 2) charts.push({ k: '많이 계약된 넓이', s: `${lb} · ㎡`, html: `<div class="sg-cols" role="img" aria-label="${`${lb} 넓이별 거래: ${bands.map((b) => `${b.label} ${Math.round((b.n / bt) * 100)}%`).join(', ')}`.replace(/"/g, '&quot;')}">${bands.map((b) => `<div class="${b.n === bm ? 'on' : ''}" tabindex="0" data-kc="${JSON.stringify({ t: `${lb} ${b.label}`, v: `거래 ${Math.round((b.n / bt) * 100)}%` }).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><i style="height:${Math.max(4, Math.round((b.n / bm) * 44))}px"></i><span>${short(b.label)}</span></div>`).join('')}</div>` });
+  if (bands.length >= 2) charts.push({ k: '많이 계약된 넓이', s: `${lb} · 평`, html: `<div class="sg-cols" role="img" aria-label="${`${lb} 넓이별 거래: ${bands.map((b) => `${bandPy(b.label)} ${Math.round((b.n / bt) * 100)}%`).join(', ')}`.replace(/"/g, '&quot;')}">${bands.map((b) => `<div class="${b.n === bm ? 'on' : ''}" tabindex="0" data-kc="${JSON.stringify({ t: `${lb} ${bandPy(b.label)}`, v: `거래 ${Math.round((b.n / bt) * 100)}%` }).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><i style="height:${Math.max(4, Math.round((b.n / bm) * 44))}px"></i><span>${bandPyShort(b.label)}</span></div>`).join('')}</div>` });
   const nr = t.newCount + t.renewCount;
   if (nr >= 30) { const r = Math.round((t.renewCount / nr) * 100); charts.push({ k: '새 계약과 갱신', s: '계약 구분이 적힌 거래', html: kcSeg([
     { l: '새로 계약', n: t.newCount, c: 3, tip: { t: `${lb} 거래 중 새 계약`, v: `${100 - r}%` } },

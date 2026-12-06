@@ -11,6 +11,7 @@ import { arm } from './motion.ts';
 import { toast } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 import type { PubFile, PubRow, PubNotice } from '../../lib/pubrent.ts';
+import { m2py, py } from '../../lib/pyeong.ts';
 
 const MAX_PINS = 70; // 한 화면 잎 핀 상한(나머지는 작은 점)
 const MYHOME = 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do';
@@ -36,7 +37,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
   let seq = 0;
 
   const unitsHtml = (r: PubRow) => r[9].length
-    ? `<table class="pr-t"><thead><tr><th scope="col">전용 넓이</th><th scope="col">보증금</th><th scope="col">월세</th></tr></thead><tbody>${r[9].map(([a, d, m]) => `<tr><td>${+a.toFixed(1)}㎡</td><td>${won(d)}</td><td>${rentTxt(m)}</td></tr>`).join('')}</tbody></table><p class="pr-tn">기본형 금액이에요. 보증금을 더 내면 월세가 줄어드는 전환도 돼요.</p>`
+    ? `<table class="pr-t"><thead><tr><th scope="col">전용 넓이</th><th scope="col">보증금</th><th scope="col">월세</th></tr></thead><tbody>${r[9].map(([a, d, m]) => `<tr><td>${m2py(a)}</td><td>${won(d)}</td><td>${rentTxt(m)}</td></tr>`).join('')}</tbody></table><p class="pr-tn">기본형 금액이에요. 보증금을 더 내면 월세가 줄어드는 전환도 돼요.</p>`
     : '<p class="pr-tn">금액 자료가 아직 없어요. 공급 기관 공고에서 확인해 주세요.</p>';
   const openCard = (r: PubRow, ns: Map<string, PubNotice>, kb: boolean) => {
     sel = r[0]; void draw();
@@ -79,7 +80,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
       <p class="pr-lead">행복주택·국민임대 같은 공공임대 단지와 기본 보증금·월세예요${d.sample ? ' <b>(견본 자료)</b>' : ''}</p>
       <div class="pr-box"><p class="pr-bk">지금 접수 중인 공고</p>${near.length ? `<ul>${near.slice(0, 4).map((x) => `<li><a href="${esc(x[6] || MYHOME)}" target="_blank" rel="noopener"><span class="n">${esc(x[1])}</span><span class="m">${esc(instName(x[2]))} · ${esc(x[3])} · <b>${esc(noticeState(x))}</b> ↗</span></a></li>`).join('')}</ul>` : `<p class="pr-none">이 근처엔 지금 접수 중인 공고가 없어요.</p>`}<a class="pr-all" href="${MYHOME}" target="_blank" rel="noopener">수도권 공고 모두 보기(마이홈포털) ↗</a></div>
       ${inView.length ? `<p class="pr-types">${Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${esc(k)} ${v}</span>`).join('')}</p>` : ''}
-      ${rows.length ? `<ul class="pr-list">${rows.map((r) => { const u = r[9][0]; return `<li><button type="button" data-pub-k="${esc(r[0])}"${r[0] === sel ? ' aria-current="true"' : ''}><span class="a"><span class="t">${esc(r[1])}</span><span class="b">${esc(r[2])} · ${esc(instName(r[3]))}${r[4] ? ` · ${r[4].toLocaleString('ko-KR')}세대` : ''}${r[10] ? ' · <b>접수 중</b>' : ''}</span></span><span class="r">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}<small>가장 작은 집 ${+u[0].toFixed(0)}㎡</small>` : '<small>금액 자료 없음</small>'}</span></button></li>`; }).join('')}</ul>${inView.length > rows.length ? `<p class="pr-more">지도를 확대하면 나머지 ${(inView.length - rows.length).toLocaleString('ko-KR')}곳도 보여요</p>` : ''}`
+      ${rows.length ? `<ul class="pr-list">${rows.map((r) => { const u = r[9][0]; return `<li><button type="button" data-pub-k="${esc(r[0])}"${r[0] === sel ? ' aria-current="true"' : ''}><span class="a"><span class="t">${esc(r[1])}</span><span class="b">${esc(r[2])} · ${esc(instName(r[3]))}${r[4] ? ` · ${r[4].toLocaleString('ko-KR')}세대` : ''}${r[10] ? ' · <b>접수 중</b>' : ''}</span></span><span class="r">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}<small>가장 작은 집 ${m2py(u[0])}</small>` : '<small>금액 자료 없음</small>'}</span></button></li>`; }).join('')}</ul>${inView.length > rows.length ? `<p class="pr-more">지도를 확대하면 나머지 ${(inView.length - rows.length).toLocaleString('ko-KR')}곳도 보여요</p>` : ''}`
         : '<p class="pr-none">지도에 보이는 칸에 공공임대 단지가 없어요. 지도를 옮기거나 축소해 보세요.</p>'}
       <p class="pr-note">빌라를 한 채씩 사서 빌려주는 <b>매입임대</b>·공공기숙사(수도권 ${buy.toLocaleString('ko-KR')}곳)는 지도에 찍지 않아요. 집을 골라 들어가는 게 아니라 공고로 신청하면 배정돼요.</p>
       <p class="pr-guide"><a href="/guide/study/public-rental-types/">공공임대 종류(행복주택·국민임대…) 알아보기 ›</a></p>
@@ -88,7 +89,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
 
   const pinHtml = (r: PubRow, open: boolean) => {
     const u = r[9][0];
-    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${+u[0].toFixed(0)}㎡` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span>${open ? '<em class="pr-tag">접수 중</em>' : ''}</span>`;
+    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span>${open ? '<em class="pr-tag">접수 중</em>' : ''}</span>`;
   };
   const draw = async () => {
     const my = ++seq;
