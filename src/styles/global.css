@@ -3181,7 +3181,7 @@ html.vc-on { overflow: hidden; }
 .ex-fk small { font-size: var(--text-sm); color: var(--color-ink-3); }
 .ex-fk:hover { background: var(--color-pin-body); }
 .ex-fk.is-p { background: var(--color-brand); color: var(--color-card); }
-.ex-fk.is-p svg, .ex-fk.is-p small { color: rgb(255 255 255 / .85); }
+.ex-fk.is-p svg, .ex-fk.is-p small { color: rgb(255 255 255 / .92); }
 .ex-fk.is-p:hover { background: var(--color-brand-press); }
 .ex-fk[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--color-brand-ink); }
 .ex-ask { order: -2; padding: 14px 16px; border-radius: 16px; background: var(--color-brand-weak); }
@@ -3195,7 +3195,7 @@ html.vc-on { overflow: hidden; }
 .ex-ask-loc:disabled { opacity: .6; }
 .ex-ask-l { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-ask-l p { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-ink-2); }
-.ex-ask-l button { display: inline-flex; align-items: baseline; gap: 5px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-brand-line); }
+.ex-ask-l button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-brand-line); }
 .ex-ask-l b { font-weight: 800; color: var(--color-ink); }
 .ex-ask-l small { font-size: var(--text-xs); color: var(--color-ink-3); }
 .ex-ask-n { margin-top: 8px; font-size: var(--text-xs); color: var(--color-ink-3); }
@@ -3205,7 +3205,7 @@ html.vc-on { overflow: hidden; }
 .ex-on-map .ex-fk b { font-size: var(--text-cap); }
 .ex-on-map .ex-fk small { display: none; }
 .ex-on-map .ex-fk.is-p { background: var(--color-brand); color: var(--color-card); }
-.ex-on-map .ex-ask { order: 3; flex-basis: 100%; box-shadow: var(--shadow-float); background: var(--color-card); }
+.ex-on-map .ex-ask { order: 3; flex-basis: 100%; min-width: 0; box-shadow: var(--shadow-float); background: var(--color-card); }
 /* 동네 찾기 혼자/둘이·첫 계약 링크(2026-12-03 첫 화면에서 옮겨 옴) */
 .kok-who { display: flex; gap: 6px; margin-top: 10px; }
 .kok-who button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--color-bg); color: var(--color-ink-2); font-weight: 700; font-size: var(--text-cap); }

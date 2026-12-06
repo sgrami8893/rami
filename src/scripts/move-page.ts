@@ -81,14 +81,14 @@ function wasteFee(root: HTMLElement) {
   const show = () => {
     const w = list.find((x) => x.k === sel.value);
     rows.hidden = src.hidden = !w; hint.hidden = !!w;
-    h.textContent = w ? `${w.nm} 대형폐기물 수수료` : '구별 대형폐기물 수수료';
+    h.textContent = w ? `${w.nm} 대형폐기물 수수료` : '시·군·구별 대형폐기물 수수료';
     if (!w) return;
     rows.replaceChildren(...w.rows.map(([t, lo, hi]) => {
       const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = t; dd.textContent = lo === hi ? won(lo) : `${lo.toLocaleString('ko-KR')}~${won(hi)}`;
       d.append(dt, dd); return d;
     }));
-    src.textContent = `크기·규격마다 달라요. ${w.nm} 공개 표(${w.base.replaceAll('-', '.')} 기준)에서 모았어요. 신고는 구청 누리집이나 앱에서 해요.`;
+    src.textContent = `크기·규격마다 달라요. ${w.nm} 공개 표(${w.base.replaceAll('-', '.')} 기준)에서 모았어요. 신고는 시·군·구청 누리집이나 앱에서 해요.`;
   };
   const m = getMyDong()?.href.match(/^\/kok\/([^/]+)\/([^/]+)\//);
   const mine = m && list.find((x) => x.k === `${m[1]}/${m[2]}`);
