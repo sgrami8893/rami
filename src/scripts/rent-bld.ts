@@ -14,7 +14,7 @@ import { starBtn, cmpBtn, tipsBlock, type HomeCand } from './home-cand.ts';
 import { seenBox } from './home-seen.ts';
 import { visitCard } from './visit-check.ts';
 import { loanTop } from './loan-ui.ts';
-import { m2py, py } from '../lib/pyeong.ts';
+import { m2py, m2pySay, py } from '../lib/pyeong.ts';
 import { enhanceSelect } from './ui/dropdown.ts';
 import { kk } from './map/log.ts';
 import { ICONS } from '../lib/icons.ts';
@@ -86,7 +86,7 @@ export function repPrice(b: Bld, k: 'j' | 'w', span: number): { text: string; n:
   return { text: k === 'j' ? short(med(ds.map((d) => d.dep))) : wol(ds), n: ds.length, yr: yr.length > 0 };
 }
 /** 알약용(2026-11-30 사용자 '평수 정도는 보여 주자'): 그 건물에서 고른 종류 거래가 가장 많은 면적과, 그 면적만의 대표 가격.
- *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 ㎡·평 함께(2026-11-30 사용자, src/lib/pyeong.ts) */
+ *  면적과 가격이 같은 거래에서 나오게(다른 면적을 섞은 중위에 면적만 붙이면 오해). 면적은 평 먼저·㎡ 괄호(2026-12-05 사용자, src/lib/pyeong.ts) */
 /** 가격 필터(rent-filter.ts)가 켜져 있으면 그 범위 안 계약만(2026-12-02 '집 구경': 지도 알약과 목록이 같은 계약으로 값을 낸다) */
 const inPrice = (ds: Unit['deals'], k: 'j' | 'w') => (priceRange(k) ? ds.filter((d) => priceOk(d.dep, k === 'j' ? null : d.mon, k)) : ds);
 /** 쉬운 금액(2026-12-02 '업무 느낌 빼기'): 천만 단위로 '1억 8천', '9천', '500만' */
@@ -197,7 +197,7 @@ function chart(f: BldFile, deals: Unit['deals'], kind: 'j' | 'w', area: number, 
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'mt-3 w-full'); svg.setAttribute('role', 'img');
   const sorted = [...deals].sort((a, c) => a.m - c.m);
   const fmt = (d: Unit['deals'][number]) => (kind === 'j' ? amt(val(d)) : `월 ${val(d)}만`);
-  svg.setAttribute('aria-label', `${Math.round(area)}㎡ ${kind === 'j' ? '전세 보증금' : '월세'} 그래프: ${ymText(f.from, sorted[0].m)} ${fmt(sorted[0])}부터 ${ymText(f.from, sorted.at(-1)!.m)} ${fmt(sorted.at(-1)!)}까지 ${deals.length}건. 값은 아래 표에 있어요.`);
+  svg.setAttribute('aria-label', `${m2pySay(area)} ${kind === 'j' ? '전세 보증금' : '월세'} 그래프: ${ymText(f.from, sorted[0].m)} ${fmt(sorted[0])}부터 ${ymText(f.from, sorted.at(-1)!.m)} ${fmt(sorted.at(-1)!)}까지 ${deals.length}건. 값은 아래 표에 있어요.`);
   const add = (tag: string, attrs: Record<string, string | number>, text?: string) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
   for (let i = 0; i <= 3; i++) {
     const v = lo + ((hi - lo) * i) / 3, yy = y(v);
@@ -267,7 +267,7 @@ function regFacts(b: Bld, _updated: string): HTMLElement | null {
   const box = h('div', 'bld-reg mt-3');
   const grid = h('dl', 'bld-reg-g');
   for (const [k, v] of cells) { const d = h('div'); d.append(h('dt', '', k), h('dd', '', v)); grid.append(d); }
-  const sub = [purp, strct, area ? `연면적 ${area.toLocaleString('ko-KR')}㎡` : ''].filter(Boolean).join(' · ');
+  const sub = [purp, strct, area ? `연면적 ${m2py(area)}` : ''].filter(Boolean).join(' · ');
   if (sub) box.append(grid, h('p', 'bld-reg-s', sub)); else box.append(grid);
   return box;
 }
@@ -387,7 +387,7 @@ function showHistory(box: HTMLElement, f: BldFile, b: Bld, back: () => void, bac
     ansS.textContent = ds.length ? `최근 ${y}년 이 넓이 ${kind === 'j' ? '전세' : '월세'} ${ds.length}건의 보통 값${ds.length < 5 ? ' · 건수가 적어 참고만' : ''}` : '';
     if (!ds.length) { { const e = emptyBox({ art: 'nodata', size: 'inline', title: `이 면적은 최근 ${y}년 ${kind === 'j' ? '전세' : '월세'} 거래가 없어요`, desc: kind === 'j' ? '월세로 바꿔 보거나 다른 면적을 골라 보세요.' : '전세로 바꿔 보거나 다른 면적을 골라 보세요.' }); e.classList.add('mt-3'); body.replaceChildren(e); } return; }
     const table = h('table', 'v-tbl mt-3');
-    table.append(h('caption', 'sr-only', `${area}㎡ ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
+    table.append(h('caption', 'sr-only', `${m2py(area)} ${kind === 'j' ? '전세' : '월세'} 실거래(최근 계약부터)`));
     const head = h('tr');
     for (const c of ['계약', '보증금', ...(kind === 'w' ? ['월세'] : [])]) { const th = h('th', c === '계약' ? '' : 'r', c); th.scope = 'col'; head.append(th); }
     const thead = h('thead'); thead.append(head);
