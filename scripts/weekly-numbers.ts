@@ -6,7 +6,7 @@
 //   CHECK_ADMIN_KEY → 동네 찾기 단계 수(/api/ev)
 import { writeFile } from 'node:fs/promises';
 import { createSign } from 'node:crypto';
-import { lastWeeks, kstStartIso, sumKok, report, type Numbers, type Week } from './lib/weekly.ts';
+import { lastWeeks, kstStartIso, sumKok, sumKokSteps, report, type Numbers, type Week } from './lib/weekly.ts';
 
 const args = process.argv.slice(2);
 const arg = (k: string, d = '') => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -122,7 +122,9 @@ async function sitemapUrls(): Promise<string[]> {
     const r = await fetch(`${SITE}/api/ev?days=15`, { headers: { 'x-kk-key': key, 'user-agent': UA } });
     if (!r.ok) throw new Error(r.status === 403 ? '운영자 키가 맞지 않아요' : `HTTP ${r.status}`);
     const j = await r.json() as { days: { day: string; n: Record<string, number> }[] };
-    out.kok.last = sumKok(j.days, weeks.last); out.kok.prev = sumKok(j.days, weeks.prev);
+    out.kok.last = { ...sumKok(j.days, weeks.last), steps: sumKokSteps(j.days, weeks.last) }; out.kok.prev = sumKok(j.days, weeks.prev);
+    // 날짜별 단계 개수(개수만, 개인정보 없음)를 실행 기록에 남긴다 — 우리 점검·시험으로 생긴 날을 가려 보려고
+    for (const d of [...j.days].sort((a, b) => a.day.localeCompare(b.day))) console.log(`[weekly] kok ${d.day} ${JSON.stringify(d.n)}`);
   } catch (e) { out.kok.note = `동네 찾기: ${short(e)}`; }
   lap('kok');
 }
