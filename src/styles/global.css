@@ -3474,7 +3474,7 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
    · 시세 핀·동 이름표·집값 칩(종류·조건·보기·필터)은 숨기고 접수 중 단지 잎 핀(.pr-lf, 건물 잎 핀과 같은 모양)만
    · 왼쪽 판은 공고 목록(.pub-panel)만 남긴다 ── */
 html[data-pub="1"] .leaflet-marker-pane > .mv-bpin-wrap, html[data-pub="1"] .leaflet-marker-pane > .mv-lbl-wrap { display: none !important; }
-html[data-pub="1"] .v-rentmode .v-seg, html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; }
+html[data-pub="1"] .v-rentmode .v-seg:not([data-l="보기"]), html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; } /* 보기 칸 [시세|재계약|공공임대]는 남겨 되돌아가기 쉽게 */
 html[data-pub="1"] #main > :not(.v-place):not(.v-rentmode):not(.pub-panel):not(script):not(style):not(.v-pill):not(.v-stools) { display: none !important; }
 button.pub-line { width: 100%; text-align: left; margin-top: 0; }
 .pub-panel .pr-back { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); font-weight: 700; color: var(--color-brand); }
