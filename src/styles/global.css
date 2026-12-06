@@ -1081,9 +1081,9 @@ html .map-hit.is-active .kk-pin.kk-p { transform: translate(-50%, calc(-100% - 1
   html.app-split .map-pane .mv-legend { top: 64px; }
   html.app-split .map-pane .mv-nopins { top: 64px; }
 }
-/* 좁은 PC(1440 미만): 칩 줄이 지도 오른쪽 버튼 밑으로 숨지 않게 두 줄로(2026-12-04 설계도 5-1 남은 것 점검) */
+/* 좁은 PC(1440 미만): 칩 줄이 지도 오른쪽 버튼 밑으로 숨지 않게 두 줄로(2026-12-04 설계도 5-1 남은 것 점검). 집값 칩 줄은 2026-12-07 결정 6번으로 [보기 ▾] 한 칸 → 한 줄(맨 끝 규칙) */
 @media (min-width: 1024px) and (max-width: 1439px) {
-  html.app-split #main .v-rentmode, html.app-split #main .v-filters > .v-mapf { flex-wrap: wrap !important; row-gap: 6px; } /* 묶을 때 순서가 바뀌어 nowrap에 지지 않게 */
+  html.app-split #main .v-filters > .v-mapf { flex-wrap: wrap !important; row-gap: 6px; } /* 묶을 때 순서가 바뀌어 nowrap에 지지 않게 */
 }
 @media (max-width: 1023px) {
   html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { position: fixed; z-index: 24; top: 116px; left: 0; right: 0; margin: 0; padding: 4px 12px 8px; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
@@ -3712,3 +3712,34 @@ html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a svg { d
    PC는 다른 지도처럼 왼쪽 위, 폰은 갈림길 아래 한 줄(넘치면 옆으로 민다) */
 .ex-on-map .ex-ctl > .ex-lay { order: 9; }
 html:root:root:root body .map-pane .ex-on-map .ex-ctl > .mv-seg.kd-mseg.ex-lay { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+
+/* ===== 집값 칩 줄 [보기 ▾] 한 칸 (2026-12-07 사용자 전체 점검 결정 6번, 설계도 0장·3-4) =====
+   지도 숫자(시세·재계약)와 생활 편의(약국·주차장·화장실·CCTV)를 작은 메뉴 하나로 → PC 1280·1440·폰 모두 칩 줄 한 줄.
+   메뉴는 맨 위 층(popover)이라 옆으로 밀리는 칩 줄에 잘리지 않는다. 자리는 v2-rent-mode.ts가 칩 바로 아래로 */
+html:root:root:root body #main .v-rentmode > .rm-view > .rm-vbtn svg { display: block; width: 14px; height: 14px; color: currentColor; }
+html:root:root:root body #main .v-rentmode > .rm-view > .rm-vbtn.is-on { background: var(--color-brand); color: var(--color-card); font-weight: 700; }
+html:root:root:root body #main .v-rentmode > .rm-view > .rm-vbtn:is(:popover-open, [aria-expanded="true"]) { background: var(--color-bg); }
+html:root:root:root body #main .v-rentmode > .rm-view > .rm-vbtn.is-on[aria-expanded="true"] { background: var(--color-brand-press); }
+html:root:root:root body #main .rm-vmenu { position: fixed; inset: auto; margin: 0; width: max-content; max-width: calc(100vw - 16px); padding: 12px; border: 0; border-radius: var(--radius-m);
+  background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-card); z-index: 1400; pointer-events: auto; overflow: visible; }
+html:root:root:root body #main .rm-vmenu:not(:popover-open) { display: none; }
+html:root:root:root body #main .rm-vmenu .rm-vgrp { display: grid; gap: 6px; }
+html:root:root:root body #main .rm-vmenu .rm-vgrp[hidden] { display: none; }
+html:root:root:root body #main .rm-vmenu .rm-vgrp + .rm-vgrp:not([hidden]) { margin-top: 12px; }
+html:root:root:root body #main .rm-vmenu .rm-vgrp > p { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-ink-3); }
+html:root:root:root body #main .rm-vmenu .rm-vgrp > p small { font-size: var(--text-sm); font-weight: 500; }
+html:root:root:root body #main .rm-vmenu :is(.rm-vseg, .lo-bar) { position: static; display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 0 !important; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html:root:root:root body #main .rm-vmenu :is(.rm-vseg > button, .lo-bar > .lo-btn) {
+  display: inline-flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 0; height: 44px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--color-line-mid); border-radius: var(--radius-s); background: var(--color-card); color: var(--color-ink-2); box-shadow: none;
+  font-size: var(--text-cap); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+html:root:root:root body #main .rm-vmenu .lo-bar > .lo-btn svg { display: block; width: 18px; height: 18px; }
+html:root:root:root body #main .rm-vmenu .lo-bar > .lo-btn > span { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: inline; }
+html:root:root:root body #main .rm-vmenu :is(.rm-vseg > button, .lo-bar > .lo-btn)[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-card); font-weight: 700; }
+html:root:root:root body #main .rm-vmenu .lo-bar > .lo-btn[aria-pressed="true"] svg { color: var(--color-card); }
+html:root:root:root body #main .rm-vmenu :is(button):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+@media (hover: hover) { html:root:root:root body #main .rm-vmenu :is(.rm-vseg > button, .lo-bar > .lo-btn):not([aria-pressed="true"]):hover { background: var(--color-bg); color: var(--color-ink); } }
+/* 줄 하나: 좁은 PC에서 두 줄로 넘기던 것(2026-12-04)을 되돌림. 그래도 넘치면 옆으로 밀기 */
+@media (min-width: 1024px) {
+  html.app-split:root:root:root body #main .v-rentmode { flex-wrap: nowrap !important; }
+}
