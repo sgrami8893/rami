@@ -205,7 +205,7 @@ export const SOURCES: Source[] = [
     id: 'waste-fee', name: '대형폐기물 수수료(이사 차례 버릴 큰 짐, 2026-12-04)',
     files: ['src/data/life/waste-fee.json'],
     origin: '공공데이터포털 전국대형폐기물수거수수료정보표준데이터(키 DATA_GO_KR_KEY)', cycle: '수시(구마다 고칠 때)',
-    mode: 'auto', how: 'waste-fee-data.yml 매달 6일 06:33', maxAgeDays: 40,
+    mode: 'auto', how: 'waste-fee-data.yml 매달 6일 06:33(신고 링크는 src/lib/waste-links.ts 손으로, 빠지면 waste-links.test.ts가 잡음)', maxAgeDays: 40,
     asOf: (c) => d10(c.json('src/data/life/waste-fee.json')?.at),
   },
   {

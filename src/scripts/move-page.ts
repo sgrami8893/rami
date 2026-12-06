@@ -77,10 +77,11 @@ function wasteFee(root: HTMLElement) {
   let list: WasteGu[] = [];
   try { list = JSON.parse(box.querySelector('[data-wf-data]')!.textContent || '[]'); } catch { return; }
   const sel = box.querySelector<HTMLSelectElement>('[data-wf-sel]')!, rows = box.querySelector<HTMLElement>('[data-wf-rows]')!;
+  const go = box.querySelector<HTMLElement>('[data-wf-go]')!, a = box.querySelector<HTMLAnchorElement>('[data-wf-a]')!;
   const src = box.querySelector<HTMLElement>('[data-wf-src]')!, hint = box.querySelector<HTMLElement>('[data-wf-hint]')!, h = box.querySelector<HTMLElement>('[data-wf-h]')!;
   const show = () => {
     const w = list.find((x) => x.k === sel.value);
-    rows.hidden = src.hidden = !w; hint.hidden = !!w;
+    rows.hidden = src.hidden = !w; hint.hidden = !!w; go.hidden = !w?.url;
     h.textContent = w ? `${w.nm} 대형폐기물 수수료` : '시·군·구별 대형폐기물 수수료';
     if (!w) return;
     rows.replaceChildren(...w.rows.map(([t, lo, hi]) => {
@@ -88,7 +89,14 @@ function wasteFee(root: HTMLElement) {
       dt.textContent = t; dd.textContent = lo === hi ? won(lo) : `${lo.toLocaleString('ko-KR')}~${won(hi)}`;
       d.append(dt, dd); return d;
     }));
-    src.textContent = `크기·규격마다 달라요. ${w.nm} 공개 표(${w.base.replaceAll('-', '.')} 기준)에서 모았어요. 신고는 시·군·구청 누리집이나 앱에서 해요.`;
+    src.textContent = `크기·규격마다 달라요. ${w.nm} 공개 표(${w.base.replaceAll('-', '.')} 기준)에서 모았어요. 신고하고 수수료를 내면 정한 날 내놓아요.`;
+    if (w.url) {
+      a.href = w.url;
+      a.textContent = w.direct ? `${w.nm} 대형폐기물 신고하기` : `${w.nm} 누리집에서 '대형폐기물' 찾기`;
+      const ext = document.createElement('span'); ext.setAttribute('aria-hidden', 'true'); ext.textContent = ' ↗';
+      const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = '(새 창)';
+      a.append(ext, sr);
+    }
   };
   const m = getMyDong()?.href.match(/^\/kok\/([^/]+)\/([^/]+)\//);
   const mine = m && list.find((x) => x.k === `${m[1]}/${m[2]}`);
