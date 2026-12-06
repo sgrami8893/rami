@@ -1,0 +1,10 @@
+---
+// 공공임대 '지금 접수 중' 한 줄(2026-12-05 사용자 결정: 집값 판 안 한 줄. 지도 위 칩·알약 없이). 누르면 판이 공고 목록(map/pubrent.ts)
+// 접수 중 공고가 없으면 줄도 없다.
+import Icon from '../Icon.astro';
+import { pubOpen } from '../../lib/pubrent.ts';
+const ns = pubOpen();
+---
+{ns.length > 0 && (
+  <button type="button" class="v-first rs-off pub-line" data-rm-p aria-pressed="false"><span>공공임대</span> 지금 접수 중 공고 {ns.length}건<Icon name="chevron-right" size={16} /></button>
+)}

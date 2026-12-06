@@ -8,7 +8,7 @@ export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
   return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'j' ? 'j' : 'w' }; // 기본은 아파트(2026-11-30 사용자)·월세(2026-12-03 사용자: 대상 세입자 대부분이 월세)
 };
-/** 공공임대 보기(2026-12-04): 집 종류 칩 '공공임대'. 아파트·빌라 같은 시세 유형과 따로 둔다(저장 안 함, 주소 ?pub=1) */
+/** 공공임대 접수 중 보기(2026-12-05): 집값 판 한 줄 [data-rm-p]을 누르면 판이 공고 목록(저장 안 함, 주소 ?pub=1, 집값 지도가 있는 화면 어디서나) */
 export const pubOn = () => document.documentElement.dataset.pub === '1';
 const paint = () => {
   const m = rentMode();
@@ -38,7 +38,7 @@ const paint = () => {
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
   if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
-  if (pubOn() && document.querySelector('[data-rm-p]')) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
+  if (pubOn() && document.querySelector('.v-rentmode')) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
   if (u.href === location.href) return;
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
@@ -92,7 +92,7 @@ const setPub = (on: boolean) => {
   document.dispatchEvent(new CustomEvent('rent:pub', { detail: on }));
 };
 export function initRentMode() {
-  if (new URL(location.href).searchParams.get('pub') === '1' && document.querySelector('[data-rm-p]')) document.documentElement.dataset.pub = '1';
+  if (new URL(location.href).searchParams.get('pub') === '1' && document.querySelector('.v-rentmode')) document.documentElement.dataset.pub = '1';
   // 이 스크립트가 늦게 받아지면 건물 목록·지도가 먼저 옛 종류로 그려질 수 있어, 주소로 바뀐 게 있으면 알린다
   if (fromUrl()) { paint(); document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() })); }
   paint();
@@ -132,9 +132,9 @@ export function initRentMode() {
       announce(h.rc === '1' ? '지도 카드를 1년 전보다 바뀐 정도로 바꿨어요.' : '지도 카드를 지금 시세로 바꿨어요.');
       return;
     }
-    if ((e.target as Element).closest('[data-rm-p]')) {
+    if ((e.target as Element).closest('[data-rm-p], [data-pub-back]')) {
       setPub(!pubOn());
-      announce(pubOn() ? '공공임대 단지를 지도와 목록에 보여 줘요.' : '공공임대 보기를 껐어요.');
+      announce(pubOn() ? '공공임대 접수 중 공고 목록을 보여 줘요.' : '집값으로 돌아왔어요.');
       return;
     }
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-rm-t], [data-rm-k]');
