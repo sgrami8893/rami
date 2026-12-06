@@ -11,6 +11,7 @@ import RentBands from '../../../../components/rent/RentBands.astro';
 import PlaceBar from '../../../../components/v2/PlaceBar.astro';
 import RentMode from '../../../../components/v2/RentMode.astro';
 import Icon from '../../../../components/Icon.astro';
+import RentPubLine from '../../../../components/v2/RentPubLine.astro';
 import RentAnswer from '../../../../components/v2/RentAnswer.astro';
 import RentRow from '../../../../components/v2/RentRow.astro';
 import VList from '../../../../components/v2/VList.astro';
@@ -41,6 +42,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '전월세', href: '/rent/' 
   <RentMode class="mt-3" />
   <RentAnswer a={a} />
   <a class="v-first rs-off" href="/guide/"><span>처음이라면</span> 집 공부 10걸음 · 계약 전 볼 것<Icon name="chevron-right" size={16} /></a>
+  <RentPubLine />
   <a class="v-first rs-on" href="/guide/#ch-buy"><span>처음 사는 거라면</span> 집 공부 · 처음 집 사기(실거주)<Icon name="chevron-right" size={16} /></a>
   {(HAS_BUILDINGS || HAS_HOUSE_TREND) && <RentTrend sido={sido} sigungu={a.sigungu} name={a.sigunguName} cmp={{ name: SIDO[sido].aliases[0] }} />}
   <RentRenew a={a} name={a.sigunguName} />

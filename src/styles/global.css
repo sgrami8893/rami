@@ -3470,13 +3470,24 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
 .ml-ft { margin-top: 10px; font-size: var(--text-xs); color: var(--color-ink-3); line-height: 1.5; }
 .ml-ft a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 2px; }
 
-/* ── 공공임대 지도(2026-12-04 사용자 '공공임대지도', 시안 public-rental/ '집 종류 칩'). html[data-pub="1"] = 집 종류 칩 '공공임대'
-   · 시세 핀·동 이름표·전세/월세·필터는 숨기고 공공임대 단지 잎 핀(.pr-lf, 건물 잎 핀과 같은 모양)만
-   · 왼쪽 판은 공공임대 목록(.pub-panel)만 남긴다(위치 줄·종류 칩은 그대로) ── */
+/* ── 공공임대 접수 중(2026-12-04 지도 → 2026-12-05 사용자 '접수 중인 것만, 집값 판 안 한 줄'). html[data-pub="1"] = 판 '공공임대' 줄을 누름
+   · 시세 핀·동 이름표·집값 칩(종류·조건·보기·필터)은 숨기고 접수 중 단지 잎 핀(.pr-lf, 건물 잎 핀과 같은 모양)만
+   · 왼쪽 판은 공고 목록(.pub-panel)만 남긴다 ── */
 html[data-pub="1"] .leaflet-marker-pane > .mv-bpin-wrap, html[data-pub="1"] .leaflet-marker-pane > .mv-lbl-wrap { display: none !important; }
-html[data-pub="1"] .v-rentmode .rm-kind, html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; }
+html[data-pub="1"] .v-rentmode .v-seg, html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; }
 html[data-pub="1"] #main > :not(.v-place):not(.v-rentmode):not(.pub-panel):not(script):not(style):not(.v-pill):not(.v-stools) { display: none !important; }
-[data-rm-p][aria-pressed="true"] { background: #3B7366; color: #fff; }
+button.pub-line { width: 100%; text-align: left; margin-top: 0; }
+.pub-panel .pr-back { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); font-weight: 700; color: var(--color-brand); }
+.pub-panel .pr-ns { margin-top: 6px; }
+.pub-panel .pr-ns li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-top: 1px solid rgb(59 115 102 / .14); }
+.pub-panel .pr-ns .a { flex: 1; min-width: 0; }
+.pub-panel .pr-ns .n { font-size: calc(15px * var(--fs, 1)); font-weight: 700; color: var(--color-ink); line-height: 1.4; }
+.pub-panel .pr-ns .m { margin-top: 2px; font-size: calc(13px * var(--fs, 1)); color: var(--color-ink-3); }
+.pub-panel .pr-ns .m b { color: #A35F0C; }
+.pub-panel .pr-ns .go { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(59 115 102 / .35); font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: #2E5C51; }
+.pub-panel .pr-ns .go:hover { background: #F3F7F5; }
+.pub-panel .pr-ns .out { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; font-size: calc(13px * var(--fs, 1)); color: #2E5C51; }
+.pub-panel .pr-src a { text-decoration: underline; text-underline-offset: 3px; }
 .pr-wrap { cursor: pointer; }
 .pr-wrap:focus-visible .kk-lfi { outline: 2.5px solid #191F28; outline-offset: 3px; }
 .pr-lf .kk-s { display: block; }

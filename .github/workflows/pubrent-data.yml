@@ -5,9 +5,7 @@ name: 공공임대 자료 받기
 on:
   schedule:
     - cron: '57 16 * * *' # 매일 16:57 UTC = 01:57 한국 시각
-  workflow_dispatch:
-  pull_request:
-    paths: ['scripts/fetch-pubrent.ts', 'scripts/lib/pubrent-geo.ts', '.github/workflows/pubrent-data.yml']
+  workflow_dispatch: # PR마다 돌리면 개발키 하루 호출 한도(한 번 약 350번)를 다 써서 매일 받기가 막혀 PR 실행은 뺌(2026-12-06). 고친 뒤 확인은 수동 실행(ref=작업 브랜치)
 permissions:
   contents: write
 concurrency:

@@ -129,7 +129,10 @@ const oldXY = new Map<string, [number, number]>((old.h ?? []).map((r) => [String
 const miss: { name: string; addr: string }[] = [];
 const pg = pubGeo();
 let byPnu = 0;
-const noticeOf = (h: House) => [...notices.values()].find((x) => (h.pnu && x.pnu.split(',').includes(h.pnu)) || x.hsmp.split(',').includes(h.name))?.id ?? '';
+// 공고 ↔ 단지: 같은 PNU 또는 같은 단지 이름(빈 이름끼리 맞지 않게). 매입임대 공고는 단지가 아니라 빌라 여러 채라 잇지 않음(2026-12-05: 이름 없는 SH 단지에 매입임대 공고가 붙던 것)
+const noticeOf = (h: House) => [...notices.values()].find((x) => !/매입/.test(x.type) && ((h.pnu && x.pnu.split(',').includes(h.pnu)) || (!!h.name && x.hsmp.split(',').filter(Boolean).includes(h.name))))?.id ?? '';
+// 이름 없는 단지는 도로명주소(시·도·시군구 뺀)로 부른다
+const nameOf = (h: House) => h.name || h.addr.replace(/^\S+\s+\S+(\s\S+구)?\s+/, '') || h.type;
 const rows: (string | number | number[][])[][] = [];
 for (const h of [...houses.values()].sort((a, b) => a.id.localeCompare(b.id) || a.type.localeCompare(b.type))) {
   let xy: [number, number] | null = h.xy ?? geo[h.addr] ?? oldXY.get(`${h.id}|${h.type}`) ?? null;
@@ -137,7 +140,7 @@ for (const h of [...houses.values()].sort((a, b) => a.id.localeCompare(b.id) || 
   if (!xy) { miss.push({ name: h.name, addr: h.addr }); continue; }
   const units = h.units.sort((a, b) => a.area - b.area).slice(0, 8).map((u) => [u.area, u.dep, u.rent]);
   // [id|유형, 단지 이름, 공급 유형, 공급 기관, 세대 수, 위도, 경도, 도로명주소, 준공 해, [[전용㎡, 보증금 만원, 월세 만원]], 공고 id]
-  rows.push([`${h.id}|${h.type}`, h.name, h.type, h.inst, h.hh, xy[0], xy[1], h.addr, h.year, units, noticeOf(h)]);
+  rows.push([`${h.id}|${h.type}`, nameOf(h), h.type, h.inst, h.hh, xy[0], xy[1], h.addr, h.year, units, noticeOf(h)]);
 }
 console.log(`실거래 건물 좌표(지번 ${pg.size.toLocaleString('ko-KR')}곳)로 PNU 맞춘 단지 ${byPnu}곳`);
 console.log(`단지 ${houses.size}곳(유형별) 중 좌표 있음 ${rows.length}곳, 좌표 없음 ${miss.length}곳, 매입임대·기숙사 ${buySeen.size}곳`);
