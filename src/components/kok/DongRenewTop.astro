@@ -6,6 +6,7 @@ import Icon from '../Icon.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { renewTop, signPct } from '../../lib/renew-top.ts';
 import { dongSale } from '../../lib/sale.ts';
+import { m2py } from '../../lib/pyeong.ts';
 interface Props { a: RentArea; href: string }
 const { a, href } = Astro.props;
 const nf = (v: number) => v.toLocaleString('ko-KR');
@@ -28,7 +29,7 @@ const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${
 {buy && (
   <a class="rrt-b rrt-s" href={`${href}?t=${buy.t}&s=1`}>
     <span class="k">사면 보통</span>
-    <b>{buy.nm} {eok(buy.s!.med!)}{buy.s!.area && <small> · 실사용 {buy.s!.area}㎡ 안팎</small>}</b>
+    <b>{buy.nm} {eok(buy.s!.med!)}{buy.s!.area && <small> · 실사용 {m2py(buy.s!.area)} 안팎</small>}</b>
     <span class="s">최근 1년 매매 {nf(buy.s!.n)}건</span>
     <Icon name="chevron-right" size={18} />
   </a>

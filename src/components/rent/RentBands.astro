@@ -8,7 +8,7 @@ import { kcRanges, niceTicks } from '../../lib/kc.ts';
 interface Props { a: RentArea }
 const { a } = Astro.props;
 const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트'], ['h', 'house', '원룸·다가구']] as const;
-const label = (key: string, fb: string) => bandPy(AREA_BANDS.find((x) => x.key === key)?.label ?? fb); // ㎡·평 함께(2026-11-30)
+const label = (key: string, fb: string) => bandPy(AREA_BANDS.find((x) => x.key === key)?.label ?? fb); // 평 먼저, ㎡ 괄호(2026-12-05)
 // 범위 막대(2026-12-02 사용자 '글보다 그래프'): 점 = 가운데값, 진한 띠 = 거래 절반, 옅은 선 = 거래 80%. 마우스 올리면·누르면 실제 값.
 // 표는 아래 '숫자로 보기'에 그대로(화면 읽기용). 범위 자료(jq·wq)가 없는 넓이는 가운데 점만
 const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
@@ -53,6 +53,6 @@ function chart(bands: B, k: string, kind: 'j' | 'w', nm: string) {
         </details>
       </>
     ) : <EmptyState size="inline" art="nodata" title={`${nm} 면적별 값이 없어요`} />}
-    <p class="mt-2 text-[length:var(--text-sm)] text-ink-3">거래 {K_MIN}건 이상인 면적대만 보여 줘요. <span class="rt-va">20㎡ 이하는 원룸, 20~40㎡는 1.5룸·투룸이 많아요</span><span class="rt-a">아파트는 59㎡(40~60㎡)·84㎡(60~85㎡) 거래가 많아요</span><span class="rt-h">원룸·다가구는 전용면적 대신 계약면적이에요. 20㎡ 이하는 원룸, 20~40㎡는 1.5룸·투룸이 많아요</span>(방 개수는 원천 자료에 없어요).</p>
+    <p class="mt-2 text-[length:var(--text-sm)] text-ink-3">거래 {K_MIN}건 이상인 면적대만 보여 줘요. <span class="rt-va">6평 이하는 원룸, 6~12평은 1.5룸·투룸이 많아요</span><span class="rt-a">아파트는 전용 18평(59㎡)·25평(84㎡) 거래가 많아요</span><span class="rt-h">원룸·다가구는 전용면적 대신 계약면적이에요. 6평 이하는 원룸, 6~12평은 1.5룸·투룸이 많아요</span>(방 개수는 원천 자료에 없어요).</p>
   </div>
 ); })}

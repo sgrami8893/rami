@@ -119,6 +119,8 @@ input[type="search"]:focus-visible { outline: none; }
 .map-pane .leaflet-container { font-family: inherit; background: var(--color-line); }
 /* 네이버 지도 바탕(2026-12-02): Leaflet 칸 맨 아래 한 장, 손 조작은 Leaflet이 받는다. 로고·저작권 자리의 우리 이름표는 숨김(base.ts guard) */
 .map-pane .leaflet-container.kk-nv { background: transparent; }
+/* 넓이 '18평(59㎡)'에서 ㎡ 괄호는 작게(2026-12-05 평 먼저, src/lib/pyeong.ts m2pyHtml) */
+.kk-m2 { font-size: .82em; font-weight: 500; margin-left: 1px; white-space: nowrap; }
 .kk-naver { position: absolute !important; inset: 0; z-index: 0; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
 .kk-nv-hide { visibility: hidden !important; }
 .map-pane .leaflet-touch .leaflet-bar, .map-pane .leaflet-bar { border: 1px solid var(--color-line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-card); }

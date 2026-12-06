@@ -9,6 +9,7 @@ import { arm } from './motion.ts';
 import { toast } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 import type { PubFile, PubRow, PubNotice } from '../../lib/pubrent.ts';
+import { m2py, py } from '../../lib/pyeong.ts';
 
 const MYHOME = 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -32,7 +33,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
   let seq = 0;
 
   const unitsHtml = (r: PubRow) => r[9].length
-    ? `<table class="pr-t"><thead><tr><th scope="col">전용 넓이</th><th scope="col">보증금</th><th scope="col">월세</th></tr></thead><tbody>${r[9].map(([a, d, m]) => `<tr><td>${+a.toFixed(1)}㎡</td><td>${won(d)}</td><td>${rentTxt(m)}</td></tr>`).join('')}</tbody></table><p class="pr-tn">기본형 금액이에요. 보증금을 더 내면 월세가 줄어드는 전환도 돼요.</p>`
+    ? `<table class="pr-t"><thead><tr><th scope="col">전용 넓이</th><th scope="col">보증금</th><th scope="col">월세</th></tr></thead><tbody>${r[9].map(([a, d, m]) => `<tr><td>${m2py(a)}</td><td>${won(d)}</td><td>${rentTxt(m)}</td></tr>`).join('')}</tbody></table><p class="pr-tn">기본형 금액이에요. 보증금을 더 내면 월세가 줄어드는 전환도 돼요.</p>`
     : '<p class="pr-tn">금액 자료가 아직 없어요. 공급 기관 공고에서 확인해 주세요.</p>';
   const openCard = (r: PubRow, ns: Map<string, PubNotice>, kb: boolean) => {
     sel = r[0]; void draw();
@@ -82,7 +83,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
 
   const pinHtml = (r: PubRow) => {
     const u = r[9][0];
-    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${+u[0].toFixed(0)}㎡` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
+    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
   };
   let painted = false;
   const draw = async () => {

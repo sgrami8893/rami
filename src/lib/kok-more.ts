@@ -12,9 +12,9 @@ import { elevOf } from './elev.ts';
 import { shopsNear } from './shops.ts';
 import { KOK, MORE_J, MORE_WD, MORE_WM, type KokType, type KokLife } from '../../scripts/lib/kok-hist.ts';
 import { monthIndex } from '../../scripts/lib/rent-buildings.ts';
+import { PY } from './pyeong.ts';
 
 const T: KokType[] = ['v', 'o', 'a'];
-const PY = 3.3058;
 type More = { a: Partial<Record<KokType, { j: number[]; w: number[] }>>; y: Partial<Record<KokType, number>>; w?: { m: string[]; mn: number; p: string[]; pn: number }; l?: KokLife };
 
 /** 가장 가까운 천·공원(산책할 곳). 아주 작은 쉼터(1,000㎡ 안, 마을마당 등)·공공공지는 산책 길로 보지 않는다. 이름에 '공원'이 빠진 공원 자료('신도')는 종류를 붙인다.

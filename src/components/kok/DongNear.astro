@@ -6,6 +6,7 @@ import Icon from '../Icon.astro';
 import { walk10, parksNear, parkShapes, mrOf, WALK10_M, RATE } from '../../lib/near-life.ts';
 import { streamsNear, streamLines } from '../../lib/tour.ts';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
+import { AREA_BAND_PY } from '../../lib/pyeong.ts';
 interface Props { a: RentArea; code: string | null; center: [number, number] | null; nb: { c: string; n: string; href: string }[] }
 const { a, code, center, nb } = Astro.props;
 const dong = a.dong!;
@@ -49,7 +50,7 @@ const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
     {hasMr && (
       <div class="kn-form" id="kn-form" data-kn-form hidden>
         <div class="kn-row" role="group" aria-label="집 종류"><span class="k">집 종류</span>{[['v', '빌라'], ['o', '오피스텔'], ['a', '아파트'], ['h', '원룸·다가구']].map(([k, t]) => <button type="button" class="kn-c" data-t={k} aria-pressed="false">{t}</button>)}</div>
-        <div class="kn-row" role="group" aria-label="넓이(전용)"><span class="k">넓이</span>{['20㎡ 이하', '20~40㎡', '40~60㎡', '60~85㎡', '85㎡ 넘게'].map((t, i) => <button type="button" class="kn-c" data-b={i} aria-pressed="false">{t}</button>)}</div>
+        <div class="kn-row" role="group" aria-label="넓이(전용)"><span class="k">넓이</span>{AREA_BAND_PY.map((t, i) => <button type="button" class="kn-c" data-b={i} aria-pressed="false">{t.split('(')[0]}<small class="kk-m2">({t.split('(')[1]}</small></button>)}</div>
         <div class="kn-row"><label class="k" for="kn-dep">보증금</label><span class="kn-in"><input id="kn-dep" inputmode="numeric" autocomplete="off" data-dep placeholder="1000" /><small>만 원</small></span><label class="k" for="kn-mon">월세</label><span class="kn-in"><input id="kn-mon" inputmode="numeric" autocomplete="off" data-mon placeholder="50" /><small>만 원</small></span></div>
         <div class="kn-act"><button type="button" class="kn-ok" data-kn-ok>지도에 보기</button><button type="button" class="kn-del" data-kn-del hidden>지우기</button></div>
         <p class="kn-pv"><Icon name="home" size={14} />이 기기에만 둬요. 어디로도 보내지 않아요. 전세면 월세에 0을 넣어요.</p>

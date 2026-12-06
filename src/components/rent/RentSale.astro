@@ -4,6 +4,7 @@
 // 사실 숫자만: '위험'·'깡통'·'안전' 같은 판정어, 경고 색을 쓰지 않는다(잉크 한 색).
 import Icon from '../Icon.astro';
 import { dongSale, SALE_IS_MOCK, PAIR_MIN, type DongSale } from '../../lib/sale.ts';
+import { m2py } from '../../lib/pyeong.ts';
 interface Props { sido: string; sigungu: string; dong: string }
 const { sido, sigungu, dong } = Astro.props;
 const ds = dongSale(sido, sigungu, dong);
@@ -32,7 +33,7 @@ const line = (s?: DongSale) => !s ? '최근 1년 매매가 적어 숫자를 안 
             <>
               <div class="bs-grid">
                 <div class="bs-c"><span class="l">집값 대비 전세금</span><b class="v num">{r.s.ratio !== null ? `${r.s.ratio}%` : '-'}</b><span class="s">{r.s.ratio !== null ? `같은 건물·넓이 ${r.s.pairs}곳의 가운데 값` : `같은 건물·넓이 짝이 ${PAIR_MIN}곳 안 돼요`}</span></div>
-                <div class="bs-c"><span class="l">매매 시세</span><b class="v num">{r.s.med !== null ? eok(r.s.med) : '-'}</b><span class="s"><span class="nw">{`최근 1년 ${r.s.n.toLocaleString('ko-KR')}건`}</span>{r.s.med !== null && r.s.area && <span class="nw"> · 실사용 {r.s.area}㎡ 안팎</span>}</span></div>
+                <div class="bs-c"><span class="l">매매 시세</span><b class="v num">{r.s.med !== null ? eok(r.s.med) : '-'}</b><span class="s"><span class="nw">{`최근 1년 ${r.s.n.toLocaleString('ko-KR')}건`}</span>{r.s.med !== null && r.s.area && <span class="nw"> · 실사용 {m2py(r.s.area)} 안팎</span>}</span></div>
               </div>
               {r.s.ratio !== null && r.s.med !== null && <div class="bs-bar" tabindex="0" data-kc={JSON.stringify({ t: `${dong} ${r.nm.replace(/는$|은$/, '')} · 최근 1년`, v: `집값의 ${r.s.ratio}%`, r: [['', '전세 시세(어림)', eok(Math.round((r.s.med * r.s.ratio) / 100))], ['t', '매매 시세', eok(r.s.med)], ['t', '같은 건물·넓이 짝', `${r.s.pairs}곳`]] })}><span class="sr-only">집값 {eok(r.s.med)} 중 전세 {r.s.ratio}%</span><i style={`width:${Math.min(100, r.s.ratio)}%`}><span>전세 약 {eok(Math.round((r.s.med * r.s.ratio) / 100))}</span></i><span class="t">집값 {eok(r.s.med)}</span></div>}
               {r.s.lo !== null && <p class="bs-range">건물·넓이마다 보면 절반이 <b class="num">{r.s.lo}~{r.s.hi}%</b> 사이예요.</p>}
