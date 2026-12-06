@@ -3,6 +3,7 @@
 // 집을 고른 '다음' 단계 화면에만 둔다. 업체 링크·제휴 없음(나중에 붙이면 '제휴 링크' 표시).
 import { MOVE_PHASES } from '../../lib/move-steps.ts';
 import { wasteTable } from '../../lib/waste-fee.ts';
+import { APPLIANCE_PICKUP } from '../../lib/waste-links.ts';
 const waste = wasteTable();
 ---
 <section class="mt-tl" aria-labelledby="mt-h">
@@ -18,10 +19,10 @@ const waste = wasteTable();
               <li><label class="mt-ck"><input type="checkbox" data-k={x.key} /><span><b>{x.t}</b><small>{x.s}</small></span></label>
                 {x.key === 'trash' && waste.length > 0 && (
                   <div class="wf" data-wf>
-                    <div class="wf-top"><b class="wf-h" data-wf-h>구별 대형폐기물 수수료</b>
+                    <div class="wf-top"><b class="wf-h" data-wf-h>시·군·구별 대형폐기물 수수료</b>
                       <label class="wf-pick">
-                        <select data-wf-sel aria-label="대형폐기물 수수료를 볼 구 고르기">
-                          <option value="">구 고르기</option>
+                        <select data-wf-sel aria-label="대형폐기물 수수료를 볼 시·군·구 고르기">
+                          <option value="">시·군·구 고르기</option>
                           {waste.map((w) => <option value={w.k}>{w.nm}</option>)}
                         </select>
                       </label>
@@ -29,6 +30,8 @@ const waste = wasteTable();
                     <p class="wf-hint" data-wf-hint>값을 공개한 {waste.length}곳만 골라 볼 수 있어요.</p>
                     <dl class="wf-rows" data-wf-rows hidden></dl>
                     <p class="wf-src" data-wf-src hidden></p>
+                    <p class="wf-go" data-wf-go hidden><a data-wf-a href="#" target="_blank" rel="noopener noreferrer"></a></p>
+                    <p class="wf-src">냉장고·세탁기·에어컨 같은 큰 가전은 <a href={APPLIANCE_PICKUP} target="_blank" rel="noopener noreferrer">폐가전 무상 방문수거<span aria-hidden="true"> ↗</span><span class="sr-only">(새 창)</span></a>로 수수료 없이 내놓을 수 있어요.</p>
                     <script type="application/json" data-wf-data set:html={JSON.stringify(waste).replaceAll("<", "\\u003c")} />
                   </div>
                 )}

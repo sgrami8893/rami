@@ -78,10 +78,10 @@ export function calcLoan(dep: number, who: Who, income: number, picked: string[]
   return { ok: true, p, rate, base, cut, loan, own: dep - loan, monthly, twoYears: monthly * 24 };
 }
 
-/** 1억 5천 / 4천 / 3,500만 처럼(만 원 단위 입력) */
+/** 1억 5,000만 / 4,000만 / 3,500만 처럼(만 원 단위 입력). 사이트 금액 쓰는 법 한 가지(2026-12-07 전체 점검 C-6: 건물 이력 '최근 전세 7억 7천'만 달랐다) */
 export function won(v: number): string {
   const e = Math.floor(v / 10000), r = Math.round(v % 10000);
-  const rs = r === 0 ? '' : r % 1000 === 0 ? `${r / 1000}천` : `${r.toLocaleString('ko-KR')}만`;
+  const rs = r === 0 ? '' : `${r.toLocaleString('ko-KR')}만`;
   if (!e) return rs || '0';
   return rs ? `${e}억 ${rs}` : `${e}억`;
 }

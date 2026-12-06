@@ -21,11 +21,12 @@ const bar = (d: Dist | null | undefined, fmt: (v: number) => string, label: stri
   return { s, pos, lo: fmt(s.lo), hi: fmt(s.hi), med: fmt(s.med), label, n: d.n, k: knots(d), x0, x1 };
 };
 import Term from '../v2/Term.astro';
+import { bandPy } from '../../lib/pyeong.ts';
 ---
 {T.map(([k, key, kind]) => { const t = a.byType[key]; return (
   <div class={`rt-${k}`}>
     {([['j', bar(t?.jeonse, amt, '전세 보증금')], ['w', bar(t?.wolse?.monthly, (v) => `월 ${v}만`, '월세')]] as const).map(([kk, x]) => {
-      const bands = (t?.bands ?? []).map((b) => ({ l: b.label, n: b.n, m: kk === 'j' ? b.jeonseMedian : b.wolseMonthlyMedian, q: kk === 'j' ? b.jq : b.wq })).filter((b) => b.m !== null);
+      const bands = (t?.bands ?? []).map((b) => ({ l: bandPy(b.label), n: b.n, m: kk === 'j' ? b.jeonseMedian : b.wolseMonthlyMedian, q: kk === 'j' ? b.jq : b.wq })).filter((b) => b.m !== null);
       return (
         <div class={`rk-${kk}`}>
           {x.s ? (
@@ -45,7 +46,7 @@ import Term from '../v2/Term.astro';
                   {bands.length > 0 && (
                     <div class="v-pos-bands" role="group" aria-label="전용면적 구간">
                       <button type="button" class="v-chip" aria-pressed="true" data-band="">전체 면적</button>
-                      {bands.map((b, i) => <button type="button" class="v-chip" aria-pressed="false" data-band={String(i)}>{b.l}</button>)}
+                      {bands.map((b, i) => <button type="button" class="v-chip" aria-pressed="false" data-band={String(i)}>{b.l.split('(')[0]}<small class="kk-m2">({b.l.split('(')[1]}</small></button>)}
                     </div>
                   )}
                   <p class="v-pos-out" id={`pos-${k}-${kk}`} aria-live="polite" data-pos-out>금액을 넣으면 이 동네 {kind} {kk === 'j' ? '전세' : '월세'} 거래 중 어디쯤인지 보여 드려요.</p>

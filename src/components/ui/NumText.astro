@@ -3,7 +3,7 @@
 // 글자는 그대로(텍스트 노드), 스타일만 붙인다.
 interface Props { text: string }
 const { text } = Astro.props;
-const RE = /\d[\d,.]*(?:\s?억(?:\s\d[\d,]*\s?만)?|\s?만)?(?:\s?원)?(?:건|곳|%|㎡|년|분기|개월|시간|분)?/g;
+const RE = /\d[\d,.]*(?:\s?억(?:\s\d[\d,]*\s?만)?|\s?만)?(?:\s?원)?(?:건|곳|%|평|㎡|년|분기|개월|시간|분)?/g;
 const parts: { t: string; n: boolean }[] = [];
 let last = 0;
 for (const m of text.matchAll(RE)) {

@@ -8,6 +8,7 @@ import Term from './Term.astro';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { BASE_RATE, conversionRate } from '../../../scripts/lib/rent-calc.ts';
 import { saleSum, dongSale } from '../../lib/sale.ts';
+import { m2py } from '../../lib/pyeong.ts';
 // 보증금까지 넣은 한 달 값(개선 1·버그 71): 보증금 × 법정 전환율 상한 ÷ 12 + 월세. 보증금 3.4억/26만이 '월세가 싸다'로 읽히지 않게
 const RATE = conversionRate(BASE_RATE);
 const share = (dep: number) => Math.round((dep * RATE) / 100 / 12);
@@ -15,7 +16,7 @@ type Cmp = { here: string; name: string; x: number; y: number; xw?: number; yw?:
 interface Props { a: RentArea; compare?: { v?: Cmp; o?: Cmp; a?: Cmp; h?: Cmp } }
 const { a, compare = {} } = Astro.props;
 const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', 'apt', '아파트'], ['h', 'house', '원룸·다가구']] as const;
-// 매매(2026-12-04 설계도 5단계): 조건 칩 '매매'(html[data-rs="1"])일 때 .sv만 보인다. '오른 폭 나란히' = 재계약 전세 % · 매매 ㎡당 1년 %
+// 매매(2026-12-04 설계도 5단계): 조건 칩 '매매'(html[data-rs="1"])일 때 .sv만 보인다. '오른 폭 나란히' = 재계약 전세 % · 매매 평당 1년 %
 const sale = saleSum(a.sido, a.sigungu, a.dong);
 const ds = a.dong ? dongSale(a.sido, a.sigungu, a.dong) : null;
 const SI = { v: 0, o: 1, a: 2 } as const;
@@ -38,10 +39,10 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
       {k !== 'h' && sale && (() => { const x = sale[SI[k]]; const d = ds?.[SI[k]]; const rent = d?.med != null && d.ratio != null ? Math.round((d.med * d.ratio) / 100) : null; return (
         <div class="sv">
           {x.med !== null ? <>
-            <div class="v-ans-row v-ans-one"><div><div class="k">매매 시세</div><p class="v num">{eok(x.med)}{d?.area && <small class="sv-a"> · 실사용 {d.area}㎡ 안팎</small>}</p></div></div>
+            <div class="v-ans-row v-ans-one"><div><div class="k">매매 시세</div><p class="v num">{eok(x.med)}{d?.area && <small class="sv-a"> · 실사용 {m2py(d.area)} 안팎</small>}</p></div></div>
             <p class="note">최근 1년 실제 매매된 {label} · {x.n.toLocaleString('ko-KR')}건</p>
             {rent !== null && <p class="v-rise">같은 집 빌리면 <b class="num">전세 약 {eok(rent)}</b> <span>(집값의 {d!.ratio}%)</span></p>}
-            {x.up !== null && <p class="v-rise">오른 폭 · 매매 ㎡당 1년 <b class="num">{sg(x.up)}</b></p>}
+            {x.up !== null && <p class="v-rise">오른 폭 · 매매 평당 1년 <b class="num">{sg(x.up)}</b></p>}
           </> : <EmptyState size="inline" art="nodata" title={`최근 1년 ${label} 매매가 적어요`} desc="3건이 안 되면 숫자를 보여 드리지 않아요." />}
         </div>
       ); })()}
@@ -74,10 +75,10 @@ const eok = (v: number) => v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleS
           ); })() : null}
           <p class="note">최근 1년 실제 계약된 {label} · {periodShort()}{s.n < 30 && ' · 거래가 적어 참고만'}</p>
           {(() => { const rj = s.renew?.jeonse; const up = k !== 'h' ? sale?.[SI[k]]?.up ?? null : null; const rOk = rj && rj.n >= 10; return (rOk || up !== null) && (
-            <p class="v-rise">오른 폭{rOk && <> · 재계약 전세 <b class="num">{sg(rj!.median)}</b><span> ({rj!.n.toLocaleString('ko-KR')}건)</span></>}{up !== null && <> · 매매 ㎡당 1년 <b class="num">{sg(up)}</b></>}</p>
+            <p class="v-rise">오른 폭{rOk && <> · 재계약 전세 <b class="num">{sg(rj!.median)}</b><span> ({rj!.n.toLocaleString('ko-KR')}건)</span></>}{up !== null && <> · 매매 평당 1년 <b class="num">{sg(up)}</b></>}</p>
           ); })()}
         </div>
-      ) : <EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." />}
+      ) : <div class="rs-off"><EmptyState size="inline" art="nodata" title={`최근 12개월 ${label} 거래가 없어요`} desc="위에서 다른 유형을 골라 보세요." /></div>}
     </div>
   ); })}
 </div>

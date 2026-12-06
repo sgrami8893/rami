@@ -10,3 +10,5 @@ export type PubFile = { at: string; sample?: boolean; h: PubRow[]; n: PubNotice[
 const real = Object.values(import.meta.glob<PubFile>('../data/pubrent.json', { eager: true, import: 'default' }))[0];
 export const PUB: PubFile | null = real ?? (import.meta.env.DEV ? (sample as unknown as PubFile) : null);
 export const HAS_PUB = !!PUB && PUB.h.length > 0;
+/** 지금 접수 중이거나 곧 받는 공고 수(빌드 날 기준, 날마다 새벽 배포). 집값 판 한 줄(RentPubLine)에 쓴다 */
+export const pubOpen = () => { const t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); return PUB ? PUB.n.filter((x) => !x[5] || x[5] >= t) : []; };

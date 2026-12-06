@@ -12,8 +12,9 @@
 // 2) 수집:          npm run fetch-bld -- --max-calls 9000 --delay 120
 import { readFile } from 'node:fs/promises';
 import { loadEmdCodes, loadTargets, loadRegFiles, saveRegFiles, parseJibun } from './lib/bld-targets.ts';
-import { parsePage, type Page } from './lib/parking-api.ts';
 import { summarize, pickRows, num, parking, type Reg } from './lib/bld-sum.ts';
+import { parsePage, type Page } from './lib/parking-api.ts';
+import { callApi, Quota, type CallState, type CallDeps } from './lib/bld-call.ts';
 
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
@@ -22,51 +23,29 @@ const MAX_CALLS = opt('--max-calls', 9000), DELAY = opt('--delay', 120), MAX_MIN
 const STARTED = Date.now();
 const KEY = (process.env.DATA_GO_KR_KEY ?? '').trim();
 const BASE = 'https://apis.data.go.kr/1613000/BldRgstHubService';
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-class Quota extends Error {}
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** 한 지번의 요약: [사용승인 YYYYMM|'', 주용도, 구조, 세대수, 가구수, 호수, 승강기, 주차대수|null, 주건축물 동 수, 연면적㎡] */
 export type { Reg };
 const emdCode = await loadEmdCodes();
 
-let calls = 0;
-async function call(op: string, q: Record<string, string>): Promise<Page> {
-  if (calls >= MAX_CALLS) throw new Quota(`오늘 호출 상한 ${MAX_CALLS}회`);
+// 부르기·되풀이·쉬기는 lib/bld-call.ts(빈 응답이면 30·60·120초 쉬고 간격을 늘림, 그래도 안 되면 Quota로 저장 후 초록)
+const st: CallState = { calls: 0, maxCalls: MAX_CALLS, delay: DELAY, throttled: 0 };
+const deps: CallDeps = { fetch: (u) => fetch(u, { signal: AbortSignal.timeout(30_000) }), sleep, parse: parsePage };
+function call(op: string, q: Record<string, string>): Promise<Page> {
   const k = /%[0-9A-Fa-f]{2}/.test(KEY) ? KEY : encodeURIComponent(KEY);
-  const u = `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ numOfRows: '100', pageNo: '1', ...q })}`;
-  let last = '';
-  for (let a = 1; a <= 4; a++) {
-    calls++;
-    try {
-      const res = await fetch(u, { signal: AbortSignal.timeout(30_000) });
-      const text = await res.text();
-      if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
-      try { return parsePage(text); } catch (e) {
-        const m = (e as Error).message;
-        if (/API 오류 22\b|LIMITED_NUMBER/i.test(m) || /LIMITED_NUMBER/i.test(text)) throw new Quota('공공데이터포털 하루 호출 한도 초과(22)');
-        if (/API 오류 (20|30|31|32)\b|SERVICE_ACCESS_DENIED|SERVICE_KEY_IS_NOT_REGISTERED/i.test(m + text)) throw new Quota(`인증·활용신청 문제: ${m}`);
-        throw e;
-      }
-    } catch (e) {
-      if (e instanceof Quota) throw e;
-      last = (e as Error).message;
-      if (a < 4) await sleep(2000 * 2 ** (a - 1));
-    }
-  }
-  // 429(너무 자주 부름)가 4번이면 오늘은 여기까지: 받은 만큼 저장·커밋하고 다음 실행이 이어 받는다(2026-12-01 밤 1만 곳 받은 뒤 통째로 실패한 일)
-  if (/HTTP 429/.test(last)) throw new Quota(`${op} HTTP 429가 4번(너무 자주 부름) — 다음 실행에 이어서`);
-  throw new Error(`${op} 4번 실패: ${last}`);
+  return callApi(op, `${BASE}/${op}?serviceKey=${k}&${new URLSearchParams({ numOfRows: '100', pageNo: '1', ...q })}`, st, deps);
 }
 
 /** 한 지번의 표제부(+필요하면 총괄표제부) → 요약. 결과가 없으면 null(요약 규칙은 scripts/lib/bld-sum.ts, 통째 파일과 같음) */
 async function fetchParcel(code10: string, p: { plat: string; bun: string; ji: string }): Promise<Reg | null> {
   const q = { sigunguCd: code10.slice(0, 5), bjdongCd: code10.slice(5), platGbCd: p.plat, bun: p.bun, ji: p.ji };
   const t = await call('getBrTitleInfo', q);
-  for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(DELAY); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
+  for (let pg = 2; pg <= Math.min(5, Math.ceil(t.totalCount / 100)); pg++) { await sleep(st.delay); t.items.push(...(await call('getBrTitleInfo', { ...q, pageNo: String(pg) })).items); }
   if (!t.items.length) return null;
   let recap = 0;
   if (pickRows(t.items).main.length > 1) {
-    await sleep(DELAY);
+    await sleep(st.delay);
     const r = await call('getBrRecapTitleInfo', q);
     recap = r.items.reduce((s, x) => s + (num(x.totPkngCnt) || parking(x)), 0);
   }
@@ -111,23 +90,23 @@ async function main() {
 
   // 3) 받기
   let got = 0, miss = 0, stopped = '';
-  const save = () => saveRegFiles(files, want, today, { calls, got, miss, stopped });
+  const save = () => saveRegFiles(files, want, today, { calls: st.calls, got, miss, stopped, throttled: st.throttled, delayMs: st.delay });
   try {
     for (const [i, x] of todo.entries()) {
       if (MAX_MIN && Date.now() - STARTED > MAX_MIN * 60_000) { stopped = `${MAX_MIN}분 경과`; break; }
       const reg = await fetchParcel(x.code10, x.p);
       const F = files.get(x.sido)!;
       if (reg) { F.r[x.key] = reg; delete F.miss[x.key]; got++; } else { F.miss[x.key] = today; miss++; }
-      if (i % 500 === 499) { console.log(`  ${i + 1}곳 (받음 ${got}, 없음 ${miss}, 호출 ${calls})`); await save(); }
-      await sleep(DELAY);
+      if (i % 500 === 499) { console.log(`  ${i + 1}곳 (받음 ${got}, 없음 ${miss}, 호출 ${st.calls}, 간격 ${st.delay}ms)`); await save(); }
+      await sleep(st.delay);
     }
   } catch (e) {
-    if (!(e instanceof Quota)) { await save(); throw e; }
+    if (!(e instanceof Quota)) { stopped = `실패: ${(e as Error).message}`.slice(0, 200); await save(); throw e; }
     stopped = e.message;
     if (/인증·활용신청/.test(e.message)) { await save(); console.error(e.message); process.exit(1); }
   }
   await save();
-  console.log(`끝: 받음 ${got}, 없음 ${miss}, 호출 ${calls}${stopped ? `, 멈춤: ${stopped}` : ''}`);
+  console.log(`끝: 받음 ${got}, 없음 ${miss}, 호출 ${st.calls}, 빈 응답 쉼 ${st.throttled}번${stopped ? `, 멈춤: ${stopped}` : ''}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

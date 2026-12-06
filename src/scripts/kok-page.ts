@@ -12,6 +12,7 @@ import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-t
 import { PRI, PRI_MAX, parsePri, type PriKey } from '../../scripts/lib/kok-pri.ts';
 import { funnel } from './funnel.ts';
 import { clock } from '../lib/clock.ts';
+import { m2Of } from '../lib/pyeong.ts';
 
 type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
@@ -471,7 +472,7 @@ function mount(root: HTMLElement) {
   };
   // 같은 예산이면 넓이(2026-12-01 사용자 '넓은 걸 선택하고 멀지만 싼 집… 고민'): 예산 안 거래 넓이 가운데 값(평), 비교할 때 받는 /geo/kok-more.json
   const pyOf = (r: Row) => pyIn(more, r[0], st.t, st.k, st.dep, st.mon);
-  const pyTxt = (r: Row, long = false) => { const p = pyOf(r); if (!p) return ''; return `약 ${p.py}평${long ? ` <small>${Math.round(p.py * 3.3058)}㎡</small>` : ''}`; };
+  const pyTxt = (r: Row, long = false) => { const p = pyOf(r); if (!p) return ''; return `약 ${p.py}평${long ? ` <small class="kk-m2">(${m2Of(p.py)}㎡)</small>` : ''}`; };
   // 동 가운데에서 가장 가까운 역까지 걸어서(직선 × 1.3 ÷ 4.5km/h, 어림)
   // 걸어서 30분이 넘으면 분 대신 거리(2026-12-02 사용자 제보 '야목역 걸어서 174분')
   const WALK_ST_MAX = 30;
@@ -695,7 +696,7 @@ function mount(root: HTMLElement) {
       { k: 'age', g: '', l: '건물 나이', f: (r) => { const y = more?.d[r[0]]?.y[CT()]; return y ? { t: `${yr - y}년`, s: `${y}년쯤 지음` } : { t: '–' }; } },
     ];
     if (st.dep && CK() === st.k && CT() === st.t) L.push(
-      { k: 'area', g: '', l: '같은 예산 넓이', f: (r) => { const p = pyOf(r); return p ? { t: `약 ${p.py}평`, s: `${Math.round(p.py * 3.3058)}㎡` } : { t: '거래 적음' }; } },
+      { k: 'area', g: '', l: '같은 예산 넓이', f: (r) => { const p = pyOf(r); return p ? { t: `약 ${p.py}평`, s: `(${m2Of(p.py)}㎡)` } : { t: '거래 적음' }; } },
       { k: 'share', g: '', l: '예산 안 거래', f: (r) => { const [h, a] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon); return { t: share(h, a).replace(/<[^>]+>/g, '') }; } },
     );
     if (place) L.push({ k: 'commute', g: '역·출퇴근', l: `${place.n}${place2 ? `·${place2.n}` : ''}까지`, map: true, f: (r) => { const c = commuteOf(r); if (!c) return { t: '–' }; const t = c.txt.replace(/<[^>]+>/g, ''); return { t: t.replace(/^(지하철|버스|버스\+지하철|자차|걸어서) /, ''), s: (t.match(/^(지하철|버스\+지하철|버스|자차|걸어서)/) ?? [''])[0], lab: t.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''), to: r[9] ? [place!.ll[0], place!.ll[1], place!.n, ''] : null }; } });
@@ -771,7 +772,7 @@ function mount(root: HTMLElement) {
         <tbody>${body}</tbody>
       </table>
       <div class="cx-go">${picked.map((r, i) => { const href = kokHref(r); return href ? `<a class="v-btn sec" href="${esc(href)}${location.search}">${NUM[i]} 동네 보기</a>` : ''; }).join('')}</div>
-      <p class="kok-note mt-3">걸어서 몇 분·km는 직선거리로 어림한 값이고, '열 곳 중'은 이 동에서 전월세 거래가 있던 집들에서 잰 몫이에요. 밤 소아과는 서울만 있어요.</p>`;
+      <p class="kok-note mt-3">걸어서 몇 분·km는 직선거리로 어림한 값이고, '열 곳 중'은 이 동에서 전월세 거래가 있던 집들에서 잰 몫이에요.</p>`;
     const ln = L.find((x) => x.k === selRow);
     candMap(picked, ln);
     if (cardOn) paintCard();

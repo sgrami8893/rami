@@ -7,7 +7,7 @@
 // 조문은 2026-12-04 기준(korea.legal 인용·법제처 생활법령·복지로 공고로 대조). 법이 바뀌면 이 파일만 고친다.
 // href가 있는 질문은 이미 있는 글(/guide/…)로 바로 간다(같은 내용을 두 번 쓰지 않기).
 import type { Source } from './guides.ts';
-import { HAS_PUB } from './pubrent.ts';
+import { HAS_PUB, pubOpen } from './pubrent.ts';
 import { BASE_RATE, BASE_RATE_CHECKED, conversionRate, brokerFee } from '../../scripts/lib/rent-calc.ts';
 
 export const STUDY_BASE = '/guide/';
@@ -50,8 +50,8 @@ const S = {
   applyhome: { name: '청약홈(한국부동산원, 청약 신청·모집 공고)', url: 'https://www.applyhome.co.kr' },
 } satisfies Record<string, Source | ((a: string) => Source)>;
 
-/** 공공임대 지도(/rent/?pub=1): 자료(src/data/pubrent.json)가 들어와 전월세 지도에 '공공임대' 칩이 보일 때만 켠다 */
-export const PUB_MAP_READY = HAS_PUB;
+/** 공공임대 접수 중 공고(/rent/?pub=1, 집값 판 '공공임대' 줄): 접수 중 공고가 있을 때만 켠다(2026-12-05) */
+export const PUB_MAP_READY = HAS_PUB && pubOpen().length > 0;
 
 export type ChapterKey = 'kind' | 'numbers' | 'papers' | 'protect' | 'signing' | 'living' | 'leaving' | 'support' | 'buy';
 /** tag: 장 이름 옆 작은 표(실제 숫자가 있는 장·지도로 이어지는 장) */
@@ -122,7 +122,7 @@ export const LESSONS: Lesson[] = [
     facts: [
       `주택 전월세는 거래금액에 따라 상한 요율이 달라요. 5천만 원 미만 0.5%(최대 20만 원), 5천만~1억 원 0.4%(최대 30만 원), 1억~6억 원 0.3%예요(공인중개사법 시행규칙 별표1).`,
       `월세가 있으면 거래금액은 <b>보증금 + 월세×100</b>으로 계산해요. 이 값이 5천만 원 미만이면 <b>보증금 + 월세×70</b>으로 계산해요. 예를 들어 보증금 500만 원·월세 40만 원이면 500 + 4,000 = 4,500만 원이라 5천만 원 미만이어서, 500 + 2,800 = 3,300만 원으로 계산해요. 상한은 ${fee(500, 40)}원이에요.`,
-      '오피스텔은 전용 85㎡ 이하이고 부엌·화장실·목욕시설을 갖췄으면 0.4%, 그 밖에는 0.9% 안에서 정해요. 부가가치세는 따로예요.',
+      '오피스텔은 전용 85㎡(약 25.7평) 이하이고 부엌·화장실·목욕시설을 갖췄으면 0.4%, 그 밖에는 0.9% 안에서 정해요. 부가가치세는 따로예요.',
     ],
     ox: { q: '중개보수는 법에 정한 금액을 그대로 내야 한다?', a: false, why: '법은 상한을 정하고, 실제 금액은 그 안에서 중개사와 정해요.' },
     sources: [S.brokerRule('제20조·별표1'), S.easylaw],
@@ -507,7 +507,7 @@ export const LESSONS: Lesson[] = [
       '<b>행복주택</b>은 대학생·청년·신혼부부를 주로 생각한 집이고, <b>전세임대</b>는 내가 고른 집을 LH 등이 전세로 얻어 다시 빌려주는 방식이에요.',
       '모집 공고는 마이홈포털에서 지역·대상별로 모아 볼 수 있어요.',
     ],
-    map: PUB_MAP_READY ? { label: '지도에서 공공임대 보기', href: '/rent/?pub=1' } : undefined,
+    map: PUB_MAP_READY ? { label: '지금 접수 중인 공공임대 공고 보기', href: '/rent/?pub=1' } : undefined,
     ox: { q: '전세임대는 공공이 지은 아파트에만 들어갈 수 있다?', a: false, why: '전세임대는 이미 있는 집을 공공기관이 전세로 얻어 다시 빌려주는 방식이에요.' },
     sources: [S.publicHousing, S.myhome],
   },

@@ -12,7 +12,7 @@
 | `DATA_GO_KR_KEY` | 공공데이터포털 일반 인증키. 포털 API는 이 키 하나로 다 써요(API마다 활용신청만 따로) | [data.go.kr](https://www.data.go.kr) 마이페이지 | GitHub 비밀값, 집 PC `.env` | API별 활용기간(개발계정은 보통 승인일부터 2년, 마이페이지에서 연장) | 승인 |
 | `SEOUL_KEY` | 서울 열린데이터광장 인증키(따릉이·밤 소아과 등) | [data.seoul.go.kr](https://data.seoul.go.kr) 인증키 신청 | GitHub 비밀값(2026-12-03) | 마이페이지 확인 | 승인 |
 | `KRIC_KEY` | 철도산업정보센터 열차별 운행시각표(지하철 막차) | [openapi.kric.go.kr](https://openapi.kric.go.kr) 마이페이지 | GitHub 비밀값 | **2026-12-02 ~ 2027-12-02**(11월에 연장, 월요일 점검이 알려 줌) | 승인 |
-| `YOUTH_KEY` | 온통청년 청년정책 API(시군구 청년 주거 지원) | [온통청년 오픈API](https://www.youthcenter.go.kr) (포털 소개 15143273) | 받으면 GitHub 비밀값 | - | **대기** |
+| `YOUTH_KEY` | 온통청년 청년정책 API(시군구 청년 주거 지원) | [온통청년 오픈API](https://www.youthcenter.go.kr) (포털 소개 15143273) | GitHub 비밀값(2026-12-04) | - | 승인(youth-data.yml 매주 월 05:43 자동, 동 화면 '청년이라면') |
 | `PUBLIC_NAVER_MAP_KEY` | 네이버 지도(NCP Maps) Client ID, 앱 이름 'dongnekokkok' | [NAVER Cloud 콘솔](https://console.ncloud.com) → Maps → Application | Cloudflare Pages 변수, 집 PC `.env` | 만료 없음. Dynamic Map 월 600만 건 무료, **초과 허용 안 함** | 승인 |
 | `PUBLIC_MAP_KEY` | 브이월드 지도 키(네이버가 안 될 때 예비 바탕, 주소 검색 좌표) | [vworld.kr](https://www.vworld.kr) 인증키 | Cloudflare Pages 변수 | 개발키 **2027-05-26** → 2027-04에 운영키 신청(dongnekokkok.kr) | 승인 |
 | `PUBLIC_JUSO_KEY` | 도로명주소 검색 API(검색 창 건물·주소 찾기) | [business.juso.go.kr](https://business.juso.go.kr) | Cloudflare Pages 변수 | 개발키 **2027-02-25** → 2월 중순에 운영키 | 승인 |
@@ -33,7 +33,7 @@
 | 오피스텔 전월세 실거래 | 국토교통부 | [15126475](https://www.data.go.kr/data/15126475/openapi.do) | 승인 | 월·목 자동 | 위와 같음 | 제한 없음 |
 | 단독·다가구 전월세 실거래(원룸) | 국토교통부 | [15126472](https://www.data.go.kr/data/15126472/openapi.do) | 승인 | 월·목 자동 | 위와 같음 | 제한 없음 |
 | 아파트 전월세 실거래 | 국토교통부 | [15126474](https://www.data.go.kr/data/15126474/openapi.do) | 승인 | 월·목 자동 | 위와 같음 | 제한 없음 |
-| 매매 실거래 3종(연립·오피스텔·아파트) | 국토교통부 | [15126467](https://www.data.go.kr/data/15126467/openapi.do) · [15126464](https://www.data.go.kr/data/15126464/openapi.do) · [15126469](https://www.data.go.kr/data/15126469/openapi.do) | 승인 | 월·목 자동 | 건물 화면 전세가율 | 제한 없음 |
+| 매매 실거래 3종(연립·오피스텔·아파트) | 국토교통부 | [15126467](https://www.data.go.kr/data/15126467/openapi.do) · [15126464](https://www.data.go.kr/data/15126464/openapi.do) · [15126469](https://www.data.go.kr/data/15126469/openapi.do) | 승인 | 월·목 자동 | 집값 지도 매매 칩, 동 화면 '사면 보통', 건물 이력 '빌리면 / 사면' | 제한 없음 |
 | 건축물대장(표제부) | 국토교통부 건축HUB | [15134735](https://www.data.go.kr/data/15134735/openapi.do) | 승인 | 매일 02:37 자동(통째 파일 사이 새 건물만) | 건물 화면 지은 해·승강기 등 | 제한 없음 |
 | 전국주차장정보 표준데이터 | 지자체(행안부 표준) | [15012896](https://www.data.go.kr/data/15012896/standard.do) | 승인 | 월·목 자동 | 생활 지도 공영주차장 | **저작자표시(CC BY)** → 페이지 아래 출처 |
 | 주민등록 인구·세대 | 행정안전부 | [15108071](https://www.data.go.kr/data/15108071/openapi.do) | 승인 | 매달 15일 자동 | 동 화면 인구 | 제한 없음 |
@@ -55,7 +55,7 @@
 | 유흥주점영업 조회 | 행정안전부(지방행정 인허가) | [15154890](https://www.data.go.kr/data/15154890/openapi.do) — `apis.data.go.kr/1741000/entertainment_bars/info` | 승인(2026-12-03, 수도권 영업 중 약 8천 곳·좌표 95%) | 매달 3일 `night-data.yml` | 건물 화면 '반경 200m 안 N곳' 개수만(이름·핀·주소 안 띄움, 영업 중만, 순위·판정 말 없음) | 신청 페이지 확인 |
 | 단란주점영업 조회 | 행정안전부(지방행정 인허가) | [15154883](https://www.data.go.kr/data/15154883/openapi.do) — `…/1741000/singing_bars/info` | 승인(2026-12-03, 수도권 영업 중 약 4천 곳) | 매달 3일 `night-data.yml` | 위와 같음 | 신청 페이지 확인 |
 | 전국보안등정보 표준데이터 | 지자체(행안부 표준) | [15017320](https://www.data.go.kr/data/15017320/standard.do) — `api.data.go.kr/openapi/tn_pubr_public_scrty_lmp_api`(응답이 `{header, body}`) | **뺌**(2026-12-03 점검: 전국 187만 개지만 서울 25구 중 약 16구만, 구로·강남·노원 등 없음 → 없는 곳이 '0개'로 보여 오해) | - | (밤길·천변 밤 러닝 길 후보였음) | 신청 페이지 확인 |
-| 마이홈포털 공공임대주택 단지정보 · 공공주택 모집공고 | 국토교통부 | [15110581](https://www.data.go.kr/data/15110581/openapi.do) · [15108420](https://www.data.go.kr/data/15108420/openapi.do) | **활용신청 대기**(2026-12-04 요청, 개발 자동승인) | 매일 01:57 자동(pubrent-data.yml), 좌표 없는 단지는 PC `npm run geo-pubrent` | 전월세 지도 '공공임대' 칩(단지 핀·넓이별 보증금·월세·접수 중 공고) | 제한 없음, '자료: 마이홈포털(국토교통부)' |
+| 마이홈포털 공공임대주택 단지정보 · 공공주택 모집공고 | 국토교통부 | [15110581](https://www.data.go.kr/data/15110581/openapi.do) · [15108420](https://www.data.go.kr/data/15108420/openapi.do) | 승인(2026-12-04 요청, 개발 자동승인 → 매일 받는 중) | 매일 01:57 자동(pubrent-data.yml), 좌표 없는 단지는 PC `npm run geo-pubrent` | 집값 판 '처음이라면' 아래 접수 중 공고 한 줄(#399, 칩은 뺌) | 제한 없음, '자료: 마이홈포털(국토교통부)' |
 | 문화정보(한눈에보는문화정보) | 한국문화정보원 | [15138937](https://www.data.go.kr/data/15138937/openapi.do) | 후보(경기·인천 동네 소식, 신청 뒤 양 보고 결정) | - | 이번 주 동네 소식 | 신청 페이지 확인 |
 
 ## 3. 공공데이터포털 파일(내려받기, 키 없음)

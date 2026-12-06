@@ -91,10 +91,19 @@ export const SOURCES: Source[] = [
     mode: 'auto', how: '달마다 PC: hub.go.kr 대용량 데이터 제공 → 건축물대장 표제부·총괄표제부 zip을 .cache\\inbox 에 넣고 npm run pc-refresh. 그 사이 새 건물은 bld-reg.yml 매일 02:37 API가 채움', maxAgeDays: 4,
     asOf: (c) => d10(c.json('src/data/bld-reg.report.json')?.updated),
     // 통째 파일은 매달 20일에 지난달 자료가 나온다 → 마지막으로 넣은 지 45일 넘으면 PC 일로 알림(2026-12-07)
+    // API 날짜만 보면 놓친다: 받기가 50~60번 부르고 빨간불로 끝나도 report는 매일 저장돼 '갱신됨'으로 보였다(2026-12-03~06, 2.7%에서 6일 멈춤)
     extra: (c) => {
-      const at = d10(c.json('src/data/bld-reg.report.json')?.file?.at);
-      if (!at) return ['건물 정보가 아직 통째 파일로 채워지지 않았어요 → hub.go.kr 대용량 데이터 제공에서 건축물대장 표제부·총괄표제부를 받아 .cache\\inbox 에 넣고 npm run pc-refresh'];
-      return daysBetween(at, c.today) > 45 ? [`건물 정보 통째 파일을 넣은 지 ${daysBetween(at, c.today)}일 — 새 달 파일(매달 20일)을 받아 npm run pc-refresh`] : [];
+      const out: string[] = [];
+      const r = c.json('src/data/bld-reg.report.json');
+      const at = d10(r?.file?.at);
+      if (!at) out.push('건물 정보가 아직 통째 파일로 채워지지 않았어요 → hub.go.kr 대용량 데이터 제공에서 건축물대장 표제부·총괄표제부를 받아 .cache\\inbox 에 넣고 npm run pc-refresh');
+      else if (daysBetween(at, c.today) > 45) out.push(`건물 정보 통째 파일을 넣은 지 ${daysBetween(at, c.today)}일 — 새 달 파일(매달 20일)을 받아 npm run pc-refresh`);
+      const run = r?.lastRun;
+      if (r && run && (r.coverage ?? 0) < 0.95 && run.calls !== undefined && (run.got ?? 0) < 500) {
+        const why = run.stopped ? `멈춤: ${run.stopped}` : '멈춤 이유 없음(빨간불로 끝났을 수 있어요)';
+        out.push(`지난 API 실행에 ${run.got ?? 0}곳만 받았어요(호출 ${run.calls ?? 0}번, ${why}) → 받은 비율 ${((r.coverage ?? 0) * 100).toFixed(1)}%에서 안 늘고 있어요. Actions '건물 정보 받기' 기록 확인`);
+      }
+      return out;
     },
   },
   {
@@ -202,7 +211,7 @@ export const SOURCES: Source[] = [
     id: 'waste-fee', name: '대형폐기물 수수료(이사 차례 버릴 큰 짐, 2026-12-04)',
     files: ['src/data/life/waste-fee.json'],
     origin: '공공데이터포털 전국대형폐기물수거수수료정보표준데이터(키 DATA_GO_KR_KEY)', cycle: '수시(구마다 고칠 때)',
-    mode: 'auto', how: 'waste-fee-data.yml 매달 6일 06:33', maxAgeDays: 40,
+    mode: 'auto', how: 'waste-fee-data.yml 매달 6일 06:33(신고 링크는 src/lib/waste-links.ts 손으로, 빠지면 waste-links.test.ts가 잡음)', maxAgeDays: 40,
     asOf: (c) => d10(c.json('src/data/life/waste-fee.json')?.at),
   },
   {
