@@ -13,14 +13,16 @@ import subway from '../data/subway.json';
 // 역 별명(2026-12-03 사용자 '장소 찾기': 역·별명도 찾게). 역 이름 → 같이 찾힐 말
 const NICK: Record<string, string> = {
   홍대입구: '홍대 연남', 건대입구: '건대', 서울대입구: '서울대 샤로수길', 안암: '고대 고려대', 한국외대앞: '외대', 혜화: '대학로', 삼성: '코엑스',
-  잠실: '롯데월드', 신사: '가로수길', 녹사평: '경리단길', 망원: '망리단길', 성수: '성수동 카페거리', 이대: '이화여대', 신촌: '연대 연세대', 회기: '경희대',
+  잠실: '롯데월드 롯데월드타워 롯데타워', 신사: '가로수길', 녹사평: '경리단길', 망원: '망리단길', 성수: '성수동 카페거리', 이대: '이화여대', 신촌: '연대 연세대', 회기: '경희대',
+  // 2026-12-07 전체 점검: '고터'·'디엠씨'·'타임스퀘어'·'인천공항'이 안 찾히고 '롯데월드타워'는 월드컵경기장역으로 잘못 감
+  고속터미널: '고터 고속버스터미널', 디지털미디어시티: '디엠씨 DMC 상암', 영등포: '타임스퀘어',
 };
 
 const ALIAS: Record<string, string> = {
   'gyeonggi/seongnam-si': '판교 위례 분당', 'gyeonggi/hwaseong-si': '동탄 봉담', 'gyeonggi/suwon-si': '광교', 'gyeonggi/anyang-si': '평촌', 'gyeonggi/gunpo-si': '산본',
   'gyeonggi/hanam-si': '미사 위례', 'gyeonggi/namyangju-si': '다산 별내', 'gyeonggi/paju-si': '운정', 'gyeonggi/goyang-si': '일산 삼송 원흥', 'gyeonggi/yongin-si': '수지 기흥 처인',
   'gyeonggi/gimpo-si': '한강신도시', 'seoul/songpa-gu': '위례 잠실', 'incheon/yeonsu-gu': '송도', 'incheon/seohae-gu': '청라 서구', 'incheon/geomdan-gu': '서구',
-  'incheon/michuhol-gu': '남구', 'incheon/jemulpo-gu': '중구 동구', 'incheon/yeongjong-gu': '영종도',
+  'incheon/michuhol-gu': '남구', 'incheon/jemulpo-gu': '중구 동구', 'incheon/yeongjong-gu': '영종도 인천공항 인천국제공항',
 };
 const live = (s: string) => TOOLS.some((t) => t.slug === s && t.status === 'live');
 export function GET() {
