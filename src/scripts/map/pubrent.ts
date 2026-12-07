@@ -12,7 +12,7 @@ import { m2py, py } from '../../lib/pyeong.ts';
 
 const MYHOME = 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const won = (man: number) => (man >= 10000 ? `${Math.floor(man / 10000)}억${man % 10000 ? ` ${(man % 10000).toLocaleString('ko-KR')}만` : ''}` : `${man.toLocaleString('ko-KR')}만`);
+import { won } from '../../lib/money.ts';
 const rentTxt = (m: number) => (m >= 1 ? `${+m.toFixed(1)}만` : m > 0 ? `${Math.round(m * 10000).toLocaleString('ko-KR')}원` : '0');
 const shortDep = (man: number) => (man >= 10000 ? `${+(man / 10000).toFixed(1)}억` : man.toLocaleString('ko-KR'));
 const md = (d: string) => (d.length === 8 ? `${Number(d.slice(4, 6))}월 ${Number(d.slice(6))}일` : '');

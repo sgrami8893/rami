@@ -2,7 +2,7 @@
 // 건물 이력에서 지금 고른 넓이·전세/월세의 최근 3년 실제 계약과 나란히 보여 준다.
 // - 넣은 값은 이 기기 안에서만 계산하고 어디로도 보내지 않는다(담으면 이 브라우저에만 저장).
 // - 좋다·나쁘다·적정 같은 말 없이 범위와 '가장 최근 계약보다 N 많아요/적어요'만.
-import { easy } from './rent-bld.ts';
+import { easy, won } from '../lib/money.ts';
 import { readHomes, toggleHome, type HomeCand, HOME_KEY } from './home-cand.ts';
 import { m2py } from '../lib/pyeong.ts';
 import { announce } from './copy.ts';
@@ -24,7 +24,7 @@ const ymText = (from: string, m: number) => { const t = Number(from.slice(0, 4))
 /** 차이 글자: '1억 원 적어요' / 이어 쓸 땐 '1억 원 적고'(93번: 쉼표로 두 '요'를 잇지 않는다) */
 const gap = (v: number, and = false) => (v > 0 ? `${easyGap(v)} 원 ${and ? '많고' : '많아요'}` : v < 0 ? `${easyGap(-v)} 원 ${and ? '적고' : '적어요'}` : and ? '같고' : '같아요');
 /** 정확한 금액 '1억 7,088만'(가장 최근 계약은 차이 숫자와 맞게 정확히) */
-const exact = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
+const exact = won;
 const easyGap = (v: number) => exact(v);
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let uid = 0;
