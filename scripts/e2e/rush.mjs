@@ -45,6 +45,7 @@ for (const [dev, vp] of [['PC', { width: 1440, height: 900 }], ['폰', { width: 
   const open = async (slow) => {
     const c = await b.newContext({ viewport: vp, isMobile: mob, hasTouch: mob });
     const p = await c.newPage();
+    if (process.env.CPU) { const s = await c.newCDPSession(p); await s.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) }); } // 느린 기계 흉내(GitHub 검사 기계는 집 PC보다 느리다)
     p.on('pageerror', (e) => { if (/dynamically imported module|Failed to fetch/.test(e.message)) return; bad.push(`${dev}: 화면 오류 ${e.message.slice(0, 120)} @ ${(e.stack ?? '').split('\n')[1]?.trim().slice(0, 120) ?? ''}`); });
     await p.route(/naver|vworld|openstreetmap|pstatic/, (r) => r.abort());
     if (slow) await p.route(/\/(geo|data)\/.*\.json/, async (r) => { await new Promise((s) => setTimeout(s, DELAY)); await r.continue().catch(() => {}); });
@@ -78,7 +79,9 @@ for (const [dev, vp] of [['PC', { width: 1440, height: 900 }], ['폰', { width: 
     for (const h of ['/', '/rent/', '/apply/', '/']) {
       await p.evaluate(() => {
         const w = window; w.__gap = { max: 0, zeroAt: -1, seen: false };
-        const vis = () => [...document.querySelectorAll('#map-pane .leaflet-marker-pane > *')].some((m) => Number(getComputedStyle(m).opacity) > 0.05);
+        // 사람 눈에 보이는 핀: 지금 핀 칸 + 넘어가는 동안 남겨 둔 옛 핀 그림 칸(kk-ghost). 칸 자체가 투명(붙드는 동안 0)이면 그 안 핀은 안 보인다
+        const op = (e) => Number(getComputedStyle(e).opacity);
+        const vis = () => [...document.querySelectorAll('#map-pane .leaflet-marker-pane, #map-pane .kk-ghost')].some((pn) => op(pn) > 0.05 && [...pn.children].some((m) => op(m) > 0.05 && op(m.firstElementChild ?? m) > 0.05));
         const t0 = performance.now();
         const f = (t) => { const g = w.__gap; const on = vis(); if (on) { if (g.zeroAt >= 0 && g.seen) g.max = Math.max(g.max, t - g.zeroAt); g.zeroAt = -1; g.seen = true; } else if (g.zeroAt < 0) g.zeroAt = t; if (t - t0 < 3500) requestAnimationFrame(f); };
         requestAnimationFrame(f);
