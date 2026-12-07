@@ -1,10 +1,7 @@
 // ⓘ '만져 보기'(Term.astro + lib/term-play.ts): 줄 세운 막대에서 한가운데를 찾아보고,
 // 아주 비싼 거래를 하나 더 넣으면 평균은 크게 뛰지만 가운데 값(시세)은 거의 그대로인 것을 직접 본다.
 // 막대는 판이 처음 열릴 때 그린다. 키보드(Tab·Enter)로도 모두 누를 수 있다.
-const amt = (v: number) => {
-  const r0 = Math.round(v), e = Math.floor(r0 / 10000), r = r0 % 10000;
-  return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`;
-};
+import { won as amt } from '../../lib/money.ts';
 const midOf = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), h = s.length / 2; return s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[h - 1] + s[h]) / 2 / 100) * 100; };
 const avgOf = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 100) * 100;
 

@@ -25,11 +25,8 @@ const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 13, /* 동 카드가 보
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const TI: Record<KokType, number> = { v: 0, o: 1, a: 2, h: 3 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const won = (v: number | null) => {
-  if (v === null) return '–';
-  const e = Math.floor(v / 10000), r = v % 10000;
-  return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; // '만' 빠지면 '1억 500원'으로 읽힘(2026-12-03 버그 찾기 32번)
-};
+import { wonOr } from '../lib/money.ts';
+const won = (v: number | null) => wonOr(v); // '만' 빠지면 '1억 500원'으로 읽힘(2026-12-03 버그 찾기 32번)
 const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 const star = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.star}</svg>`;

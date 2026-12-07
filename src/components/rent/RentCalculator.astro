@@ -54,6 +54,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
 <script>
   import { brokerFee, conversionRate, depositToMonthlyWon, type Property } from '../../../scripts/lib/rent-calc.ts';
   import { onPage } from '../../scripts/soft-nav.ts';
+  import { won } from '../../lib/money.ts';
   // 본문이 지도 화면 안 이동(soft-nav)으로 바뀌어도 다시 묶이게 onPage로 감싼다
   onPage(() => {
     const root = document.querySelector<HTMLElement>('.rent-calc');
@@ -86,7 +87,7 @@ const fld = 'num mt-1 block min-h-12 w-full rounded-xl bg-bg px-3 text-body font
         const name = ({ v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const)[t];
         const nt = root.querySelector('.rc-note'); if (nt) nt.textContent = `처음 값은 이 동네 ${name} ${k === 'w' && x?.wd != null ? '월세' : '전세'} 시세예요. 바꿔서 계산해 보세요.`;
         const fj = root.querySelector<HTMLButtonElement>('[data-fill-k="j"]'), fw = root.querySelector<HTMLButtonElement>('[data-fill-k="w"]');
-        const man = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+        const man = won;
         if (fj) { fj.hidden = x?.j == null; if (x?.j != null) { fj.dataset.fill = JSON.stringify({ deposit: x.j, monthly: 0 }); fj.querySelector('span')!.textContent = `${man(x.j)} 원`; } }
         if (fw) { fw.hidden = x?.wd == null || x?.wm == null; if (x?.wd != null && x.wm != null) { fw.dataset.fill = JSON.stringify({ deposit: x.wd, monthly: x.wm }); fw.querySelector('span')!.textContent = `${man(x.wd)} / ${x.wm}만`; } }
         run();

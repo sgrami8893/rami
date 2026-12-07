@@ -38,6 +38,8 @@ export function saleUnits(file: string, dong: string, jibun: string, t: number, 
 }
 
 const med = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2); };
+/** 소수 그대로 가운데 값(비율용) */
+const medF = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 const q = (xs: number[], p: number) => { const s = [...xs].sort((a, b) => a - b); const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
 
 /** 동 숫자를 보여 줄 최소 건수(전월세 동 통계 K_MIN과 같은 3) */
@@ -89,29 +91,37 @@ export function dongSale(sido: string, slug: string, dong: string): Partial<Reco
 }
 
 /** 지도 '매매' 칩(2026-12-04 설계도 5단계)·동 화면 '오른 폭 나란히'용 묶음 숫자. 한 번만 훑어 동·시군구별로 모은다.
- *  med: 최근 12개월 매매 중위(만원), up: ㎡당 매매 중위가 그 전 12개월보다 몇 % 바뀌었나(양쪽 SALE_MIN건 이상일 때) */
+ *  med: 최근 12개월 매매 중위(만원)
+ *  up: 1년 오른 폭(%) = 같은 건물·같은 넓이(평 반올림)끼리 최근 12개월 매매 중위 ÷ 그 전 12개월 중위의 가운데 값(그런 쌍 SALE_MIN개 이상일 때).
+ *      2026-12-07 전체 점검: 동 전체 ㎡당 중위끼리 견주면 어느 단지가 더 많이 팔렸느냐에 따라 크게 흔들렸다(성남 정자동 아파트 +48% ↔ 같은 집끼리 +22%) */
 type Agg = { med: (number | null)[]; n: number[]; up: (number | null)[] };
 let aggCache: Map<string, Agg> | null = null;
 function saleAgg() {
   if (aggCache) return aggCache;
-  const raw = new Map<string, { p: number[][]; q: number[][]; o: number[][] }>(); // p 최근 가격, q 최근 ㎡당, o 그 전 ㎡당 (유형 0~2)
+  const raw = new Map<string, { p: number[][]; r: number[][] }>(); // p 최근 가격, r 같은 건물·넓이 1년 변화 비율 (유형 0~2)
   const end = saleTo, start = end - WIN + 1, prev = start - WIN;
-  const add = (key: string, t: number, m: number, price: number, area: number) => {
-    let r = raw.get(key);
-    if (!r) raw.set(key, (r = { p: [[], [], []], q: [[], [], []], o: [[], [], []] }));
-    if (m >= start && m <= end) { r.p[t].push(price); if (area > 0) r.q[t].push(price / area); } else if (m >= prev && m < start && area > 0) r.o[t].push(price / area);
-  };
+  const get = (key: string) => { let r = raw.get(key); if (!r) raw.set(key, (r = { p: [[], [], []], r: [[], [], []] })); return r; };
   for (const [k, us] of idx) {
     const [file, dong, , ts] = k.split('|');
     const t = Number(ts);
     if (!(t >= 0 && t <= 2)) continue;
-    for (const u of us) for (let i = 1; i + 1 < u.length; i += 2) { add(`${file}|${dong}`, t, u[i], u[i + 1], u[0]); add(file, t, u[i], u[i + 1], u[0]); }
+    const a = get(`${file}|${dong}`), b = get(file);
+    const by = new Map<number, { now: number[]; old: number[] }>();
+    for (const u of us) {
+      const g = by.get(Math.round(u[0])) ?? { now: [], old: [] };
+      by.set(Math.round(u[0]), g);
+      for (let i = 1; i + 1 < u.length; i += 2) {
+        const m = u[i], price = u[i + 1];
+        if (m >= start && m <= end) { a.p[t].push(price); b.p[t].push(price); g.now.push(price); } else if (m >= prev && m < start) g.old.push(price);
+      }
+    }
+    for (const g of by.values()) if (g.now.length && g.old.length) { const x = med(g.now) / med(g.old); a.r[t].push(x); b.r[t].push(x); }
   }
   aggCache = new Map();
   for (const [key, r] of raw) {
     aggCache.set(key, {
       med: r.p.map((x) => (x.length >= SALE_MIN ? med(x) : null)), n: r.p.map((x) => x.length),
-      up: [0, 1, 2].map((t) => (r.q[t].length >= SALE_MIN && r.o[t].length >= SALE_MIN ? Math.round(((med(r.q[t].map((x) => x * 100)) / med(r.o[t].map((x) => x * 100))) - 1) * 1000) / 10 : null)),
+      up: r.r.map((x) => (x.length >= SALE_MIN ? Math.round((medF(x) - 1) * 1000) / 10 : null)),
     });
   }
   return aggCache;
