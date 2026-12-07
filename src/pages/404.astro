@@ -11,7 +11,7 @@ const life = toolKeys().find((k) => LIFE_TOOLS.includes(k));
 const rentLive = TOOLS.some((t) => t.slug === 'rent' && t.status === 'live');
 const tools: { path: string; icon: IconName; label: string }[] = [
   ...(rentLive ? [{ path: '/kok/', icon: 'navigation' as IconName, label: '동네 찾기' }, { path: '/rent/', icon: 'home' as IconName, label: '집값' }] : []),
-  ...(life ? [{ path: toolHref(life)!, icon: 'map-life' as IconName, label: '생활 지도' }] : []),
+  // 메뉴 4칸(2026-12-07): '생활 지도' 칸이 없어져 바로 가기도 뺐다(약국·주차장은 동네 지도 칩 줄에서)
 ];
 ---
 <BaseLayout title="찾는 페이지가 없어요" description="주소가 바뀌었거나 잘못 들어온 페이지예요. 동네 이름으로 다시 찾아 보세요." noindex>

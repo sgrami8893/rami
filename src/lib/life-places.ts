@@ -42,7 +42,8 @@ export const PHARM: Pharmacy[] = dedupe(pharmacies()).flatMap(([id, name, lat, l
 export interface Clinic extends Pharmacy { dept: string }
 // 밤·주말 병원은 설명대로 '평일 밤 9시 넘어·일요일·공휴일 중 하루라도' 진료하는 곳만(2026-12-03 버그 찾기 92번: 2,234곳 중 194곳이 아니었다).
 // 미용 성형·피부 의원은 뺀다. 이름에 다른 진료과가 뚜렷하면(정신건강의학과·마취통증의학과 등) 받은 4개 과 표시를 붙이지 않는다(원자료 과목이 맞지 않았다)
-const BEAUTY = /성형|피부|미용|에스테틱|뷰티|모발|라인|쁘띠/;
+// 2026-12-07 사용자 "미용 전용 의원은 빼야": 이름에 스킨·더마·슬림·비만·다이어트·탈모가 든 곳도 뺀다(남아 있던 4곳). 병원을 보여 주는 모든 곳(생활 지도·하루 카드 아플 때·밤 아이 진료)이 이 목록 하나를 쓴다
+const BEAUTY = /성형|피부|미용|에스테틱|뷰티|모발|라인|쁘띠|스킨|더마|슬림|비만|다이어트|탈모/;
 const OTHER = /(정신건강|마취통증|재활|정형외과|신경외과|신경과|안과|치과|한의|비뇨|산부인과|여성의원|외과|영상의학|통증)/;
 export const CLINIC: Clinic[] = dedupe(clinics()).flatMap(([id, name, lat, lng, code, addr, tel, h, dept]) => {
   const w = where.get(code); if (!w) return [];
