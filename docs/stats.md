@@ -21,6 +21,15 @@
 - 매주 숫자(이슈 #309)에 단계별 줄과 /kok/ 연 수(Cloudflare)가 같이 나와요. 손으로 돌릴 때는 Actions → '매주 숫자' → Run workflow에서 comment를 끄면 댓글 없이 실행 기록에만 남아요.
 - 보내지 않는 것: 회사·학교, 예산, 고른 동, 위치, 기기 정보. 쿠키·기기 저장소에 쓰지 않아요(운영자·점검 기기 표시만 읽어요). 코드: `src/scripts/funnel.ts`, `functions/api/ev.ts`, `functions/lib/stats.ts`, 테스트 `scripts/test/stats.test.ts`.
 
+## 손님 화면 오류 수(2026-12-07)
+
+손님 브라우저에서 JS 오류가 나면 `/api/err`에 칸 이름 하나(`종류.화면 묶음.우리 코드인지`, 예: `TypeError.rent.ours`)만 보내 D1 `err` 표에 날짜별 개수로 쌓아요. 오류 문구·스택·주소 전체·위치·기기 정보는 보내지 않아요. 한 번 들어와 다섯 번까지, 같은 칸은 한 번. 세지 않는 경우는 단계 세기와 같아요.
+
+- 종류: TypeError·ReferenceError·SyntaxError·RangeError·load(화면 조각 못 받음)·promise(처리 안 된 약속)·other. 화면 묶음: home·rent·kok·apply·guide·my·parking·other. 우리 코드(ours)·바깥 스크립트(outside).
+- 매주 숫자(이슈 #309)에 '화면 오류' 한 줄: 지난주 합계·전주 대비·많은 것 셋. '우리 코드'가 늘면 그 화면부터 봐요.
+- 손으로 볼 때: `curl -H "x-kk-key: $CHECK_ADMIN_KEY" https://dongnekokkok.kr/api/err?days=14`
+- 코드: `src/scripts/err-count.ts`, `functions/api/err.ts`, `functions/lib/errs.ts`, 테스트 `scripts/test/errs.test.ts`. 설정은 단계 세기와 같아서(KK_DB·CHECK_ADMIN_KEY) 따로 할 일 없어요.
+
 ## 켜는 법 (한 번)
 
 1. **Cloudflare Web Analytics**: 대시보드 → Workers & Pages → dongnekokkok → **Metrics** → Web Analytics **Enable**. 다음 배포부터 모든 페이지에 Cloudflare가 측정 스크립트를 자동으로 넣어요(코드 수정 없음).

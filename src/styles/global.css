@@ -491,8 +491,6 @@ html[data-rs="1"] .rs-off, html:not([data-rs="1"]) .rs-on { display: none !impor
 .mv-lbl.is-sel b { color: var(--color-ink); font-weight: 800; }
 
 /* 주차장 핀 v3 */
-.mv-legend-pins { display: flex; flex-wrap: wrap; gap: 4px 10px; width: auto; max-width: calc(100% - 24px); padding: 8px 12px; }
-.mv-legend-pins span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--color-ink-2); }
 
 /* ===== 시각 다듬기 v1(2026-11-26 사용자 '정부 사이트처럼 안 보이게, 공들인 상업 사이트 느낌'·'검정 외곽선 구려') =====
    원칙: 진한 테두리 대신 그림자·옅은 색 면으로 구분, 숫자는 크게, 도구마다 고유 색 타일(아이콘 색만, 파랑 없음). */
@@ -632,12 +630,15 @@ html.pill-tuck .v-pill:not(.mv-back):not(:focus-visible) { transform: translate(
 .v-dongjump a[hidden]{display:none}
 .v-dongjump a:hover{color:var(--color-ink);background:var(--color-subtle)}
 .v-dongjump a span{font-size: var(--text-xs);font-weight:700;color:var(--color-ink-3);font-variant-numeric:tabular-nums}
-/* 폰: 오른쪽 끝을 흐리게 해 '옆으로 더 있음'을 보여 준다. PC: 마우스로 가로 넘기기는 불편해 두 줄까지만 보이고 '모두 보기' */
-@media (max-width:1023px){.v-dongjump{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:40px}}
-@media (min-width:1024px){.v-dongjump{flex-wrap:wrap;margin:10px 0 0;padding:4px 2px;max-height:calc(2 * (36px * var(--fs,1)) + 14px);overflow:hidden}
-  .v-dongjump.is-open{max-height:none}}
-.v-dongjump-more{display:none}
-@media (min-width:1024px){.v-dongjump-more:not([hidden]){display:inline-flex;align-items:center;gap:4px;min-height:36px;margin-top:4px;padding:0 4px;font-size: var(--text-cap);font-weight:700;color:var(--color-brand)}}
+/* 동 바로가기는 접힘 하나(설계도 5-3 #4): 펼치면 동 이름이 줄 바꿈으로 다 보임 */
+.v-dongjump-fold{margin-top:10px}
+.v-dongjump-fold[hidden]{display:none}
+.v-dongjump-fold>summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;font-size:var(--text-cap);font-weight:700;color:var(--color-ink-2)}
+.v-dongjump-fold>summary::-webkit-details-marker{display:none}
+.v-dongjump-fold>summary::after{content:'▾';font-size:var(--text-xs);color:var(--color-ink-3);transition:transform .15s}
+.v-dongjump-fold[open]>summary::after{transform:rotate(180deg)}
+.v-dongjump-fold>summary span{font-weight:600;color:var(--color-ink-3)}
+.v-dongjump-fold .v-dongjump{flex-wrap:wrap;margin:0;padding:2px 0 6px;overflow:visible}
 .v-s-addr-h{font-size: var(--text-sm);font-weight:700;color:var(--color-ink-3)}
 .v-s-addr-src{margin:6px 18px 0;font-size: var(--text-xs);color:var(--color-ink-3)}
 /* 건물·주소 검색 결과(2026-12-01): 왼쪽 건물 아이콘, 가운데 이름·주소, 오른쪽 할 일. 이력 있음 = 유칼립투스 글자, 없음 = 회색 '지도에서 보기' */
@@ -712,8 +713,7 @@ html.sh-pre #main { transition: none !important; }
   html.msheet.pick-open #main { z-index: 70; }
   html.msheet[data-sheet="full"] #main .v-place { margin-top: 0; }
   /* 지도 위 조작: 위치 줄 아래에 */
-  html.msheet .mv-legend-pins { top: 64px; }
-  html.msheet .mv-legend:not(.mv-legend-pins) { display: none; top: 112px; }
+  html.msheet .mv-legend { display: none; top: 112px; }
   html.msheet .mv-legend.is-open:not([hidden]) { display: block; }
   html.msheet .mv-legend-btn { position: absolute; z-index: 999; left: 12px; top: 64px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
     border-radius: 9999px; background: var(--color-card); box-shadow: var(--sh-2, 0 2px 10px rgb(25 31 40 / .14)); font-size: var(--text-cap); font-weight: 700; color: var(--color-ink-2); }
@@ -841,7 +841,6 @@ html.sh-pre #main { transition: none !important; }
 .map-hit.is-active .kk-bdg { color: var(--color-brand); }
 .mv-lbl-wrap .kk-area.is-sel { box-shadow: var(--shadow-card); transform: translate(-50%, -50%) scale(1.06); }
 @media (prefers-reduced-motion: reduce) { .kk-pin, .kk-grp, .kk-d::after { transition: none; } }
-.mv-legend-pins i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; border: 0; box-shadow: none; color: var(--color-card); font-style: normal; font-size: 12px; font-weight: 900; }
 /* 건물 단계의 이웃 동: 작은 흰 한 줄(이름 + 값), 건물 알약과 헷갈리지 않게 */
 .mv-lbl-wrap .kk-area.is-bg { flex-direction: row; align-items: baseline; gap: 4px; padding: 3px 8px; border-radius: 9999px; background: rgb(255 255 255 / .92); color: var(--color-ink-strong);
   box-shadow: 0 0 0 1px rgb(25 31 40 / .08), var(--shadow-float); }
@@ -957,7 +956,7 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
    지도 위는 위치 줄 + 유형·전월세 칩 한 줄로 끝. '색 기준' 알약은 없앰(칸 색은 옅게 거들기만, 답은 가격 글자).
    시트는 처음 접힘(한 줄 답), 안내 문구 줄은 뺀다. */
 @media (max-width: 1023px) {
-  html.msheet .mv-legend-btn, html.msheet .mv-legend:not(.mv-legend-pins) { display: none !important; }
+  html.msheet .mv-legend-btn, html.msheet .mv-legend { display: none !important; }
   html.msheet:not([data-sheet="full"]) #main .v-place { box-shadow: var(--shadow-float); }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode { position: fixed; top: 116px; left: 12px; z-index: 24; margin: 0; flex-wrap: nowrap; gap: 6px; pointer-events: none; }
   html.msheet:not([data-sheet="full"]) #main .v-rentmode .v-seg { pointer-events: auto; background: var(--color-card); box-shadow: var(--shadow-float); }
@@ -970,7 +969,6 @@ html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: k
 }
 @media (max-width: 1023px) {
   /* 주차장: 요금 구분 범례는 지도에서 빼고(배지 글자가 곧 요금), 좌표 없음 안내는 위치 줄 아래 작은 한 줄 */
-  html.msheet .mv-legend-pins { display: none !important; }
   html.msheet .mv-nopins { width: calc(100% - 24px); padding: 8px 12px; font-size: var(--text-sm); line-height: 1.45; text-align: left; }
 }
 @media (max-width: 1023px) {
@@ -1089,9 +1087,10 @@ html .map-hit.is-active .kk-pin.kk-p { transform: translate(-50%, calc(-100% - 1
   html.app-split .map-pane .mv-legend { top: 64px; }
   html.app-split .map-pane .mv-nopins { top: 64px; }
 }
-/* 좁은 PC(1440 미만): 칩 줄이 지도 오른쪽 버튼 밑으로 숨지 않게 두 줄로(2026-12-04 설계도 5-1 남은 것 점검). 집값 칩 줄은 2026-12-07 결정 6번으로 [보기 ▾] 한 칸 → 한 줄(맨 끝 규칙) */
+/* 좁은 PC(1440 미만)도 칩 줄은 한 줄(설계도 3-4 '늘 한 줄'). 넘치면 옆으로 밀고 끝에 '›'(chip-more.ts). 2026-12-07 두 줄·세 줄로 접히던 것 고침 */
 @media (min-width: 1024px) and (max-width: 1439px) {
-  html.app-split #main .v-filters > .v-mapf { flex-wrap: wrap !important; row-gap: 6px; } /* 묶을 때 순서가 바뀌어 nowrap에 지지 않게 */
+  html.app-split #main .v-filters > .v-mapf { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+  html.app-split #main .v-filters > .v-mapf::-webkit-scrollbar { display: none; }
 }
 @media (max-width: 1023px) {
   html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf { position: fixed; z-index: 24; top: 116px; left: 0; right: 0; margin: 0; padding: 4px 12px 8px; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
@@ -2335,7 +2334,7 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips) #main .v-filters > .v-mapf { top: 102px; }
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips):not(:has(#main .v-mapf)) #main .v-lchips { border-radius: 0 0 16px 16px; box-shadow: var(--shadow-float); }
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips) .map-pane .leaflet-top .leaflet-control { margin-top: 160px; }
-  html.msheet:not([data-sheet="full"]):has(#main .v-lchips) .mv-nopins, html.msheet:not([data-sheet="full"]):has(#main .v-lchips) .mv-legend-pins { top: 160px; }
+  html.msheet:not([data-sheet="full"]):has(#main .v-lchips) .mv-nopins { top: 160px; }
 }
 .v-foot .srcs-fold > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 2px; }
 .v-foot .srcs-fold > summary::-webkit-details-marker { display: none; }
@@ -2993,7 +2992,6 @@ html.vl-anim .kk-lf { animation: kk-in .16s ease-out both; }
 html.vl-anim .kk-pl { animation: kk-in .16s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .kk-pl, html.vl-anim .kk-pl { transition: none; animation: none; } }
 /* 주차장 범례: 남색·청록·회색 → 무료(유칼립투스) · 유료(짙은 숲) · 요금 확인(흐린 초록) */
-.mv-legend-pins i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 800; color: var(--color-card); }
 /* 동 이름표·첫 화면 이름: 알약 → 잎(작은 반지름). 자리 = 왼쪽 아래(.kk-tl) */
 html body .mv-lbl-wrap .kk-area.kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm), html body .mv-lbl-wrap .kk-area.kk-area.kk-tl:not(.kk-card), html body .ex-lbl:not(.is-plain), html body .ex-lbl.is-plain { border-radius: 13px 3px 13px 3px / 15px 3px 15px 3px; }
 html body .mv-lbl-wrap .kk-area:not(.is-bg):not(.is-muted):not(.kk-card):not(.kk-nm) { padding: 3px 11px 4px; }
@@ -3076,7 +3074,7 @@ html body .ex-lbl.is-plain b { color: var(--color-brand-deep); }
   html.msheet:not([data-sheet="full"]) body #main .v-rentmode .lo-btn[aria-pressed="true"] { background: var(--kk-act, var(--color-brand)); color: var(--color-card); }
   html.msheet[data-sheet="full"] #main .v-rentmode .lo-bar { display: none; }
   html.msheet:not([data-sheet="full"]) body .map-pane .leaflet-top .leaflet-control { margin-top: 126px; }
-  html.msheet:not([data-sheet="full"]) body .mv-nopins, html.msheet:not([data-sheet="full"]) body .mv-legend-pins { top: 126px; }
+  html.msheet:not([data-sheet="full"]) body .mv-nopins { top: 126px; }
 }
 
 /* 집 볼 때 체크리스트(2026-12-03 사용자 B안, scripts/visit-check.ts): 건물 화면 '열기' 카드 → 폰 전체 화면 / PC 오른쪽 판 */

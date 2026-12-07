@@ -27,3 +27,16 @@ test('한 줄 요약: 있는 숫자는 전주와 비교, 없는 건 연결 전 +
   assert.equal(delta(5, 3), '▲2'); assert.equal(delta(3, 5), '▼2'); assert.equal(delta(3, 3), '같음'); assert.equal(delta(3, null), '');
   assert.equal(perDay(10), '1.4');
 });
+
+test('손님 화면 오류: 주마다 더해 한 줄(많은 것 셋), 없으면 연결 전', async () => {
+  const { sumErrs, report: rep } = await import('../lib/weekly.ts');
+  const wk = { last: { from: '2026-11-30', to: '2026-12-06' }, prev: { from: '2026-11-23', to: '2026-11-29' } };
+  const days = [{ day: '2026-12-01', n: { 'TypeError.rent.ours': 3, 'other.home.outside': 1 } }, { day: '2026-12-05', n: { 'TypeError.rent.ours': 2 } }, { day: '2026-11-25', n: { 'load.kok.ours': 1 } }];
+  const a = sumErrs(days, wk.last);
+  assert.equal(a.total, 6);
+  assert.deepEqual(a.top[0], ['TypeError.rent.ours', 5]);
+  const base = { weeks: wk, visits: { last: null, prev: null }, google: { last: null, prev: null }, kok: { last: null, prev: null } };
+  const md = rep({ ...base, errs: { last: a, prev: sumErrs(days, wk.prev) } }).md;
+  assert.match(md, /화면 오류.*6번.*TypeError · 집값 · 우리 코드 5/);
+  assert.match(rep({ ...base, errs: { last: null, prev: null, note: '운영자 키 없음' } }).md, /화면 오류.*연결 전|화면 오류.*못 가져와요/);
+});
