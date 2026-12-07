@@ -18,6 +18,7 @@ import { closesAt, isOpenNow, hoursFromCol, todayKey } from './open-now.ts';
 import { kstNow } from '../../scripts/lib/hours.ts';
 import { funnel } from './funnel.ts';
 import { nearCard } from './dong-near.ts';
+import { dongCardBtn } from './share-card.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
@@ -61,6 +62,7 @@ function mount(root: HTMLElement) {
   todayMine(root);
   { const sm = root.querySelector<HTMLElement>('[data-seoul-more]'); if (sm) progLine(sm); }
   tourSeg(root);
+  dongCardBtn(root); // 이름 옆 '카드': 동네 카드 그림 한 장(2026-12-07)
   nearCard(root); // 동네 구경 칸: 내 월세와 견주기·걸어서 10분·산책길·옆 동(2026-12-03)
   kcToggle(root);
   homeLink(root, P);

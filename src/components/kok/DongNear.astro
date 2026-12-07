@@ -7,8 +7,8 @@ import { walk10, parksNear, parkShapes, mrOf, WALK10_M, RATE } from '../../lib/n
 import { streamsNear, streamLines } from '../../lib/tour.ts';
 import type { RentArea } from '../../../scripts/lib/rent.ts';
 import { AREA_BAND_PY } from '../../lib/pyeong.ts';
-interface Props { a: RentArea; code: string | null; center: [number, number] | null; nb: { c: string; n: string; href: string }[] }
-const { a, code, center, nb } = Astro.props;
+interface Props { a: RentArea; code: string | null; center: [number, number] | null; nb: { c: string; n: string; href: string }[]; file: string; place: string }
+const { a, code, center, nb, file, place } = Astro.props;
 const dong = a.dong!;
 const w = walk10(center);
 const mr = mrOf(a as never);
@@ -22,14 +22,27 @@ const walkData = center ? { lines: st.length ? streamLines(center, st) : [], pol
 const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
 ---
 {(w || hasMr) && (
-  <section class="kn" aria-labelledby="kn-h" data-near data-code={code ?? ''} data-name={dong} data-mr={JSON.stringify(mr)} data-w10={w ? JSON.stringify(w) : undefined} data-walk={walkData ? JSON.stringify(walkData) : undefined} data-nb={JSON.stringify(nb)} data-r={WALK10_M} data-rate={RATE}>
+  <section class="kn" aria-labelledby="kn-h" data-near data-code={code ?? ''} data-name={dong} data-mr={JSON.stringify(mr)} data-w10={w ? JSON.stringify(w) : undefined} data-walk={walkData ? JSON.stringify(walkData) : undefined} data-nb={JSON.stringify(nb)} data-r={WALK10_M} data-rate={RATE} data-file={file} data-place={place}>
     <h2 id="kn-h" class="kn-h">{dong} 구경<small data-kn-sub></small></h2>
     <ul class="kn-l">
       {hasMr && (
         <li data-kn-rent>
           <span class="i"><Icon name="wallet" size={18} /></span>
-          <div class="x"><p class="l" data-kn-rl>내 월세와 견주기</p><p class="v" data-kn-rv>내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요</p><p class="s" data-kn-rs hidden></p><p class="s kn-new" data-kn-new hidden></p></div>
+          <div class="x"><p class="l" data-kn-rl>내 집값, 이 동에서 어디쯤?</p><p class="v" data-kn-rv>월세·전세·매매 값을 넣으면 이 동 실제 계약 가운데 어디쯤인지 보여 줘요</p><p class="s" data-kn-rs hidden></p><p class="s kn-new" data-kn-new hidden></p></div>
           <button type="button" class="go" data-kn-rent-go aria-expanded="false" aria-controls="kn-form">넣기</button>
+        </li>
+      )}
+      {hasMr && (
+        <li class="kn-sub">
+      <div class="kn-form" id="kn-form" data-kn-form hidden>
+        <div class="kn-row" role="group" aria-label="계약"><span class="k">계약</span>{[['w', '월세'], ['j', '전세'], ['s', '매매']].map(([k, t]) => <button type="button" class="kn-c" data-k={k} aria-pressed="false">{t}</button>)}</div>
+        <div class="kn-row" role="group" aria-label="집 종류"><span class="k">집 종류</span>{[['v', '빌라'], ['o', '오피스텔'], ['a', '아파트'], ['h', '원룸·다가구']].map(([k, t]) => <button type="button" class="kn-c" data-t={k} aria-pressed="false">{t}</button>)}</div>
+        <div class="kn-row" role="group" aria-label="넓이(전용)"><span class="k">넓이</span>{AREA_BAND_PY.map((t, i) => <button type="button" class="kn-c" data-b={i} aria-pressed="false">{t.split('(')[0]}<small class="kk-m2">({t.split('(')[1]}</small></button>)}</div>
+        <div class="kn-row"><label class="k" for="kn-dep" data-dep-l>보증금</label><span class="kn-in"><input id="kn-dep" inputmode="numeric" autocomplete="off" data-dep placeholder="1000" /><small>만 원</small></span><label class="k" for="kn-mon" data-mon-l>월세</label><span class="kn-in" data-mon-w><input id="kn-mon" inputmode="numeric" autocomplete="off" data-mon placeholder="50" /><small>만 원</small></span></div>
+        <div class="kn-act"><button type="button" class="kn-ok" data-kn-ok>어디쯤인지 보기</button><button type="button" class="kn-del" data-kn-del hidden>지우기</button></div>
+        <p class="kn-pv"><Icon name="home" size={14} />이 기기에만 둬요. 어디로도 보내지 않아요.</p>
+      </div>
+          <div class="kn-rank" data-kn-rank hidden></div>
         </li>
       )}
       {w && (
@@ -47,22 +60,13 @@ const mins = (m: number) => (m <= 0 ? '바로 앞' : `${m}분`);
         </li>
       )}
     </ul>
-    {hasMr && (
-      <div class="kn-form" id="kn-form" data-kn-form hidden>
-        <div class="kn-row" role="group" aria-label="집 종류"><span class="k">집 종류</span>{[['v', '빌라'], ['o', '오피스텔'], ['a', '아파트'], ['h', '원룸·다가구']].map(([k, t]) => <button type="button" class="kn-c" data-t={k} aria-pressed="false">{t}</button>)}</div>
-        <div class="kn-row" role="group" aria-label="넓이(전용)"><span class="k">넓이</span>{AREA_BAND_PY.map((t, i) => <button type="button" class="kn-c" data-b={i} aria-pressed="false">{t.split('(')[0]}<small class="kk-m2">({t.split('(')[1]}</small></button>)}</div>
-        <div class="kn-row"><label class="k" for="kn-dep">보증금</label><span class="kn-in"><input id="kn-dep" inputmode="numeric" autocomplete="off" data-dep placeholder="1000" /><small>만 원</small></span><label class="k" for="kn-mon">월세</label><span class="kn-in"><input id="kn-mon" inputmode="numeric" autocomplete="off" data-mon placeholder="50" /><small>만 원</small></span></div>
-        <div class="kn-act"><button type="button" class="kn-ok" data-kn-ok>지도에 보기</button><button type="button" class="kn-del" data-kn-del hidden>지우기</button></div>
-        <p class="kn-pv"><Icon name="home" size={14} />이 기기에만 둬요. 어디로도 보내지 않아요. 전세면 월세에 0을 넣어요.</p>
-      </div>
-    )}
     {nb.length > 0 && (
       <nav class="kn-nx" aria-label="옆 동 구경">
         <p>옆 동 구경<small data-kn-nxs></small></p>
         <div class="r" data-kn-nb>{nb.map((x) => <a href={x.href} data-c={x.c} data-keep-q>{x.n}<b data-d></b></a>)}</div>
       </nav>
     )}
-    <p class="kok-note kok-basis mt-2"><b>이렇게 셌어요</b> 한 달 값은 최근 12개월 같은 종류·넓이 집의 보통 월세에 보통 보증금 × 연 {RATE}% ÷ 12(법정 전환율 상한)를 더한 값이에요. 걸어서 10분은 직선 약 {WALK10_M}m(길을 돌아가는 것까지 어림), 공원은 경계까지 잰 거리예요. 지금 여는 곳은 공개된 운영시간으로 셌고, 병원은 밤·휴일에도 여는 곳만 자료에 있어요. 공원 경계·천 물길은 OpenStreetMap(© OpenStreetMap 기여자)과 전국도시공원정보표준데이터예요.</p>
+    <p class="kok-note kok-basis mt-2"><b>이렇게 셌어요</b> 어디쯤은 최근 12개월 이 동의 같은 종류·넓이 실제 계약을 금액이 낮은 것부터 줄 세운 자리예요(월세는 한 달 값, 전세는 보증금, 매매는 매매가. 원룸·다가구는 넓이 구분 없이 어림). 한 달 값은 최근 12개월 같은 종류·넓이 집의 보통 월세에 보통 보증금 × 연 {RATE}% ÷ 12(법정 전환율 상한)를 더한 값이에요. 걸어서 10분은 직선 약 {WALK10_M}m(길을 돌아가는 것까지 어림), 공원은 경계까지 잰 거리예요. 지금 여는 곳은 공개된 운영시간으로 셌고, 병원은 밤·휴일에도 여는 곳만 자료에 있어요. 공원 경계·천 물길은 OpenStreetMap(© OpenStreetMap 기여자)과 전국도시공원정보표준데이터예요.</p>
   </section>
 )}
 
