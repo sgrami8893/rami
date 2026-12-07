@@ -43,7 +43,12 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
   await step('화장실', () => click('.v-lchips a', '화장실'));
   await step('브라우저 뒤로', () => p.goBack());
   await step('브라우저 뒤로 2', () => p.goBack());
-  for (const href of ['/kok/', '/rent/', '/my/', '/']) await step(`메뉴 ${href}`, () => menu(href));
+  for (const href of ['/kok/', '/rent/', '/apply/', '/my/', '/']) await step(`메뉴 ${href}`, () => menu(href));
+  // 임대·청약(2026-12-07 새 메뉴 칸): 칩 [모두·임대·청약]을 바꾸고 다른 화면으로 가도 줄이 남지 않게
+  await step('메뉴 임대·청약 다시', () => menu('/apply/'));
+  await step('임대 칩', () => p.evaluate(() => { const b = document.querySelector('.ap-seg [data-apk="r"]'); if (!b) throw new Error('임대 칩 없음'); b.click(); })); // 폰은 지도가 목록 뒤에 있어 눌러 주기만
+  await step('임대·청약 → 메뉴 집값', () => menu('/rent/'));
+  await step('메뉴 / 다시', () => menu('/'));
   await step('오가기', () => click('.ex-lay [data-grp="go"]'));
   await step('동 화면으로', () => p.goto(BASE + DONG, { waitUntil: 'domcontentloaded', timeout: 240000 }));
   await step('동 화면 → 메뉴 동네', () => menu('/'));
