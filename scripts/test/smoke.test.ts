@@ -75,3 +75,19 @@ test('보고서는 쉬운 말 + 깨짐/살펴볼 것 나눠 적기', () => {
   assert.match(md, /없는 페이지\(404\)/);
   assert.ok(!/undefined|NaN/.test(md));
 });
+
+test('확인할 화면이 코드에 다 있다(화면 주소를 바꾸면 SMOKE_PAGES도 같이 — 안 그러면 배포 뒤 404로 되돌림)', async () => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  // Astro 주소 규칙: 고정 이름 > [이름] > [...이름](나머지 전부)
+  const found = (dir: string, parts: string[]): boolean => {
+    if (!existsSync(dir)) return false;
+    const names = readdirSync(dir);
+    if (names.some((n) => /^\[\.\.\..+\]\.astro$/.test(n))) return true;
+    if (!parts.length) return names.includes('index.astro');
+    const [h, ...rest] = parts;
+    if (!rest.length && names.includes(`${h}.astro`)) return true;
+    if (names.includes(h) && found(`${dir}/${h}`, rest)) return true;
+    return names.filter((n) => /^\[[^.].*\]$/.test(n)).some((n) => found(`${dir}/${n}`, rest)) || (!rest.length && names.some((n) => /^\[[^.].*\]\.astro$/.test(n)));
+  };
+  for (const { path } of SMOKE_PAGES) assert.ok(found('src/pages', path.split('/').filter(Boolean)), `${path}: 화면 파일이 없어요`);
+});
