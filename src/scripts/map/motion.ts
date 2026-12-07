@@ -8,7 +8,7 @@ import type * as Leaflet from 'leaflet';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const ARM_MS = 700; // arm 뒤 이만큼 안에 붙는 핀만 톡
-const STAGGER = 240; // 가장 먼 핀이 늦게 나오는 시간(ms)
+const STAGGER = 180; // 가장 먼 핀이 늦게 나오는 시간(ms)
 const MAX = 160; // 한 번에 움직일 핀 수(넘는 것은 그냥 나타남)
 
 type St = { until: number; q: HTMLElement[]; raf: number; n: number; tapAt: number };
@@ -51,6 +51,17 @@ const flush = (map: Leaflet.Map) => {
   });
   for (const j of jobs) { if (!j || s.n >= MAX) continue; s.n++; play(j.pin, 'kk-pop', j.t, j.o, Math.round((Math.min(j.d, far) / far) * STAGGER)); }
 };
+
+/** 지금 붙어 있는 이 핀들을 바로 '처음 나타남'으로 움직인다(핀 붙들기가 옛 핀 그림과 맞바꿀 때: 달라진 핀만 넘겨준다) */
+export function popNow(map: Leaflet.Map, els: HTMLElement[]) {
+  if (reduced() || !els.length) return;
+  const s = stOf(map); s.until = 0; s.n = 0; s.q.push(...els); cancelAnimationFrame(s.raf); s.raf = 0; flush(map);
+}
+/** 돌고 있는 '톡'을 멈추고 원래 모양으로(가려진 채 돌던 움직임을 맞바꾸기 직전에 치운다) */
+export function stopPop(el: HTMLElement) {
+  const pin = el.firstElementChild as HTMLElement | null; if (!pin) return;
+  pin.classList.remove('kk-pop', 'kk-tap'); pin.style.removeProperty('--kk-t'); pin.style.removeProperty('--kk-o'); pin.style.removeProperty('--kk-d');
+}
 
 /** 지도에 붙인다: 새 핀 → (arm 중이면) 톡, 핀 누름 → 통 */
 export function mountMotion(L: typeof Leaflet, map: Leaflet.Map) {
