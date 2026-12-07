@@ -34,7 +34,8 @@ const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; re
 const eun = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? `${w}을` : `${w}를`; };
 const star = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.star}</svg>`;
 // 예산 안 거래의 몫을 '10건 중 N건'으로(2026-12-01 '그저 데이터' 빼기: 큰 동일수록 커지는 건수 대신 동끼리 견줄 수 있는 몫)
-const share = budgetShare;
+// 기간을 같이(2026-12-07 전체 점검 C-1: '10건 중 7건 예산 안'에 언제 거래인지 없었다). 거래 몫은 최근 12개월 실거래
+const share = (h: number, all: number) => { const t = budgetShare(h, all); return t.includes('건 중') ? `최근 1년 ${t}` : t; };
 const kokHref = (r: Row) => { const p = r[4].split('/').filter(Boolean); return p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : null; };
 
 let rowsP: Promise<{ period: string; d: Row[] }> | null = null;
@@ -689,17 +690,17 @@ function mount(root: HTMLElement) {
   // 세 동네를 열로 놓고 집값 → 역·출퇴근 → 걸어서 닿는 생활 → 밤에 아플 때 → 사는 사람을 한 줄씩 나란히. 사실 숫자만(색·순위·추천 없음).
   // 점 붙은 줄을 누르면 지도가 그 줄로 바뀐다: 담은 동 칸에 그 줄 값, 역·밤 소아과·천·공원·출퇴근 곳까지 점선과 이름표(map/rent.ts kok:info links).
   // 폰은 줄을 누르면 지도 화면 + 아래 카드(그 줄 세 값, ‹ › 다음 줄, '표로 보기'). 생활 숫자는 /geo/kok-cmp.json(src/lib/kok-cmp.ts)
-  const NUM = '①②③';
+  // 담은 동네 칸에는 번호를 붙이지 않고 동 이름만(2026-12-07 전체 점검 C-3: ①②③이 '중요한 것' 고른 순서와 담은 동네 칸 두 뜻이었다)
   type Cell = { t: string; s?: string; lab?: string; to?: [number, number, string, string] | null };
   type Line = { k: string; g: string; l: string; map?: boolean; f: (r: Row) => Cell };
-  let cmpD: Record<string, CmpD> | null = null, cmpP: Promise<void> | null = null;
+  let cmpD: Record<string, CmpD> | null = null, cmpP: Promise<void> | null = null, cmpYm = '';
   // '다른 점만'이 기본(2026-12-07 전체 점검 제안: 같은 줄이 길어 다른 점이 묻혔다). 끄면 모두 보임
   let selRow = '', onlyDiff = true;
   // 나란히 화면에서만 바꾸는 전월세·집 종류(동네 찾기 조건은 그대로 둔다). 예산 줄은 조건과 같을 때만
   let ck: 'j' | 'w' | null = null, ct: KokType | null = null;
   const CK = () => ck ?? st.k, CT = () => ct ?? st.t;
   const cmpOf = (r: Row) => cmpD?.[r[0]] ?? null;
-  const loadCmp = () => (cmpP ??= getJSON<{ d: Record<string, CmpD> } | null>('/geo/kok-cmp.json').then((x) => { cmpD = x?.d ?? {}; }).catch(() => { cmpD = {}; }));
+  const loadCmp = () => (cmpP ??= getJSON<{ d: Record<string, CmpD>; ym?: string | null } | null>('/geo/kok-cmp.json').then((x) => { cmpD = x?.d ?? {}; cmpYm = /^\d{4}-\d{2}$/.test(x?.ym ?? '') ? ` ${x!.ym!.replace('-', '.')} 말` : ''; }).catch(() => { cmpD = {}; }));
   const stLL = (n: string, near: [number, number] | null) => { if (!sub || !near) return null; let b: [number, number] | null = null, bd = Infinity; for (const s of sub.s) if (`${s[0]}역` === n || s[0] === n) { const d = km(near, [s[2], s[3]]); if (d < bd) { bd = d; b = [s[2], s[3]]; } } return b; };
   const shareTxt = (v: number | null | undefined): Cell => (v == null ? { t: '–' } : v >= 100 ? { t: '모두' } : v >= 95 ? { t: '거의 모두' } : v < 5 ? { t: '드물어요' } : { t: `${Math.max(1, Math.round(v / 10))}곳` });
   const lines = (): Line[] => {
@@ -724,7 +725,7 @@ function mount(root: HTMLElement) {
       { k: 'laundry', g: '걸어서 5분 안 집 · 열 곳 중', l: '코인빨래방', f: (r) => shareTxt(cmpOf(r)?.cv[0]) },
       { k: 'green', g: '', l: '천·공원', map: true, f: (r) => { const x = cmpOf(r)?.g; return x ? { t: `${x[3]}분`, s: x[0], lab: `걸어서 ${x[3]}분`, to: [x[1], x[2], x[0], ''] } : { t: '15분 안 없음' }; } },
       { k: 'night', g: '밤에 아플 때', l: '밤 소아과', map: true, f: (r) => { const x = cmpOf(r)?.nt; if (!x) return { t: '5km 안 없음' }; const h = x[2] ? (x[2].includes('24시간') ? '24시간' : x[2].split(' · ')[0]) : ''; return { t: `${x[1]}km`, s: h, lab: `밤 소아과 ${x[1]}km`, to: [x[3], x[4], x[0], h] }; } },
-      { k: 'young', g: '사는 사람 · 주민등록', l: '20~30대', f: (r) => { const v = cmpOf(r)?.y; return v == null ? { t: '–' } : { t: `${Math.round(v)}%` }; } },
+      { k: 'young', g: `사는 사람 · 주민등록${cmpYm}`, l: '20~30대', f: (r) => { const v = cmpOf(r)?.y; return v == null ? { t: '–' } : { t: `${Math.round(v)}%` }; } },
       { k: 'kids', g: '', l: '아이(0~9세)', f: (r) => { const v = cmpOf(r)?.k; return v == null ? { t: '–' } : { t: `${Math.round(v)}%` }; } },
       { k: 'park', g: '', l: '공영주차장', f: (r) => (r[7][0] ? { t: `${r[7][0]}곳`, s: `${r[7][1].toLocaleString('ko-KR')}면` } : { t: '없음' }) },
     );
@@ -782,10 +783,10 @@ function mount(root: HTMLElement) {
       <table class="cx-t" style="--cx-n:${picked.length}">
         <caption class="sr-only">담은 동네 나란히: ${picked.map((r) => esc(r[1])).join(', ')}</caption>
         <colgroup><col class="cx-c0">${picked.map(() => '<col>').join('')}</colgroup>
-        <thead><tr><td></td>${picked.map((r, i) => `<th scope="col"><span class="cx-n"><i>${NUM[i]}</i>${esc(r[1])}</span><small>${esc(r[3])}</small><button type="button" class="cx-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></th>`).join('')}</tr></thead>
+        <thead><tr><td></td>${picked.map((r, i) => `<th scope="col"><span class="cx-n">${esc(r[1])}</span><small>${esc(r[3])}</small><button type="button" class="cx-x" data-del="${r[0]}" aria-label="${esc(r[1])} 빼기">빼기</button></th>`).join('')}</tr></thead>
         <tbody>${body}</tbody>
       </table>
-      <div class="cx-go">${picked.map((r, i) => { const href = kokHref(r); return href ? `<a class="v-btn sec" href="${esc(href)}${location.search}">${NUM[i]} 동네 보기</a>` : ''; }).join('')}</div>
+      <div class="cx-go">${picked.map((r, i) => { const href = kokHref(r); return href ? `<a class="v-btn sec" href="${esc(href)}${location.search}">${esc(r[1])} 보기</a>` : ''; }).join('')}</div>
       <p class="kok-note mt-3">걸어서 몇 분·km는 직선거리로 어림한 값이고, '열 곳 중'은 이 동에서 전월세 거래가 있던 집들에서 잰 몫이에요.</p>`;
     const ln = L.find((x) => x.k === selRow);
     candMap(picked, ln);
@@ -812,7 +813,7 @@ function mount(root: HTMLElement) {
     const ms = lines().filter((x) => x.map), i = ms.findIndex((x) => x.k === selRow), ln = ms[i];
     if (!ln) return;
     card().innerHTML = `<div class="kok-cmap-hd"><button type="button" data-cm-mv="-1" aria-label="이전 줄">‹</button><h2>${esc(ln.l)}<small>${i + 1} / ${ms.length}</small></h2><button type="button" data-cm-mv="1" aria-label="다음 줄">›</button></div>
-      <ul>${picked.map((r, j) => { const c = ln.f(r); return `<li><span class="cx-n"><i>${NUM[j]}</i>${esc(r[1])}</span><b>${c.t}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}</li>`; }).join('')}</ul>
+      <ul>${picked.map((r, j) => { const c = ln.f(r); return `<li><span class="cx-n">${esc(r[1])}</span><b>${c.t}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}</li>`; }).join('')}</ul>
       <button type="button" class="v-btn sec w-full" data-cm-close>표로 보기</button>`;
   };
   const showCard = () => {

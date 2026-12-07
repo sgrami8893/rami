@@ -1,6 +1,6 @@
 ---
 // 걸어서 닿는 생활 가게(2026-12-02 사용자 '젊은 1인·신혼부부 세입자 위주'): 종류마다 가장 가까운 곳 이름 + 걸어서 약 N분.
-// 개수 없이 사실만, 15분 안에 없으면 '15분 안에 없어요'(마트는 '큰 마트·체인은 15분 밖' — 동네 개인 마트·시장은 자료에 없어 '없다'고 하면 틀린 말, 2026-12-03 망원동). 누르면 카카오맵 그 자리(새 창). 자료 src/lib/shops.ts.
+// 개수 없이 사실만, 15분 안에 없으면 '15분 안에 없어요'(마트는 '큰 마트·체인은 15분 밖' — 동네 개인 마트·시장은 자료에 없어 '없다'고 하면 틀린 말, 2026-12-03 망원동). 누르면 지도에서 그 자리 + 우리 카드(카카오맵 링크는 카드 안). 자료 src/lib/shops.ts.
 import { WALK_MAX } from '../../lib/tour.ts';
 import { SHOP_IC } from '../../../scripts/lib/shops.ts';
 import type { ShopNear, ShopCover, KidsNight } from '../../lib/shops.ts';
@@ -28,7 +28,7 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
         <li class="dc-night">
           <span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span>
           <span class="ds-k">밤 소아과</span>
-          <a class="dc-m dn-a" href={nightHref} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: night.n, t: `밤 소아과 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}>약 {night.km}km<span class="sr-only">(카카오맵, 새 창)</span></a>
+          <button type="button" aria-haspopup="dialog" class="dc-m dn-a" data-href={nightHref} data-pc={JSON.stringify({ n: night.n, t: `밤 소아과 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}>약 {night.km}km<span class="sr-only">(지도에서 자리 보기)</span></button>
           <span class="dc-far">{night.n}{night.hours && ` · ${night.hours}`}</span>
         </li>
       )}
@@ -42,10 +42,10 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
       {list.filter((s) => s.k !== 'cafe').map((s) => {
         const ic = <span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC[s.k]} /></span>;
         return s.n
-          ? <li><a class="ds-i" href={href(s)} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: s.n, t: `${s.label} · 걸어서 ${s.min}분`, lat: s.lat, lng: s.lng })}>{ic}<span class="ds-k">{s.label}</span><b class="ds-m">{s.min}분</b><span class="ds-n">{s.n}{s.close && ` · 평일 ${s.close}까지`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>
+          ? <li><button type="button" aria-haspopup="dialog" class="ds-i" data-href={href(s)} data-pc={JSON.stringify({ n: s.n, t: `${s.label} · 걸어서 ${s.min}분`, lat: s.lat, lng: s.lng })}>{ic}<span class="ds-k">{s.label}</span><b class="ds-m">{s.min}분</b><span class="ds-n">{s.n}{s.close && ` · 평일 ${s.close}까지`}</span><span class="sr-only">(지도에서 자리 보기)</span></button></li>
           : <li><span class="ds-i is-none">{ic}<span class="ds-k">{s.label}</span><span class="ds-m">{s.k === 'mart' ? `큰 마트·체인은 ${WALK_MAX}분 밖` : `${WALK_MAX}분 안에 없어요`}</span></span></li>;
       })}
-      {night && <li><a class="ds-i" href={nightHref} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: night.n, t: `밤 소아과 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}><span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span><span class="ds-k">밤 소아과</span><b class="ds-m">약 {night.km}km</b><span class="ds-n">{night.n}{night.hours && ` · ${night.hours}`}</span><span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+      {night && <li><button type="button" aria-haspopup="dialog" class="ds-i" data-href={nightHref} data-pc={JSON.stringify({ n: night.n, t: `밤 소아과 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}><span class="ds-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={SHOP_IC.knight} /></span><span class="ds-k">밤 소아과</span><b class="ds-m">약 {night.km}km</b><span class="ds-n">{night.n}{night.hours && ` · ${night.hours}`}</span><span class="sr-only">(지도에서 자리 보기)</span></button></li>}
     </ul>
     <p class="kok-note kok-basis mt-2"><b>걸리는 시간은 어림한 값이에요</b> 동 가운데에서 직선거리로 어림한 걸리는 시간이에요. 공개된 가게 자료라 문을 닫은 곳이 남아 있을 수 있어요. 마트는 대형마트·체인 슈퍼와 이름에 '마트'가 든 동네 마트, 소아과는 이름에 '소아'·'어린이'가 든 곳이에요.{list.some((s) => s.k === 'vet') && ' 동물병원은 수의업 가게예요.'}{list.some((s) => s.k === 'lib') && ' 도서관은 공공도서관이에요.'}{night && ' 밤 소아과는 소아청소년과가 있고 밤 9시 넘어·일요일·공휴일에 여는 곳이에요. 진료 시간은 가기 전에 전화로 확인하세요.'}</p>
   </section>
@@ -54,9 +54,10 @@ const href = (s: ShopNear) => `https://map.kakao.com/link/map/${encodeURICompone
   /* 상자 대신 선 하나로 나눈 목록(2026-12-02 디자인 점검: 칩·카드·타일이 모두 상자라 눈이 쉴 곳이 없었음) */
   .ds { display: block; }
   .ds li + li { border-top: 1px solid var(--color-brand-weak); }
-  .ds-i { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 44px; padding: 8px 2px; color: var(--color-ink); text-decoration: none; }
-  a.ds-i:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
-  a.ds-i:hover .ds-k { text-decoration: underline; text-underline-offset: 3px; }
+  .ds-i { display: grid; grid-template-columns: 28px 5.5em minmax(0, 1fr) auto; gap: 0 10px; align-items: center; width: 100%; min-height: 44px; padding: 8px 2px; color: var(--color-ink); text-decoration: none; text-align: left; }
+  button.ds-i { cursor: pointer; }
+  button.ds-i:focus-visible { outline: 2px solid var(--kk-act); outline-offset: 2px; }
+  button.ds-i:hover .ds-k { text-decoration: underline; text-underline-offset: 3px; }
   .ds-ic { display: grid; place-items: center; width: 28px; height: 28px; color: var(--kk-act); }
   .ds-k { font-size: var(--text-cap); font-weight: 700; }
   .ds-m { grid-column: 4; grid-row: 1; font-size: var(--text-cap); font-weight: 800; color: var(--kk-act); white-space: nowrap; }
