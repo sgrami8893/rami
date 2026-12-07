@@ -27,11 +27,22 @@ const PUB_NOW = pubOpen().length > 0;
     </div>
   )}
   {kind && (
-    <div class="v-seg rm-kind" role="group" aria-label="지도 숫자" data-l="보기">
-      <button type="button" data-rm-r="0" aria-pressed="true">시세</button>
-      <button type="button" data-rm-r="1" aria-pressed="false">재계약</button>
-      {/* 공공임대 접수 중·곧 접수(2026-12-07 사용자 '언제든 쉽게 보였으면'): 지도 층 하나. 판 '공공임대' 줄과 같은 스위치(map/pubrent.ts) */}
-      {PUB_NOW && <button type="button" data-rm-p aria-pressed="false">공공임대</button>}
+    <div class="v-seg rm-kind rm-view" data-l="보기">
+      {/* [보기] 한 칸(2026-12-07 사용자 전체 점검 결정 6번, 설계도 0장·3-4): 지도 숫자(시세·재계약)와 '생활 편의'(map/life-overlay.ts가 메뉴 안에 앉힘)를 작은 메뉴 하나로. 칩 줄은 PC·폰 한 줄 */}
+      <button type="button" class="rm-vbtn" popovertarget="rm-vmenu" aria-haspopup="true"><span class="rm-vl">보기</span><Icon name="chevron-down" size={14} /></button>
+      <div class="rm-vmenu" id="rm-vmenu" popover>
+        <div class="rm-vgrp" data-g="n">
+          <p id="rm-vn">지도 숫자</p>
+          <div class="rm-vseg" role="group" aria-labelledby="rm-vn">
+            <button type="button" data-rm-r="0" aria-pressed="true">시세</button>
+            <button type="button" data-rm-r="1" aria-pressed="false">재계약</button>
+            {/* 공공임대 접수 중·곧 접수(2026-12-07 사용자 '언제든 쉽게 보였으면'): 지도 층 하나. 판 '공공임대' 줄과 같은 스위치(map/pubrent.ts) */}
+            {PUB_NOW && <button type="button" data-rm-p aria-pressed="false">공공임대</button>}
+          </div>
+          <small class="rm-vnote">재계약 = 같은 집 앞뒤 계약 오른 폭 · 최근 12개월</small>
+        </div>
+        <div class="rm-vgrp" data-g="lo" hidden><p>생활 편의 <small>한 번에 하나</small></p></div>
+      </div>
     </div>
   )}
   {kind && <FilterSheet tool="rent" />}

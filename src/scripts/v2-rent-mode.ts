@@ -23,7 +23,16 @@ const paint = () => {
   document.querySelectorAll<HTMLButtonElement>('[data-rm-k]').forEach((b) => b.setAttribute('aria-pressed', String(dd.rs !== '1' && b.dataset.rmK === m.k)));
   document.querySelectorAll<HTMLButtonElement>('[data-rm-s]').forEach((b) => b.setAttribute('aria-pressed', String(dd.rs === '1')));
   // 매매일 땐 '시세/재계약'은 쓸 일이 없어 숨긴다(재계약은 빌리는 사람 숫자)
-  document.querySelectorAll<HTMLElement>('.v-rentmode [data-l="보기"]').forEach((g) => { g.hidden = dd.rs === '1'; });
+  // [보기 ▾] 메뉴(2026-12-07 결정 6번): 매매일 땐 '지도 숫자' 묶음만 숨기고(생활 편의는 그대로), 칩 글자에 켠 것을 붙인다
+  document.querySelectorAll<HTMLElement>('.v-rentmode .rm-vgrp[data-g="n"]').forEach((g) => { g.hidden = dd.rs === '1'; });
+  document.querySelectorAll<HTMLElement>('.v-rentmode .rm-view').forEach((v) => {
+    const lo = [...v.querySelectorAll<HTMLElement>('.lo-btn[aria-pressed="true"] span')].map((x) => x.textContent ?? '');
+    const on = [...(pubOn() ? ['공공임대'] : dd.rr === '1' && dd.rs !== '1' ? ['재계약'] : []), ...lo];
+    const btn = v.querySelector<HTMLElement>('.rm-vbtn'), l = v.querySelector<HTMLElement>('.rm-vl');
+    if (l) l.textContent = on.length ? `보기 · ${on[0]}${on.length > 1 ? ` 외 ${on.length - 1}` : ''}` : '보기'; // 칩 줄이 한 줄에 들어가게 짧게(전부는 메뉴·읽어 주는 이름에)
+    btn?.classList.toggle('is-on', on.length > 0);
+    btn?.setAttribute('aria-label', `지도 보기 메뉴${on.length ? `, 지금 ${on.join('·')}` : ''}`);
+  });
   document.querySelectorAll<HTMLElement>('[data-rm-t="h"]').forEach((b) => { b.hidden = dd.rs === '1'; }); // 원룸·다가구는 매매 자료 없음
   // 지도 '1년 변화' 보기(2026-11-30): 이 화면에서만(저장 안 함). html[data-rc="1"]
   document.querySelectorAll<HTMLButtonElement>('[data-rm-c]').forEach((b) => b.setAttribute('aria-pressed', String(document.documentElement.dataset.rc === '1')));
@@ -34,11 +43,20 @@ const paint = () => {
   // 목록 정렬 칩 '거래 많은 순' ↔ '재계약 많은 순'
   document.querySelectorAll<HTMLButtonElement>('[data-vsort-v="n"]').forEach((b) => { b.dataset.l0 ??= b.textContent ?? ''; b.textContent = h.rr === '1' ? '재계약 많은 순' : b.dataset.l0; });
 };
-/** 기본(아파트)이 아니면 주소에 ?t=villa|officetel|house, 아파트면 뺀다(쪽 이동 없이 replaceState). 예전 ?t=apt 주소도 그대로 열린다 */
+/** 칩 상태를 주소에(2026-12-07 사용자 전체 점검 결정 5번, 설계도 3-10 #9): 새로고침·공유 링크도 같은 칩으로 열리게.
+ *  종류 ?t=villa|officetel|house(아파트면 뺌, 예전 ?t=apt도 열림) · 전세 ?k=jeonse(월세면 뺌) · 매매 ?s=1 · 재계약 ?r=1.
+ *  칩마다 기록을 쌓지 않는다(replaceState, '뒤로'는 앞 화면으로). 매매·재계약·전세는 그 칩이 있는 화면에서만 */
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
   if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
   if (pubOn() && document.querySelector('.v-rentmode')) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
+  if (document.querySelector('.v-rentmode')) {
+    const d = document.documentElement.dataset;
+    const sale = d.rs === '1' && !!document.querySelector('[data-rm-s]');
+    if (sale) u.searchParams.set('s', '1'); else u.searchParams.delete('s');
+    if (!sale && d.rr === '1' && document.querySelector('[data-rm-r]')) u.searchParams.set('r', '1'); else u.searchParams.delete('r');
+    if (!sale && m.k === 'j' && document.querySelector('[data-rm-k]')) u.searchParams.set('k', 'jeonse'); else u.searchParams.delete('k');
+  }
   if (u.href === location.href) return;
   history.replaceState(history.state, '', u.href);
   void import('./soft-nav.ts').then((s) => s.noteUrl());
@@ -70,18 +88,19 @@ function fitType(clicked: boolean) {
     toast(`${name}엔 ${T_NAME[m.t]} 거래가 없어 ${T_NAME[has[0].t]}로 보여 줘요.`);
   });
 }
-/** 동 화면 '사면 보통' 줄에서 오면(?s=1) 매매 보기로 연다. 주소에서는 지운다(새로고침하면 시세로) */
+/** 주소의 칩 상태를 읽는다(?t= ?k= ?s=1 ?r=1). 동 화면 '사면 보통' 줄은 ?s=1로 와서 매매로 열린다. 주소에서 지우지 않는다(2026-12-07 결정 5번: 새로고침해도 매매) */
 const fromUrl = () => {
   const u = new URL(location.href);
   // ?t=도 화면을 바꿔 넘어올 때(soft-nav) 다시 읽는다. 첫 열기는 BaseLayout 머리 스크립트가 읽음(2026-12-04: 동 화면 '재계약·사면' 줄을 누르면 종류가 안 맞던 것)
   const t = ({ apt: 'a', villa: 'v', officetel: 'o', house: 'h' } as const)[u.searchParams.get('t') as 'apt'] as RentModeState['t'] | undefined;
   let changed = false;
-  if (t && t !== rentMode().t && document.querySelector(`[data-rm-t="${t}"]`)) { const d = document.documentElement.dataset; d.rt = t; changed = true; try { localStorage.setItem(KEY, t + rentMode().k); } catch { /* 이번 화면에만 */ } }
-  if (u.searchParams.get('s') !== '1') return changed;
-  const ok = !!document.querySelector('[data-rm-s]');
-  if (ok) { const h = document.documentElement.dataset; h.rs = '1'; delete h.rr; delete h.rc; }
-  u.searchParams.delete('s'); history.replaceState(history.state, '', u.href);
-  return ok || changed;
+  const d = document.documentElement.dataset;
+  if (t && t !== rentMode().t && document.querySelector(`[data-rm-t="${t}"]`)) { d.rt = t; changed = true; try { localStorage.setItem(KEY, t + rentMode().k); } catch { /* 이번 화면에만 */ } }
+  const k = ({ jeonse: 'j', wolse: 'w' } as const)[u.searchParams.get('k') as 'jeonse'];
+  if (k && k !== d.rk && document.querySelector('[data-rm-k]')) { d.rk = k; changed = true; }
+  if (u.searchParams.get('s') === '1' && document.querySelector('[data-rm-s]') && d.rs !== '1') { d.rs = '1'; delete d.rr; delete d.rc; changed = true; }
+  else if (u.searchParams.get('r') === '1' && document.querySelector('[data-rm-r]') && d.rr !== '1' && d.rs !== '1') { d.rr = '1'; delete d.rc; changed = true; }
+  return changed;
 };
 let started = false;
 const setPub = (on: boolean) => {
@@ -96,8 +115,26 @@ export function initRentMode() {
   // 이 스크립트가 늦게 받아지면 건물 목록·지도가 먼저 옛 종류로 그려질 수 있어, 주소로 바뀐 게 있으면 알린다
   if (fromUrl()) { paint(); document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() })); }
   paint();
+  if (document.querySelector('.v-rentmode')) syncUrl(rentMode()); // 이 기기에 기억한 칩도 주소에(새로고침·공유)
   if (started) return;
   started = true;
+  document.addEventListener('rent:view', () => paint());
+  // [보기 ▾] 메뉴 자리: 칩 줄이 옆으로 밀리는 칸(overflow)이라 메뉴는 맨 위 층(popover)에 띄우고 칩 바로 아래에 둔다
+  document.addEventListener('toggle', (e) => {
+    const m = e.target as HTMLElement;
+    if (!m.classList?.contains('rm-vmenu') || !m.matches(':popover-open')) return;
+    const r = m.parentElement?.querySelector('.rm-vbtn')?.getBoundingClientRect();
+    if (!r) return;
+    m.style.top = `${Math.round(r.bottom + 6)}px`;
+    m.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)))}px`;
+  }, true);
+  // 메뉴 안에서 고르면 닫아 지도가 보이게(생활 편의 칸은 지도 쪽에서 눌림을 막아 잡는 단계에서 본다)
+  document.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const m = t.closest?.<HTMLElement>('.rm-vmenu');
+    if (m && t.closest('button')) setTimeout(() => { try { m.hidePopover(); } catch { /* 이미 닫힘 */ } paint(); }, 0);
+  }, true);
+  addEventListener('resize', () => document.querySelectorAll<HTMLElement>('.rm-vmenu').forEach((m) => { try { m.hidePopover(); } catch { /* 닫힘 */ } }));
   requestAnimationFrame(() => fitType(false));
   document.addEventListener('dnkk:swap', () => requestAnimationFrame(() => { const s = fromUrl(); paint(); if (s) document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() })); syncUrl(rentMode()); fitType(false); }));
   document.addEventListener('click', (e) => {
@@ -107,7 +144,7 @@ export function initRentMode() {
       const wasPub = pubOn(); if (wasPub) setPub(false); // 공공임대 층에서 시세·재계약으로
       if ((h.rr === '1') === (r.dataset.rmR === '1')) { if (wasPub) announce(h.rr === '1' ? '지도 숫자를 재계약하면 오른 폭으로 바꿨어요.' : '지도 숫자를 시세로 바꿨어요.'); return; }
       if (r.dataset.rmR === '1') { h.rr = '1'; delete h.rc; delete h.rs; } else delete h.rr;
-      paint();
+      paint(); syncUrl(rentMode());
       document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
       announce(h.rr === '1' ? '지도 숫자를 재계약하면 오른 폭으로 바꿨어요.' : '지도 숫자를 시세로 바꿨어요.');
       return;
@@ -118,7 +155,7 @@ export function initRentMode() {
       if (h.rs === '1') return;
       h.rs = '1'; delete h.rr; delete h.rc;
       if (rentMode().t === 'h') { setRentType('a'); return void announce('원룸·다가구는 매매 자료가 없어 아파트 매매로 보여 드려요.'); }
-      paint();
+      paint(); syncUrl(rentMode());
       document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));
       announce(`지도 숫자를 ${T_NAME[rentMode().t]} 매매가로 바꿨어요.`);
       return;

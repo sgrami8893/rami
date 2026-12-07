@@ -3,13 +3,22 @@
 // 메뉴에는 '생활 지도' 한 칸, 그 안에서 주차장·발급기·약국·화장실을 칩으로 고른다. 지금 보는 시·도·시·군·구를 그대로 이어 간다.
 import Icon from '../Icon.astro';
 import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolTables, type ToolKey } from '../../lib/map-tools.ts';
+import { groupOfTool, layHref } from '../../lib/map-groups.ts';
 interface Props { tool: string }
 const { tool } = Astro.props;
 const [, , sido, sg] = Astro.url.pathname.split('/');
 const ICON: Record<string, string> = { parking: 'square-parking', muin: 'file-text', pharmacy: 'pill', clinic: 'clinic', sports: 'sports', toilet: 'toilet', childcare: 'baby-carriage' };
 // 발급기는 칩에서 뺐다(2026-12-01 사용자: 전입신고·등본은 정부24로 폰에서 해서). 페이지는 검색으로 오는 사람을 위해 남기고, 발급기 페이지에서만 칩이 보인다
-const tabs = LIFE_TOOLS.filter((k) => toolTables()[k] && (k !== 'muin' || tool === 'muin')).map((k) => ({ k, href: toolHref(k as ToolKey, sido || null, sg || null)! }));
+// 합친 동네 지도 칩 줄 A(설계도 0-2, 2026-12-07 사용자 승인): 종류 6개를 한 줄에 늘어놓지 않고 '‹ 묶음 · 그 묶음의 층'만. ‹ 는 동네 지도(묶음 고르기)로.
+// 같은 묶음의 이름표 층(공원·천)은 첫 화면 주소(/?v=)로 간다. 발급기는 묶음이 없어 자기 칩만 보인다
+const grp = groupOfTool(tool);
+const ok = (k: string) => !!toolTables()[k as ToolKey];
+const tabs = grp
+  ? grp.layers.filter((l) => l.lay || ok(l.tool!)).map((l) => ({ k: l.tool ?? l.k, label: l.label, href: l.lay ? layHref(l.lay) : toolHref(l.tool as ToolKey, sido || null, sg || null)! }))
+  : LIFE_TOOLS.filter((k) => k === tool && ok(k)).map((k) => ({ k, label: TOOL_LABEL[k], href: toolHref(k as ToolKey, sido || null, sg || null)! }));
 ---
-<nav class="v-lchips" aria-label="생활 지도에서 볼 것" data-l="종류">
-  {tabs.map((t) => <a href={t.href} aria-current={tool === t.k ? 'page' : undefined}><Icon name={ICON[t.k]} size={18} />{TOOL_LABEL[t.k]}</a>)}
+<nav class="v-lchips" aria-label={grp ? `${grp.label}에서 볼 것` : '지도에서 볼 것'} data-l="종류">
+  <a class="lc-back" href="/" aria-label="동네 지도에서 묶음 다시 고르기"><span aria-hidden="true">‹</span></a>
+  {grp && <b class="lc-g">{grp.label}</b>}
+  {tabs.map((t) => <a href={t.href} aria-current={tool === t.k ? 'page' : undefined}>{t.label}</a>)}
 </nav>

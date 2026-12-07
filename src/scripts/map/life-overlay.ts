@@ -65,7 +65,12 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     const here = location.pathname.startsWith('/rent/');
     bar.hidden = !here;
     if (!here && on.size) { on.clear(); bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', 'false')); map.getContainer().classList.remove('kk-cctv'); void draw(); }
-    const row = document.querySelector('#main .v-rentmode'); if (row) { if (bar.parentElement !== row) row.appendChild(bar); } else if (home && bar.parentElement !== home) home.appendChild(bar);
+    // 2026-12-07 결정 6번: 칩 줄 [보기 ▾] 메뉴 안 '생활 편의' 칸으로(칩 줄 한 줄). 메뉴가 없으면 칩 줄 끝
+    const grp = document.querySelector<HTMLElement>('#main .v-rentmode .rm-vgrp[data-g="lo"]');
+    const row = grp ?? document.querySelector('#main .v-rentmode');
+    if (grp) grp.hidden = !here;
+    if (row) { if (bar.parentElement !== row) row.appendChild(bar); } else if (home && bar.parentElement !== home) home.appendChild(bar);
+    document.dispatchEvent(new CustomEvent('rent:view'));
   };
   seat(); mq.addEventListener('change', seat, { signal });
   document.addEventListener('dnkk:swap', seat, { signal }); // 전월세끼리 옮겨 가면 본문(칩 줄)이 새로 바뀌어 다시 앉힌다
@@ -144,6 +149,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     map.getContainer().classList.toggle('kk-cctv', on.has('cctv'));
     hinted = false;
     fresh = true;
+    document.dispatchEvent(new CustomEvent('rent:view')); // [보기 ▾] 칩 글자
     void draw();
   }, { signal });
   let tm = 0;
