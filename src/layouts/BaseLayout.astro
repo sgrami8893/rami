@@ -56,7 +56,7 @@ const lifeTool = split && MAP.enabled && ['parking', 'muin', 'pharmacy', 'clinic
 const lifeTop = !!lifeTool && Astro.url.pathname === `/${lifeTool}/`;
 // 동 화면도 폰에서 지도 + 시트(2026-12-04 전체 설계도: 폰만 지도 없는 긴 한 단이던 화면)
 const dongPath = /^\/kok\/[^/]+\/[^/]+\/[^/]+\/$/.test(Astro.url.pathname);
-const sheetTool = split && (isHome || dongPath || Astro.url.pathname.startsWith('/my/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
+const sheetTool = split && (isHome || dongPath || Astro.url.pathname.startsWith('/my/') || Astro.url.pathname.startsWith('/apply/') || ['rent', 'parking', 'muin', 'pharmacy', 'toilet'].includes(tool ?? ''));
 const nvEarly = split && MAP.enabled && !!NAVER_MAP.key;
 const tileOrigin = !nvEarly && split && MAP.enabled && MAP.url.startsWith('https://') ? new URL(MAP.url.replace(/\{[^}]+\}/g, '0')).origin : null;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
@@ -82,6 +82,8 @@ const isKok = Astro.url.pathname.startsWith('/kok/');
 const isDong = isKok && Astro.url.pathname.split('/').filter(Boolean).length === 4;
 const isHomeOrDong = Astro.url.pathname === '/' || isDong || isLife; // 장소 층 화면(약국 등)도 동네 지도의 한 층이라 '동네' 칸
 const isMy = Astro.url.pathname.startsWith('/my/');
+// 임대·청약(2026-12-07 사용자 B안: 메뉴 5번째 칸, 담은 곳 앞). 설계도 3-2 '칸은 5개 이하'의 마지막 칸
+const isApply = Astro.url.pathname.startsWith('/apply/');
 // 생활 가이드 글은 지도 도구가 아니라서 메뉴를 켜지 않는다(2026-12-02 디자인 점검: 글을 보는데 '전월세'가 켜져 있었음)
 const isGuide = Astro.url.pathname.startsWith('/guide/');
 const current = (slug: string) => (!isKok && !isGuide && (tool === slug || (slug === 'life' && isLife)) ? 'page' : undefined);
@@ -151,6 +153,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
         {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
+        <a href="/apply/" aria-current={isApply ? 'page' : undefined}><Icon name="apply" size={24} /><span>임대·청약</span></a>
         <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={24} /><span>담은 곳</span></a>
       </nav>
       {/* PC 세로 메뉴 아래쪽: 찾기·소개(글자 크기는 2026-12-02부터 바닥글) */}
@@ -198,6 +201,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
       <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
+      <a href="/apply/" aria-current={isApply ? 'page' : undefined}><Icon name="apply" size={22} /><span>임대·청약</span></a>
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>
     </nav>
     <SearchSheet tool={tool} />

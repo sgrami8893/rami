@@ -87,6 +87,15 @@ export async function flagged(db: D1Like, now = Date.now()) {
 export const json = (status: number, body: Record<string, unknown>, cache = 'no-store') =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
 
+/** 운영자 키 비교. 글자를 하나씩 끝까지 견줘서(앞에서 틀린 데서 바로 멈추지 않게) 걸린 시간으로 키를 짐작하지 못하게 한다 */
+export const sameKey = (given: string | null, real: string | undefined) => {
+  if (!real || !given) return false;
+  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(real);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) d |= (a[i] ?? 0) ^ b[i];
+  return d === 0;
+};
+
 /** 같은 사이트에서 보낸 요청만 */
 export const sameOrigin = (req: Request) => { const o = req.headers.get('origin'); try { return !o || new URL(o).host === new URL(req.url).host; } catch { return false; } };
 

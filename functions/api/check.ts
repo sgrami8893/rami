@@ -3,7 +3,7 @@
 // POST /api/check {p, k:'pharmacy'|'toilet'|..., a, t}  → 그날 개수 +1
 // GET  /api/check?list=1 (헤더 x-kk-key: CHECK_ADMIN_KEY) → 운영자용 '확인 필요' 목록(자료 고칠 때)
 // 저장은 장소·날짜별 개수만. 누가 눌렀는지는 남기지 않는다.
-import { CHECK_KEYS, PLACE_KINDS, isPlace, addCheck, readCheck, flagged, json, sameOrigin, human, readBody, type D1Like } from '../lib/participate.ts';
+import { CHECK_KEYS, PLACE_KINDS, isPlace, addCheck, readCheck, flagged, json, sameOrigin, sameKey, human, readBody, type D1Like } from '../lib/participate.ts';
 
 interface Env { KK_DB?: D1Like; TURNSTILE_SECRET_KEY?: string; TURNSTILE_VERIFY_URL?: string; CHECK_ADMIN_KEY?: string }
 type Ctx = { request: Request; env: Env };
@@ -12,8 +12,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   if (!env.KK_DB) return json(503, { ok: false, error: 'not_configured' });
   const u = new URL(request.url);
   if (u.searchParams.get('list')) {
-    const key = request.headers.get('x-kk-key') ?? '';
-    if (!env.CHECK_ADMIN_KEY || key !== env.CHECK_ADMIN_KEY) return json(403, { ok: false, error: 'forbidden' });
+    if (!sameKey(request.headers.get('x-kk-key'), env.CHECK_ADMIN_KEY)) return json(403, { ok: false, error: 'forbidden' });
     return json(200, { ok: true, list: await flagged(env.KK_DB) });
   }
   const p = u.searchParams.get('p');

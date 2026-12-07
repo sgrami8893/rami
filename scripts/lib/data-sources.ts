@@ -236,6 +236,13 @@ export const SOURCES: Source[] = [
     asOf: (c) => d10(c.json('src/data/pubrent.json')?.at),
   },
   {
+    id: 'apply', name: '청약(분양) 접수 전·접수 중 공고(임대·청약 화면)',
+    files: ['src/data/apply.json'],
+    origin: '한국부동산원 청약홈 분양정보 조회 서비스(15098547), 키 DATA_GO_KR_KEY', cycle: '수시(공고는 매일)',
+    mode: 'auto', how: 'pubrent-data.yml 매일 01:57(공공임대와 함께, scripts/fetch-apply.ts). 좌표는 공급 위치 주소 → 실거래 건물 좌표, 없으면 법정동 가운데', maxAgeDays: 4,
+    asOf: (c) => d10(c.json('src/data/apply.json')?.at),
+  },
+  {
     id: 'holidays', name: '공휴일(영업 중 표시)',
     files: ['src/data/holidays.json'],
     origin: '한국천문연구원 특일 정보 API(공공데이터포털 15012690)', cycle: '연 1회(6월 월력요항) + 임시공휴일 수시',
