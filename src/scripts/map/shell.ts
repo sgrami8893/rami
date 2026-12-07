@@ -155,7 +155,7 @@ function setup() {
 
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
-    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : await import('./pins.ts');
+    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : kind === 'apply' ? await import('./apply.ts') : await import('./pins.ts');
     const l = await mod.mount(ctx);
     layer = l;
     // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.

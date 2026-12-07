@@ -21,9 +21,9 @@ export function parseApplyAddr(raw: string): ApplyAddr | null {
   if (!m) return null;
   const sgg = m[1], tail = m[2];
   // 법정동(읍·면 뒤 리는 리를 동으로): '아현동 699-1', '화도읍 묵현리 12', 도로명이면 괄호 안 '(아현동)'
-  const jm = tail.match(/(?:\S+[읍면]\s+)?(\S+?[동리가])\s+(산\s*)?(\d+)(?:-(\d+))?/) ;
+  const jm = tail.match(/([가-힣]+[0-9]*[동리가])\s*,?\s+(?:[가-힣]+[동리가]\s+)?(산\s*)?(\d+)(?:-(\d+))?/);
   if (jm && !/[로길]$/.test(jm[1])) return { sido, sgg, dong: jm[1], san: !!jm[2], bon: Number(jm[3]), bu: Number(jm[4] ?? 0) };
-  const pm = tail.match(/\(([^)]*?[동리가])(?:[,\s][^)]*)?\)/) ?? tail.match(/(?:^|\s)(\S+?[동리가])(?:\s|$)/);
+  const pm = tail.match(/\(([가-힣]+[0-9]*[동리가])(?:[,\s][^)]*)?\)/) ?? tail.match(/(?:^|\s)([가-힣]+[0-9]*[동리가])(?:[,\s]|$)/);
   if (pm && !/[로길]$/.test(pm[1])) return { sido, sgg, dong: pm[1], san: false, bon: 0, bu: 0 };
   return null;
 }
@@ -47,7 +47,7 @@ export function applyGeo(find: (pnu: string) => [number, number] | null) {
       if (!a) return null;
       const f = fileOf(a);
       for (const file of f ? [f] : []) {
-        const p = props(file).find((x) => x.k === a.dong);
+        const p = props(file).find((x) => x.k === a.dong || x.k.endsWith(` ${a.dong}`)); // 읍·면 아래 리는 '양지읍 양지리'처럼 적혀 있다
         if (!p) continue;
         if (a.bon) {
           const pnu = `${p.c}00${a.san ? '2' : '1'}${String(a.bon).padStart(4, '0')}${String(a.bu).padStart(4, '0')}`;
