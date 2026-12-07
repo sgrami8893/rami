@@ -345,6 +345,35 @@ export async function createMap(canvas: HTMLElement) {
       if (!soft || reduced()) { g.remove(); return; }
       g.style.transition = 'opacity .12s linear'; g.style.opacity = '0'; window.setTimeout(() => g.remove(), 140);
     };
+    // 날아가기·바로 옮기기에서도 하얗게 비지 않게(2026-12-07 사용자 '핀이랑 지도도 아직 깜빡이는 곳들'): 값 핀을 눌러 날아가거나 다른 단계로 바로 옮기면
+    // 네이버 단계를 바꾸는 순간 옛 그림이 지워지고 새 그림이 올 때까지 지도 전체가 하얬다(정수 단계를 지날 때마다 한 번씩, 미리보기에서 20~50ms·느린 망에선 더 길게).
+    // → 단계를 바꾸기 직전 그림을 복사해 위에 얹어 Leaflet 화면을 따라 움직이고, 새 그림이 다 오면(tilesloaded) 옅게 치운다. 날아가는 동안엔 단계마다 새 복사본으로 갈아 끼운다
+    let hold: { el: HTMLElement; bz: number; bc: Leaflet.LatLng; t: number } | null = null;
+    const dropHold = (soft = false) => {
+      const h = hold; if (!h) return; hold = null; clearTimeout(h.t);
+      if (!soft || reduced()) { h.el.remove(); return; }
+      h.el.style.transition = 'opacity .12s linear'; h.el.style.opacity = '0'; window.setTimeout(() => h.el.remove(), 140);
+    };
+    const cloneBase = () => {
+      const g = under.cloneNode(true) as HTMLElement;
+      g.classList.add('kk-naver-ghost'); g.style.transition = 'none';
+      // 복사본 안 NAVER 로고·저작권 글씨는 뺀다(축소 때 줄어드는 복사본을 따라 두 번째 로고가 지도 가운데 떠 보였음, 2026-12-03). 진짜 로고는 아래 판에 그대로
+      for (const el of [...g.querySelectorAll<HTMLElement>('a, div, span')]) if (el.tagName === 'A' || (el.childElementCount <= 2 && /NAVER|©/.test(el.textContent ?? '') && (el.textContent ?? '').length < 80)) el.remove();
+      return g;
+    };
+    /** 네이버 단계를 바꾸기 직전에 부른다: 지금 그림을 붙들어 둔다 */
+    const snap = () => {
+      if (ghost) return; // 확대 버튼·휠 움직임은 따로 복사본을 쓴다
+      const c = map.getCenter(), z = map.getZoom();
+      // 이미 붙든 그림이 있으면: 아래 판이 그사이 다 그려졌을 때만 새 그림으로 갈아 끼운다(덜 그려진 판을 베끼면 빈 칸을 베낀다)
+      if (hold) { if (!holdFresh) return; dropHold(); }
+      const el = cloneBase(); under.after(el);
+      const h = { el, bz: nz, bc: nc, t: window.setTimeout(() => { if (hold === h) dropHold(true); }, 2500) };
+      hold = h; holdFresh = false; fitEl(el, c, z, h.bz, h.bc);
+    };
+    let holdFresh = true, moving = false;
+    N.Event.addListener(nm, 'tilesloaded', () => { holdFresh = true; if (hold && !moving) dropHold(true); });
+    const fitHold = (c: Leaflet.LatLng, z: number) => { if (hold) fitEl(hold.el, c, z, hold.bz, hold.bc); };
     // 멈췄을 때: 네이버를 Leaflet과 같은 단계·가운데로 두고 CSS는 뺀다
     const settle = () => {
       if (canvas.dataset.base !== 'naver') return;
@@ -352,9 +381,11 @@ export async function createMap(canvas: HTMLElement) {
       if (toInt()) return; // 소수 단계로 멈췄으면(화면이 setView로 직접 정함) 정수로 맞추고 그 뒤 zoomend에서 다시
       const c = map.getCenter(), z = Math.round(map.getZoom());
       under.style.transition = '';
+      if (z !== nz) snap();
       nz = z; nc = c;
       nm.setZoom(z, false); nm.setCenter(new N.LatLng(c.lat, c.lng));
-      fit(c, map.getZoom());
+      fit(c, map.getZoom()); fitHold(c, map.getZoom());
+      moving = false; if (hold && holdFresh) dropHold(true);
     };
     const follow = () => {
       if (anim || canvas.dataset.base !== 'naver') return;
@@ -362,9 +393,10 @@ export async function createMap(canvas: HTMLElement) {
       if (Math.abs(z - nz) < 1e-6) { nc = c; nm.setCenter(new N.LatLng(c.lat, c.lng)); under.style.transform = ''; } // 끌기: 그대로 따라감
       else { // 두 손가락 확대·날아가기 중: 네이버 단계를 아래 정수로 따라가 판은 1~2배만 늘인다(흐림·빈 칸 방지)
         const fz = Math.floor(z + 1e-6);
-        if (fz !== nz) { nz = fz; nc = c; nm.setZoom(fz, false); nm.setCenter(new N.LatLng(c.lat, c.lng)); }
+        if (fz !== nz) { moving = true; snap(); nz = fz; nc = c; nm.setZoom(fz, false); nm.setCenter(new N.LatLng(c.lat, c.lng)); }
         fit(c, z);
       }
+      fitHold(c, z);
     };
     onRaw('move zoom', follow);
     // 확대 움직임(버튼·휠·두 번 누르기): Leaflet과 같은 시간·곡선으로 판을 늘인다
@@ -373,13 +405,10 @@ export async function createMap(canvas: HTMLElement) {
       if (canvas.dataset.base !== 'naver') return;
       anim = true;
       const tz = Math.round(e.zoom);
-      if (tz === nz || Math.abs(e.zoom - tz) > 1e-6) { dropGhost(); under.style.transition = EASE; fit(e.center, e.zoom); return; }
+      if (tz === nz || Math.abs(e.zoom - tz) > 1e-6) { dropGhost(); dropHold(); under.style.transition = EASE; fit(e.center, e.zoom); return; }
       // 1) 지금 그림 복사본을 위에 띄워 Leaflet과 같이 움직인다
-      dropGhost();
-      const g = under.cloneNode(true) as HTMLElement;
-      g.classList.add('kk-naver-ghost'); g.style.transition = 'none';
-      // 복사본 안 NAVER 로고·저작권 글씨는 뺀다(축소 때 줄어드는 복사본을 따라 두 번째 로고가 지도 가운데 떠 보였음, 2026-12-03). 진짜 로고는 아래 판에 그대로
-      for (const el of [...g.querySelectorAll<HTMLElement>('a, div, span')]) if (el.tagName === 'A' || (el.childElementCount <= 2 && /NAVER|©/.test(el.textContent ?? '') && (el.textContent ?? '').length < 80)) el.remove();
+      dropGhost(); dropHold();
+      const g = cloneBase();
       under.after(g); ghost = g;
       const oz = nz, oc = nc, c0 = map.getCenter(), z0 = map.getZoom();
       fitEl(g, c0, z0, oz, oc);
