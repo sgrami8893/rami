@@ -61,10 +61,10 @@ let menuMem: string | null = null; // 내 위치에서 온 자리는 저장소 �
 // 메뉴(PC 왼쪽 세로 메뉴·폰 아래 메뉴)를 누르는 순간의 지도 자리를 적어 둔다. 새 화면 지도가 뜨면 위에서 이어 붙인다
 if (!(window as unknown as { __kkMenuView?: 1 }).__kkMenuView) { (window as unknown as { __kkMenuView?: 1 }).__kkMenuView = 1;
   // 2026-12-04 설계도 3-10 #10: 본문 링크(동 화면 '재계약·사면' 줄, 목록 줄 등)로 지도 화면끼리 옮길 때도 적는다(soft). 이건 새 화면이 같은 지역일 때만 이어 받는다
-  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href], #main a[href]'); const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
+  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href], #main a[href], .kd-mseg a[href], .v-lchips a[href]'); /* 지도 위 칩 줄(묶음·층 칩)로 옮길 때도 보던 자리를 이어 간다: 칩을 누를 때마다 지도가 수도권 전체로 튀며 번쩍였다(2026-12-07) */ const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
     if (!a || !m || !m.getContainer().isConnected) return; const c = m.getCenter();
     const u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
-    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: u.pathname, soft: !a.closest('.v-tools, .v-tab') });
+    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: u.pathname, soft: !a.closest('.v-tools, .v-tab, .kd-mseg, .v-lchips') });
     // 내 위치로 옮긴 자리면 기기 저장소에 남기지 않고 이 탭 메모리로만 넘긴다(geo-hold.ts)
     if (meHeld()) { menuMem = v; return; }
     try { sessionStorage.setItem(MENU_VIEW, v); } catch { /* 없음 */ } }, true); }
@@ -156,7 +156,19 @@ function setup() {
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
     const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : await import('./pins.ts');
-    const l = await mod.mount(ctx);
+    // 지도를 그대로 둔 채 옮겨 왔고(메뉴·칩 줄) 보던 자리를 이어 갈 거면, 새 화면이 뜨는 동안 지도 자리를 잠근다(2026-12-07 사용자 '화면들 깜빡이는 게 너무 싫은데').
+    // 안 잠그면 새 화면이 먼저 자기 자리(수도권 전체 등)로 튀었다가 0.7초 뒤 보던 자리로 돌아와 지도가 두 번 번쩍였다. 아래에서 자리를 이어 붙일 때 푼다
+    let unlock: (() => void) | null = null;
+    try { const v = JSON.parse(menuMem ?? sessionStorage.getItem(MENU_VIEW) ?? 'null') as { z: number; t: number; to: string; soft?: boolean } | null;
+      const m = (window as unknown as { kkMap?: Record<string, unknown> & { getContainer: () => HTMLElement } }).kkMap;
+      if (v && m && m.getContainer() === canvas && !v.soft && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname) && !(kind === 'explore' && v.z < 12)) {
+        const names = ['setView', 'fitBounds', 'flyTo', 'flyToBounds', 'panTo', 'setZoom'];
+        for (const n of names) m[n] = () => m;
+        unlock = () => { for (const n of names) delete m[n]; unlock = null; };
+      }
+    } catch { /* 저장소를 못 쓰면 잠그지 않음 */ }
+    let l: Layer;
+    try { l = await mod.mount(ctx); } catch (e) { unlock?.(); throw e; }
     layer = l;
     // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.
     // 담은 곳(담은 것을 한눈에)·동네 찾기(수도권에서 고르는 화면)는 그 화면이 정한 자리를 쓴다
@@ -166,8 +178,10 @@ function setup() {
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getBounds: () => { contains: (p: [number, number]) => boolean } } }).kkMap;
       // 메뉴로 옮기면 담은 곳·동네 찾기 빼고 늘, 본문 링크로 옮기면 새 화면이 맞춘 범위 안에 보던 자리가 있을 때만(같은 지역)
       const ok = v && m && Date.now() - v.t < 30000 && v.to === location.pathname && (v.soft ? !/^\/(my|kok)\/$/.test(location.pathname) && m.getBounds().contains([v.lat, v.lng]) : !/^\/(my|kok)\//.test(location.pathname));
-      if (v && m && ok) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
+      // 첫 화면은 동 이름표가 보이는 줌(12)보다 멀리서 온 자리는 이어 받지 않는다: 집값 수도권 전체(줌 9)에서 '동네'를 누르면 이름표 하나 없는 빈 지도가 됐다(2026-12-07)
+      if (v && m && ok && !(kind === 'explore' && v.z < 12)) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { unlock?.(); go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
     } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }
+    if (unlock) setTimeout(() => unlock?.(), 800); // 이어 붙이기가 빠진 경우에도 잠금은 꼭 푼다
     try {
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getCenter: () => { lat: number; lng: number }; getZoom: () => number; on: (e: string, f: () => void) => void; off: (e: string, f: () => void) => void } }).kkMap;
       const bv = isBackNav() ? JSON.parse(sessionStorage.getItem(BACK_VIEW + location.pathname) ?? 'null') as BackView | null : null;

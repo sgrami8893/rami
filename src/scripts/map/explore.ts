@@ -410,6 +410,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     hover() {},
     resize() { place(); map.invalidateSize(); void draw(); },
     me(pt) { showMe(pt.lat, pt.lng); me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); ctl.remove(); card.remove(); wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
+    destroy() { ac.abort(); ctl.remove(); card.remove(); layBox.remove(); /* 칩 줄도 같이 치운다: 메뉴로 지도를 그대로 둔 채 옮기면 첫 화면 칩 줄이 다른 화면 지도에 남았다(2026-12-07) */ wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
   };
 }

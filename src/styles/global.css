@@ -3762,3 +3762,7 @@ html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gback,
 html:root:root:root body #main .v-lchips > a.lc-back { width: 36px; min-width: 36px; padding: 0; font-size: 20px; font-weight: 600; color: var(--color-ink-3); }
 html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gname,
 html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0 2px; margin-right: 4px; border-right: 1px solid var(--color-line); font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); line-height: 36px; white-space: nowrap; }
+
+/* 지도 없는 화면(집 공부·소개 등)으로 오갈 때는 페이지를 통째로 다시 읽는다. 그때 흰 화면이 번쩍하지 않고 앞 화면에서 부드럽게 넘어가게 한다
+   (2026-12-07 사용자 '화면들 깜빡이는 게 너무 싫은데'). 지원하는 브라우저(크롬·엣지·사파리 18.2+)에서만 켜지고, 나머지는 전과 같다 */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-group(root) { animation-duration: .16s; } }

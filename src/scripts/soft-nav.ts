@@ -23,7 +23,7 @@ export const setView = (v: { lat: number; lng: number; zoom: number } | null) =>
 
 // 도구가 다르면(주차장 ↔ 무인발급기) 같은 핀 지도라도 새로 그린다(다른 지역 핀 목록이 도구마다 다름)
 const kindOf = (doc: Document) => { const c = doc.querySelector('#map-pane .map-canvas') as HTMLElement | null; const k = c?.dataset.kind || (doc.querySelector('#map-pane') ? 'pins' : ''); return k === 'pins' && c?.dataset.tool ? `pins:${c.dataset.tool}` : k; };
-const PATHS = /^\/($|rent\/|parking\/|pharmacy\/|clinic\/|sports\/|toilet\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동. 약국·병원·체육관·화장실도 같은 지도 위에서 바꿈(2026-12-04 사용자 "핀 바꿨다고 화면 안 깜빡이게")
+const PATHS = /^\/($|rent\/|parking\/|pharmacy\/|clinic\/|sports\/|toilet\/|childcare\/|kok\/|my\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동. 약국·병원·체육관·화장실도 같은 지도 위에서 바꿈(2026-12-04 사용자 "핀 바꿨다고 화면 안 깜빡이게")
 
 async function load(url: URL): Promise<Document | null> {
   const k = keyOf(url);
@@ -178,11 +178,12 @@ export function initSoftNav() {
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
-    if (a && !a.target && !a.hasAttribute('download') && a.closest('header, footer')) { const u = new URL(a.href, location.href); if (u.origin === location.origin && !(u.pathname === location.pathname && u.hash)) leavingAt = Date.now(); return; }
-    if (!a || a.target || a.hasAttribute('download') || a.closest('header, footer')) return;
+    if (!a || a.target || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin || (url.hash && keyOf(url) === current)) return;
-    if (!PATHS.test(url.pathname)) return;
+    // 메뉴(PC 왼쪽 세로 메뉴·폰 아래 메뉴)도 지도 화면끼리는 지도를 그대로 두고 판만 바꾼다(2026-12-07 사용자 '화면들 깜빡이는 게 너무 싫은데').
+    // 지도 없는 화면(집 공부·소개 등)으로 가는 링크만 통째로 다시 연다
+    if (!PATHS.test(url.pathname)) { if (a.closest('header, footer') && !(url.pathname === location.pathname && url.hash)) leavingAt = Date.now(); return; }
     e.preventDefault();
     if (keyOf(url) === current) return;
     depth++;
