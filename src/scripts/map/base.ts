@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { toast } from '../ui/toast.ts';
 import glCss from 'maplibre-gl/dist/maplibre-gl.css?url'; // 예비 지도 쓸 때만 <link>로 붙인다
-import { arm, mountMotion } from './motion.ts';
+import { arm, mountMotion, popNow, stopPop } from './motion.ts';
 import { holdFromMe, releaseByUser } from '../geo-hold.ts';
 
 export type Cfg = { url: string; attribution: string; maxZoom: number };
@@ -88,12 +88,20 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
     const mo = new MutationObserver(() => { muts++; lastMut = performance.now(); }); mo.observe(pane, { childList: true });
     const end = () => {
       if (done) return; done = true; clearInterval(iv); mo.disconnect(); holdOf(c).__hold = null;
-      const off = () => { grp.remove(); gp.style.transition = ''; gp.style.opacity = ''; pane.style.transition = ''; };
-      if (still || !c.isConnected) { pane.style.opacity = ''; off(); return; }
-      // 새 핀이 먼저 또렷해지고 옛 그림이 조금 늦게 빠진다: 그대로인 핀은 흐려지지 않고, 달라진 핀만 스르르 바뀐다
-      pane.style.transition = `opacity ${faded ? '.22s' : '.14s'} ease-out`; pane.style.opacity = '';
-      if (!faded) { gp.style.transition = 'opacity .18s ease-in .08s'; gp.style.opacity = '0'; }
-      setTimeout(off, 320);
+      const off = () => { grp.remove(); gp.style.transition = ''; gp.style.opacity = ''; };
+      pane.style.transition = ''; pane.style.opacity = '';
+      if (still || !c.isConnected) { off(); return; }
+      // 맞바꾸기: 자리·모양이 그대로인 핀은 가만히 두고(옛 그림만 바로 치움), 없어진 핀은 살짝 작아지며 사라지고, 새로 생긴 핀만 가운데부터 차례로 톡 나타난다
+      const fresh = [...pane.children] as HTMLElement[];
+      for (const el of fresh) stopPop(el);
+      const keyOf = (el: HTMLElement) => { const k = (el.firstElementChild ?? el) as HTMLElement, r = k.getBoundingClientRect(); return `${Math.round(r.left / 3)},${Math.round(r.top / 3)}|${k.className}|${el.textContent}`; };
+      const old = new Map<string, HTMLElement>();
+      if (!faded) for (const s of shots) old.set(keyOf(s.el), s.el);
+      const born: HTMLElement[] = [];
+      for (const el of fresh) { const g = old.get(keyOf(el)); if (g) { old.delete(keyOf(el)); g.remove(); } else born.push(el); }
+      for (const g of old.values()) g.classList.add('kk-bye');
+      popNow(map, born);
+      setTimeout(off, 240);
     };
     const iv = setInterval(() => {
       const now = performance.now();
