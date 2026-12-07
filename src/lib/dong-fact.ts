@@ -2,6 +2,8 @@
 // 이미 가진 자료로 그 동만 두드러지는 사실 하나. 아무것도 안 눌러도 보이고, 옆 동 사실이 붙어 다음 동이 궁금하게.
 // 지킬 선: 판정·추천 말 없음(좋다·나쁘다·살기 좋은), 사실 숫자만. 모든 동에 같은 규칙, 두드러진 게 없으면 줄을 빼고 억지로 채우지 않는다.
 // 집값은 쓰지 않는다(전월세 값은 전월세 메뉴에서만). 응급실·밤 병원은 '하루' 카드와 겹쳐 뺐다. 오르막처럼 나쁜 점으로 읽히는 것도 안 쓴다.
+// 어디나 있는 것(카페처럼 수도권 사람 75% 넘게가 걸어서 10분 안인 종류)은 후보에서 뺀다(2026-12-07 사용자 전체 점검 결정 3번 추천대로,
+// 첫 화면 이름표 home-traits.ts와 같은 기준 src/lib/common.ts. 전: 망원동 '걸어서 5분 안에 카페가 47곳').
 // 고르는 순서: ① 수도권 동 가운데 위 6% 안(드문 순) → '수도권 동 N곳만' ② 아니면 시·군·구에서 혼자 1등 ③ 아니면 같은 이름 동.
 // 시안·전체 목록: /mnt/project-files/dong-fact/
 import sub from '../data/subway.json' with { type: 'json' };
@@ -15,6 +17,8 @@ import { HUBS, hubRows } from './commute-hubs.ts';
 import { SPORT } from './life-places.ts';
 import { lifeOf } from './life.ts';
 import { walkMin } from '../../scripts/lib/tour.ts';
+import { shopsNear } from './shops.ts';
+import { isCommon } from './common.ts';
 
 export type DongFact = { v: string; s: string; k: string };
 
@@ -34,6 +38,8 @@ type Row = {
   last: number | null; lastSt: string; lines: string[]; water: string[]; lib: number; hubs: number; sport: number;
   cafe: number; vet: number; pop: number | null; young: number | null; kids: number | null;
   waterMin: [string, number] | null; parkMin: [string, number] | null;
+  /** 가게 종류마다 가장 가까운 곳까지 걸어서 분(흔함 판정용, shopsNear와 같은 값) */
+  near?: Record<string, number | null>;
 };
 
 // 가게 칸 나누기(0.01도)
@@ -67,17 +73,20 @@ function rowOf(a: (typeof KOK_PAGES)[number], hubSets: Set<string>[]): Row | nul
     vet: sh.filter((x) => x.k === 'vet' && x.min <= 10).length,
     pop: life?.pop ?? null, young: big ? life?.young ?? null : null, kids: big ? life?.kids ?? null : null,
     waterMin: wm ? [clean(wm.n), wm.min] : null, parkMin: pm ? [clean(pm.n), pm.min] : null,
+    near: Object.fromEntries(shopsNear(c).filter((x) => x.k === 'cafe' || x.k === 'vet').map((x) => [x.k, x.min])),
   };
 }
 
 type Metric = {
   k: string; big: boolean; get: (r: Row) => number | null; min?: number;
+  /** 가게 종류(shops.ts 열쇠). 흔한 종류면 이 사실은 쓰지 않는다 */
+  kind?: string;
   /** 수도권에서 드물 때 [큰 글, 작은 글]. n = 이만큼인 동 수(자기 포함) */
   all?: (r: Row, n: number, N: number) => [string, string];
   /** 시·군·구 1등일 때 */
   sg: (r: Row, m: number) => [string, string];
 };
-const M: Metric[] = [
+const ALL: Metric[] = [
   { k: 'last', big: true, get: (r) => r.last,
     all: (r, n, N) => [`평일 막차가 ${clock(r.last!)}에 ${r.lastSt}역에서 떠나요`, n <= 1 ? '수도권 동 가운데 가장 늦어요' : `수도권 ${nf(N)}개 동 가운데 이보다 늦은 동은 ${n - 1}곳이에요`],
     sg: (r, m) => [`${r.sg} ${m}개 동 가운데 평일 막차가 가장 늦어요`, `${clock(r.last!)} · ${r.lastSt}역`] },
@@ -96,10 +105,10 @@ const M: Metric[] = [
   { k: 'sport', big: true, get: (r) => r.sport, min: 1,
     all: (r, n, N) => [`1km 안에 공공 체육시설이 ${r.sport}곳 있어요`, `수도권 ${nf(N)}개 동 가운데 ${n}곳만 그래요`],
     sg: (r, m) => [`${r.sg} ${m}개 동 가운데 1km 안 공공 체육시설이 가장 많아요`, `${r.sport}곳`] },
-  { k: 'cafe', big: true, get: (r) => r.cafe, min: 1,
+  { k: 'cafe', kind: 'cafe', big: true, get: (r) => r.cafe, min: 1,
     all: (r, n, N) => [`걸어서 5분 안에 카페가 ${r.cafe}곳 있어요`, `수도권 ${nf(N)}개 동 가운데 ${n}곳만 그래요`],
     sg: (r, m) => [`${r.sg} ${m}개 동 가운데 걸어서 5분 안 카페가 가장 많아요`, `${r.cafe}곳`] },
-  { k: 'vet', big: true, get: (r) => r.vet, min: 1,
+  { k: 'vet', kind: 'vet', big: true, get: (r) => r.vet, min: 1,
     all: (r, n, N) => [`걸어서 10분 안에 동물병원이 ${r.vet}곳 있어요`, `수도권 ${nf(N)}개 동 가운데 ${n}곳만 그래요`],
     sg: (r, m) => [`${r.sg} ${m}개 동 가운데 걸어서 10분 안 동물병원이 가장 많아요`, `${r.vet}곳`] },
   { k: 'young', big: true, get: (r) => r.young,
@@ -118,9 +127,16 @@ const M: Metric[] = [
     sg: (r, m) => [`${r.sg} ${m}개 동 가운데 공원이 가장 가까워요`, `${r.parkMin![0]}까지 걸어서 ${r.parkMin![1]}분`] },
 ];
 
+/** 흔한 가게 종류의 사실은 빼고 남은 목록(동마다 가장 가까운 곳 분 · 사는 사람 수로 판정) */
+export function commonOff(rows: Row[]): Metric[] {
+  const off = new Set(ALL.filter((m) => m.kind && isCommon(rows.map((r) => [r.near?.[m.kind!] ?? null, r.pop ?? 0]))).map((m) => m.kind!));
+  return ALL.filter((m) => !m.kind || !off.has(m.kind));
+}
+
 /** 순수 계산(테스트용): 동 줄들 → 동 코드마다 사실 하나 */
 export function pickFacts(rows: Row[]): Map<string, DongFact> {
   const N = rows.length, out = new Map<string, DongFact>();
+  const M = commonOff(rows);
   const vals = new Map(M.map((m) => [m.k, rows.map((r) => m.get(r)).filter((v): v is number => v != null && v >= (m.min ?? 0) && (m.big ? v > 0 : true))]));
   const bySg = new Map<string, Row[]>();
   for (const r of rows) { const k = `${r.sido}|${r.sg}`; (bySg.get(k) ?? bySg.set(k, []).get(k)!).push(r); }

@@ -160,7 +160,7 @@ function todayMine(root: HTMLElement) {
     const now = kstNow(), day = todayKey(now);
     const t = box.querySelector('[data-today-t]'); if (t) t.textContent = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date());
     const last = box.querySelector<HTMLElement>('[data-today-last]');
-    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; const b2 = last.querySelector('.v2 b'); if (b2) b2.textContent = (day !== 'weekday' && last.dataset.hol2 ? last.dataset.hol2 : last.dataset.wk2) ?? ''; (last.querySelector('[data-l]') ?? last.querySelector('.l'))!.textContent = hol ? '오늘 막차(휴일 시간표)' : '오늘 막차'; }
+    if (last) { const hol = day !== 'weekday' && last.dataset.hol; last.querySelector('b')!.textContent = (hol || last.dataset.wk) ?? ''; const b2 = last.querySelector('.v2 b'); if (b2) b2.textContent = (day !== 'weekday' && last.dataset.hol2 ? last.dataset.hol2 : last.dataset.wk2) ?? ''; (last.querySelector('[data-l]') ?? last.querySelector('.l'))!.textContent = hol ? '오늘 집 앞 역 막차(휴일 시간표)' : '오늘 집 앞 역 막차'; }
     const le = box.querySelector<HTMLElement>('[data-today-lease] .v'), lend = getLease();
     if (le && lend) { const p = leasePlan(lend, new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)); le.textContent = p.phase === 'window' ? `지금 '2년 더' 말할 수 있는 기간 · ${dot(p.close)}까지` : p.phase === 'before' ? `만기 ${dot(p.end)} · ${dot(p.open)}부터 '2년 더' 말할 수 있어요` : p.phase === 'quiet' ? `만기 ${dot(p.end)} · 약 ${p.monthsLeft}달 남았어요` : `만기 ${dot(p.end)} 지났어요`; }
     const ph = box.querySelector<HTMLElement>('[data-today-ph]');

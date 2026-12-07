@@ -19,7 +19,7 @@ type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (numb
 type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Place = { n: string; sub: string; ll: [number, number]; id: string };
 type Commute = { txt: string; sort: number; aria: string };
-type CmpD = { y: number | null; k: number | null; lt: [number, string, string, string?] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[]; ph: string | null };
+type CmpD = { y: number | null; k: number | null; lt: [number, string, string, string, (number | null)?, (string | null)?] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[] };
 
 const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 13, /* 동 카드가 보이는 확대(base.ts DONG_CARD_Z와 같게) */ CAND_KEY = 'dnkk:kok:cand:v1';
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
@@ -497,7 +497,7 @@ function mount(root: HTMLElement) {
   let lateAsk = false, late: Late | null = null, lateKey = '', lateMap: Map<number, { min: number; st: string }> | null = null, lateRoute: ReturnType<typeof fromPlace> | null = null;
   const lateOf = (r: Row): { min: number; st: string } | null | undefined => {
     if (!place || st.by === 'c') return null;
-    if (!sub || !late) { if (sub && !late && !lateAsk) lateAsk = true, void loadLate().then((x) => { late = x; if (document.getElementById('kok') === root && st.step === 'list') renderList(); }).catch(() => {}); return undefined; }
+    if (!sub || !late) { if (sub && !late && !lateAsk) lateAsk = true, void loadLate().then((x) => { late = x; if (document.getElementById('kok') !== root) return; if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand(); }).catch(() => {}); return undefined; }
     const key = place.ll.join(',');
     if (key !== lateKey) { lateKey = key; lateMap = lastFrom(sub, late, place.ll); lateRoute = fromPlace(sub, place.ll); }
     if (!r[9]) return null;
@@ -625,7 +625,7 @@ function mount(root: HTMLElement) {
     const lab: Record<string, string> = {};
     // ①이 막차 늦게면 지도 이름표도 막차 시각(2026-12-03 사용자 '지도 이름표도 막차 시각으로'), 아니면 출퇴근 분
     const byLate = priOn()[0] === 'l';
-    if (place) for (const r of okAll) { if (byLate) { const x = lateOf(r); if (x) lab[r[0]] = `막차 ${clock(x.min).replace(/^밤 /, '')}`; continue; } const c = commuteOf(r); if (c) lab[r[0]] = labOf(c); }
+    if (place) for (const r of okAll) { if (byLate) { const x = lateOf(r); if (x) lab[r[0]] = `막차 ${clock(x.min)}`; continue; } const c = commuteOf(r); if (c) lab[r[0]] = labOf(c); }
     last().info = { lab: place ? lab : null, top: top.map((r) => r[0]), dest: place ? { ll: place.ll, n: place.n } : null, dest2: place2 ? { ll: place2.ll, n: place2.n } : null, pts: Object.fromEntries(top.filter((r) => r[9]).map((r) => [r[0], [r[9]![0], r[9]![1], r[1]]])) };
     document.dispatchEvent(new CustomEvent('kok:info', { detail: last().info }));
     // 막차 늦게가 ①이면 1~3등이 회사에서 멀 수 있다: 회사와 1~3등이 다 보이게(한 번만)
@@ -705,14 +705,15 @@ function mount(root: HTMLElement) {
     if (place) L.push({ k: 'commute', g: '역·출퇴근', l: `${place.n}${place2 ? `·${place2.n}` : ''}까지`, map: true, f: (r) => { const c = commuteOf(r); if (!c) return { t: '–' }; const t = c.txt.replace(/<[^>]+>/g, ''); return { t: t.replace(/^(지하철|버스|버스\+지하철|자차|걸어서) /, ''), s: (t.match(/^(지하철|버스\+지하철|버스|자차|걸어서)/) ?? [''])[0], lab: t.replace(/^(지하철|버스|버스\+지하철) /, '').replace(/^걸어서 /, '걸어 ').replace(/^자차 /, ''), to: r[9] ? [place!.ll[0], place!.ll[1], place!.n, ''] : null }; } });
     L.push(
       { k: 'station', g: place ? '' : '역·출퇴근', l: '역까지 걸어서', map: true, f: (r) => { const s = stOf(r); if (!s) return { t: '–' }; const ll = stLL(s.n, r[9]); const t = s.min > WALK_ST_MAX ? `${s.km}km` : `${s.min}분`; return { t, s: s.n, lab: `역 ${t}`, to: ll ? [ll[0], ll[1], s.n, ''] : null }; } },
-      { k: 'last', g: '', l: '평일 막차', map: true, f: (r) => { const x = cmpOf(r)?.lt; if (!x) return { t: '–' }; const ll = stLL(x[1], r[9]); return { t: clock(x[0]), s: `${x[1]}역에서 ${x[2]}${x[3] ? ` ${x[3]}행` : ''}`, lab: `막차 ${clock(x[0]).replace(/^밤 /, '')}`, to: ll ? [ll[0], ll[1], `${x[1]}역`, x[2]] : null }; } },
+      // 막차 기준 하나로(2026-12-07 사용자 전체 점검 결정 2번 추천대로): 회사·학교를 넣었으면 '회사→집 막차'(동네 찾기 결과와 같은 계산) 하나만,
+      // 안 넣었으면 '집 앞 역 막차' 두 방향(○○행·○○행). 시각은 '밤 12:49' 한 모양, 숫자마다 어느 역에서인지
+      place ? { k: 'last', g: '', l: `${place.n}→집 막차`, map: true, f: (r) => { const x = lateOf(r); if (x === undefined) return { t: '계산 중' }; if (!x) return { t: '–', s: st.by === 'c' ? '자차라 안 셌어요' : '지하철 길 없음' }; const ll = stLL(x.st, place!.ll); return { t: clock(x.min), s: `${x.st}역에서 평일`, lab: `막차 ${clock(x.min)}`, to: ll ? [ll[0], ll[1], `${x.st}역`, `평일 막차 ${clock(x.min)}`] : null }; } }
+        : { k: 'last', g: '', l: '집 앞 역 막차', map: true, f: (r) => { const x = cmpOf(r)?.lt; if (!x) return { t: '–' }; const ll = stLL(x[1], r[9]); const two = x[4] != null && x[5]; return { t: `${clock(x[0])}${two ? `<br>${clock(x[4]!)}` : ''}`, s: `${x[1]}역 평일(${x[3]}행${two ? `·${x[5]}행` : ''})`, lab: `막차 ${clock(x[0])}`, to: ll ? [ll[0], ll[1], `${x[1]}역`, x[2]] : null }; } },
       { k: 'up', g: '', l: '역에서 오르막', f: (r) => { const up = lifeOf(r)?.[0]; return up == null ? { t: '–' } : { t: up < 5 ? '거의 없음' : `약 ${up}m` }; } },
-      { k: 'conv', g: '걸어서 5분 안 집 · 열 곳 중', l: '편의점', f: (r) => shareTxt(cmpOf(r)?.cv[0]) },
-      { k: 'laundry', g: '', l: '코인빨래방', f: (r) => shareTxt(cmpOf(r)?.cv[1]) },
-      { k: 'gym', g: '', l: '헬스장', f: (r) => shareTxt(cmpOf(r)?.cv[2]) },
+      // 편의점·헬스장(어디나 있는 것)·약국 '지금 여는 곳'(세 동 같은 글) 줄은 뺐다(2026-12-07 사용자 전체 점검 결정 3번 추천대로, src/lib/common.ts)
+      { k: 'laundry', g: '걸어서 5분 안 집 · 열 곳 중', l: '코인빨래방', f: (r) => shareTxt(cmpOf(r)?.cv[0]) },
       { k: 'green', g: '', l: '천·공원', map: true, f: (r) => { const x = cmpOf(r)?.g; return x ? { t: `${x[3]}분`, s: x[0], lab: `걸어서 ${x[3]}분`, to: [x[1], x[2], x[0], ''] } : { t: '15분 안 없음' }; } },
       { k: 'night', g: '밤에 아플 때', l: '밤 소아과', map: true, f: (r) => { const x = cmpOf(r)?.nt; if (!x) return { t: '5km 안 없음' }; const h = x[2] ? (x[2].includes('24시간') ? '24시간' : x[2].split(' · ')[0]) : ''; return { t: `${x[1]}km`, s: h, lab: `밤 소아과 ${x[1]}km`, to: [x[3], x[4], x[0], h] }; } },
-      { k: 'pharm', g: '', l: '약국', f: (r) => { const h = cmpOf(r)?.ph; return h ? { t: `<a href="${esc(h)}">지금 여는 곳</a>` } : { t: '–' }; } },
       { k: 'young', g: '사는 사람 · 주민등록', l: '20~30대', f: (r) => { const v = cmpOf(r)?.y; return v == null ? { t: '–' } : { t: `${Math.round(v)}%` }; } },
       { k: 'kids', g: '', l: '아이(0~9세)', f: (r) => { const v = cmpOf(r)?.k; return v == null ? { t: '–' } : { t: `${Math.round(v)}%` }; } },
       { k: 'park', g: '', l: '공영주차장', f: (r) => (r[7][0] ? { t: `${r[7][0]}곳`, s: `${r[7][1].toLocaleString('ko-KR')}면` } : { t: '없음' }) },
