@@ -64,7 +64,7 @@ function mount(root: HTMLElement) {
   const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
   const P = new URLSearchParams(location.search);
   const st = {
-    step: 'pri' as 'pri' | 'to' | 'price' | 'list' | 'cand',
+    step: 'to' as 'pri' | 'to' | 'price' | 'list' | 'cand', // 첫 화면 = 오가는 곳(2026-12-07 사용자 A안)
     pr: parsePri(P.get('pr')),
     ar: (P.get('ar') ?? '').split(',').filter((x) => /^[a-z]+\.[a-z0-9-]+$/.test(x)).slice(0, 3),
     by: (P.get('by') === 'c' ? 'c' : 's') as 's' | 'c',
@@ -158,7 +158,7 @@ function mount(root: HTMLElement) {
     if (step === 'list' && !sortPicked) st.sort = st.pr.length ? 'pri' : place ? 'near' : 'many';
     st.step = step; root.dataset.step = step;
     setUrl(); // 목록의 '동네 보기' 링크가 주소(?k=&dep=&mon=)를 그대로 붙이므로 그리기 전에(2026-12-03 버그 10: 동 화면에서 예산이 사라졌다)
-    if (fresh && step !== 'pri') ev(step);
+    if (fresh && step !== 'pri' && step !== 'to') ev(step); // 'to'는 오가는 곳(또는 관심 지역)을 고른 순간에 센다(toList)
     $$<HTMLElement>('.kok-step').forEach((s) => { s.hidden = s.dataset.step !== step; });
     if (step === 'list') {
       paintMap(); renderList();
@@ -179,7 +179,9 @@ function mount(root: HTMLElement) {
     else { setMap(null, cand); last().info = null; document.dispatchEvent(new CustomEvent('kok:info', { detail: null })); }
     if (step === 'pri') paintPri(); else priHint();
     if (step === 'to') showKeep();
-    if (step === 'price') { const b = $<HTMLButtonElement>('[data-price-back]'); const toPri = !needTo(); b.dataset.go = toPri ? 'pri' : 'to'; b.querySelector('.kok-back-t')!.textContent = toPri ? '중요한 것' : '출퇴근'; }
+    // 집값·중요한 것은 결과 위 칸에서 연다(2026-12-07 A안) → 뒤로는 결과로
+    if (step === 'price') { const b = $<HTMLButtonElement>('[data-price-back]'); b.dataset.go = st.dep ? 'list' : needTo() ? 'to' : 'list'; b.querySelector('.kok-back-t')!.textContent = st.dep ? '결과' : '출퇴근'; }
+    if (step === 'pri') $('[data-pri-back]').hidden = !st.dep;
     if (step === 'price') { press('[data-t]', (b) => b.dataset.t === st.t); setK(st.k); pressBudget(); }
     setUrl();
     const h = $(`.kok-step[data-step="${step}"]`).querySelector<HTMLElement>('h1, h2:not(.sr-only), .kok-sum-t');
@@ -192,7 +194,14 @@ function mount(root: HTMLElement) {
   // 회사·학교는 중요한 것과 상관없이 늘 묻는다(2026-12-02 사용자 '회사나 학교 안 적게 진행되는데?'). '출퇴근 없이 보기'를 누른 뒤에만 건너뛴다
   let skipTo = false;
   const needTo = () => !skipTo;
-  const afterPri = (): typeof st.step => (needTo() && !place ? 'to' : st.dep ? 'list' : 'price');
+  const afterPri = (): typeof st.step => (needTo() && !place ? 'to' : 'list');
+  // 예산을 아직 안 골랐으면 집값 화면에 눌려 있던 기본값(월세 1천만/60만, 같이 사는 사람 곳이 있으면 2천만/80만)으로 바로 결과(2026-12-07 사용자 A안)
+  const fillBudget = () => {
+    if (st.dep) return;
+    const two = root.dataset.who === 'duo';
+    if (st.k === 'j') st.dep = two ? 30000 : 20000; else { st.dep = two ? 2000 : 1000; st.mon = two ? 80 : 60; }
+  };
+  const toList = () => { if (fresh) ev('to'); fillBudget(); st.shown = PAGE; go('list'); };
   const paintPri = () => {
     $$<HTMLButtonElement>('[data-pk]').forEach((b) => {
       const i = st.pr.indexOf(b.dataset.pk as PriKey);
@@ -226,7 +235,7 @@ function mount(root: HTMLElement) {
   $('[data-pri-go]').addEventListener('click', () => {
     st.sort = st.pr.length ? 'pri' : place ? 'near' : 'many'; st.shown = PAGE;
     // 출퇴근을 뺐어도 이미 넣은 회사는 그대로 둔다(카드에 회색 한 줄로)
-    go(afterPri());
+    const n = afterPri(); if (n === 'list') fillBudget(); go(n);
   });
 
   // ── ① 출퇴근 ──
@@ -306,7 +315,7 @@ function mount(root: HTMLElement) {
     announce(second ? `같이 사는 사람이 오가는 곳을 ${eun(p.n)}로 정했어요.` : `${eun(p.n)} 출퇴근하는 곳으로 정했어요.`);
     if (duo() && !second && !place2 && st.step === 'to') { slot = 2; paintDuo(); showKeep(); setUrl(); q.focus(); return; }
     slot = 1; paintDuo();
-    go(st.dep ? 'list' : 'price');
+    toList();
   };
   const showKeep = () => {
     const b = $<HTMLButtonElement>('[data-keep]');
@@ -314,7 +323,7 @@ function mount(root: HTMLElement) {
     if (place) b.innerHTML = `<span><b>${esc(place.n)}</b>${place2 ? ` · <b>${esc(place2.n)}</b>` : ''} ${st.by === 'c' ? '자차' : '대중교통'}</span><span class="kok-cur-go">${duo() && !place2 ? '한 곳만 넣고 다음' : '이대로 다음'}</span>`;
     paintDuo();
   };
-  $('[data-keep]').addEventListener('click', () => { if (!place) return; slot = 1; skipTo = false; setCommute(); go(st.dep ? 'list' : 'price'); });
+  $('[data-keep]').addEventListener('click', () => { if (!place) return; slot = 1; skipTo = false; setCommute(); toList(); });
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
     const sb = t.closest<HTMLButtonElement>('[data-slot]'); if (sb) { slot = Number(sb.dataset.slot) as 1 | 2; paintDuo(); q.focus(); return; }
@@ -355,7 +364,7 @@ function mount(root: HTMLElement) {
     else st.ar = [...st.ar, k];
     paintArea();
   });
-  $('[data-area-go]').addEventListener('click', () => { skipTo = true; place = null; st.to = ''; place2 = null; st.to2 = ''; st.pr = st.pr.filter((x) => x !== 'c' && x !== 'l'); if (st.sort === 'near') st.sort = st.pr.length ? 'pri' : 'many'; setCommute(); go(st.dep ? 'list' : 'price'); });
+  $('[data-area-go]').addEventListener('click', () => { skipTo = true; place = null; st.to = ''; place2 = null; st.to2 = ''; st.pr = st.pr.filter((x) => x !== 'c' && x !== 'l'); if (st.sort === 'near') st.sort = st.pr.length ? 'pri' : 'many'; setCommute(); toList(); });
 
   // 출퇴근 곳이 그 동이면 '걸어서 0분' 대신 '이 동네 안'(2026-12-03 버그 29). 걸어서는 적어도 1분
   // 둘이 살아요(2026-12-03 버그 5): 함께 사는 사람의 곳(place2)도 넣으면 두 시간을 같이 적고, 줄 세우기는 두 사람 중 더 오래 걸리는 쪽으로
@@ -877,7 +886,7 @@ function mount(root: HTMLElement) {
     if (q.value) find();
     // 공유한 나란히 링크(?d=)나 새로 고침(#cand)은 결과 위에 나란히를 연다(뒤로 가면 결과)
     const wantCand = !!P.get('d') || location.hash === '#cand' || location.hash === '#cand-m';
-    if (st.dep) go('list'); else if (st.to && !wantCand) go('price'); else if (P.get('pr') && st.step === 'pri' && !wantCand) go(afterPri()); // 주소로 온 것만(자료가 오기 전에 누른 것으로 넘어가지 않게)
+    if (st.dep) go('list'); else if (st.to && !wantCand) { fillBudget(); go('list'); } else if (P.get('pr') && !wantCand) { const n = afterPri(); if (n === 'list') fillBudget(); go(n); } // 주소로 온 것만(자료가 오기 전에 누른 것으로 넘어가지 않게)
     if (wantCand) go('cand');
   }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
 }
