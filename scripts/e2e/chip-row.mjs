@@ -2,6 +2,7 @@
 // 첫 화면 → 묶음 → 장소 층 → ‹ → 다시 … 그리고 메뉴(동네 찾기·집값·담은 곳)·동 화면·브라우저 뒤로를 오가며, 걸음마다 보이는 칩 줄이 1개 이하이고 숨은 옛 줄도 안 남는지 본다. 전체 점검표 B-9.
 // 쓰는 법: npm run build && npm run preview(다른 창) → NODE_PATH=$(npm root -g) node scripts/e2e/chip-row.mjs  (BASE=주소 로 바꿀 수 있음)
 import { createRequire } from 'node:module';
+import { pickClick } from './pick.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
@@ -40,7 +41,7 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
     await step(`${i}번째 ‹`, () => click('.v-lchips .lc-back'));
   }
   await step('주차·화장실', () => click('.ex-lay a', '주차·화장실'));
-  await step('화장실', () => click('.v-lchips a', '화장실'));
+  await step('화장실', () => pickClick(p, '.v-lchips a', '화장실'));
   await step('브라우저 뒤로', () => p.goBack());
   await step('브라우저 뒤로 2', () => p.goBack());
   for (const href of ['/kok/', '/rent/', '/apply/', '/my/', '/']) await step(`메뉴 ${href}`, () => menu(href));
@@ -53,7 +54,7 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
   await step('동 화면으로', () => p.goto(BASE + DONG, { waitUntil: 'domcontentloaded', timeout: 240000 }));
   await step('동 화면 → 메뉴 동네', () => menu('/'));
   await step('아플 때', () => click('.ex-lay a', '아플 때'));
-  await step('병원', () => click('.v-lchips a', '병원'));
+  await step('병원', () => pickClick(p, '.v-lchips a', '병원'));
   await step('‹', () => click('.v-lchips .lc-back'));
   await c.close();
 }
