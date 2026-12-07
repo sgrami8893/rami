@@ -80,11 +80,38 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
       <p class="pr-src">자료: 마이홈포털 모집공고(국토교통부) · ${esc(d.at)} 기준 · 금액·자격은 공고를 따라요 · <a href="${MYHOME}" target="_blank" rel="noopener">공고 모두 보기 ↗</a></p>`;
   };
 
-  const pinHtml = (r: PubRow) => {
+  const pinHtml = (r: PubRow, more = 0) => {
     const u = r[9][0];
-    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span></span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
+    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span>${more ? `<span class="pr-more">외 ${more}곳</span>` : ''}</span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
   };
   let painted = false;
+  let last: PubFile | null = null;
+  // 접수 중 공고가 걸린 단지만 잎 핀. 화면에서 겹치는 핀은 하나로 묶고(이름 옆 '외 N곳') 누르면 그 범위로 확대(설계도 원칙 7 '겹치면 묶고 줌마다 자세히').
+  // 2026-12-07 PC 점검: 서울 동북쪽 단지 핀끼리 겹쳐 '접수 중' 꼬리표가 옆 핀 이름을 가렸다
+  const place = (d: PubFile) => {
+    const ns = new Map(d.n.map((x) => [x[0], x]));
+    layer.clearLayers();
+    const rows = d.h.filter((x) => x[10]).sort((a, b) => Number(b[0] === sel) - Number(a[0] === sel));
+    const W = 170, H = 70, flat = map.getZoom() >= map.getMaxZoom() - 1;
+    const groups: { p: Leaflet.Point; rs: PubRow[] }[] = [];
+    for (const r of rows) {
+      const p = map.latLngToContainerPoint([r[5], r[6]]);
+      const g = flat ? undefined : groups.find((x) => Math.abs(x.p.x - p.x) < W && Math.abs(x.p.y - p.y) < H);
+      if (g) g.rs.push(r); else groups.push({ p, rs: [r] });
+    }
+    for (const { rs } of groups) {
+      const r = rs[0], more = rs.length - 1;
+      const m = L.marker([r[5], r[6]], { pane: 'pubPane', keyboard: true, zIndexOffset: r[0] === sel ? 1000 : 0, title: more ? `${r[1]} 외 ${more}곳` : r[1], alt: r[1],
+        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r, more) }) });
+      m.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        if (more) { arm(map); map.fitBounds(L.latLngBounds(rs.map((x) => [x[5], x[6]] as [number, number])), { padding: [120, 120], maxZoom: Math.min(map.getMaxZoom(), map.getZoom() + 4) }); return; }
+        openCard(r, ns, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
+      });
+      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', more ? `${r[1]} 외 ${more}곳, 접수 중, 눌러서 확대` : `${r[1]}, ${r[2]}, 접수 중`); });
+      m.addTo(layer);
+    }
+  };
   const draw = async () => {
     const my = ++seq;
     if (!on()) { layer.clearLayers(); painted = false; return; }
@@ -92,17 +119,11 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     try { d = await load(); } catch { toast('공공임대 자료를 못 받았어요. 잠시 뒤 다시 해 주세요', { key: 'pub-fail' }); return; }
     if (my !== seq || !on()) return;
     if (!painted || !document.querySelector('#main .pub-panel')) { paintPanel(d); painted = true; }
-    const ns = new Map(d.n.map((x) => [x[0], x]));
-    layer.clearLayers();
-    // 접수 중 공고가 걸린 단지만(수도권 몇 곳뿐이라 겹침 처리 없이 모두 잎 핀)
-    for (const r of d.h.filter((x) => x[10])) {
-      const m = L.marker([r[5], r[6]], { pane: 'pubPane', keyboard: true, zIndexOffset: r[0] === sel ? 1000 : 0, title: r[1], alt: r[1],
-        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r) }) });
-      m.on('click', (e) => { L.DomEvent.stopPropagation(e); openCard(r, ns, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${r[1]}, ${r[2]}, 접수 중`); });
-      m.addTo(layer);
-    }
+    last = d; place(d);
   };
+  const onZoom = () => { if (on() && last) place(last); };
+  map.on('zoomend', onZoom);
+  signal.addEventListener('abort', () => map.off('zoomend', onZoom));
   let tm = 0;
   document.addEventListener('rent:pub', () => {
     if (!on()) { sel = ''; ctx.unpick?.('pub:'); document.querySelector('#main .pub-panel')?.remove(); layer.clearLayers(); return; }
@@ -110,5 +131,5 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
   }, { signal });
   document.addEventListener('dnkk:swap', () => { painted = false; if (on()) requestAnimationFrame(() => void draw()); }, { signal });
   if (on()) void draw();
-  return { destroy() { clearTimeout(tm); layer.remove(); document.querySelector('#main .pub-panel')?.remove(); } };
+  return { destroy() { clearTimeout(tm); map.off('zoomend', onZoom); layer.remove(); document.querySelector('#main .pub-panel')?.remove(); } };
 }

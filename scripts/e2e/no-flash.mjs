@@ -68,6 +68,21 @@ for (const mob of [false, true]) {
       t = await tipOn(); if (t) bad.push(`말풍선: 버튼이 사라졌는데 (${t.x},${t.y})에 남음 — ${t.text}`);
     }
   }
+  // 핀 붙들기(PC): 칩 줄로 다른 층(약국)에 갈 때 핀이 하나도 안 보이는 순간이 0.2초를 넘지 않는다(map/base.ts holdPins)
+  if (!mob) {
+    await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForFunction(() => !!window.kkMap, null, { timeout: 30000 }); await p.waitForTimeout(WAIT);
+    const link = p.locator('#map-pane .kd-mseg a[href="/pharmacy/"]').first();
+    if (!(await link.count())) bad.push('핀 붙들기: 첫 화면 칩 줄에 약국(아플 때) 링크가 없음(검사 못 함)');
+    else {
+      await p.evaluate(() => { const S = window.__pg = { gap: 0, last: performance.now(), on: true, n0: 0 };
+        const seen = () => { let n = 0; for (const q of ['.leaflet-marker-pane', '.kk-ghost']) { const pn = document.querySelector('#map-pane ' + q); if (!pn || +getComputedStyle(pn).opacity < 0.3) continue; for (const el of pn.children) if ((el.firstElementChild ?? el).getBoundingClientRect().width) n++; } return n; };
+        S.n0 = seen(); const tick = () => { if (!S.on) return; const now = performance.now(); if (!seen()) S.gap += now - S.last; S.last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+      await link.click(); await p.waitForTimeout(WAIT);
+      const g = await p.evaluate(() => { const S = window.__pg; S.on = false; return S ? { gap: Math.round(S.gap), n0: S.n0 } : null; }).catch(() => null);
+      if (!g) bad.push('핀 붙들기: 칩으로 옮기다 페이지를 통째로 다시 읽음');
+      else if (g.n0 && g.gap > 200) bad.push(`핀 붙들기: 첫 화면 → 약국에서 핀이 ${g.gap}ms 동안 하나도 안 보임`);
+    }
+  }
   await ctx.close();
 }
 await b.close();
