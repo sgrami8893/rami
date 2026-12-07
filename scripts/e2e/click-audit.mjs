@@ -1,5 +1,5 @@
 // 전체 자동 클릭 점검(2026-11-30 사용자 '버튼 안 눌리는 것들이나 오류 등 전체 점검').
-// 폰(375)·PC(1280)에서 주요 화면을 열고 확인한다:
+// 폰(375·390)·PC(1024·1280·1440)에서 주요 화면을 열고 확인한다:
 //  ① 페이지 오류·콘솔 오류 ② 가로 넘침 ③ 보이는 버튼·링크가 다른 요소에 가려 눌리지 않는지(가운데 점이 그 요소에 닿는지)
 //  ④ 누름 영역 44px 미만 ⑤ 같은 사이트 링크가 열리는지(200) ⑥ 화면별 핵심 동작(유형 칩·탭·시트·지역 고르기·검색·지도 알약)
 // 쓰는 법: npm run build && npm run preview(다른 창) → node scripts/e2e/click-audit.mjs  (BASE=주소 로 바꿀 수 있음)
@@ -18,7 +18,10 @@ const PAGES = [
   '/about/', '/guide/', // /muin/은 없어짐(개선 26)
   '/kok/', '/kok/seoul/mapo-gu/망원동/', '/pharmacy/', '/toilet/', '/rent/compare/', '/privacy/', '/contact/',
 ];
-const SIZES = [{ name: 'phone', width: 375, height: 780, mobile: true }, { name: 'pc', width: 1280, height: 800, mobile: false }];
+// 폭 다섯 가지(전체 점검 A-13, 2026-12-07: 1024에서 [보기 ▾]가 버튼 밑에 숨은 걸 1280·375만 봐서 놓침). 빠르게 돌릴 땐 SIZES=phone,pc
+const ALL_SIZES = [{ name: 'phone', width: 375, height: 780, mobile: true }, { name: 'phone390', width: 390, height: 844, mobile: true },
+  { name: 'pc1024', width: 1024, height: 768, mobile: false }, { name: 'pc', width: 1280, height: 800, mobile: false }, { name: 'pc1440', width: 1440, height: 900, mobile: false }];
+const SIZES = process.env.SIZES ? ALL_SIZES.filter((s) => process.env.SIZES.split(',').includes(s.name)) : ALL_SIZES;
 const issues = [];
 const add = (size, path, kind, detail) => issues.push({ size, path, kind, detail });
 const linkSeen = new Map();
@@ -59,6 +62,7 @@ async function checkPage(page, size, path) {
       if (clipped) continue;
       const hit = document.elementFromPoint(cx, cy);
       if (hit?.closest('.v-tab') && document.scrollingElement.scrollHeight > innerHeight) continue; // 폰 아래 메뉴 줄(고정) 밑은 스크롤하면 닿는다(구조 v4)
+      if (hit?.closest('.kk-cmore') && hit.parentElement?.contains(el)) continue; // 칩 줄 '›' 단추 밑의 칩은 밀면 닿는다(chip-more.ts)
       if (hit?.closest('#sh-toggle') && el.closest('#main')) continue; // 목록 끝은 버튼 높이만큼 비워 둬서 스크롤하면 닿는다
       const lab = el.tagName === 'INPUT' && el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(lab && (lab === hit || lab.contains(hit))) && !(el.tagName === 'INPUT' && hit.closest('label')?.contains(el)))
@@ -96,11 +100,11 @@ async function flows(page, size, path) {
   const tabs = page.locator('#main [role="tab"]');
   if (await tabs.count()) await tryStep(size, path, '탭', async () => {
     const n = await tabs.count();
-    for (let i = 0; i < n; i++) { if (size === 'phone' && await page.evaluate(() => document.documentElement.classList.contains('msheet'))) await setSheet(page, 'full'); await tabs.nth(i).click({ timeout: T }); if (await tabs.nth(i).getAttribute('aria-selected') !== 'true') throw new Error(`${i + 1}번째 탭이 안 열림`); }
+    for (let i = 0; i < n; i++) { if (size.startsWith('phone') && await page.evaluate(() => document.documentElement.classList.contains('msheet'))) await setSheet(page, 'full'); await tabs.nth(i).click({ timeout: T }); if (await tabs.nth(i).getAttribute('aria-selected') !== 'true') throw new Error(`${i + 1}번째 탭이 안 열림`); }
     await tabs.first().click({ timeout: T });
   });
   // 폰 지도 ↔ 목록 버튼
-  if (size === 'phone' && await page.locator('#sh-toggle').isVisible().catch(() => false)) await tryStep(size, path, '지도↔목록 버튼', async () => {
+  if (size.startsWith('phone') && await page.locator('#sh-toggle').isVisible().catch(() => false)) await tryStep(size, path, '지도↔목록 버튼', async () => {
     const a = await page.evaluate(() => document.documentElement.dataset.sheet);
     await page.locator('#sh-toggle').click({ timeout: T }); await page.waitForTimeout(300);
     const b = await page.evaluate(() => document.documentElement.dataset.sheet);
@@ -110,7 +114,7 @@ async function flows(page, size, path) {
   // 지역 고르기 판
   const picks = page.locator('#main .v-place .v-pick > summary');
   if (await picks.count()) await tryStep(size, path, '지역 고르기', async () => {
-    if (size === 'phone') await setSheet(page, 'peek');
+    if (size.startsWith('phone')) await setSheet(page, 'peek');
     const last = picks.last();
     await last.click({ timeout: T });
     const pop = page.locator('#main .v-pick[open] .pop');
@@ -131,7 +135,7 @@ async function flows(page, size, path) {
   });
   // 지도 알약·묶음(전월세 동 화면, 주차장 시·군·구)
   if (/^\/(rent|parking)\/[^/]+\/[^/]+\//.test(path)) await tryStep(size, path, '지도 표시 누르기', async () => {
-    if (size === 'phone') await setSheet(page, 'peek');
+    if (size.startsWith('phone')) await setSheet(page, 'peek');
     await page.waitForTimeout(800);
     // 화면에 보이고 손가락이 실제로 닿는(위에 다른 것이 없는) 표시 하나를 고른다
     const pt = await page.evaluate(() => {
@@ -201,13 +205,13 @@ async function pillsAll(ctx, size) {
     if (!names.length) { add(size, url, '알약 누르기', '건물 알약이 하나도 없음'); continue; }
     let bad = 0;
     for (const nm of names.slice(0, 20)) {
-      if (size === 'phone') await setSheet(page, 'peek');
+      if (size.startsWith('phone')) await setSheet(page, 'peek');
       const pt = await page.evaluate((nm) => { const el = [...document.querySelectorAll('.mv-bpin-wrap')].find((e) => (e.getAttribute('aria-label') ?? '').split(',')[0] === nm); if (!el) return null; const r = el.querySelector('.kk-lf').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (x < 4 || y < 60 || x > innerWidth - 4 || y > innerHeight - 4) return 'off'; const h = document.elementFromPoint(x, y); return h && el.contains(h) ? [x, y] : (h?.closest('.leaflet-control') ? '가림: leaflet-control' : `가림: ${h?.tagName.toLowerCase()}.${String(h?.className).split(' ')[0]}`); }, nm); // 배경지도 출처 글자 밑은 지도를 옮기면 닿음
       if (pt === null || pt === 'off') continue;
       if (typeof pt === 'string') { if (!/map-float|map-note|split-main|v-mapf|mv-legend|leaflet-control|v-place|v-rentmode|sh-/.test(pt)) { add(size, url, '알약 누르기', `${nm}: 위에 다른 것이 있어 안 눌림(${pt})`); bad++; } continue; } // 떠 있는 안내·범례 밑은 지도를 옮기면 닿음
       await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(1600);
       // 폰은 #313부터 핀을 누르면 작은 카드가 먼저 뜬다: 카드의 '3년 이력 보기'(같은 자리 묶음이면 첫 줄)를 눌러야 이력이 열림
-      if (size === 'phone') { const c = page.locator('[data-pc-act="hist"], [data-pc-act="b0"]').first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1600); } else { add(size, url, '알약 누르기', `${nm}: 눌러도 카드가 안 뜸`); bad++; continue; } }
+      if (size.startsWith('phone')) { const c = page.locator('[data-pc-act="hist"], [data-pc-act="b0"]').first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1600); } else { add(size, url, '알약 누르기', `${nm}: 눌러도 카드가 안 뜸`); bad++; continue; } }
       const got = await page.evaluate(() => document.querySelector('#rent-bld h3')?.textContent?.trim() ?? '');
       if (got !== nm && !(nm === '이름 없는 건물' && got)) { add(size, url, '알약 누르기', `${nm}: 눌러도 이력이 안 열림(열린 것: ${got || '없음'})`); bad++; }
       if (decodeURIComponent(new URL(page.url()).pathname) !== url) { await page.goto(BASE + encodeURI(url), { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await setView(view); }
