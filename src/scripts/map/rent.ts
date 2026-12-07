@@ -828,7 +828,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const at = document.querySelector(`#main .v-rentmode [data-l="${slOn() ? '조건' : '보기'}"]`);
     if (lg && at && lg.parentElement !== at) at.append(lg);
     if (!lg && at) { lg = document.createElement('span'); lg.className = 'kd-mlegend rn-legend'; at.append(lg); }
-    if (lg) lg.innerHTML = slOn() ? '최근 1년' : `${esc(kindLabel())} 같은 집 앞뒤 · 12개월`;
+    if (lg) lg.innerHTML = slOn() ? '최근 1년' : '같은 집 앞뒤 · 12개월' /* 종류·전세/월세는 바로 옆 칩에 보여 뺌(2026-12-07 결정 6번: 칩 줄 한 줄) */;
   };
   rnLegend();
   document.addEventListener('rent:mode', rnLegend, sig);

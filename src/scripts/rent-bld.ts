@@ -557,7 +557,7 @@ function mountTab() {
   // 지도가 아직 없거나(폰은 지도를 늦게 붙임) 처음 맞춤이 끝나기 전에 연 건물도 지도가 그 건물로 가게 자리를 남겨 둔다(map/rent.ts goBld)
   const bldOn = (on: boolean, b?: Bld) => { document.documentElement.classList.toggle('bld-on', on); (window as unknown as { kkBldAt: unknown }).kkBldAt = on && b && b.lat != null && b.lng != null ? { id: b.id, lat: b.lat, lng: b.lng, night: b.night } : null; };
   document.addEventListener('dnkk:swap', () => bldOn(false), { once: true });
-  // 폰 전체 화면 건물: 열 때 주소에 한 칸 쌓아 휴대폰 '뒤로'가 지도로 돌아오게(같은 쪽이라 soft-nav는 그냥 둔다)
+  // 건물 이력(폰 전체 화면·PC 판): 열 때 주소에 한 칸 쌓아 '뒤로'가 지도로 돌아오게(같은 쪽이라 soft-nav는 그냥 둔다)
   let pushed = false;
   const close = () => {
     bldOn(false);
@@ -581,12 +581,14 @@ function mountTab() {
     if (b.t <= 2 && b.t !== bldType()) setRentType((['v', 'o', 'a'] as const)[b.t]);
     listBox.hidden = true; hist.hidden = false;
     bldOn(true, b);
-    if (document.documentElement.classList.contains('msheet')) {
+    {
+      // PC·폰 같게(2026-12-07 사용자 전체 점검 결정 5번): 열 때 기록 한 칸을 쌓아 '뒤로'가 이력을 닫고 보던 지도 자리로 돌아오게.
+      // 다른 건물을 이어 열면 그 칸을 바꿔 끼운다(한 칸만). 주소에 건물이 남아 그대로 복사해 보내면 그 건물이 열린다(2026-12-03 사용자)
       const u = `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`;
       // 지도 카드에서 '이력 보기'로 왔으면 카드 기록 칸을 이 건물로 바꿔 끼운다(뒤로 한 번 = 카드 전 지도, 2026-12-04 설계도 3-10 #9)
       if (history.state?.kkCard) { const { kkCard: _c, ...st } = history.state as Record<string, unknown>; history.replaceState(st, '', u); pushed = true; }
       else if (pushed || location.hash.startsWith('#bld=')) history.replaceState(history.state, '', u); else { history.pushState(history.state, '', u); pushed = true; }
-    } else history.replaceState(history.state, '', `${location.pathname}${location.search}#bld=${encodeURIComponent(b.id)}`); // PC도 주소에 건물을 남겨 그대로 복사해 보내면 그 건물이 열리게(2026-12-03 사용자). 뒤로 쌓지는 않는다
+    }
     const sts = all.filter((x) => x.t === b.t && x.near?.[0]).map((x) => x.near![0]);
     const range = homeOn() && sts.length >= 5 && b.dong === dong ? `이 동네 ${TYPE[b.t]} 가운데: 역까지 걸어서 ${Math.min(...sts)}분~${Math.max(...sts)}분` : null;
     showHistory(hist, ff, b, back, document.documentElement.classList.contains('msheet') ? `← ${dong} 전체` : '← 건물 목록', initArea, { star: homeOf(b), range, sg: root.dataset.sg });

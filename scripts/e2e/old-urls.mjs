@@ -47,6 +47,30 @@ for (const [from, to, word, ok] of CASES) {
   console.log(`${why.length ? '✗' : '✓'} ${decodeURI(from)}${why.length ? ' — ' + why.join(', ') : ''}`);
   if (why.length) bad.push(`${decodeURI(from)}: ${why.join(', ')}`);
 }
+// 매매로 연 주소는 새로고침해도 매매(2026-12-07 사용자 전체 점검 결정 5번, 설계도 3-10 #9): ?s=1이 주소에 남아야 한다. 칩을 바꿔도 기록이 쌓이지 않아야 한다
+{
+  await p.goto(`${BASE}/rent/seoul/mapo-gu/${D('망원동')}/?t=villa&s=1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(2000);
+  const len0 = await p.evaluate(() => history.length);
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2000);
+  const s = await p.evaluate(() => ({ q: location.search, rs: document.documentElement.dataset.rs, rt: document.documentElement.dataset.rt }));
+  const why = [];
+  if (!/[?&]s=1/.test(s.q) || s.rs !== '1' || s.rt !== 'v') why.push(`새로고침하면 매매가 풀림: ${JSON.stringify(s)}`);
+  // 칩 줄로 전세 → 재계약 → 매매: 주소만 바뀌고 기록 칸은 그대로
+  for (const [sel, want] of [['[data-rm-k="j"]', /k=jeonse/], ['[data-rm-r="1"]', /r=1/], ['[data-rm-s]', /s=1/]]) {
+    await p.evaluate((x) => document.querySelector(x)?.click(), sel); await p.waitForTimeout(800);
+    const q = await p.evaluate(() => location.search);
+    if (!want.test(q)) why.push(`${sel} 누른 뒤 주소에 칩 상태 없음: ${q}`);
+  }
+  const len1 = await p.evaluate(() => history.length);
+  if (len1 !== len0) why.push(`칩을 바꿀 때 기록이 쌓임(${len0} → ${len1})`);
+  await p.evaluate(() => document.querySelector('[data-rm-k="j"]')?.click()); await p.waitForTimeout(800);
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2000);
+  const j = await p.evaluate(() => ({ rk: document.documentElement.dataset.rk, rs: document.documentElement.dataset.rs ?? '' }));
+  if (j.rk !== 'j' || j.rs) why.push(`전세로 바꾼 뒤 새로고침하면 다름: ${JSON.stringify(j)}`);
+  console.log(`${why.length ? '✗' : '✓'} 매매·전세 새로고침 유지${why.length ? ' — ' + why.join(', ') : ''}`);
+  if (why.length) bad.push(`새로고침 유지: ${why.join(', ')}`);
+}
 await b.close();
 if (bad.length) { console.error(`\n옛 주소 ${bad.length}곳이 맞게 안 열려요`); process.exit(1); }
 console.log('\n통과: 옛 주소가 모두 맞는 화면으로 열려요');
