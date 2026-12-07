@@ -53,10 +53,12 @@ function sync(g: HTMLElement) {
     const ic = g.querySelector(':scope > .lc-g svg')?.outerHTML ?? '';
     const label = cur ? text(cur) : (g.dataset.l ?? name);
     const html = `${ic}<span>${label}</span>${CHEV}`;
-    if (btn.innerHTML !== html) btn.innerHTML = html;
-    btn.setAttribute('aria-label', `${name}: ${cur ? (cur.getAttribute('aria-label') ?? label) : '고르지 않음'}. 눌러서 바꾸기`);
+    // 바뀐 때만 다시 그린다. btn.innerHTML과 견주면 브라우저가 적는 꼴(<path></path>)이 달라 늘 다르다고 나와, 알약을 화면마다(1초 60번) 다시 그리며 손가락·마우스 누름을 놓쳤다(2026-12-07 사용자 '아파트 매매는 안 눌려')
+    if (btn.dataset.sig !== html) { btn.innerHTML = html; btn.dataset.sig = html; }
+    const al = `${name}: ${cur ? (cur.getAttribute('aria-label') ?? label) : '고르지 않음'}. 눌러서 바꾸기`;
+    if (btn.getAttribute('aria-label') !== al) btn.setAttribute('aria-label', al);
     btn.classList.toggle('is-none', !cur);
-    menu.setAttribute('aria-label', name);
+    if (menu.getAttribute('aria-label') !== name) menu.setAttribute('aria-label', name);
     const items = os.map((o, i) => `<button type="button" data-pick-i="${i}" aria-pressed="${isOn(o)}">${CHECK}<span>${o.getAttribute('aria-label') && o.tagName === 'BUTTON' ? o.getAttribute('aria-label') : text(o)}</span></button>`).join('');
     if (menu.dataset.sig !== items) { menu.innerHTML = items; menu.dataset.sig = items; }
   } finally { queueMicrotask(() => busy.delete(g)); }
