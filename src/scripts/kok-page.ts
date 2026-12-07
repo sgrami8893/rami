@@ -26,6 +26,8 @@ const MAX = 3, PAGE = 20, TOP = 3, TOP_MIN = 5, KOK_Z = 13, /* 동 카드가 보
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const TI: Record<KokType, number> = { v: 0, o: 1, a: 2, h: 3 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const choOf = (t: string) => [...t].map((c) => { const k = c.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
 import { wonOr } from '../lib/money.ts';
 const won = (v: number | null) => wonOr(v); // '만' 빠지면 '1억 500원'으로 읽힘(2026-12-03 버그 찾기 32번)
 const josa = (w: string) => { const ch = w.charCodeAt(w.length - 1) - 0xac00; return ch >= 0 && ch <= 11171 && ch % 28 ? '은' : '는'; };
@@ -257,7 +259,9 @@ function mount(root: HTMLElement) {
     clearTimeout(aTimer); const my = ++aSeq;
     if (!s) { hits.hidden = true; hits.innerHTML = ''; addrs = []; return; }
     if (!places.length) { hits.hidden = false; hits.innerHTML = '<p>찾을 곳을 불러오는 중이에요.</p>'; return; }
-    const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s) || !!p.k?.includes(s))
+    // 초성(ㅁㅇ)도 머리말 찾기처럼(2026-12-07 C-10 검색 표: 머리말 찾기는 되고 회사 칸은 없음)
+    const ch = /^[ㄱ-ㅎ]+$/.test(s);
+    const f = places.filter((p) => ch ? choOf(p.n.replace(/\s/g, '')).includes(s) : p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s) || !!p.k?.includes(s))
       .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, /\d/.test(raw) ? 3 : 6);
     const local = f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('');
     const paint = (more: string, msg = '') => { hits.hidden = false; hits.innerHTML = local + more || `<p>${msg || '찾는 곳이 없어요. 회사 이름은 그 회사 건물(사옥)일 때만 나와요. 회사가 있는 건물 이름, 가까운 역, 도로명 주소(예: 테헤란로 152)로 찾아 주세요.'}</p>`; };
