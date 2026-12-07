@@ -13,7 +13,6 @@
 .fs-next { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 18px; background: var(--color-bg); }
 .fs-next[hidden] { display: none; }
 .fs-next > span { flex: 1; display: grid; }
-.fs-next small { font-size: var(--text-cap); font-weight: 700; color: var(--color-brand); }
 .fs-next b { font-size: var(--text-body); font-weight: 800; color: var(--color-ink); }
 .fs-next em { font-style: normal; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--color-brand); color: var(--color-card); font-weight: 700; }
 .fs-grp { margin-top: 18px; }
@@ -22,7 +21,7 @@
 .fs-grp h2 span { font-size: var(--text-sm); color: var(--color-ink-3); }
 .fs-grp ol { display: grid; gap: 8px; }
 .fs-pick ol, .fs-live ol { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.fs-contract { padding: 12px; border-radius: 20px; border: 2px dashed var(--color-brand-soft); background: var(--color-card); }
+.fs-contract { padding: 12px; border-radius: 20px; border: 1px solid var(--color-line); background: var(--color-card); }
 .fs-grp a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; background: var(--color-bg); font-size: var(--text-cap); font-weight: 600; color: var(--color-ink); }
 .fs-contract a { background: var(--color-card); }
 .fs-grp a:hover { background: var(--color-subtle); }

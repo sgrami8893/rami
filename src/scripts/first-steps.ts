@@ -30,7 +30,6 @@ export function initFirstBoard() {
     card.hidden = !nx;
     if (nx) {
       card.href = nx.href;
-      q(card, '.fs-next-n').textContent = String(links.indexOf(nx) + 1);
       q(card, '.fs-next-t').textContent = nx.querySelector('.fs-t')!.textContent!;
       q(card, 'em').textContent = n ? '이어서' : '시작';
       nx.classList.add('is-now');

@@ -16,7 +16,7 @@ const no = (slug: string) => STEPS.findIndex((s) => s.slug === slug) + 1;
     <h1 class="v-h1">{FIRST_TITLE}</h1>
     <p class="mt-1 text-body text-ink-2">한 칸에 1분, 눌러 보면서 알아 가요. 다 본 칸에는 콕 도장이 찍혀요.</p>
     <div class="fs-prog"><span class="fs-bar"><i style="width:0%"></i></span><b class="fs-cnt" aria-live="polite">0 / {STEPS.length}칸 콕</b></div>
-    <a class="fs-next" href={firstPath(STEPS[0].slug)} hidden><span><small>이어서 · <span class="fs-next-n">1</span>칸</small><b class="fs-next-t">{STEPS[0].short}</b></span><em>시작</em></a>
+    <a class="fs-next" href={firstPath(STEPS[0].slug)} hidden><span><b class="fs-next-t">{STEPS[0].short}</b></span><em>시작</em></a>
     {GROUPS.map((g) => (
       <section class={`fs-grp fs-${g.key}`}>
         <h2><b>{g.name}</b><span>{g.note}</span></h2>
