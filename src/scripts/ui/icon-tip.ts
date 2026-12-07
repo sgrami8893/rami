@@ -11,7 +11,12 @@ const nameOf = (el: HTMLElement) => {
   const own = [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? '').trim());
   return vis || own ? '' : lab;
 };
+// 말풍선을 붙일 요소가 화면에 정말 있나(2026-12-07 사용자 '여기 위에 툴팁 뜰 때가 꽤 자주 있음'): 지도 이름표는 지도를 움직일 때마다 새로 그려져,
+// 마우스를 올린 직후 그 이름표가 사라지면 자리(0,0)를 못 재 화면 맨 위 왼쪽에 말풍선이 뜨고, 사라진 요소라 '마우스 나감'도 안 와서 계속 남았다
+const onScreen = (el: HTMLElement) => { if (!el.isConnected) return false; const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false; return getComputedStyle(el).visibility !== 'hidden'; };
+let watch = 0;
 const show = (el: HTMLElement) => {
+  if (!onScreen(el)) return;
   const t = nameOf(el); if (!t) return;
   tip ??= Object.assign(document.createElement('div'), { className: 'kk-itip' });
   tip.setAttribute('aria-hidden', 'true'); tip.textContent = t;
@@ -23,8 +28,10 @@ const show = (el: HTMLElement) => {
   if (x < 8) { x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8); y = r.bottom + 8; side = 'b'; if (y + h > innerHeight - 8) { y = r.top - h - 8; side = 't'; } }
   tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; tip.dataset.side = side;
   tip.classList.add('is-on'); cur = el;
+  // 떠 있는 동안 요소가 사라지거나 가려지면 바로 내린다
+  clearInterval(watch); watch = window.setInterval(() => { if (cur && !onScreen(cur)) hide(); }, 200);
 };
-const hide = () => { clearTimeout(tm); tip?.classList.remove('is-on'); if (cur?.dataset.tipTitle) { cur.title = cur.dataset.tipTitle; delete cur.dataset.tipTitle; } cur = null; };
+const hide = () => { clearTimeout(tm); clearInterval(watch); tip?.classList.remove('is-on'); if (cur?.dataset.tipTitle) { cur.title = cur.dataset.tipTitle; delete cur.dataset.tipTitle; } cur = null; };
 export function initIconTip() {
   if ((window as unknown as { __kkTip?: 1 }).__kkTip) return; (window as unknown as { __kkTip?: 1 }).__kkTip = 1;
   document.addEventListener('pointerover', (e) => {
