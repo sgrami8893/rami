@@ -3,11 +3,11 @@
 // 폰에서도 칩 줄이 한 줄에 다 들어가고, PC·폰이 같은 모양이다.
 // 원래 칩(button · a)은 그대로 두고 숨기기만 한다: 메뉴에서 고르면 원래 칩을 대신 눌러서, 상태·주소·측정은 원래 코드 한 곳에서만 바뀐다(검색 로봇이 읽는 링크도 그대로).
 // 작은 메뉴는 브라우저 popover로 띄운다(맨 위 층이라 칩 줄이 옆으로 밀려도 안 잘림). popover가 없는 옛 브라우저는 접지 않고 알약을 늘어놓은 채 둔다.
-const GROUPS = '#main .v-rentmode > .v-seg:not(.rm-view), #main .v-lchips, #main .v-mapf > .v-stay, #main .lot-head > .lot-sort, .map-pane .kd-mseg.ap-seg, .map-pane .kd-mseg .kd-pk';
+const GROUPS = '#main .v-rentmode > .v-seg:not(.rm-view), #main .v-lchips, #main .v-mapf > .v-stay, #main .lot-head > .lot-sort, .map-pane .kd-mseg.ap-seg, .map-pane .kd-mseg .kd-pk, .map-pane .kd-mseg:has(> .kd-gname)';
 const CHEV = '<svg class="kk-pchev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 type Opt = HTMLButtonElement | HTMLAnchorElement;
-const optsOf = (g: HTMLElement) => [...g.querySelectorAll<Opt>(':scope > button, :scope > a')].filter((o) => !o.classList.contains('kk-pick') && !o.classList.contains('lc-back') && !o.classList.contains('kk-cmore') && !o.hidden);
+const optsOf = (g: HTMLElement) => [...g.querySelectorAll<Opt>(':scope > button, :scope > a')].filter((o) => !o.classList.contains('kk-pick') && !o.classList.contains('lc-back') && !o.classList.contains('kd-gback') && !o.classList.contains('kk-cmore') && !o.hidden);
 const isOn = (o: Opt) => o.getAttribute('aria-pressed') === 'true' || o.hasAttribute('aria-current');
 const text = (o: Element) => (o.textContent ?? '').trim();
 let seq = 0;
@@ -25,6 +25,7 @@ function sync(g: HTMLElement) {
   try {
     const os = optsOf(g);
     let btn = g.querySelector<HTMLButtonElement>(':scope > .kk-pick'), menu = g.querySelector<HTMLElement>(':scope > .kk-pickmenu');
+    if (g.matches('.kd-mseg') && !g.querySelector(':scope > .kd-gname')) { btn?.remove(); menu?.remove(); delete g.dataset.pick; return; } // 묶음 고르기 줄(한눈에·오가기…)은 접지 않는다
     if (os.length < 2) { btn?.remove(); menu?.remove(); delete g.dataset.pick; return; } // 고를 것이 하나뿐이면 접지 않는다
     if (!btn || !menu) {
       btn?.remove(); menu?.remove();
@@ -44,13 +45,13 @@ function sync(g: HTMLElement) {
         const its = [...m.querySelectorAll<HTMLElement>('button')], i = its.indexOf(document.activeElement as HTMLElement);
         e.preventDefault(); its[(i + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length]?.focus();
       });
-      const first = g.querySelector(':scope > .lc-g') ?? os[0];
+      const first = g.querySelector(':scope > .lc-g, :scope > .kd-gname') ?? os[0];
       first.before(b); g.append(m);
       g.dataset.pick = '1';
     }
     const cur = os.find(isOn);
     const name = g.getAttribute('aria-label') ?? g.dataset.l ?? '고르기';
-    const ic = g.querySelector(':scope > .lc-g svg')?.outerHTML ?? '';
+    const ic = g.querySelector(':scope > .lc-g svg, :scope > .kd-gname svg')?.outerHTML ?? '';
     const label = cur ? text(cur) : (g.dataset.l ?? name);
     const html = `${ic}<span>${label}</span>${CHEV}`;
     // 바뀐 때만 다시 그린다. btn.innerHTML과 견주면 브라우저가 적는 꼴(<path></path>)이 달라 늘 다르다고 나와, 알약을 화면마다(1초 60번) 다시 그리며 손가락·마우스 누름을 놓쳤다(2026-12-07 사용자 '아파트 매매는 안 눌려')
