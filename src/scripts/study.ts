@@ -37,7 +37,7 @@ export function initStudyIndex() {
     cards.forEach((a) => {
       const on = done.has(a.dataset.slug!), s = a.querySelector('.sd-cd-s')!, go = a.querySelector('.sd-cd-go')!;
       a.classList.toggle('is-seen', on); a.classList.toggle('is-next', a === nx && n > 0);
-      s.textContent = on ? ' · 봤어요' : a === nx && n > 0 ? ' · 지금 볼 차례' : '';
+      s.textContent = on ? '봤어요' : a === nx && n > 0 ? '지금 볼 차례' : '';
       go.textContent = on ? '다시 보기 ›' : '1분 보기 ›';
     });
     const ring = q(p, '.sd-ring');

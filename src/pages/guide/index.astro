@@ -35,8 +35,8 @@ const others = LIFE_GUIDES.filter((g) => !inLessons.has(lifePath(g)));
       <section class="sd-path" id={`s-${x.key}`} role="tabpanel" aria-labelledby={`s-${x.key}-t`} hidden={i !== 0} data-path={x.key}>
         <div class="sd-path-h"><h2>{x.name} · <span class="sd-path-n">{x.items.length}장</span></h2><span class="sd-ring" aria-hidden="true"><span>0/{x.items.length}</span></span></div>
         <ol class="sd-cards">
-          {x.items.map((it, k) => { const l = bySlug.get(it.slug)!; return (
-            <li><a href={lessonHref(l)} data-slug={l.slug} class="sd-cd"><small><span>{k + 1} · {it.tag}</span><em class="sd-cd-s"></em></small><b>{l.q}</b><span set:html={fill(it.hook)} /><i class="sd-cd-go">1분 보기 ›</i></a></li>
+          {x.items.map((it) => { const l = bySlug.get(it.slug)!; return (
+            <li><a href={lessonHref(l)} data-slug={l.slug} class="sd-cd"><small><em class="sd-cd-s"></em></small><b>{l.q}</b><span set:html={fill(it.hook)} /><i class="sd-cd-go">1분 보기 ›</i></a></li>
           ); })}
         </ol>
       </section>
