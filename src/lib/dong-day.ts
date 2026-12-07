@@ -83,6 +83,16 @@ if (center) {
   if (pts.length) maps.sick = { view: { pts, center, circle: { c: center, r: R * 1000, t: '걸어서 15분쯤(1km)' }, home, label: `${dong} 아플 때 · 밤에 여는 병원·약국과 응급실`, maxZoom: 16 } };
 }
 maps.wkd = { btn: 'data-kn-walk-go' };
+// 아이 층(2026-12-07 합친 동네 지도 5단계): '아이가 있다면'에 적힌 곳 그대로(가장 가까운 어린이집·유치원·초·중학교·소아과). 숫자도 글과 같은 '걸어서 N분'
+if (center) {
+  const kp: TourPt[] = [
+    ...daycares(homes, center).map((x) => pt(x.name, `걸어서 ${x.min}분`, [x.lat, x.lng], 'baby', x.pub ? '국공립 어린이집' : `어린이집(${x.kind})`)),
+    ...kinders(homes, center).map((x) => pt(kinderShort(x.name), `걸어서 ${x.min}분`, [x.lat, x.lng], 'school', x.pub ? '공립 유치원' : '유치원')),
+    ...kidSchools(homes, center).map((x) => pt(schoolShort(x.name), `걸어서 ${x.min}분`, [x.lat, x.lng], 'school', x.k === 'e' ? '초등학교' : '중학교')),
+    ...shopsNear(center).filter((x) => x.k === 'kids' && x.min != null && x.lat != null).map((x) => pt(x.n ?? '소아과', `걸어서 ${x.min}분`, [x.lat!, x.lng!], 'kids', '소아과')),
+  ];
+  if (kp.length) maps.kid = { view: { pts: kp, center, home, homeAt: center, label: `${dong} 아이 · 가장 가까운 어린이집·유치원·학교·소아과`, maxZoom: 16 } };
+}
 const rows: DayRow[] = [
   hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
   { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `동 가운데서 걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
