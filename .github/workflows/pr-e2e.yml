@@ -25,7 +25,7 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80 # 검사가 늘어 45분을 넘김(2026-12-07 #461 취소)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,13 +55,13 @@ jobs:
             echo "| 검사 | 결과 | 걸린 시간 |"
             echo "|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak edge click-audit; do
+          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak edge crowd search-table side click-audit; do
             t0=$(date +%s)
             if node "scripts/e2e/$s.mjs" > "e2e-$s.log" 2>&1; then r="✅ 통과"; else r="❌ 어긋남"; fail=1; fi
             echo "| $s | $r | $(( $(date +%s) - t0 ))초 |" >> "$GITHUB_STEP_SUMMARY"
             echo "::group::$s ($r)"; tail -n 60 "e2e-$s.log"; echo "::endgroup::"
           done
-          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak edge click-audit; do
+          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak edge crowd search-table side click-audit; do
             if grep -qE "✗|문제|어긋난|못 찾음" "e2e-$s.log"; then
               { echo ""; echo "<details><summary>$s 자세히</summary>"; echo ""; echo '```'; grep -E "✗|문제|어긋|못 찾|^ - " "e2e-$s.log" | head -40; echo '```'; echo "</details>"; } >> "$GITHUB_STEP_SUMMARY"
             fi

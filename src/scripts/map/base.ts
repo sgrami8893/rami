@@ -394,7 +394,9 @@ export async function createMap(canvas: HTMLElement) {
     };
     let holdFresh = true, moving = false;
     N.Event.addListener(nm, 'tilesloaded', () => { holdFresh = true; if (hold && !moving) dropHold(true); });
-    const fitHold = (c: Leaflet.LatLng, z: number) => { if (hold && !hold.ice) fitEl(hold.el, c, z, hold.bz, hold.bc); };
+    // 날아가며 크게 확대하면(찾기 '강남역' 등) 처음 붙든 그림이 단계마다 두 배씩 늘어나 6배를 넘기면 뭉개진 덩어리만 남는다
+    // (2026-12-07 집 PC 재측정: 바탕 흐림 2.56초) → 그쯤이면 붙든 그림을 치우고 아래 판(지금 단계, 1~2배)을 보인다
+    const fitHold = (c: Leaflet.LatLng, z: number) => { if (!hold || hold.ice) return; if (z - hold.bz >= 2.5) { dropHold(true); return; } fitEl(hold.el, c, z, hold.bz, hold.bc); };
     // 멈췄을 때: 네이버를 Leaflet과 같은 단계·가운데로 두고 CSS는 뺀다
     const settle = () => {
       if (canvas.dataset.base !== 'naver') return;
@@ -508,7 +510,11 @@ export async function createMap(canvas: HTMLElement) {
     const nm = decodeURIComponent(m[3] ?? '');
     atMk?.remove();
     atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'rp-wrap', iconSize: [0, 0], html: repPin('find', nm || '찾은 곳') }) /* 대표 핀(도장 핀) */ }).addTo(map);
-    map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+    // 날아가기로(2026-12-07): 한 번에 줌 12→17로 옮기면 붙든 바탕이 32배로 늘어나 흐렸다(찾기 '강남역' 흐림과 같은 까닭).
+    // 날아가는 동안 단계마다 바탕을 받고 건물 자료도 미리 받는다. 움직임 줄이기 설정이면 그대로 한 번에
+    const z = Math.max(map.getZoom(), 17);
+    if (reduced() || map.getZoom() >= 16) map.setView(ll, z, { animate: false });
+    else map.flyTo(ll, z, { duration: 0.9, easeLinearity: 0.2 });
     kk('찾은 곳으로 이동', { 이름: nm });
   };
   if (/^#at=/.test(location.hash)) { const later = () => { clearTimeout(settle); settle = window.setTimeout(() => { map.off('moveend', later); goAt(); }, 450); }; map.on('moveend', later); later(); }
