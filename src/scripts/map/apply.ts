@@ -8,9 +8,10 @@ import type { Ctx, Layer, Focus } from './shell.ts';
 import { createMap, releaseMap, esc, LG, reduced, meIcon } from './base.ts';
 import { dv } from '../dv.ts';
 import { stateOf, tagOf, type ApItem, type ApPin } from '../../lib/apply-fmt.ts';
+import { openStack, closeStack, shortNames } from './stack-pick.ts';
 
 type K = '' | 'r' | 'a';
-type P = { it: ApItem; p: ApPin; m: Leaflet.Marker };
+type P = { it: ApItem; p: ApPin; m: Leaflet.Marker; more: P[] };
 const WORD = { r: '임대', a: '청약' } as const;
 
 export async function mount(ctx: Ctx): Promise<Layer> {
@@ -38,7 +39,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   const pinHtml = (it: ApItem, p: ApPin, on: boolean) => `<span class="kk-lf ${it.k === 'r' ? 'pr-lf' : 'ap-lf'}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${WORD[it.k]} · ${esc(p.nm)}</span></span><b class="kk-v">${esc(p.v)}</b><small class="kk-s">${esc(p.s)}</small></span><em class="pr-tag">${esc(tagOf(it.b, it.e))}</em></span>`;
   const card = (it: ApItem, p: ApPin, kb: boolean) => {
-    sel = p.id; restyle();
+    sel = p.id; const me = pins.get(p.id); if (me && !marks.hasLayer(me.m)) draw(); restyle(); // 펼쳐서 고른 핀이 그 자리 대표가 된다
     document.querySelectorAll<HTMLElement>('#apply [data-map-id]').forEach((li) => li.classList.toggle('is-sel', li.dataset.mapId === it.id));
     ctx.pick({ key: p.id, title: p.nm, detail: (body) => {
       body.innerHTML = `<p class="pr-k">${WORD[it.k]}${p.note ? ` · ${esc(p.note)}` : ''}</p>
@@ -49,17 +50,34 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     } }, kb);
   };
 
-  // 같은 자리(같은 동 가운데)에 둘 이상이면 옆으로 조금씩 벌린다
-  const seen = new Map<string, number>();
+  // 같은 자리(같은 동 가운데·같은 단지)에 둘 이상이면 한 핀 '외 N곳'으로 묶고, 누르면 그 자리에서 펼쳐 고른다(2026-12-07 사용자 '같은자리 … 지도에서도 선택하게', stack-pick.ts).
+  // 예전엔 옆으로 조금씩(약 130m) 벌려 실제와 다른 자리에 찍혔다
+  const kb = (e: Leaflet.LeafletEvent) => (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent;
+  const ariaOf = (x: P) => `${WORD[x.it.k]} ${x.p.nm}, ${x.p.v}, ${stateOf(x.it.b, x.it.e)} 접수`;
+  const spread = (x: P, e: Leaflet.LeafletEvent) => {
+    const all = [x, ...x.more], nms = shortNames(all.map((q) => q.p.nm));
+    openStack(L, map, x.m.getLatLng(), all.map((q, i) => ({ head: `${WORD[q.it.k]} · ${nms[i]}`, value: esc(q.p.v), sub: esc(q.p.s), cls: q.it.k === 'r' ? 'pr-lf' : 'ap-lf', aria: ariaOf(q) })),
+      (i) => card(all[i].it, all[i].p, kb(e)), { title: `같은 자리 공고 ${all.length}곳`, from: x.m.getElement() });
+  };
   for (const it of items) for (const p of it.pins) {
-    const key = p.ll.join(','), n = seen.get(key) ?? 0; seen.set(key, n + 1);
-    const ll: [number, number] = n ? [p.ll[0] - 0.0012 * n, p.ll[1] + 0.003 * n] : p.ll;
-    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, icon: L.divIcon({ className: 'ap-wrap', iconSize: [0, 0], html: pinHtml(it, p, false) }) });
-    m.on('click', (e) => { L.DomEvent.stopPropagation(e); card(it, p, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
+    const m = L.marker(p.ll, { keyboard: true, title: '', riseOnHover: true, icon: L.divIcon({ className: 'ap-wrap', iconSize: [0, 0], html: pinHtml(it, p, false) }) });
+    const x: P = { it, p, m, more: [] };
+    m.on('click', (e) => { L.DomEvent.stopPropagation(e); if (x.more.length) spread(x, e); else card(it, p, kb(e)); });
     m.on('mouseover', () => ctx.hovered(it.id)); m.on('mouseout', () => ctx.hovered(null));
-    m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${WORD[it.k]} ${p.nm}, ${p.v}, ${stateOf(it.b, it.e)} 접수`); });
-    pins.set(p.id, { it, p, m });
+    m.on('add', () => paintMore(x));
+    pins.set(p.id, x);
   }
+  // 묶음 대표 핀 띠에 '외 N곳', 읽어 주는 말도 같이
+  const paintMore = (x: P) => {
+    const el = x.m.getElement(); if (!el) return;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', x.more.length ? `${ariaOf(x)} 외 ${x.more.length}곳, 같은 자리, 눌러서 고르기` : ariaOf(x));
+    const h = el.querySelector('.kk-h'); if (!h) return;
+    let t = h.querySelector<HTMLElement>('.pr-more');
+    if (!x.more.length) { t?.remove(); return; }
+    if (!t) { t = document.createElement('span'); t.className = 'pr-more'; h.append(t); }
+    t.textContent = `외 ${x.more.length}곳`;
+  };
   const shown = () => [...pins.values()].filter((x) => !k || x.it.k === k);
   const restyle = () => { for (const x of pins.values()) { const lf = x.m.getElement()?.querySelector('.kk-lf'); lf?.classList.toggle('is-on', x.p.id === sel); x.m.setZIndexOffset(x.p.id === sel ? 2000 : 0); } tidy(); };
   // 겹침: 목록 순서(마감 빠른 순)대로 자리를 주고, 겹치는 핀은 작은 잎 점으로. 고른 핀은 늘 펼친다
@@ -77,8 +95,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   // 칩을 바꿀 땐 바뀌는 핀만 넣고 뺀다(모두 → 임대면 청약 핀만 빠지고 임대 핀은 그대로). 전부 지웠다 다시 올리면 남는 핀까지 번쩍였다(2026-12-07 공통 작업 '핀 깜빡임')
   const draw = () => {
-    const want = new Set(shown().map((x) => x.m));
-    for (const x of pins.values()) { if (want.has(x.m)) { if (!marks.hasLayer(x.m)) x.m.addTo(marks); } else if (marks.hasLayer(x.m)) marks.removeLayer(x.m); }
+    // 같은 자리끼리 묶어 대표 핀만 올린다(고른 핀이 있으면 그 핀이 대표). 목록 순서(마감 빠른 순)가 먼저
+    const spots = new Map<string, P[]>();
+    for (const x of shown().sort((a, b) => Number(b.p.id === sel) - Number(a.p.id === sel))) { const key = x.p.ll.join(','); spots.set(key, [...(spots.get(key) ?? []), x]); }
+    const want = new Set<Leaflet.Marker>();
+    for (const x of pins.values()) x.more = [];
+    for (const g of spots.values()) { g[0].more = g.slice(1); want.add(g[0].m); }
+    for (const x of pins.values()) { if (want.has(x.m)) { if (!marks.hasLayer(x.m)) x.m.addTo(marks); else paintMore(x); } else if (marks.hasLayer(x.m)) marks.removeLayer(x.m); }
     root.dataset.apk = k;
     requestAnimationFrame(tidy);
   };
@@ -117,6 +140,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       card(x.it, x.p, false);
     },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 12, { animate: !reduced() }); },
-    destroy() { ac.abort(); map.off('zoomend moveend resize', tidy); ctl.remove(); marks.clearLayers(); delete root.dataset.apk; releaseMap(map); },
+    destroy() { closeStack(); ac.abort(); map.off('zoomend moveend resize', tidy); ctl.remove(); marks.clearLayers(); delete root.dataset.apk; releaseMap(map); },
   };
 }

@@ -16,10 +16,11 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
-import { createMap, releaseMap, holdPins, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
+import { createMap, releaseMap, holdPins, holdRecent, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
 import { arm, growLine } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
+import { openStack, closeStack, shortNames } from './stack-pick.ts';
 import type { Ctx, Focus, Layer, Pick } from './shell.ts';
 import { rentMode, T_NAME } from '../v2-rent-mode.ts';
 import { announce } from '../copy.ts';
@@ -525,6 +526,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       pin.wire(body, Object.fromEntries([['hist', go([b], true)], ...items.map((x, i) => [`b${i}`, go([x], true)])]));
     } });
   };
+  // 같은 자리 묶음 펼치기: 고르면 그 건물 하나만(PC는 건물 이력, 폰은 작은 카드). 이름은 9자까지
+  const pickStack = (items: B[], from: Leaflet.Marker) => {
+    const nms = shortNames(items.map((x) => x.name || '이름 없는 건물'));
+    const ll = L.latLng(items[0].lat!, items[0].lng!);
+    kk('같은 자리 펼침', { 곳: items.length, 이름: items.map((x) => x.name).join(' / ') });
+    openStack(L, map, ll, items.map((x, i) => { const q = pillOf(x); return { head: nms[i], value: unit(q.label), sub: q.area || undefined, aria: `${x.name || '이름 없는 건물'}, ${q.say}, 최근 3년 ${x.n}건` }; }),
+      (i) => { const x = items[i], q = pillOf(x); if (!LG.matches) bldCard([x], true, x, q, q.label); else sendBld([x], true); },
+      { title: `같은 자리 건물 ${items.length}곳`, from: from.getElement() });
+  };
   // 목록이 지도 범위를 따르게(2026-12-07 전체 점검 A-9, 설계도 3-10 #5): 핀(+N 포함)에 담긴 건물 id를 목록에 알린다. 건물 줌이 아니면 null(동 전체)
   let viewKey = '';
   const sendView = (ids: string[] | null) => {
@@ -595,10 +605,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (map.getZoom() >= map.getMaxZoom() - 0.5) { sendBld(all, false); return; }
           map.fitBounds(L.latLngBounds(all.map((x) => [x.lat!, x.lng!] as [number, number])), { padding: [72, 72], maxZoom: map.getMaxZoom(), animate: !reduced() }); return;
         }
+        // 같은 자리 여러 곳(2026-12-07 사용자 '같은자리 두곳은 내가 지도에서도 선택하게'): 목록으로 넘기지 않고 그 자리에서 펼쳐 하나를 고른다(stack-pick.ts)
+        if (!one) { pickStack(g.items, m); return; }
         // 폰(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 이력 화면으로 바로 넘기지 않고 작은 카드 먼저(값·넓이·3년 N건 + 이력 보기·길찾기)
         if (!LG.matches) { bldCard(g.items, one, b, pl, label); return; }
-        if (one) { sendBld([b], true); return; }
-        sendBld(g.items, false);
+        sendBld([b], true);
       });
       // 마우스를 올리면 알약이 커지며 이름·지번·거래 수가 위에 붙는다(누른 것처럼). 누르면 그 모양으로 고정 + 왼쪽에 전체 이력(2026-11-30 사용자)
       m.addTo(bldGroup);
@@ -809,7 +820,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; holdPins(map); /* 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게 */ const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
+      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v;
+        // 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게. 값 이름표를 눌러 온 길이면 이미 맞바꾸는 중이거나 방금 맞바꿨으니
+        // 또 붙들지도, 새 핀을 다시 '처음 나타남'으로 움직이지도 않는다(2026-12-07 잼: 새 건물 핀이 떴다가 흐려졌다가 다시 떴음)
+        if (!holdRecent(map, 1500)) { holdPins(map); h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); } }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
@@ -963,6 +977,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const shift = L.point(box.width / 2 - pt.x, (top + bot) / 2 - pt.y);
       map.panBy(shift.multiplyBy(-1), { animate: !reduced() });
     },
-    destroy() { ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); pubOv?.destroy(); releaseMap(map); },
+    destroy() { closeStack(); ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); pubOv?.destroy(); releaseMap(map); },
   };
 }
