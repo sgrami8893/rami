@@ -579,7 +579,7 @@ function mount(root: HTMLElement) {
     const [h, all] = countIn(hist?.d[r[0]]?.[st.t], st.k, st.dep, st.mon);
     const c = commuteOf(r), on = cand.includes(r[0]), href = kokHref(r);
     return `<li class="kok-it${rank ? ' kok-it-top' : ''}${st.focus === r[0] ? ' is-focus' : ''}" data-c="${r[0]}">
-      <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기">${rank ? `<i class="kok-rk" aria-hidden="true">${rank}</i>` : ''}<b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
+      <button type="button" class="kok-it-go" data-fly="${r[0]}" aria-label="${esc(r[1])} 지도에서 보기"><b>${esc(r[1])}</b><span>${esc(r[3])}</span></button>
       ${priOn().length ? facts(r) : `<p class="kok-it-f">${c ? `<span class="kok-time" aria-label="${esc(c.aria)}">${esc(c.txt)}</span>` : ''}${pyOf(r) ? `<span class="kok-py" aria-label="같은 예산 거래 넓이 가운데 ${pyTxt(r)}">${pyTxt(r)}</span>` : ''}<span class="kok-n">${share(h, all)}</span></p>`}
       <div class="kok-it-a">
         ${href ? `<a class="kok-open" href="${esc(href)}${location.search}">동네 보기</a>` : ''}
@@ -684,7 +684,8 @@ function mount(root: HTMLElement) {
   type Cell = { t: string; s?: string; lab?: string; to?: [number, number, string, string] | null };
   type Line = { k: string; g: string; l: string; map?: boolean; f: (r: Row) => Cell };
   let cmpD: Record<string, CmpD> | null = null, cmpP: Promise<void> | null = null;
-  let selRow = '', onlyDiff = false;
+  // '다른 점만'이 기본(2026-12-07 전체 점검 제안: 같은 줄이 길어 다른 점이 묻혔다). 끄면 모두 보임
+  let selRow = '', onlyDiff = true;
   // 나란히 화면에서만 바꾸는 전월세·집 종류(동네 찾기 조건은 그대로 둔다). 예산 줄은 조건과 같을 때만
   let ck: 'j' | 'w' | null = null, ct: KokType | null = null;
   const CK = () => ck ?? st.k, CT = () => ct ?? st.t;

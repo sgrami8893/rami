@@ -253,7 +253,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         if (kokOn() && kokHit && !((kokHit[p.c] ?? 0) > 0)) continue; // 콕보기: 예산 안 거래가 없는 동은 이름표 없이
         if (kokOn() && kokInfo && !bld) {
           const ti = kokInfo.top.indexOf(p.c), t = kokInfo.lab?.[p.c];
-          if (t || ti >= 0) { addLabel(p.l, ti >= 0 ? `${'①②③'[ti]} ${p.k}` : p.k, t ?? (outOf(p) ? null : valueOf(p) === null ? null : valTxt(p, valueOf(p)!, k)), (ti >= 0 ? 2e9 - ti : 0) + p.n, false, lyr, true, ti >= 0); continue; }
+          if (t || ti >= 0) { addLabel(p.l, p.k, t ?? (outOf(p) ? null : valueOf(p) === null ? null : valTxt(p, valueOf(p)!, k)), (ti >= 0 ? 2e9 - ti : 0) + p.n, false, lyr, true, ti >= 0); continue; }
         }
         const myLab = W_ML.kkMyLab; if (myLab && kokd() && !bld && !chgOn() && !rnOn()) { const t = myLab[p.c]; addLabel(p.l, p.k, t ?? null, (mine ? 1e9 : 0) + p.n + (t ? 1e6 : 0), !t, lyr, true, mine && !!t, false, undefined, W_ML.kkMyNew?.[p.c] ?? ''); continue; }
         const v = outOf(p) ? null : valueOf(p);
@@ -280,7 +280,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (!kokOn() || !kokHit || !kokInfo?.pts || kokInfo.only) return;
     Object.entries(kokInfo.pts).forEach(([c, [la, ln, n]]) => {
       const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
-      const m = L.marker([la, ln], { keyboard: true, zIndexOffset: 1500, title: n, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s>${v ? `<b>${unit(v)}</b>` : ''}</span>` }) });
+      const m = L.marker([la, ln], { keyboard: true, zIndexOffset: 1500, title: n, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${esc(n)}</s>${v ? `<b>${unit(v)}</b>` : ''}</span>` }) });
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); kokCard(c, n); touched = true; flashAt = [la, ln]; map.flyTo([la, ln], Z_DONG + 1, { animate: !reduced(), duration: 0.8 }); });
       m.addTo(kokTopL);
     });
