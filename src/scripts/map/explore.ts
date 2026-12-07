@@ -347,7 +347,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (t.closest('[data-cand]') && sel?.[6]) {
       const c = sel[6]; let v = readCand();
       if (v.includes(c)) v = v.filter((x) => x !== c);
-      else { if (v.length >= CAND_MAX) { toast(`담은 동네는 ${CAND_MAX}곳까지예요. 담은 곳에서 하나를 빼 주세요.`); return; } v = [...v, c]; }
+      else { if (v.length >= CAND_MAX) { toast(`담은 동네는 ${CAND_MAX}곳까지예요. 담은 곳에서 한 곳을 빼고 담아 주세요.`); return; } v = [...v, c]; }
       writeCand(v); paintCard();
     }
     const a = t.closest<HTMLAnchorElement>('a.ex-btn'); if (a) { e.preventDefault(); go(a.href); }
