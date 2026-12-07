@@ -392,7 +392,7 @@ export async function createMap(canvas: HTMLElement) {
     if (!area.contains(ll)) return;
     const nm = decodeURIComponent(m[3] ?? '');
     atMk?.remove();
-    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl is-sel"><b>${esc(nm || '찾은 곳')}</b><s>찾은 곳</s></span>` }) /* 표준 잎 핀(2026-12-04 옛 검은 네모 핀 정리) */ }).addTo(map);
+    atMk = L.marker(ll, { keyboard: false, interactive: false, zIndexOffset: 2500, icon: L.divIcon({ className: 'rp-wrap', iconSize: [0, 0], html: repPin('find', nm || '찾은 곳') }) /* 대표 핀(도장 핀) */ }).addTo(map);
     map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
     kk('찾은 곳으로 이동', { 이름: nm });
   };
@@ -463,6 +463,21 @@ export function flyNext(map: Leaflet.Map, L: typeof import('leaflet'), bb: Leafl
 }
 export const LG = matchMedia('(min-width: 1024px)');
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** 대표 핀 = 도장 핀(2026-12-07 사용자 "대분류 핀들은 좀 다르게" → 시안 'B 도장형' + '흰 이름표' 고름, 설계도 3-5).
+ *  내가 정했거나 기준이 되는 곳(출퇴근지 · 함께 사는 사람 곳 · 찾은 곳 · 하루 카드 시작점 · 담은 동네 · 담은 집)만 쓴다. 동네 자료를 보여 주는 잎 핀과 모양이 달라 한눈에 갈린다.
+ *  짙은 물방울 안에 아이콘 하나 + 옆에 작은 흰 알약 이름표. 꼬리 끝이 좌표. 종류는 아이콘으로만 가르지 않게 읽어 주는 말(sr-only)을 같이 둔다 */
+export type RepKind = 'work' | 'with' | 'find' | 'home' | 'star' | 'bld';
+const REP_IC: Record<RepKind, string> = {
+  work: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 13h17"/>',
+  with: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.5-3 2.7-4.5 5.5-4.5s5 1.5 5.5 4.5M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.8c1.6.6 2.7 2 3 4.2"/>',
+  find: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  home: '<path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/>',
+  star: '<path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8Z"/>',
+  bld: '<rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9.5 8h.01M14.5 8h.01M9.5 12h.01M14.5 12h.01M10 20.5v-4h4v4"/>',
+};
+const REP_WORD: Record<RepKind, string> = { work: '출퇴근하는 곳', with: '함께 사는 사람이 오가는 곳', find: '찾은 곳', home: '시작하는 곳', star: '담은 동네', bld: '담은 집' };
+export const repPin = (kind: RepKind, name: string) => `<span class="rp rp-${kind}"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${REP_IC[kind]}</svg></i><span class="sr-only">${REP_WORD[kind]}: </span>${name ? `<b>${esc(name)}</b>` : ''}</span>`;
 
 /** 라벨 겹침 피하기: 중요한 것부터 놓고, 이미 놓인 상자와 겹치면 숨긴다 */
 export function placeLabels(items: { el: HTMLElement; x: number; y: number; w: number; h: number }[]) {

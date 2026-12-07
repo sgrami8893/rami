@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
-const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'kok-dest', 'me-pin'];
+const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'rp', 'me-pin'];
 const D = encodeURIComponent;
 // [이름, 주소, 지도 줌(선택), 할 일(선택)]
 const PAGES = [
