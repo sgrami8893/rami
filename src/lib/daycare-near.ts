@@ -17,7 +17,7 @@ function near(c: [number, number], ok: (r: Row) => boolean) {
   return best ? { r: best, min: walkMin(bd) } : null;
 }
 const med = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
-export type Daycare = { name: string; kind: string; min: number; pub: boolean };
+export type Daycare = { name: string; kind: string; min: number; pub: boolean; lat: number; lng: number };
 /** [가장 가까운 곳, (그게 국공립이 아니면) 가장 가까운 국공립] */
 export function daycares(homes: [number, number][], center: [number, number] | null): Daycare[] {
   if (!rows.length) return [];
@@ -26,7 +26,7 @@ export function daycares(homes: [number, number][], center: [number, number] | n
   const mid: [number, number] = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
   const one = (ok: (r: Row) => boolean): Daycare | null => {
     const n = near(mid, ok); const m = med(pts.map((p) => near(p, ok)?.min).filter((x): x is number => x != null));
-    return n && m != null ? { name: unent(n.r[1]), kind: n.r[7], min: m, pub: n.r[7] === '국공립' } : null;
+    return n && m != null ? { name: unent(n.r[1]), kind: n.r[7], min: m, pub: n.r[7] === '국공립', lat: n.r[2], lng: n.r[3] } : null;
   };
   const any = one(() => true);
   if (!any) return [];

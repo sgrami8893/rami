@@ -342,7 +342,7 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
   new MutationObserver(kbShow).observe(legend, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   let tools: Record<string, string> = {};
   try { tools = JSON.parse(seg.dataset.tools || '{}'); } catch { /* 링크 없이 */ }
-  const DLAY: Record<string, [string, string][]> = { go: [['am', '출근'], ['night', '막차']], sick: [['sick', '밤에 여는 곳']], walk: [['wkd', '산책길']] };
+  const DLAY: Record<string, [string, string][]> = { go: [['am', '출근'], ['night', '막차']], sick: [['sick', '밤에 여는 곳']], kid: [['kid', '가까운 곳']], walk: [['wkd', '산책길']] };
   const dbtn = (k: string) => document.querySelector<HTMLButtonElement>(`[data-dday] [data-dmap="${k}"]:not([hidden])`);
   const dOn = () => document.querySelector<HTMLElement>('[data-dday] [data-dmap][aria-pressed="true"]')?.dataset.dmap ?? null;
   const lays = (g: string) => (DLAY[g] ?? []).filter(([k]) => dbtn(k));
@@ -366,7 +366,9 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
     kbWant = grp === 'top' && !on && segOn === 'price'; kbShow();
   };
   paint();
+  const evChip = funnel(); // 칩 줄을 써 본 횟수만
   box.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button, a')) evChip('chip');
     const t = e.target as Element, focus = (sel: string) => (box.querySelector<HTMLElement>(sel) ?? box.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
     const ks = t.closest<HTMLElement>('[data-kseg]'), kg = t.closest<HTMLElement>('[data-kgrp]'), kd = t.closest<HTMLElement>('[data-kday]');
     if (!ks && !kg && !kd) return;

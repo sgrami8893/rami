@@ -20,7 +20,7 @@ function near(c: [number, number], ok: (r: Row) => boolean) {
   return best ? { r: best, min: walkMin(bd) } : null;
 }
 const med = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
-export type Kinder = { name: string; min: number; pub: boolean };
+export type Kinder = { name: string; min: number; pub: boolean; lat: number; lng: number };
 /** [가장 가까운 곳, (그게 사립이면) 가장 가까운 공립]. 분은 집들마다 잰 값의 가운데 값 */
 export function kinders(homes: [number, number][], center: [number, number] | null): Kinder[] {
   if (!rows.length) return [];
@@ -29,7 +29,7 @@ export function kinders(homes: [number, number][], center: [number, number] | nu
   const mid: [number, number] = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
   const one = (ok: (r: Row) => boolean): Kinder | null => {
     const n = near(mid, ok); const m = med(pts.map((p) => near(p, ok)?.min).filter((x): x is number => x != null));
-    return n && m != null ? { name: n.r[0], min: m, pub: isPub(n.r) } : null;
+    return n && m != null ? { name: n.r[0], min: m, pub: isPub(n.r), lat: n.r[1], lng: n.r[2] } : null;
   };
   const any = one(() => true);
   if (!any) return [];

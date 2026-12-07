@@ -29,6 +29,9 @@ const EXTRA_IC: Record<string, string> = {
   work: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
   train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/><path d="m8 21 2-4M16 21l-2-4"/>',
   er: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+  // 아이 층(2026-12-07 합친 동네 지도 5단계): 학교·유치원(지붕 있는 집 + 문), 어린이집(유모차)
+  school: '<path d="M3 10 12 4l9 6"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/>',
+  baby: '<path d="M4 6h2l2 9h9l2-6H9"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
 };
 export const tourNow = () => cur;
 /** 둘러보기 핀 켜기(null이면 끄기). 지도가 아직 없으면 붙을 때 그린다 */
