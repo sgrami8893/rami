@@ -34,7 +34,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts
+          # scripts/lib/weekly.ts가 functions/lib/errs.ts(화면 오류 칸 이름)를 같이 쓴다
+          sparse-checkout: |
+            scripts
+            functions
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version

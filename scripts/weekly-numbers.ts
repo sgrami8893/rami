@@ -6,7 +6,7 @@
 //   CHECK_ADMIN_KEY → 동네 찾기 단계 수(/api/ev)
 import { writeFile } from 'node:fs/promises';
 import { createSign } from 'node:crypto';
-import { lastWeeks, kstStartIso, sumKok, sumKokSteps, report, type Numbers, type Week } from './lib/weekly.ts';
+import { lastWeeks, kstStartIso, sumKok, sumKokSteps, sumErrs, report, type Numbers, type Week } from './lib/weekly.ts';
 
 const args = process.argv.slice(2);
 const arg = (k: string, d = '') => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -148,6 +148,20 @@ async function sitemapUrls(): Promise<string[]> {
     for (const d of [...j.days].sort((a, b) => a.day.localeCompare(b.day))) console.log(`[weekly] kok ${d.day} ${JSON.stringify(d.n)}`);
   } catch (e) { out.kok.note = `동네 찾기: ${short(e)}`; }
   lap('kok');
+}
+
+// 4) 손님 화면 오류(/api/err, 운영자 키, 2026-12-07 자동화 7)
+{
+  const key = env('CHECK_ADMIN_KEY');
+  out.errs = { last: null, prev: null };
+  if (!key) out.errs.note = '운영자 키 없음';
+  else try {
+    const r = await fetch(`${SITE}/api/err?days=15`, { headers: { 'x-kk-key': key, 'user-agent': UA } });
+    if (!r.ok) throw new Error(r.status === 403 ? '운영자 키가 맞지 않아요' : `HTTP ${r.status}`);
+    const j = await r.json() as { days: { day: string; n: Record<string, number> }[] };
+    out.errs = { last: sumErrs(j.days, weeks.last), prev: sumErrs(j.days, weeks.prev) };
+  } catch (e) { out.errs.note = `화면 오류: ${short(e)}`; }
+  lap('errs');
 }
 
 const rep = report(out);

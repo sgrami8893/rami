@@ -1,6 +1,8 @@
 // 매주 월요일 숫자 세 개(2026-12-03 사용자 ㅇㅇ, 사전 부검 위험 1 '만들기만 하고 아무도 안 봤다').
 // 지난주(월~일, 한국 날짜)와 그 전 주를 나란히 놓고 한 줄로 쓴다. 가져오기는 scripts/weekly-numbers.ts, 여기는 계산·글만.
 
+import { topErrs, errLabel } from '../../functions/lib/errs.ts';
+
 export interface Week { from: string; to: string }
 export interface Pair<T> { last: T | null; prev: T | null; note?: string }
 export interface Numbers {
@@ -12,6 +14,8 @@ export interface Numbers {
   /** 동네 찾기(/api/ev): 시작(open)·끝까지(list) 주 합계 */
   kok: Pair<{ open: number; list: number; steps?: Record<string, number> }>;
   /** 구글 색인 비율: 사이트맵 주소 중 표본을 URL 검사로 확인(사이트맵 API의 '색인됨' 숫자는 구글이 더 이상 채우지 않음) */
+  /** 손님 화면 오류(/api/err, 2026-12-07): 주 합계와 많이 난 칸 셋 */
+  errs?: Pair<{ total: number; top: [string, number][] }>;
   index?: { submitted: number; checked: number; indexed: number } | null;
   indexNote?: string;
 }
@@ -37,6 +41,14 @@ export function sumKok(days: { day: string; n: Record<string, number> }[], w: We
   let open = 0, list = 0;
   for (const d of days) if (d.day >= w.from && d.day <= w.to) { open += d.n.open ?? 0; list += d.n.list ?? 0; }
   return { open, list };
+}
+
+/** /api/err 날짜별 칸 개수를 주마다 더한다(많은 것 셋) */
+export function sumErrs(days: { day: string; n: Record<string, number> }[], w: Week) {
+  const by: Record<string, number> = {};
+  let total = 0;
+  for (const d of days) if (d.day >= w.from && d.day <= w.to) for (const [k, n] of Object.entries(d.n)) { by[k] = (by[k] ?? 0) + n; total += n; }
+  return { total, top: topErrs(by, 3) };
 }
 
 /** 동네 찾기 단계 이름(functions/lib/stats.ts FUNNEL·EXTRA와 같은 순서). 어디서 많이 나가는지 보려고 단계마다 센다(2026-12-07) */
@@ -116,6 +128,10 @@ export function report(x: Numbers): { line: string; md: string } {
     rows.push(`- **동네 찾기**: 아직 자동으로 못 가져와요${k.note ? `(${k.note})` : ''}. [동네 찾기 통계](${LINKS.kok})에서 운영자 키로 봐요.`);
   }
 
+  const er = x.errs;
+  if (er?.last) {
+    rows.push(`- **화면 오류**(손님 브라우저, 개수·종류만): ${fmt(er.last.total)}번${vs(er.last.total, er.prev?.total)}${er.last.top.length ? `. 많은 것: ${er.last.top.map(([k, n]) => `${errLabel(k)} ${fmt(n)}`).join(', ')}` : ''}. '우리 코드'가 늘었으면 그 화면부터 봐요.`);
+  } else if (er) rows.push(`- **화면 오류**: 아직 자동으로 못 가져와요${er.note ? `(${er.note})` : ''}.`);
   const line = `지난주(${md(last.from)}~${md(last.to)}) ${parts.join(' · ')}`;
   return { line, md: [`**${line}**`, '', `비교: 그 전 주 ${md(prev.from)}~${md(prev.to)}`, '', ...rows].join('\n') };
 }

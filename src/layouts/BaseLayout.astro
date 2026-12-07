@@ -211,7 +211,9 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     </nav>
     <SearchSheet tool={tool} />
     {/* 공통 토스트: 눌렀는데 안 되는 이유를 잠깐 알린다(src/scripts/ui/toast.ts). 연결 끊김 알림도 여기서 */}
-    <script>import { initToast } from '../scripts/ui/toast.ts'; initToast();
+    <script>// 손님 화면 오류 세기(2026-12-07): 오류 종류·화면 묶음 칸 이름 하나만, 한 번 들어와 다섯 번까지(src/scripts/err-count.ts). 다른 것보다 먼저 건다
+      import { initErrCount } from '../scripts/err-count.ts'; initErrCount();
+      import { initToast } from '../scripts/ui/toast.ts'; initToast();
       // 메뉴 '우리 동네' 칸(2026-12-03): 이 기기에 우리 동네를 둔 사람만
       import { initMineNav } from '../scripts/my-dong.ts'; initMineNav();
       // 콕 그래프 말풍선(2026-12-02): 막대·점에 마우스를 올리거나 누르면 실제 값(src/scripts/ui/kc-tip.ts)
