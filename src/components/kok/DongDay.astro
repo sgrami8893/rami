@@ -1,7 +1,7 @@
 ---
 // '여기 살면 하루'(2026-12-03 방향 결정: 동네 중심, '이 동네에 살면 내 하루가 어떻게 되나'를 실제 숫자로).
 // 동 화면 맨 위 카드. 기존 자료만: 큰 직장 거리까지 대중교통 분(출퇴근지 15곳, 45분 안), 집 앞 역 막차(두 방향), 밤 9시 넘어 여는 병원·약국,
-// 걸어서 가는 천·공원, 월세 가운데 값, 재계약 오른 폭. 판정·추천 말 없음, 사실 숫자만.
+// 걸어서 가는 천·공원, 지도에서 고른 종류의 월세(또는 전세) 가운데 값(재계약은 2026-12-07부터 맨 위 한 줄에만). 판정·추천 말 없음, 사실 숫자만.
 // 모양은 하루 시간 띠(2026-12-03 사용자 시안 A 선택).
 import { dayRows, type DayProps } from '../../lib/dong-day.ts';
 import { youthFor } from '../../lib/youth.ts';
@@ -10,7 +10,7 @@ import { toolHref } from '../../lib/map-tools.ts';
 type Props = DayProps & { extraMaps?: Record<string, { view?: unknown; seg?: string; btn?: string }> };
 const { a } = Astro.props;
 const dong = a.dong!;
-const { rows, kid, maps: baseMaps } = dayRows(Astro.props);
+const { rows, cardN, kid, maps: baseMaps } = dayRows(Astro.props);
 // 소식 층(6단계)은 동 화면이 만들어 넘긴다(새 계약·구 단위 소식). 칩 줄 '소식'이 아래 숨은 버튼을 대신 누른다
 const maps = { ...baseMaps, ...(Astro.props.extraMaps ?? {}) };
 // 청년이라면(2026-12-04 사용자 선택): 이 시·도·시군구 청년 주거 지원, 시군구 것·지금 신청 중 먼저
@@ -21,13 +21,13 @@ const yTop = youth.slice(0, 5), yMore = youth.slice(5);
 // '집 공부' 칸의 지역 청년 주거 지원 화면(다른 작업에서 만듦)이 있을 때만 이어 준다
 const yStudy = Object.keys(import.meta.glob('../../lib/study-youth.ts')).length > 0 ? `/guide/study/local-youth-support/?sido=${a.sido}` : null;
 const yWho = ({ seoul: '서울시', gyeonggi: '경기도', incheon: '인천시' } as Record<string, string>)[a.sido] + (youth.some((y) => y.local) ? `·${a.sigunguName}` : '');
-const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달', y2: '2년 뒤' };
+const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21:00', wkd: '토요일', mon: '매달' };
 ---
-{rows.length >= 4 && (
+{cardN >= 4 && (
   <section class="dday" aria-labelledby="dday-h" data-dday data-name={dong} data-maps={JSON.stringify(maps)}>
     <h2 id="dday-h" class="dday-h">{dong}에 살면 하루</h2>
     <ol class="dA">
-      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}{r.s2 && <p class="s2">{r.s2}</p>}</div>{maps[r.k] ? <button type="button" class="dmap" data-dmap={r.k} aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 4.6 9.9 2.5a2 2 0 0 0-1.8 0L3.6 4.7A1 1 0 0 0 3 5.6v13.8a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V3.6a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0Z"/><path d="M15 5.8v15M9 2.8v15"/></svg><span class="o">지도</span><span class="c">보는 중</span><span class="sr-only">{`: ${r.t} 지도에서 보기`}</span></button> : <span></span>}</li>)}
+      {rows.map((r) => <li><span class="tm">{clockOf[r.k]}</span><span class="dot" aria-hidden="true"></span><div>{r.vv ? r.vv.map((x) => <div class={x.cls}><p class="l">{x.t}</p><p class="v">{x.v}</p>{x.s && <p class="s">{x.s}</p>}</div>) : <><p class="l">{r.t}</p><p class="v">{r.v}</p>{r.s && <p class="s">{r.s}</p>}{r.s2 && <p class="s2">{r.s2}</p>}</>}</div>{maps[r.k] ? <button type="button" class="dmap" data-dmap={r.k} aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 4.6 9.9 2.5a2 2 0 0 0-1.8 0L3.6 4.7A1 1 0 0 0 3 5.6v13.8a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V3.6a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0Z"/><path d="M15 5.8v15M9 2.8v15"/></svg><span class="o">지도</span><span class="c">보는 중</span><span class="sr-only">{`: ${r.t} 지도에서 보기`}</span></button> : <span></span>}</li>)}
     </ol>
     {maps.news && <button type="button" class="sr-only" data-dmap="news" aria-pressed="false">이 동네 소식 지도에서 보기</button>}
     {kid && (

@@ -3762,6 +3762,22 @@ html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gback,
 html:root:root:root body #main .v-lchips > a.lc-back { width: 36px; min-width: 36px; padding: 0; font-size: 20px; font-weight: 600; color: var(--color-ink-3); }
 html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gname,
 html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0 2px; margin-right: 4px; border-right: 1px solid var(--color-line); font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); line-height: 36px; white-space: nowrap; }
+/* 동 화면 지도 종류·전세/월세 칩(2026-12-07 사용자 전체 점검 결정 1번): 묶음 칩 줄 바로 아래 작은 판 [아파트 월세 ▾], 누르면 그 아래 판에서 고른다. 동 화면 집값 숫자가 모두 이 값을 따른다 */
+.map-pane .kd-mkbar { clear: both; margin: 6px 0 0 10px !important; padding: 4px; border-radius: var(--radius-m); background: var(--color-card); box-shadow: var(--shadow-float); pointer-events: auto; }
+.map-pane .kd-mkbar[hidden] { display: none; }
+.map-pane .kd-mkind { display: inline-flex; align-items: center; gap: 3px; height: 36px; min-height: 36px; padding: 0 10px 0 12px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--color-ink); font-size: var(--text-cap); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.map-pane .kd-mkind svg { color: var(--color-brand); }
+.map-pane .kd-mkind[aria-expanded="true"] { background: var(--color-bg); }
+.map-pane .kd-mkind:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+.map-pane .kd-mkp { clear: both; display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0 10px !important; padding: 8px; border-radius: var(--radius-m); background: var(--color-card); box-shadow: var(--shadow-float); pointer-events: auto; }
+.map-pane .kd-mkp[hidden] { display: none; }
+.map-pane .kd-mkg { display: flex; gap: 2px; }
+.map-pane .kd-mkg button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--color-ink-2); font-size: var(--text-cap); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.map-pane .kd-mkg button[aria-pressed="true"] { background: var(--color-brand); color: var(--color-card); font-weight: 700; }
+.map-pane .kd-mkg button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+@media (hover: hover) { .map-pane .kd-mkg button:not([aria-pressed="true"]):hover { background: var(--color-bg); color: var(--color-ink); } }
+@media (max-width: 1023px) { html.msheet .map-pane :is(.kd-mkbar, .kd-mkp) { margin-left: 12px !important; } }
+@media (max-width: 1023px) { html.msheet[data-sheet="full"] .map-pane :is(.kd-mkbar, .kd-mkp) { display: none; } }
 
 /* 자리 없는 구 단위 소식 이름표('○○구 어디서나', 설계도 0-2 6단계): 같은 핀 틀에 테두리만 점선. 새 색 없음 */
 .tp.tp-any { border: 1.5px dashed var(--color-brand); box-shadow: none; background: var(--color-card); }
