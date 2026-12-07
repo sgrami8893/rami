@@ -500,17 +500,19 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   } };
   // 잎 핀(2026-12-03 사용자 Y2): 맨 위 초록 띠(보통 = 넓이, 올림·고름 = 이름 · 3년 N건 · +N ›) + 큰 값 + 올림 때만 '넓이 · 최근 거래'.
   // 폰은 마우스 올리기가 없으니 띠에 이름, 값 아래에 넓이(2026-12-03 '모바일은 핀에 이름도')
+  // 매매 칩이면 건수·최근 거래도 매매 것으로(2026-12-07 PC 점검: 매매 핀에 전월세 '3년 4건 · 최근 거래 2026.09'가 붙어 건물 이력 매매 1건과 달랐다)
+  const nLast = (b: B) => { if (!slOn()) return { n: b.n, last: b.last }; const ms = b.sales.flatMap((u) => u.deals.map((d) => d.m)); return { n: ms.length, last: ms.length ? Math.max(...ms) : NaN }; };
   const leafHtml = (g: { items: B[] }, one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string, nMore: number, on: boolean) => {
-    const t = touch(), nm = one ? nameOf(b) : '';
+    const t = touch(), nm = one ? nameOf(b) : '', nl = nLast(b);
     const head = one ? (t && nm ? esc(nm) : pl.area) : `같은 자리 ${g.items.length}곳`;
-    const hov = one ? `${esc(b.name || '이름 없는 건물')} · 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳`;
-    const last = one && bldFrom && Number.isFinite(b.last) ? `최근 거래 <b>${fns?.ymText(bldFrom, b.last) ?? ''}</b>` : '';
+    const hov = one ? `${esc(b.name || '이름 없는 건물')} · 3년 ${slOn() ? '매매 ' : ''}${nl.n}건` : `같은 자리 건물 ${g.items.length}곳`;
+    const last = one && bldFrom && Number.isFinite(nl.last) ? `최근 거래 <b>${fns?.ymText(bldFrom, nl.last) ?? ''}</b>` : '';
     const sub = !one ? '' : t ? (nm ? pl.area : '') : [pl.area, last].filter(Boolean).join(' · ');
     return `<span class="kk-lf kk-t${mode().t}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${head}</span><span class="kk-h2">${hov}</span>${nMore ? `<em class="kk-more" aria-hidden="true">+${nMore}</em>` : ''}<i class="kk-ar" aria-hidden="true">›</i></span><b class="kk-v">${unit(label)}</b>${sub ? `<small class="kk-s">${sub}</small>` : ''}</span></span>`;
   };
   const bldCard = (items: B[], one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string) => {
     const k = slOn() ? '매매' : mode().k === 'j' ? '전세' : '월세';
-    const last = Number.isFinite(b.last) && bldFrom ? fns?.ymText(bldFrom, b.last) ?? '' : '';
+    const nl = nLast(b), last = Number.isFinite(nl.last) && bldFrom ? fns?.ymText(bldFrom, nl.last) ?? '' : '';
     // 매매일 땐 '같은 넓이 빌리면 / 사면' 한 줄(2026-12-07 설계도 3-10 #3: 폰 매매 카드에 없었다)
     const rb = one && slOn() ? fns?.rentBuy(b, bldSpan) ?? null : null;
     ctx.pick({ key: `bld:${items.map((x) => x.id).join(',')}`, title: one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${items.length}곳`, detail: (body) => {
