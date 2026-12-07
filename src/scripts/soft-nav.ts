@@ -147,6 +147,21 @@ function swap(doc: Document, url: URL, push: boolean, quiet = false) {
 // 머리말 메뉴처럼 통째로 다시 여는 링크를 누른 뒤엔(페이지가 바뀌는 중) 지도가 뒤늦게 부르는 따라가기·건물 열기를 하지 않는다.
 // 이게 없으면 pushState/replaceState가 진행 중인 이동을 취소해서, 전월세 핀을 누른 뒤 '동네' 메뉴를 눌러도 전월세에 남았다(2026-12-03 사용자 제보)
 let leavingAt = 0;
+// 새 화면에만 있는 CSS 파일(<link rel=stylesheet>, 2026-12-07부터 CSS를 파일로 뺌)을 머리에 먼저 붙이고 받을 때까지(최대 3초) 기다린다.
+// swap()은 이미 붙은 파일을 다시 붙이지 않는다
+function styles(doc: Document, url: URL): Promise<unknown> {
+  const have = new Set([...document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((x) => x.href));
+  const wait: Promise<unknown>[] = [];
+  for (const ln of doc.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+    const h = new URL(ln.getAttribute('href') ?? '', url).href;
+    if (have.has(h)) continue;
+    const n = document.importNode(ln, true) as HTMLLinkElement; n.href = h;
+    wait.push(new Promise((ok) => { n.addEventListener('load', ok, { once: true }); n.addEventListener('error', ok, { once: true }); }));
+    document.head.append(n); have.add(h);
+  }
+  return wait.length ? Promise.race([Promise.all(wait), new Promise((ok) => setTimeout(ok, 3000))]) : Promise.resolve();
+}
+
 const leaving = () => Date.now() - leavingAt < 4000;
 // 늦게 도착한 이전 이동이 새 이동을 덮지 않게(핀을 누르고 바로 메뉴를 누르면 핀 쪽 화면이 나중에 와서 메뉴 화면을 덮었다)
 let seq = 0;
@@ -159,6 +174,8 @@ export async function navigate(url: URL, push = true, quiet = false) {
   if (!quiet) document.documentElement.classList.add('soft-loading');
   try {
     const doc = await load(url);
+    if (leaving() || my !== seq) return;
+    if (doc && kindOf(doc)) await styles(doc, url); // 새 화면에만 있는 CSS 파일을 먼저 받아 두고 바꾼다(모양 없이 잠깐 보이는 것 막기)
     if (leaving() || my !== seq) return;
     if (doc && kindOf(doc) && swap(doc, url, push, quiet)) return; // quiet + push: 지도 카드를 눌러 옮긴 화면(2026-12-02) — 조용히 바꾸되 '뒤로'로 돌아올 수 있게 기록은 쌓는다
     if (quiet) return;

@@ -54,9 +54,12 @@ const chunks = Object.fromEntries(
 export default defineConfig({
   site: SITE_URL, // robots.txt 도 이 값으로 생성(src/pages/robots.txt.ts)
   trailingSlash: 'always',
-  // 첫 화면까지 왕복 1회를 줄이려고 CSS를 HTML에 넣는다(대부분 검색으로 한 페이지만 보고 나가는 방문이라 이득이 큼).
-  // 2026-12-02 따로 떼어(auto) 재 보니 느린 4G 첫 글자가 1.1초→2.0초로 늦어지고(58KB CSS가 그리기를 막음) 지도 스크립트도 그만큼 늦게 돌아 되돌림
-  build: { format: 'directory', inlineStylesheets: 'always' },
+  // CSS는 파일로 뺀다(auto: 4KB 넘는 것만 파일, 작은 것은 HTML 안). 파일 이름에 해시가 있어 1년 캐시(public/_headers /_astro/*)라 두 번째 화면부터는 받지 않는다.
+  // 2026-12-02엔 따로 떼니 느린 4G 첫 글자가 1.1초→2.0초로 늦어져 HTML에 넣었으나(always), CSS가 375KB(압축 72KB)로 커져 모든 HTML이 400~650KB가 됐다(사이트 점검 이슈 #398).
+  // 2026-12-07 다시 잼(사용자 결정 7 'CSS를 따로 빼는 걸 느린 4G로 다시 재 보고 정하기', 9Mbps·150ms·CPU 4배, 폰·PC, 중앙값 3번):
+  // 파일로 빼면 첫 방문 큰 내용(LCP)·첫 핀이 모든 화면에서 빨라지고(첫 화면 핀 2.2→1.8초, /rent/ LCP 폰 3.2→1.4초, 동 화면 핀 5.0→4.0초), 두 번째 화면은 첫 글자도 30~40% 빨라졌다.
+  // 나빠진 것: /rent/ 첫 방문 첫 글자만 0.68→0.80초(폰). 표: 2026-12-07 전체 점검 반영/css-측정.md
+  build: { format: 'directory', inlineStylesheets: 'auto' },
   // 링크에 손가락·마우스를 올리면 다음 페이지를 미리 받아 둔다(화면에 보이는 링크 전체를 받지는 않음: 데이터 절약)
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return !noindex.has(p) && !notLive.some((t) => p.startsWith(t)) && !PARKING_LOT.test(p); }, chunks,
