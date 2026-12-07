@@ -3,7 +3,7 @@
 // 메뉴에는 '생활 지도' 한 칸, 그 안에서 주차장·발급기·약국·화장실을 칩으로 고른다. 지금 보는 시·도·시·군·구를 그대로 이어 간다.
 import Icon from '../Icon.astro';
 import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolTables, type ToolKey } from '../../lib/map-tools.ts';
-import { groupOfTool, layHref } from '../../lib/map-groups.ts';
+import { groupOfTool, layHref, groupIcon } from '../../lib/map-groups.ts';
 interface Props { tool: string }
 const { tool } = Astro.props;
 const [, , sido, sg] = Astro.url.pathname.split('/');
@@ -19,6 +19,6 @@ const tabs = grp
 ---
 <nav class="v-lchips" aria-label={grp ? `${grp.label}에서 볼 것` : '지도에서 볼 것'} data-l="종류">
   <a class="lc-back" href="/" aria-label="동네 지도에서 묶음 다시 고르기"><span aria-hidden="true">‹</span></a>
-  {grp && <b class="lc-g">{grp.label}</b>}
+  {grp && <b class="lc-g"><Fragment set:html={groupIcon(grp.k)} />{grp.label}</b>}
   {tabs.map((t) => <a href={t.href} aria-current={tool === t.k ? 'page' : undefined}>{t.label}</a>)}
 </nav>

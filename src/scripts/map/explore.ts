@@ -19,7 +19,7 @@ import { kstNow } from '../../../scripts/lib/hours.ts';
 type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
-import { MAP_GROUPS, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
+import { MAP_GROUPS, groupIcon, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
 import { funnel } from '../funnel.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
@@ -193,8 +193,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const g = MAP_GROUPS.find((x) => x.k === grp)!;
     const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}">${l.label}</a>`);
     layBox.innerHTML = grp === 'see'
-      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${x.label}</button>`; }).join('')
-      : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
+      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
+      : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
     layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
     const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);
     if (u.href !== location.href) history.replaceState(history.state, '', u);
@@ -208,6 +208,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (gb) { // 묶음 고르기: 그 묶음의 첫 이름표 층을 켠다. ‹ 는 '한눈에'로
       const g = MAP_GROUPS.find((x) => x.k === gb.dataset.grp)!; const was = lay;
       grp = g.k; lay = (g.layers.find((l) => l.lay)?.lay ?? 'a') as Lay; paintLay(); if (was !== lay) void draw();
+      layBox.scrollLeft = 0; if (layBox.parentElement) layBox.parentElement.scrollLeft = 0; // 폰: 줄이 바뀌면 맨 앞(‹)부터 보이게
       (layBox.querySelector<HTMLElement>('[aria-pressed="true"]') ?? layBox.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); // 줄이 바뀌어도 초점이 사라지지 않게
       return;
     }
