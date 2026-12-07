@@ -326,7 +326,9 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[]) {
     legend.hidden = grp === 'top' ? !!on || segOn !== 'price' : !on || legend.dataset.dayOrig === undefined; // 층 설명이 없는 층(산책길)에 집값 기준 글자가 남지 않게
   };
   paint();
+  const evChip = funnel(); // 칩 줄을 써 본 횟수만
   box.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button, a')) evChip('chip');
     const t = e.target as Element, focus = (sel: string) => (box.querySelector<HTMLElement>(sel) ?? box.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
     const ks = t.closest<HTMLElement>('[data-kseg]'), kg = t.closest<HTMLElement>('[data-kgrp]'), kd = t.closest<HTMLElement>('[data-kday]');
     if (!ks && !kg && !kd) return;
