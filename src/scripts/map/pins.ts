@@ -33,7 +33,7 @@ const closeMin = (r?: readonly string[] | null) => { if (!r || r.length < 2) ret
 // 페이지마다 지도를 새로 그리면서 16단계로 돌아가 묶음이 다시 생기고, 또 확대되던 문제.
 let lastView: { lat: number; lng: number; z: number; t: number } | null = null;
 
-type Pt = { id: string; name: string; lat: number; lng: number; href: string; meta?: string; badge?: string; addr?: string; tag?: string; tone?: string };
+type Pt = { id: string; name: string; lat: number; lng: number; href: string; meta?: string; badge?: string; addr?: string; tag?: string; tone?: string; fees?: (number | null)[] | 0 };
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { canvas } = ctx;
@@ -60,7 +60,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const BADGE: Record<string, string> = { parking: SVG('square-parking'), muin: SVG('file-text'), pharmacy: SVG('pill'), clinic: SVG('clinic'), sports: SVG('sports'), toilet: SVG('toilet'), childcare: SVG('baby-carriage') };
   // 장소 잎 핀(2026-12-03 사용자 '모든 지도 핀 잎으로 맞춰'): 건물 잎 핀과 같은 잎 모양(왼쪽 아래 끝 = 자리), 연초록 속 + 초록 동그라미 아이콘.
   // 무료 주차장만 꽉 찬 유칼립투스(무료를 찾는 사람이 멀리서도 보게). 옛 .kk-pin/.kk-p 규칙과 섞이지 않게 새 이름 .kk-pl
-  const pinOf = (p: Pt) => { const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
+  // 주차장 핀 글자는 고른 머물 시간 요금(2026-12-07 사용자 시안 C: 머물 시간 알약이 지도 칩 줄로 → 핀도 같은 시간). 머물 시간 칸이 없는 화면은 1시간
+  const STAY_LABEL = ['30분', '1시간', '2시간', '3시간', '종일'];
+  const staySel = () => { const b = document.querySelector<HTMLElement>('#main [data-stay][aria-pressed="true"]'); return b ? Number(b.dataset.stay) : 1; };
+  let stay = staySel();
+  const tagOf = (p: Pt) => { const v = p.fees ? p.fees[stay] : undefined; return v === null || v === undefined ? (p.fees && /^1시간 /.test(p.tag ?? '') ? '요금 확인' : p.tag) : `${STAY_LABEL[stay]} ${v.toLocaleString('ko-KR')}원`; };
+  const pinOf = (q: Pt) => { const p = { ...q, tag: tagOf(q) }; const t = p.tone ?? 'info'; const mu = HOURS_TOOL;
     const ic = mu ? BADGE[T] : t !== 'info' ? BADGE.parking : '';
     return L.divIcon({ className: 'map-hit map-hit-tag', iconSize: [0, 0], iconAnchor: [0, 0],
       html: `<span class="kk-pl kk-${esc(t)}${mu ? ` kk-t-${T}${p.tag === '24시간' ? ' is-24' : ''}` : ''}">${ic ? `<i class="kk-pi" aria-hidden="true">${ic}</i>` : ''}<s class="nm">${esc(p.name)}</s><b>${esc(p.tag ?? '●').replace(/^([\d,]+)(원.*)$/, '$1<small>$2</small>')}</b></span>` }); };
@@ -69,7 +74,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const n = kids.length;
     const free = kids.filter((o) => o.tone === 'free').length;
     // 묶음도 가격이 기본(2026-11-30 사용자 'N곳 없애고 기본은 가격'): 안에서 가장 싼 곳의 요금 + '+N'(나머지 개수). 무료가 있으면 '무료'
-    const fees = kids.flatMap((o) => { const m = /^1시간 ([\d,]+)원/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) }] : []; }).sort((x, y) => x.v - y.v);
+    const fees = kids.flatMap((o) => { const m = /^(?:30분|1시간|2시간|3시간|종일) ([\d,]+)원/.exec(o.tag ?? ''); return m ? [{ t: o.tag!, v: Number(m[1].replace(/,/g, '')) }] : []; }).sort((x, y) => x.v - y.v);
     // 멀리서 묶음이 전부 '무료'로 보이던 문제(2026-11-30 점검): 무료가 절반 이상일 때만 '무료', 아니면 유료 요금의 가운데 값(낱개 핀과 같은 '1시간 N원', 버그 79).
     // 요금 숫자가 없는 곳뿐이면 요금 구분 글자(유료·혼합·요금 확인)
     const mid = fees[Math.floor((fees.length - 1) / 2)];
@@ -120,7 +125,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ensure = (p: Pt) => {
     ptBy.set(p.href, p);
     if (markers.has(p.href)) return;
-    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), keyboard: true, alt: p.name, tone: p.tone, tag: p.tag } as Leaflet.MarkerOptions);
+    const m = L.marker([p.lat, p.lng], { icon: pinOf(p), keyboard: true, alt: p.name, tone: p.tone, tag: tagOf(p) } as Leaflet.MarkerOptions);
     m.on('add', () => { m.getElement()?.setAttribute('aria-label', p.name); paint(p.href); });
     m.on('mouseover', () => { const q = ptBy.get(p.href)!; if (LG.matches && byId.get(q.id) === q) ctx.hovered(q.id); });
     m.on('mouseout', () => ctx.hovered(null));
@@ -202,8 +207,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   points.forEach(ensure);
   render();
   map.addLayer(cluster);
-  if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?, string?][]) => {
-    others = rows.map(([lat, lng, name, href, tag, tone]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone }));
+  // 머물 시간이 바뀌면(칩 줄 알약 · 다른 화면으로 옮김) 글자가 바뀐 핀만 그림을 바꾼다. 지우고 다시 그리지 않는다(깜빡임 없음)
+  const restay = () => { const s = staySel(); if (s === stay || !isLot()) return; stay = s; let n = 0;
+    for (const [h, m] of markers) { const p = ptBy.get(h); if (!p?.fees) continue; const t = tagOf(p); const o = m.options as { tag?: string }; if (o.tag === t) continue; o.tag = t; m.setIcon(pinOf(p)); m.getElement()?.setAttribute('aria-label', p.name); paint(h); n++; }
+    if (n) (cluster as unknown as { refreshClusters(): void }).refreshClusters(); };
+  document.addEventListener('kk:stay', restay); document.addEventListener('dnkk:swap', restay);
+  document.addEventListener('dnkk:unmount', () => { document.removeEventListener('kk:stay', restay); document.removeEventListener('dnkk:swap', restay); }, { once: true });
+  if (isParking()) void fetch(dv(`/geo/${T}.json`)).then((r) => (r.ok ? r.json() : [])).then((rows: [number, number, string, string, string, string, string?, number?, string?, ((number | null)[] | 0)?][]) => {
+    others = rows.map(([lat, lng, name, href, tag, tone, , , , fees]) => ({ id: `all:${href}`, name, lat, lng, href, tag, tone, fees: fees || undefined }));
     othersReady = true;
     for (const [, , , href, , tone, h, f24, fl] of rows) meta.set(href, { tone, hours: decodeHours(h ?? ''), f24: f24 === 1, flags: fl ?? '' });
     for (const p of others) if (!ptBy.has(p.href)) ensure(p);

@@ -3,7 +3,7 @@
 // 폰에서도 칩 줄이 한 줄에 다 들어가고, PC·폰이 같은 모양이다.
 // 원래 칩(button · a)은 그대로 두고 숨기기만 한다: 메뉴에서 고르면 원래 칩을 대신 눌러서, 상태·주소·측정은 원래 코드 한 곳에서만 바뀐다(검색 로봇이 읽는 링크도 그대로).
 // 작은 메뉴는 브라우저 popover로 띄운다(맨 위 층이라 칩 줄이 옆으로 밀려도 안 잘림). popover가 없는 옛 브라우저는 접지 않고 알약을 늘어놓은 채 둔다.
-const GROUPS = '#main .v-rentmode > .v-seg:not(.rm-view), #main .v-lchips, .map-pane .kd-mseg.ap-seg, .map-pane .kd-mseg .kd-pk';
+const GROUPS = '#main .v-rentmode > .v-seg:not(.rm-view), #main .v-lchips, #main .v-mapf > .v-stay, #main .lot-head > .lot-sort, .map-pane .kd-mseg.ap-seg, .map-pane .kd-mseg .kd-pk';
 const CHEV = '<svg class="kk-pchev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 type Opt = HTMLButtonElement | HTMLAnchorElement;

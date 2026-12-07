@@ -59,6 +59,8 @@ export const toPoint = (l: ParkingLot) => ({
   // 핀 알약: 무료 / '1시간 N원' / 유료. 기본요금(300원/5분·600원/30분)은 곳마다 단위가 달라 견주기 어려워 1시간 값 하나로 맞춘다(개선 12·버그 79)
   tag: l.fee.type === 'free' ? '무료' : (() => { const r = calcFee(l, 60); return r.status === 'ok' ? `1시간 ${r.amount.toLocaleString('ko-KR')}원` : l.fee.type === 'paid' || l.fee.type === 'mixed' ? '유료' : '요금 확인'; })(),
   tone: l.fee.type,
+  // 머물 시간별 요금(30분·1시간·2시간·3시간·종일=10시간, 2026-12-07 시안 C): 지도 칩 줄 '머물 시간'을 고르면 핀 글자가 이 값으로 바뀐다. 계산 못 하면 null
+  fees: l.fee.type === 'free' ? undefined : [30, 60, 120, 180, 600].map((m) => { const r = calcFee(l, m); return r.status === 'ok' ? r.amount : null; }),
 });
 /** 세 요일 묶음(평일·토·공휴일)이 모두 24시간으로 확인된 곳('확인 필요'로 바꾼 00:00~00:00은 제외) */
 export const is24hLot = (l: ParkingLot) => (['weekday', 'sat', 'holiday'] as const).every((k) => l.hours[k] === '24h' && !l.ambiguousDays?.includes(k));
