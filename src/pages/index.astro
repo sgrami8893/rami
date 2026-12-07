@@ -4,6 +4,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MapView from '../components/v2/MapView.astro';
 import { SITE_NAME, SITE_URL, SITE_DESC, MAP } from '../config.ts';
+import { applyCount } from '../lib/apply.ts';
+// 첫 화면 한 줄 '임대·청약 접수 중'(2026-12-07 사용자 "첫 화면에"): 수만 넘기고 줄은 map/explore.ts가 갈림길 아래에 놓는다
+const APL = applyCount();
 const jsonld = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: ['동네 콕콕', 'dongnekokkok'], url: `${SITE_URL}/`, inLanguage: 'ko-KR' },
   { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png` },
@@ -13,7 +16,7 @@ const jsonld = [
   <div class="home-d">
     <h1 class="v-h1">우리 동네도, 이사 갈 동네도<br />실제 숫자로 알아 가요</h1>
     {/* 할 일 칩·우리 동네 한 줄·보기 전환 칩·동 카드가 PC에서 여기로 들어온다(map/explore.ts). 설명 문단은 칩으로 바꿈(2026-12-03 시안 1) */}
-    <div class="home-slot"></div>
+    <div class="home-slot" data-apl={APL.r + APL.a > 0 ? `${APL.r},${APL.a}` : undefined}></div>
   </div>
   {MAP.enabled && <MapView slot="map" kind="explore" title="동네마다 두드러진 점 지도" />}
 </BaseLayout>
