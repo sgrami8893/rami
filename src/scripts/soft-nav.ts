@@ -25,16 +25,36 @@ export const setView = (v: { lat: number; lng: number; zoom: number } | null) =>
 const kindOf = (doc: Document) => { const c = doc.querySelector('#map-pane .map-canvas') as HTMLElement | null; const k = c?.dataset.kind || (doc.querySelector('#map-pane') ? 'pins' : ''); return k === 'pins' && c?.dataset.tool ? `pins:${c.dataset.tool}` : k; };
 const PATHS = /^\/($|rent\/|parking\/|pharmacy\/|clinic\/|sports\/|toilet\/|childcare\/|kok\/|my\/|apply\/)/; // 발급기(동결)는 옛 스크립트라 보통 이동. 약국·병원·체육관·화장실도 같은 지도 위에서 바꿈(2026-12-04 사용자 "핀 바꿨다고 화면 안 깜빡이게")
 
-async function load(url: URL): Promise<Document | null> {
+// 같은 화면을 두 번 받지 않게: 미리 받는 중(warm)에 누르면 그 요청을 이어 쓴다
+const inflight = new Map<string, Promise<string | null>>();
+function fetchHtml(url: URL): Promise<string | null> {
   const k = keyOf(url);
-  let html = cache.get(k);
-  if (!html) {
-    const r = await fetch(url.href, { headers: { Accept: 'text/html' } });
-    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('text/html')) return null;
-    html = await r.text();
-    cache.set(k, html);
+  let p = inflight.get(k);
+  if (!p) {
+    p = fetch(url.href, { headers: { Accept: 'text/html' } }).then(async (r) => {
+      if (!r.ok || !(r.headers.get('content-type') ?? '').includes('text/html')) return null;
+      const html = await r.text(); cache.set(k, html); return html;
+    }).finally(() => inflight.delete(k));
+    inflight.set(k, p);
   }
-  return new DOMParser().parseFromString(html, 'text/html');
+  return p;
+}
+async function load(url: URL): Promise<Document | null> {
+  const html = cache.get(keyOf(url)) ?? await fetchHtml(url);
+  return html ? new DOMParser().parseFromString(html, 'text/html') : null;
+}
+// 미리 받아 두기(2026-12-07 미리보기에서 잼: 화면마다 첫 요청은 0.43~0.51초, 두 번째부터 0.03초 — Cloudflare가 그 화면을 처음 내줄 때 느리다.
+// 손님이 적은 사이트라 '처음'이 흔해서, 메뉴를 누르면 0.5초쯤 아무 반응이 없어 보였다). 마우스를 올리거나 손가락이 닿는 순간 받기 시작하고,
+// 메뉴 칸 화면(4~5개, 각 14~33KB)은 한가할 때 미리 받는다. 데이터 절약을 켰거나 느린 망(2G)이면 하지 않는다
+const softUrl = (a: HTMLAnchorElement | null) => {
+  if (!a || a.target || a.hasAttribute('download')) return null;
+  const url = new URL(a.href, location.href);
+  return url.origin === location.origin && PATHS.test(url.pathname) && keyOf(url) !== current ? url : null;
+};
+const thrifty = () => { const c = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection; return !!c?.saveData || /2g/.test(c?.effectiveType ?? ''); };
+function warm(url: URL | null) {
+  if (!url || thrifty() || navigator.onLine === false || cache.has(keyOf(url))) return;
+  void fetchHtml(url).catch(() => {});
 }
 
 
@@ -208,6 +228,18 @@ export function initSoftNav() {
     if (a.hasAttribute('data-keep-view')) document.dispatchEvent(new CustomEvent('dnkk:keep-view'));
     void navigate(url);
   });
+  // 누르기 전에 받기 시작: 마우스는 올린 지 65ms 뒤(스쳐 지나가는 건 빼고), 손가락·누름은 닿는 순간
+  let hoverT = 0;
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+    clearTimeout(hoverT); if (a) hoverT = window.setTimeout(() => warm(softUrl(a)), 65);
+  }, { passive: true });
+  document.addEventListener('pointerdown', (e) => warm(softUrl((e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null)), { passive: true });
+  // 메뉴 칸(PC 왼쪽·폰 아래) 화면은 한가할 때 미리
+  const menu = () => { for (const a of document.querySelectorAll<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href]')) warm(softUrl(a)); };
+  const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  window.setTimeout(() => (idle ? idle(menu, { timeout: 4000 }) : menu()), 2500);
   addEventListener('popstate', (e) => {
     const url = new URL(location.href);
     if (keyOf(url) === current) return; // 지도 전체 화면 닫기 등 주소가 같은 뒤로 가기
