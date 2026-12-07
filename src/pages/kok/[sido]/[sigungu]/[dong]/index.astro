@@ -161,7 +161,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <PlaceBar levels={kokPlace(sido, a.sigungu, dong)} />
     <a href="/kok/" class="kok-back" data-kok-back hidden><Icon name="chevron-left" size={18} /><span>동네 찾기</span></a>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게. 그 옆 '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에 두면 첫 화면이 그 동으로 열린다(kok-dong.ts, my-dong.ts) */}
-    <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}{card && <button type="button" class="kokd-mine kokd-card" data-dong-card={JSON.stringify(card)} aria-haspopup="dialog"><Icon name="share" size={16} /><span>카드</span></button>}</div>
+    <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}{card && <button type="button" class="kokd-mine kokd-card" data-dong-card={JSON.stringify(card)} aria-haspopup="dialog" aria-label="동네 카드 그림으로 공유"><Icon name="share" size={16} /><span aria-hidden="true">카드</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {/* 재계약 오른 폭 맨 위 한 줄(2026-12-04 사용자 B안). 2026-12-07 결정 1: 재계약 숫자는 여기 한 곳만, 지도에서 고른 종류·전세/월세를 따른다(하루 카드 줄은 뺌) */}

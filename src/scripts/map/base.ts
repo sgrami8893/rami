@@ -135,6 +135,8 @@ export async function createMap(canvas: HTMLElement) {
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
   // 캔버스 층(동 칠·경계선·생활 점)을 떼는 순간 이미 걸어 둔 다시 그리기가 돌면 Leaflet이 '_ctx.save' 오류를 낸다(2026-12-07 급한 사람 검사: 메뉴 연타·뒤로 연타). 뗀 뒤엔 그리지 않는다
   const CP = L.Canvas.prototype as unknown as { _redraw: () => void; _ctx?: unknown; _map?: unknown; __kkSafe?: 1 };
+  // 키보드로 화면 밖 핀에 닿으면 Leaflet이 지도를 옮기고(autoPanOnFocus), 옮긴 뒤 이름표를 다시 그려 초점이 body로 빠졌다 → 다시 첫 핀부터 돌아 지도 아래 단추에 못 닿음(2026-12-08 접근성 검사, 동 화면 PC)
+  (L.Marker.prototype.options as { autoPanOnFocus?: boolean }).autoPanOnFocus = false;
   if (!CP.__kkSafe) { CP.__kkSafe = 1; const r0 = CP._redraw; CP._redraw = function (this: typeof CP) { if (!this._ctx || !this._map) return; r0.call(this); }; }
   const area = L.latLngBounds(AREA);
   const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,

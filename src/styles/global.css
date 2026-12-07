@@ -4068,3 +4068,14 @@ html:root:root:root body #main .v-stay[data-pick], html:root:root:root body #mai
 html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-stay { pointer-events: auto; }
 /* 칩 줄로 옮긴 뒤 판에 남는 빈 거르기 줄 여백 줄이기 */
 html.app-split #main .v-filters:has(> .v-mapf) { margin-top: 0; }
+
+/* 1024~1279 판 360px(2026-12-08 디자인 검사: 동 화면 지역 줄 '찾기'가 둘째 줄로, 이름 줄 '카드'가 다음 줄로 떨어지고, 칩 줄 ‹ 와 묶음 알약이 붙었다) */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html.app-split #main .v-place .pl-find { flex: none; width: 44px; padding: 0; justify-content: center; }
+  html.app-split #main .v-place .pl-find > span { display: none; }
+  html.app-split #main .kokd-title { gap: 6px; }
+  html.app-split #main .kokd-title :is(.kokd-add, .kokd-mine) { padding: 0 11px; }
+  html.app-split #main .kokd-title .kokd-card { width: 36px; padding: 0; justify-content: center; }
+  html.app-split #main .kokd-title .kokd-card > span { display: none; }
+}
+html:root:root:root:root:root body .map-pane .mv-seg.kd-mseg > :is(.kd-gback, .kd-gname) { flex: none; }

@@ -194,7 +194,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
   // 보증금은 100만 단위로(2026-12-03 버그 찾기 107번: 짝수 건 가운데 두 값의 평균이 '2,905'처럼 떴다)
-  const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0 / 100) * 100; return `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`; };
+  const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0); return `${dep === null || dep === undefined ? '' : `${short(dep)}/`}${mon}만`; }; // 판 목록과 같은 값·같은 모양(보증금에도 '만', 2026-12-08 검사: 지도 4,900/32만 · 목록 4,942만/32만이 달랐다)
   // 월세는 보증금 없이 볼 수 없다(2026-12-03 사용자): 모든 유형 '보증금/월세'
   const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && !rnOn() && !slOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
   // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
@@ -317,7 +317,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
       value: v === null ? undefined : slOn() ? `${plainK()} ${short(v)}` : rnOn() ? `${kindLabel()} 재계약하면 보통 ${fmt(v, m.k)}` : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (slOn() ? '최근 12개월 매매, 가운데 값' : rnOn() ? '최근 12개월 같은 집 앞뒤 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
+      sub: (slOn() ? '최근 12개월 매매, 가운데 값' : rnOn() ? '최근 1년 같은 집 재계약 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
       note: v === null && slOn() ? (mode().t === 'h' ? '원룸·다가구는 매매 자료가 없어요.' : '최근 12개월 매매가 3건 안 돼 숫자를 보여 드리지 않아요.') : v === null && rnOn() ? '재계약이 10건 안 돼 숫자를 보여 드리지 않아요.' : v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };

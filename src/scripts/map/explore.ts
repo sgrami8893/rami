@@ -59,7 +59,7 @@ export function sentence(name: string, t: Trait, mode: Mode, labels: string[] = 
     yo: t.yo && `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`,
     ki: t.ki && `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`,
   };
-  const KIND: [RegExp, keyof Trait][] = [[/^역 /, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/역 막차 /, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
+  const KIND: [RegExp, keyof Trait][] = [[/역 \d+분/, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/역 막차 /, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
   const first = labels.map((l) => KIND.find(([re]) => re.test(l))?.[1] ?? 'gr');
   const rest: (keyof Trait)[] = mode === 'solo' ? ['st', 'hb', 'lb', 'la', 'ls', 'yo', 'gr', 'pe', 'ki'] : ['pe', 'gr', 'st', 'hb', 'lb', 'ki', 'yo', 'la', 'ls'];
   const out = [...new Set([...first, ...rest])].map((k) => part[k]).filter((x): x is string => !!x).slice(0, 3);
@@ -119,7 +119,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const apl = (document.querySelector<HTMLElement>('#main .home-slot')?.dataset.apl ?? '').split(',').map(Number);
   const aplLine = apl.length === 2 && apl[0] + apl[1] > 0 ? `<a class="ex-apl" href="/apply/"><b>임대·청약 접수 중</b>${apl[0] ? `<span><i class="apl-dot r" aria-hidden="true"></i>임대 ${apl[0]}건</span>` : ''}${apl[1] ? `<span><i class="apl-dot a" aria-hidden="true"></i>청약 ${apl[1]}건</span>` : ''}<em aria-hidden="true">›</em></a>` : '';
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
-    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>${aplLine}
+    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>내 동네 숫자와 소식</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>${aplLine}
     <div class="ex-mine" hidden></div>
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>
       <form class="ex-ask-r" data-ask-f><input type="search" autocomplete="off" enterkeyhint="go" aria-labelledby="ex-ask-t" placeholder="동네 이름 · 예: 망원동" /><button type="button" class="ex-ask-loc" data-ask-loc>${ico('locate')}내 위치로</button></form>

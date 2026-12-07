@@ -50,8 +50,8 @@ const eok = won;
 const monVV = T.flatMap(([t, nm, c]) => (['j', 'w'] as const).map((k) => {
   const x = a.byType[t], w = x?.wolse, j = x?.jeonse, cls = `rm-${c}${k}`;
   if (k === 'w') return w?.monthly?.median != null && (w.n ?? 0) >= 10
-    ? { cls, t: '한 달 집값', v: `${nm} 월세 ${wolOr(w.deposit?.median, w.monthly.median)}`, s: `최근 12개월 ${nf(w.n)}건의 가운데 값` }
-    : { cls, t: '한 달 집값', v: `${nm} 월세 거래가 적어요`, s: `최근 12개월 ${nf(w?.n ?? 0)}건이라 가운데 값을 안 보여 줘요` };
+    ? { cls, t: '월세 시세', v: `${nm} ${wolOr(w.deposit?.median, w.monthly.median)}`, s: `보증금/월세, 최근 1년 ${nf(w.n)}건의 가운데 값` }
+    : { cls, t: '월세 시세', v: `${nm} 월세 거래가 적어요`, s: `최근 1년 ${nf(w?.n ?? 0)}건이라 가운데 값을 안 보여 줘요` };
   return j?.median != null && (j.n ?? 0) >= 10
     ? { cls, t: '전세 집값', v: `${nm} 전세 ${eok(j.median)}`, s: `최근 12개월 ${nf(j.n)}건의 가운데 값` }
     : { cls, t: '전세 집값', v: `${nm} 전세 거래가 적어요`, s: `최근 12개월 ${nf(j?.n ?? 0)}건이라 가운데 값을 안 보여 줘요` };
@@ -106,12 +106,12 @@ if (center) {
   if (kp.length) maps.kid = { view: { pts: kp, center, home, homeAt: center, label: `${dong} 아이 · 가장 가까운 어린이집·유치원·학교·소아과`, maxZoom: 16 } };
 }
 const rows: DayRow[] = ([
-  hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통 어림, 큰 직장 거리 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 직장 거리 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
+  hubs.length ? { k: 'am', t: '아침 출근', v: hubs.map((x) => `${x.h.name} ${x.r!.min}분`).join(' · '), s: '동 가운데서 대중교통으로 어림잡은 시간 · 큰 회사가 모인 15곳 중 가까운 곳' } : { k: 'am', t: '아침 출근', v: '큰 회사가 모인 15곳 모두 45분 넘게', s: '회사를 넣으면 내 출근 시간이 나와요' },
   { k: 'sick', t: '아플 때', v: `밤 9시 넘어 여는 병원 ${lateClinic}곳 · 약국 ${latePharm}곳`, s: `동 가운데서 걸어서 15분쯤(1km) 안${sunClinic ? ` · 일요일 여는 병원 ${sunClinic}곳` : ''}`, s2: er ? `응급실(24시간) ${er.name} · 직선 ${er.km}km` : undefined },
   last ? { k: 'night', t: '늦은 밤 · 집 앞 역 막차', v: `${last.st}역 평일 ${lastV}`, s: `${last.line} · 동 가운데서 가장 가까운 역${last.km != null ? `(직선 ${last.km}km)` : ''}` } : null,
   walk ? { k: 'wkd', t: '주말', v: `${walk.n.replace(/\s*\([^)]*\)/g, '')}까지 걸어서 ${walk.min}분`, s: water && park ? `공원까지 ${park.min}분` : '' } : null,
   // '2년 뒤 재계약' 줄은 뺐다(2026-12-07 결정 1: 재계약 숫자는 동 화면 맨 위 한 줄에만)
-  hasRent ? { k: 'mon', t: '한 달 집값', v: '', s: '', vv: monVV } : null,
+  hasRent ? { k: 'mon', t: '월세 시세', v: '', s: '', vv: monVV } : null,
 ] as (DayRow | null)[]).filter((x): x is DayRow => !!x);
 // 아이 학교는 띠 밖 접힌 줄(2026-12-03 사용자: 혼자·둘이와 상관없이 아이가 있을 수도 없을 수도 → 모두에게 '아이가 있다면 ▸')
 const kinTxt = kin.length ? kin.map((x, i) => `${i ? '공립 ' : ''}${kinderShort(x.name)} 걸어서 ${x.min}분`).join(' · ') : '';
