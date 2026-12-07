@@ -31,3 +31,12 @@ test('없앤 옛 핀 모양이 다시 들어오지 않는다', () => {
     for (const o of OLD) assert.ok(!s.includes(`class="${o}`) && !s.includes(`class=\\"${o}`), `${p}: 옛 핀 '${o.trim()}'`);
   }
 });
+
+// 2026-12-07 사용자 "메뉴 계속 증식하는데": 첫 화면이 지도에 붙인 칩 줄(layBox)을 떠날 때 안 떼서, 돌아올 때마다 한 줄씩 쌓였다(PC는 지도를 화면끼리 같이 쓴다).
+// 화면에서 여러 번 눌러 보는 검사는 scripts/e2e/chip-row.mjs(전체 점검 B-9).
+test('첫 화면이 지도에 붙인 칩 줄은 떠날 때 떼고, 붙이기 전에 옛 줄을 치운다', () => {
+  const s = read('src/scripts/map/explore.ts');
+  const d = s.match(/destroy\(\) \{[^\n]*/)?.[0] ?? '';
+  assert.ok(d.includes('layBox.remove()'), 'explore.ts destroy()가 칩 줄(layBox)을 떼지 않음');
+  assert.ok(s.indexOf("querySelectorAll('.kd-mseg.ex-lay')") > 0 && s.indexOf("querySelectorAll('.kd-mseg.ex-lay')") < s.indexOf("const layBox = document.createElement"), '칩 줄을 만들기 전에 남은 옛 줄을 치우지 않음');
+});
