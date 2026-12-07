@@ -84,21 +84,27 @@ const desc = D ? `${place}에서 운영 중인 어린이집 ${n(list.length)}곳
   {sg && pts.length > 0 && <MapPill />}
   {rs.length > 0 && <RegionChips label="시·군·구" items={rs.map((r) => ({ label: r.name, href: path(sido, r.sg) }))} />}
   {!sido && <RegionChips label="지역" items={LIFE_SIDOS.filter((s) => all.some((x) => x.sido === s)).map((s) => ({ label: sidoShort(s), href: path(s) }))} />}
+  {groups.length > 0 && (
+    <p class="kk-rowkeys m-0">
+      {MAP_CFG.enabled && pts.length > 0 && <a href="#map-pane" class="kk-skip sr-only focus:not-sr-only focus:mt-4 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-ink focus:px-4 focus:font-semibold focus:text-white" data-skip-map>목록 건너뛰고 지도로</a>}
+      <span class="sr-only">목록은 줄마다 이름에서 멈춰요. 이름에서 오른쪽·왼쪽 화살표로 전화·주소 복사·길찾기로 옮겨요.</span>
+    </p>
+  )}
   {groups.map(([d, g]) => (
     <section class="lot-group scroll-mt-20 mt-5" id={d}>
       <h2 class="v-cap !m-0">{d}</h2>
       <div>{g.map((x) => S ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
           <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}<span class="s">{D ? dcMeta(x as unknown as Daycare) : (x as unknown as Sport).kind}</span><span class="s">{x.addr}</span>
-            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as unknown as Sport).tel} /></div>
+            <PlaceWay row={x.lat != null} class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as unknown as Sport).tel} /></div>
         </article>) : P ? (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
           <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}{C && (x as Clinic).dept && <span class="s">{(x as Clinic).dept.split(',').join(' · ')}</span>}<span class="s">{pharmHoursText(x as Pharmacy)}</span><span class="s">{x.addr}</span>
-            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
+            <PlaceWay row={x.lat != null} class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} tel={(x as Pharmacy).tel} /></div>
         </article>) : (
         <article class="v-row" id={`p-${x.id}`} data-map-id={x.lat != null ? x.id : undefined}>
           <div class="t">{x.lat != null ? <button type="button" class="n" data-map-go aria-label={`${x.name} 지도에서 보기`}>{x.name}</button> : <span class="n">{x.name}</span>}<span class="s">{[(x as Toilet).kind, (x as Toilet).open, ...[...(x as Toilet).flags].map((f) => TOILET_FLAG[f])].filter(Boolean).join(' · ')}</span><span class="s">{x.addr}</span>
-            <PlaceWay class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} /></div>
+            <PlaceWay row={x.lat != null} class="mt-1 justify-end" name={x.name} address={x.addr} lat={x.lat} lng={x.lng} /></div>
         </article>))}</div>
     </section>
   ))}
@@ -107,3 +113,29 @@ const desc = D ? `${place}에서 운영 중인 어린이집 ${n(list.length)}곳
   {MAP_CFG.enabled && <MapView slot="map" kind="pins" points={pts} all={!sg} emptyNote={noXY ? (P ? '이 지역은 좌표가 없어 지도에 없어요.' : '공중화장실 위치는 준비 중이에요. 목록의 주소로 확인해 주세요.') : undefined}
     note={D ? '위치: 어린이집정보공개포털 좌표' : S ? '위치: 국민체육진흥공단 전국체육시설 정보 좌표' : C ? '위치: 국립중앙의료원 병·의원 정보 좌표' : P ? '위치: 국립중앙의료원 약국 정보 좌표' : '위치: 주소로 찾은 건물 가운데(행정안전부 주소정보)'} title={`${place} ${NOUN} 지도`} area={sido ? { sido, slug: sg } : undefined} />}
 </BaseLayout>
+<script>
+  // 생활 지도 키보드(2026-12-07 전체 점검 A-7): 줄마다 Tab 한 번(이름 버튼), 줄 안 전화·주소 복사·길찾기는 ←·→. '목록 건너뛰고 지도로'는 폰이면 지도를 먼저 연다
+  import { onPage } from '../../scripts/soft-nav.ts';
+  let bound = false;
+  onPage(() => {
+    if (bound) return; bound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const t = e.target as HTMLElement, row = t.closest?.('article.v-row');
+      if (!row || !row.querySelector('.kk-way [tabindex="-1"]')) return;
+      const xs = [...row.querySelectorAll<HTMLElement>('.n[data-map-go], .kk-way a, .kk-way button')];
+      const i = xs.indexOf(t);
+      if (i < 0) return;
+      e.preventDefault();
+      xs[(i + (e.key === 'ArrowRight' ? 1 : xs.length - 1)) % xs.length].focus();
+    });
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest?.('[data-skip-map]');
+      if (!a) return;
+      e.preventDefault();
+      const pill = document.querySelector<HTMLElement>('[data-map-open]');
+      if (pill && !pill.hidden && pill.offsetParent) pill.click();
+      setTimeout(() => document.querySelector<HTMLElement>('#map-pane .leaflet-container')?.focus(), 120);
+    });
+  });
+</script>

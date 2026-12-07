@@ -136,8 +136,9 @@ const first = (k: string) => tour.list.find((r) => r.k === k);
 const near = { water: first('water'), park: first('park') };
 const nf = (v: number) => v.toLocaleString('ko-KR');
 const ym = (s: string | null) => (s ? `${Number(s.slice(0, 4))}년 ${Number(s.slice(5, 7))}월` : '');
-const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string) => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}#${encodeURIComponent(dong)}` : null);
-const phHref = lifeHref(PHARM, pharmPath);
+const lifeHref = (list: { sido: string; sg: string }[], path: (s: SidoSlug, g: string) => string, q = '') => (list.some((x) => x.sido === sido && x.sg === a.sigungu) ? `${path(sido, a.sigungu)}${q}#${encodeURIComponent(dong)}` : null);
+// '지금 여는 약국 보기'는 조건 '지금 여는 곳'을 켠 채로, 지도는 이 동으로(2026-12-07 전체 점검 B-06)
+const phHref = lifeHref(PHARM, pharmPath, '?filter=open');
 const share = rentShare(dong, a);
 const year = Number((stats.to || '2026').slice(0, 4));
 // 건물 나이 눈금자(2026-12-02): 주로 거래되는 종류 하나
@@ -170,7 +171,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
         <ul>
           <li data-today-ph hidden><span class="i"><Icon name="pill" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div>{phHref && <a class="go" href={phHref}>보기 ›</a>}</li>
           {last && <li data-today-last data-wk={clock(last.wk)} data-hol={last.hol != null ? clock(last.hol) : ''} data-wk2={last.back ? clock(last.back.wk) : ''} data-hol2={last.back?.hol != null ? clock(last.back.hol) : ''}><span class="i"><Icon name="moon" size={18} /></span><div class="x"><p class="l"><span data-l>오늘 집 앞 역 막차</span> · {last.st}역에서 타면(동 가운데서 직선 {last.km}km)</p><p class="v"><b></b><s> · {last.line} {last.term}행</s></p>{last.back && <p class="v v2"><b></b><s> · {last.line} {last.back.term}행</s></p>}</div></li>}
-          {night && <li><span class="i"><Icon name="clock" size={18} /></span><div class="x"><p class="l">밤·휴일 아이 진료 · 동 가운데서 직선 {night.km}km</p><p class="v">{night.n}{night.hours && <s> · {night.hours}</s>}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}`} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: night.n, t: `밤·휴일 아이 진료 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}>지도 ›<span class="sr-only">(카카오맵, 새 창)</span></a></li>}
+          {night && <li><span class="i"><Icon name="clock" size={18} /></span><div class="x"><p class="l">밤·휴일 아이 진료 · 동 가운데서 직선 {night.km}km</p><p class="v">{night.n}{night.hours && <s> · {night.hours}</s>}</p></div><button type="button" aria-haspopup="dialog" class="go" data-href={`https://map.kakao.com/link/map/${encodeURIComponent(night.n)},${night.lat},${night.lng}`} data-pc={JSON.stringify({ n: night.n, t: `밤·휴일 아이 진료 · 직선 ${night.km}km`, lat: night.lat, lng: night.lng })}>지도 ›<span class="sr-only">(지도에서 자리 보기)</span></button></li>}
           {/* 내 계약 만기 한 줄(2026-12-04): 넣은 기기면 지금 단계, 아니면 넣는 곳으로. 계산은 담은 곳(my-lease.ts) */}
           <li data-today-lease><span class="i"><Icon name="calendar" size={18} /></span><div class="x"><p class="l">내 계약 만기</p><p class="v">만기를 넣으면 할 일 날짜를 차례로 알려 줘요</p></div><a class="go" href="/my/#lease">보기 ›</a></li>
         </ul>
@@ -256,7 +257,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <section class="kokd-seoul mt-5" aria-labelledby="kokd-seoul-h" data-seoul-more>
         <h2 id="kokd-seoul-h" class="kokd-h">서울 더 보기 <small>서울시만 공개하는 자료예요</small></h2>
         <ul class="kokd-today-l">
-          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><a class="go" href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} target="_blank" rel="noopener" data-pc={JSON.stringify({ n: bike.n, t: `따릉이 대여소 · 걸어서 약 ${bike.min}분`, lat: bike.lat, lng: bike.lng, ic: 'bike' })}>지도 ›<span class="sr-only">(지도에서 자리 보기)</span></a></li>}
+          {bike && <li><span class="i"><Icon name="bike" size={18} /></span><div class="x"><p class="l">따릉이 대여소 · 걸어서 약 {bike.min}분</p><p class="v">{bike.n}</p></div><button type="button" aria-haspopup="dialog" class="go" data-href={`https://map.kakao.com/link/map/${encodeURIComponent(bike.n)},${bike.lat},${bike.lng}`} data-pc={JSON.stringify({ n: bike.n, t: `따릉이 대여소 · 걸어서 약 ${bike.min}분`, lat: bike.lat, lng: bike.lng, ic: 'bike' })}>지도 ›<span class="sr-only">(지도에서 자리 보기)</span></button></li>}
           {progs.length > 0 && <li data-today-prog hidden data-gu={a.sigunguName} data-rows={JSON.stringify(progs)}><span class="i"><Icon name="list-check" size={18} /></span><div class="x"><p class="l"></p><p class="v"></p></div><button type="button" class="go" aria-expanded="false">모두 보기 ›</button></li>}
         </ul>
         {progs.length > 0 && <div class="kokd-prog" data-today-prog-list hidden></div>}

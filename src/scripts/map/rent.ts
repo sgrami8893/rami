@@ -257,6 +257,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         }
         const myLab = W_ML.kkMyLab; if (myLab && kokd() && !bld && !chgOn() && !rnOn()) { const t = myLab[p.c]; addLabel(p.l, p.k, t ?? null, (mine ? 1e9 : 0) + p.n + (t ? 1e6 : 0), !t, lyr, true, mine && !!t, false, undefined, W_ML.kkMyNew?.[p.c] ?? ''); continue; }
         const v = outOf(p) ? null : valueOf(p);
+        // 동 화면은 이 동 값 하나만(설계도 3-11 '숨기는 것: 옆 동 값', 2026-12-07 전체 점검 H-8: 영통동을 열면 서천동 값이 먼저 보였다). 내 월세와 견주기·재계약처럼 옆 동과 견주는 층은 그대로
+        if (kokd() && !mine && !bld && !chgOn() && !rnOn()) continue;
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
         if (mode().t === 'h' && !chgOn() && !rnOn() && !cmpOn() && map.getZoom() >= Z_BLD && v !== null && p.hb?.length) {
@@ -267,7 +269,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (rows.length) { addCard(at, p.k, rows, (mine ? 1e9 : 0) + p.n + (at !== p.l ? 1e8 : 0), mine, lyr); continue; }
         }
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0));
+        addLabel(p.l, p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0));
       }
     }
     requestAnimationFrame(layoutLabels);
@@ -849,7 +851,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     candL.clearLayers();
     if (kokInfo?.only) Object.entries(kokInfo.only).forEach(([c, [la, ln, n]]) => {
       const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
-      L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
+      L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
     // 담은 동네 나란히(2026-12-03 A2안): 고른 줄의 갈 곳(역·밤 소아과·천·공원·출퇴근 곳)까지 점선 + 끝 점 + 이름표
     // 점선은 동네에서 갈 곳까지 그려지듯 이어지고(0.4초), 다 이어지면 끝 점·이름표가 톡(2026-12-03 핀 움직임)
