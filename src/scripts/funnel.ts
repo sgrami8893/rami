@@ -6,7 +6,8 @@ export type EvKey = (typeof EV_KEYS)[number];
 
 /** 세지 않는 경우: 개발 화면, 자동 점검 브라우저, 브라우저의 '추적 거부(GPC)' 신호, 운영자·점검 기기(/api/ev?me=1에서 '이 기기는 세지 않기'를 켠 기기) */
 export const ME_KEY = 'kk:ev:me';
-const off = () => {
+/** 세지 않는 기기인가(화면 오류 세기 err-count.ts도 같이 씀) */
+export const countOff = () => {
   try {
     const n = navigator as Navigator & { globalPrivacyControl?: boolean };
     let me = false; try { me = localStorage.getItem(ME_KEY) === '1'; } catch { /* 저장소를 못 쓰면 센다 */ }
@@ -17,7 +18,7 @@ const off = () => {
 export function funnel() {
   const sent = new Set<EvKey>();
   return (e: EvKey) => {
-    if (sent.has(e) || off()) return;
+    if (sent.has(e) || countOff()) return;
     sent.add(e);
     try { navigator.sendBeacon('/api/ev', JSON.stringify({ e })); } catch { /* 못 보내도 화면은 그대로 */ }
   };

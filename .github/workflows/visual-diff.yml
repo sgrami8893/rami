@@ -1,0 +1,112 @@
+# 화면 그림 비교(2026-12-07 사용자 'ㅇㅇ', 자동화 5).
+# 화면 파일을 바꾼 dev PR마다: PR을 빌드해 주요 화면 7개를 폭 375·390·1024·1280·1440으로 찍고(scripts/e2e/shots.mjs),
+# 같은 조건으로 dev 미리보기(https://dev.dongnekokkok.pages.dev)를 찍어 견준다(scripts/e2e/shot-diff.mjs).
+# 흔들림 없게: 바탕 지도는 같은 회색 조각(가짜 바탕 지도), 네이버·바깥 요청·/api는 막고, 움직임은 끔. 같은 화면을 두 번 찍으면 차이 0(2026-12-07 확인).
+# 바뀐 화면이 있으면 '기준 | PR | 차이' 그림을 visual-diff 브랜치(그림 보관용, 지워도 됨)에 올리고 PR 댓글 하나에 보여 준다(다시 돌면 그 댓글을 고침).
+# 빨간불은 켜지 않는다(일부러 바꾼 화면일 수 있음). 기준은 dev 미리보기라 PR이 dev 최신이 아니거나 자료 갱신 직후면 숫자 차이가 섞일 수 있다.
+name: 화면 그림 비교
+on:
+  pull_request:
+    branches: [dev]
+    paths: ['src/**', 'public/**', 'astro.config.mjs', 'package.json', 'package-lock.json', 'scripts/e2e/shots.mjs', 'scripts/e2e/shot-diff.mjs', 'scripts/lib/shots.ts', '.github/workflows/visual-diff.yml']
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: visual-diff-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    # 다른 사람 저장소에서 온 PR은 비밀값·쓰기 권한이 없어 건너뜀
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # dev 미리보기와 같은 빌드 조건
+      PUBLIC_NAVER_MAP_KEY: ${{ secrets.PUBLIC_NAVER_MAP_KEY || vars.PUBLIC_NAVER_MAP_KEY }}
+      PUBLIC_JUSO_KEY: ${{ secrets.PUBLIC_JUSO_KEY || vars.PUBLIC_JUSO_KEY }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.PUBLIC_TURNSTILE_SITE_KEY || vars.PUBLIC_TURNSTILE_SITE_KEY }}
+      PUBLIC_MAP_KEY: ${{ secrets.PUBLIC_MAP_KEY || vars.PUBLIC_MAP_KEY }}
+      MAP_PROVIDER: ${{ secrets.MAP_PROVIDER || vars.MAP_PROVIDER }}
+      CF_PAGES_BRANCH: dev
+      CF_PAGES_URL: https://dev.dongnekokkok.pages.dev
+      BASE_SITE: https://dev.dongnekokkok.pages.dev
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: 빌드
+        run: |
+          npm ci
+          npm run build > build.log 2>&1 || { tail -60 build.log; exit 1; }
+          tail -2 build.log
+      - name: 브라우저·그림 도구 준비
+        run: |
+          npm i -g playwright@1 pixelmatch@7 pngjs@7 >/dev/null
+          npx -y playwright@1 install --with-deps chromium >/dev/null
+      - name: 찍기(이 PR · dev 미리보기)
+        run: |
+          export NODE_PATH=$(npm root -g)
+          npx astro preview --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 2; done
+          BASE=http://localhost:4321 OUT=shots/head node scripts/e2e/shots.mjs
+          BASE=$BASE_SITE OUT=shots/base node scripts/e2e/shots.mjs
+      - name: 견주기
+        id: diff
+        run: |
+          export NODE_PATH=$(npm root -g)
+          short=${SHA:0:7}
+          node scripts/e2e/shot-diff.mjs shots/base shots/head shots/out "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/visual-diff/pr-$PR/$short"
+          n=$(ls shots/out/*.png 2>/dev/null | wc -l); echo "changed=$n" >> "$GITHUB_OUTPUT"
+          nb=$(ls shots/base/*.png 2>/dev/null | wc -l); echo "base=$nb" >> "$GITHUB_OUTPUT"
+          cat shots/out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 그림 올리기(visual-diff 브랜치)
+        if: steps.diff.outputs.changed != '0' && steps.diff.outputs.base != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          short=${SHA:0:7}; src=$PWD/shots/out
+          # 열린 PR 번호(닫힌 PR 그림은 버림)
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[].number' | tr '\n' ' ')
+          for try in 1 2 3; do
+            d=$(mktemp -d); cd "$d"; git init -q; git config user.name dongnekokkok-shots-bot; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+            lease=''
+            if git fetch -q --depth 1 origin visual-diff 2>/dev/null; then lease=$(git rev-parse FETCH_HEAD); git checkout -q FETCH_HEAD -- . 2>/dev/null || true; fi
+            # 열린 PR만 남기고, 이 PR은 이번 그림만(저장소가 커지지 않게 매번 커밋 하나로 새로 씀)
+            for p in pr-*; do [ -d "$p" ] || continue; num=${p#pr-}; case " $open " in *" $num "*) ;; *) rm -rf "$p";; esac; done
+            rm -rf "pr-$PR"; mkdir -p "pr-$PR/$short"; cp "$src"/*.png "pr-$PR/$short/"
+            echo "PR 화면 그림 비교 그림 보관(.github/workflows/visual-diff.yml이 자동으로 씀, 열린 PR 것만 남김, 브랜치째 지워도 됨)" > README.md
+            git checkout -q --orphan tmp; git add -A; git commit -qm "PR #$PR 화면 그림 ($short)"
+            if git push -q --force-with-lease="visual-diff:$lease" origin HEAD:visual-diff; then echo "올렸어요"; exit 0; fi
+            cd /; sleep $((try * 5))
+          done
+          echo "::warning::그림을 올리지 못했어요"; exit 1
+      - name: PR 댓글(하나만, 다시 돌면 고침)
+        if: always() && steps.diff.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          BASE_N: ${{ steps.diff.outputs.base }}
+        with:
+          script: |
+            const fs = require('fs');
+            let body = fs.readFileSync('shots/out/report.md', 'utf8');
+            if (process.env.BASE_N === '0') body = '<!-- visual-diff -->\n### 화면 그림 비교 — 기준(dev 미리보기)을 찍지 못했어요\n미리보기 주소가 열리는지 봐 주세요. 이 PR 그림은 실행 기록에 있어요.';
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            body += `\n\n<sub>기준: dev 미리보기 · 이 PR ${context.payload.pull_request.head.sha.slice(0, 7)} · [실행 기록](${run}) · 가짜 바탕 지도로 찍음</sub>`;
+            const { data: cs } = await github.rest.issues.listComments({ ...context.repo, issue_number: context.issue.number, per_page: 100 });
+            const mine = cs.find((c) => c.user.type === 'Bot' && c.body.includes('<!-- visual-diff -->'));
+            const quiet = body.includes('바뀐 화면 없음');
+            if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+            else if (!quiet) await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          retention-days: 7
