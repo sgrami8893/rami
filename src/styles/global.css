@@ -2236,7 +2236,6 @@ html[data-tour="1"] .leaflet-v2-bld-pane { display: none; } /* 둘러보기 보�
 @media (max-width: 1023px) {
   html.msheet:not([data-sheet="full"]) #main .v-place { top: 12px; left: 12px; right: 12px; width: auto; max-width: none !important; min-height: 48px; border-radius: 16px; box-shadow: var(--shadow-float); }
   html.msheet:not([data-sheet="full"]) #main .v-place > :last-child { margin-left: auto; }
-  html.msheet:not([data-sheet="full"]):has(#main .v-mapf, #main .v-rentmode) #main .v-place { border-radius: 16px 16px 0 0; box-shadow: none; }
   html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf,
   html.msheet:not([data-sheet="full"]) #main .v-rentmode { top: 60px; left: 12px; right: 12px; padding: 2px 8px 8px; gap: 6px; background: var(--color-card); border-radius: 0 0 16px 16px; box-shadow: var(--shadow-float); overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
   html.msheet:not([data-sheet="full"]) #main .v-filters > .v-mapf::-webkit-scrollbar, html.msheet:not([data-sheet="full"]) #main .v-rentmode::-webkit-scrollbar { display: none; }
@@ -2326,7 +2325,6 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
   html.msheet:not([data-sheet="full"]) #main .v-lchips::-webkit-scrollbar { display: none; }
   html.msheet:not([data-sheet="full"]) #main .v-lchips a { flex: none; min-height: 34px; padding: 0 11px; border: 0; border-radius: 10px; background: var(--color-bg); font-size: var(--text-cap); }
   html.msheet:not([data-sheet="full"]) #main .v-lchips a[aria-current] { background: var(--kk-act, var(--color-brand)); }
-  html.msheet:not([data-sheet="full"]):has(#main .v-lchips) #main .v-place { border-radius: 16px 16px 0 0; box-shadow: none; }
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips) #main .v-filters > .v-mapf { top: 102px; }
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips):not(:has(#main .v-mapf)) #main .v-lchips { border-radius: 0 0 16px 16px; box-shadow: var(--shadow-float); }
   html.msheet:not([data-sheet="full"]):has(#main .v-lchips) .map-pane .leaflet-top .leaflet-control { margin-top: 160px; }
