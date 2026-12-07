@@ -33,11 +33,6 @@ const src = kind === 'rent' ? '최근 12개월 실제 계약 가운데 값(중�
         data-points={kind === 'pins' ? JSON.stringify(points) : undefined} data-focus-id={focusId} data-area={kind === 'pins' && area ? JSON.stringify(area) : undefined}>
         <p class="map-loading flex h-full flex-col items-center justify-center gap-2 text-cap text-ink-3" role="status"><Logo size={40} class="ml-pin" /><span class="ml-t">지도를 불러오고 있어요</span></p>
       </div>
-      {kind === 'pins' && Astro.url.pathname.startsWith('/parking/') && (
-        <div class="mv-legend mv-legend-pins" aria-hidden="true">
-          <span><i style="background:#3B7366">P</i>무료</span><span><i style="background:#1F3D36">P</i>유료·혼합</span><span><i style="background:#8AA39C">P</i>요금 확인</span>
-        </div>
-      )}
       {(noPins || (kind === 'pins' && missNote)) && <p class="mv-nopins">{noPins ? emptyNote : missNote}</p>}
       <div class="mv-card" role="region" aria-label="고른 곳 요약" tabindex="-1" hidden>
         <button type="button" class="mv-card-close" aria-label="요약 닫기"><Icon name="x" size={20} /></button>
