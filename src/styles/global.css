@@ -3913,3 +3913,11 @@ html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > .lc-
 .rp-wrap:hover .rp i, .rp.is-sel i { transform: rotate(-45deg) scale(1.12); background: var(--color-brand-deep); }
 .leaflet-marker-icon.rp-wrap:focus-visible .rp i { outline: 2.5px solid var(--color-ink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .rp i { transition: none; } }
+
+/* 칩 줄 '더 있어요' 단추(2026-12-07 PC 점검, src/scripts/ui/chip-more.ts): 넘칠 때만 줄 오른쪽 끝에 붙어 있고, 누르면 옆으로 밀린다 */
+html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore {
+  position: sticky; right: 0; z-index: 2; flex: none; display: grid; place-items: center; width: 30px; height: 30px; min-height: 30px; margin-left: auto; padding: 0 0 2px;
+  border: 0; border-radius: 9999px; background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-float); font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; pointer-events: auto; }
+html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore[hidden] { display: none; }
+@media (hover: hover) { html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore:hover { background: var(--color-bg); } }
+.pr-lf .pr-more { margin-left: 4px; font-size: var(--text-xs); font-weight: 600; opacity: .85; white-space: nowrap; }
