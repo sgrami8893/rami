@@ -99,9 +99,11 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
       for (const s of shots) old.set(keyOf(s.el), s.el);
       const born: HTMLElement[] = [];
       for (const el of fresh) { const g = old.get(keyOf(el)); if (g) { old.delete(keyOf(el)); g.remove(); } else born.push(el); }
-      for (const g of old.values()) g.classList.add('kk-bye');
+      // 확대·축소가 끼었으면 옛 핀과 새 핀 자리가 달라 겹쳐 보인다(2026-12-07 잼: 흐린 '관악구' 위에 '신림동'이 0.25초 두 겹) → 옛 그림은 바로(0.08초) 치운다
+      if (faded) { gp.style.transition = 'opacity .08s linear'; gp.style.opacity = '0'; } else for (const g of old.values()) g.classList.add('kk-bye');
       popNow(map, born);
-      setTimeout(off, 240);
+      (c as unknown as { __holdEnd?: number }).__holdEnd = performance.now();
+      setTimeout(off, faded ? 100 : 240);
     };
     const iv = setInterval(() => {
       const now = performance.now();
@@ -119,6 +121,8 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
   if (later) return put;
   put(); return null;
 }
+/** 지금 핀을 붙들고 있거나 방금(ms 안에) 맞바꿨나: 같은 움직임에 두 번 붙들면 새 핀이 떴다가 다시 흐려졌다 뜬다(2026-12-07 잼: 동 이름표 → 건물 단계) */
+export function holdRecent(map: Leaflet.Map, ms: number) { const c = map.getContainer() as unknown as { __hold?: Hold | null; __holdEnd?: number }; return !!c.__hold || performance.now() - (c.__holdEnd ?? -1e9) < ms; }
 /** 다음 화면이 핀 없이 시작하는 지도(동네 찾기)면 옛 핀 그림을 오래 붙들지 않는다(2026-12-07 잼: 집값 → 동네 찾기에서 집값 이름표가 1.4초 남았음) */
 export function holdCut(map: Leaflet.Map, ms: number) { holdOf(map.getContainer()).__hold?.cut(ms); }
 export async function createMap(canvas: HTMLElement) {
@@ -361,7 +365,7 @@ export async function createMap(canvas: HTMLElement) {
     let hold: { el: HTMLElement; bz: number; bc: Leaflet.LatLng; t: number; ice?: boolean } | null = null;
     const dropHold = (soft = false) => {
       const h = hold; if (!h) return; hold = null; clearTimeout(h.t);
-      if (!soft || reduced()) { h.el.remove(); return; }
+      if (!soft || h.ice || reduced()) { h.el.remove(); return; } // 얼린 그림은 크기가 달라 옅게 겹치면 지명·강이 두 겹으로 보인다 → 바로 바꾼다
       h.el.style.transition = 'opacity .12s linear'; h.el.style.opacity = '0'; window.setTimeout(() => h.el.remove(), 140);
     };
     const cloneBase = () => {
