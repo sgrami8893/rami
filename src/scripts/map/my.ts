@@ -5,7 +5,7 @@
 // - 가격은 띄우지 않는다(상시 원칙: 전월세 값은 전월세 메뉴에서만). 좌표·목록은 서버로 보내지 않는다(받는 것은 공개 정적 자료뿐)
 import type Leaflet from 'leaflet';
 import type { Ctx, Layer, Focus } from './shell.ts';
-import { createMap, releaseMap, esc, reduced, meIcon, KK, LG } from './base.ts';
+import { createMap, releaseMap, esc, reduced, meIcon, KK, LG, repPin } from './base.ts';
 import { dv } from '../dv.ts';
 import * as pin from './pin-card.ts';
 import { readHomes } from '../home-cand.ts';
@@ -22,7 +22,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const pts: [number, number][] = [];
 
   const add = (key: string, ll: [number, number], html: string, aria: string, cls: string, anchor: [number, number], pick: Parameters<Ctx['pick']>[0]) => {
-    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `mv-lbl-wrap ex-wrap my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) /* 표준 잎 핀(2026-12-04 옛 콕 핀·흰 네모 정리) */ });
+    const m = L.marker(ll, { keyboard: true, title: '', riseOnHover: true, zIndexOffset: key.startsWith('d:') ? 1000 : 0, icon: L.divIcon({ className: `rp-wrap my-wrap ${cls}`, html, iconSize: [0, 0], iconAnchor: anchor }) /* 표준 잎 핀(2026-12-04 옛 콕 핀·흰 네모 정리) */ });
     // 바로 넘기지 않고 카드 먼저(2026-12-03 사용자 '핀 누를 때 바로 이동은 불친절'): 카드 안 '동네 화면 보기'·'건물 이력 보기'(+ 집은 길찾기)
     const card: Parameters<Ctx['pick']>[0] = pick.href && !pick.detail ? { ...pick, detail: (body) => {
       body.innerHTML = pin.acts([{ label: pick.linkLabel ?? '자세히 보기', icon: 'chevron-right', pri: true, href: pick.href! }, ...(key.startsWith('h:') ? [pin.wayAct(pick.title, ll[0], ll[1])] : [])]);
@@ -47,7 +47,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const g = await fc(file);
     const feat = g?.features.find((f) => (f.properties as { k?: string } | null)?.k === name);
     if (feat) L.geoJSON(feat, { interactive: false, style: { color: KK, weight: 2, opacity: 0.7, fillColor: KK, fillOpacity: 0.1 } }).addTo(area);
-    add(`d:${c}`, [lat, lng], `<span class="ex-lbl"><b>${esc(name)}</b>${line ? `<s>${esc(line)}</s>` : ''}</span>`,
+    add(`d:${c}`, [lat, lng], repPin('star', name),
       `담은 동네 ${name}${line ? `, ${line}` : ''}${href ? '. 동네 화면 보기' : ''}`, '', [0, 0],
       { key: `d:${c}`, title: name, sub: `${sg}${line ? ` · ${line}` : ''}`, href, linkLabel: '동네 화면 보기' });
   }));
@@ -59,7 +59,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const b = f?.list.find((x) => x.id === h.id);
       if (!b?.lat || !b.lng) return;
       const nm = h.name || '이름 없는 건물';
-      add(`h:${h.id}`, [b.lat, b.lng], `<span class="ex-lbl is-soft"><b>${esc(nm)}</b><s>담은 집</s></span>`,
+      add(`h:${h.id}`, [b.lat, b.lng], repPin('bld', nm),
         `담은 집 ${nm}, ${h.dong}. 건물 이력 보기`, 'is-home', [0, 0],
         { key: `h:${h.id}`, title: nm, sub: h.dong, href: `${h.path}#bld=${encodeURIComponent(h.id)}`, linkLabel: '건물 이력 보기' });
     }));
@@ -85,7 +85,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const far = map.getZoom() < 13;
     // 담은 동네 먼저('d:' < 'h:'). 겹치는 핀은 숨기고(목록에는 그대로), 멀리서(13 미만)는 담은 집을 뺀다
     for (const [k, el] of [...byKey.keys()].sort().map((k) => [k, elOf(k)] as const)) {
-      const lb = el?.querySelector<HTMLElement>('.ex-lbl'); if (!lb) continue;
+      const lb = el?.querySelector<HTMLElement>('.rp'); if (!lb) continue;
       lb.style.visibility = '';
       if (far && k.startsWith('h:')) { lb.style.visibility = 'hidden'; continue; }
       const r = lb.getBoundingClientRect();
@@ -100,7 +100,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let me: Leaflet.Marker | null = null;
   return {
     focus(_f: Focus) {},
-    hover(key) { byKey.forEach((_, k) => elOf(k)?.querySelector('.ex-lbl')?.classList.toggle('is-sel', k === key)); },
+    hover(key) { byKey.forEach((_, k) => elOf(k)?.querySelector('.rp')?.classList.toggle('is-sel', k === key)); },
     resize() { map.invalidateSize(); tidy(); },
     reveal() { fit(); tidy(); },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },

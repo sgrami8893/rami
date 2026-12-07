@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..', '..');
 const DIR = 'src/scripts/map';
 /** 지도 표시 표준(첫 클래스): 건물 잎 · 지역/동 값 잎 · 이름표 잎 · 장소 잎 · 생활 편의 작은 잎 · 둘러보기 잎 · 도형 이름표(원·선 위 글자) · 내 위치 */
-export const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'kok-dest', 'me-pin'];
+export const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'rp', 'me-pin'];
 /** 없앤 옛 모양: 다시 들어오면 막는다 */
 const OLD = ['my-mk', 'at-pin', 'kok-to', 'tp-home', 'kk-b2', 'kk-pin', 'kk-p '];
 
@@ -39,4 +39,12 @@ test('첫 화면이 지도에 붙인 칩 줄은 떠날 때 떼고, 붙이기 전
   const d = s.match(/destroy\(\) \{[^\n]*/)?.[0] ?? '';
   assert.ok(d.includes('layBox.remove()'), 'explore.ts destroy()가 칩 줄(layBox)을 떼지 않음');
   assert.ok(s.indexOf("querySelectorAll('.kd-mseg.ex-lay')") > 0 && s.indexOf("querySelectorAll('.kd-mseg.ex-lay')") < s.indexOf("const layBox = document.createElement"), '칩 줄을 만들기 전에 남은 옛 줄을 치우지 않음');
+});
+
+// 2026-12-07: 두 줄짜리 규칙의 첫 줄만 지워 global.css가 깨졌는데(모든 화면 500) 테스트가 못 잡았다. 괄호 짝만이라도 본다.
+test('global.css 중괄호 짝이 맞는다', () => {
+  const s = read('src/styles/global.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  let d = 0, line = 1;
+  for (const ch of s) { if (ch === '\n') line++; else if (ch === '{') d++; else if (ch === '}') { d--; assert.ok(d >= 0, `global.css ${line}번째 줄쯤: 닫는 괄호가 남음(규칙 일부만 지웠는지 보세요)`); } }
+  assert.equal(d, 0, 'global.css: 안 닫힌 괄호가 있음');
 });

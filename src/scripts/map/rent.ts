@@ -16,7 +16,7 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
-import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext } from './base.ts';
+import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
 import { arm, growLine } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
@@ -879,8 +879,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       });
     }
     // 둘이 살아요: 함께 사는 사람이 자주 오가는 곳(2026-12-03 버그 5)
-    if (kokInfo?.dest2) L.marker(kokInfo.dest2.ll, { interactive: false, keyboard: false, zIndexOffset: -1010, icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>함께</i><b>${esc(kokInfo.dest2.n)}</b></span>` }) }).addTo(candL);
-    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: -1000, /* 동 이름표(1등 등)를 가리지 않게 아래로(2026-12-03 버그 68) */ icon: L.divIcon({ className: 'kok-dest-wrap', iconSize: [0, 0], html: `<span class="kok-dest"><i>출퇴근</i><b>${esc(d.n)}</b></span>` }) }).addTo(map);
+    if (kokInfo?.dest2) L.marker(kokInfo.dest2.ll, { interactive: false, keyboard: false, zIndexOffset: -1010, icon: L.divIcon({ className: 'rp-wrap', iconSize: [0, 0], html: repPin('with', kokInfo.dest2.n) }) }).addTo(candL);
+    if (d) destM = L.marker(d.ll, { interactive: false, keyboard: false, zIndexOffset: -1000, /* 동 이름표(1등 등)를 가리지 않게 아래로(2026-12-03 버그 68) */ icon: L.divIcon({ className: 'rp-wrap', iconSize: [0, 0], html: repPin('work', d.n) }) }).addTo(map);
     if ((map as unknown as { _loaded?: boolean })._loaded) drawLabels(); // 첫 자리를 잡기 전이면 처음 그릴 때 같이 그린다
   }, sig);
   // 목록에서 동을 고르면 그 동으로(확대가 낮으면 동 단계까지)
