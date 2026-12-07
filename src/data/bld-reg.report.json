@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-07T00:16:00.143Z",
+ "updated": "2026-12-07T18:32:37.331Z",
  "targets": 189364,
  "have": 188263,
  "coverage": 0.9942,
  "lastRun": {
-  "file": [
-   "표제부.zip",
-   "총괄표제부.zip"
-  ],
-  "got": 188263,
-  "miss": 1101
+  "calls": 0,
+  "got": 0,
+  "miss": 0,
+  "stopped": "",
+  "throttled": 0,
+  "delayMs": 120
  },
  "file": {
   "at": "2026-12-07",
