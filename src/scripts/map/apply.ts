@@ -34,7 +34,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const Ctl = L.Control.extend({ onAdd: () => box });
   const ctl = new Ctl({ position: 'topleft' }).addTo(map);
   // 다 뜨기 전에 떠나면(메뉴 연타) 칩 줄·핀을 바로 치운다: 이 화면 destroy는 다 뜬 뒤에만 불려서 '모두·임대·청약' 줄이 첫 화면에 남았다(2026-12-07 급한 사람 검사)
-  ctx.signal?.addEventListener('abort', () => { if (signal.aborted) return; ac.abort(); ctl.remove(); marks.remove(); }, { once: true });
+  let ready = false; // 다 뜬 뒤 떠날 땐 destroy가 옛 핀 그림을 남기고 치운다: 여기서 먼저 지우면 첫 화면으로 갈 때 지도가 0.4초 비었다(2026-12-08 급한 사람 검사)
+  ctx.signal?.addEventListener('abort', () => { if (signal.aborted || ready) return; ac.abort(); ctl.remove(); marks.remove(); }, { once: true });
 
   let items: ApItem[] = [];
   try { const r = await fetch(dv('/geo/apply.json'), { signal }); if (r.ok) items = ((await r.json()) as { items: ApItem[] }).items; } catch { /* 목록은 쪽에 있으니 지도만 빈 채로 */ }
@@ -130,6 +131,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   box.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-apk]'); if (b) setK(b.dataset.apk as K); }, { signal });
   let me: Leaflet.Marker | null = null;
+  ready = true;
   return {
     focus(_f: Focus) {},
     hover(key) { for (const x of pins.values()) x.m.getElement()?.querySelector('.kk-lf')?.classList.toggle('is-hov', !!key && x.it.id === key); },
@@ -143,6 +145,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       card(x.it, x.p, false);
     },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 12, { animate: !reduced() }); },
-    destroy() { closeStack(); ac.abort(); map.off('zoomend moveend resize', tidy); ctl.remove(); marks.clearLayers(); delete root.dataset.apk; releaseMap(map); },
+    destroy() { closeStack(); ac.abort(); map.off('zoomend moveend resize', tidy); ctl.remove(); releaseMap(map); /* 핀을 지우기 전에 releaseMap이 옛 핀 그림을 베낀다: 먼저 지우면 첫 화면으로 갈 때 지도가 비었다(2026-12-08 급한 사람 검사 PC → / 0.4~0.48초) */ marks.clearLayers(); delete root.dataset.apk; },
   };
 }
