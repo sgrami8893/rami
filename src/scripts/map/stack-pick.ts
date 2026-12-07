@@ -87,30 +87,37 @@ export function openStack(L: typeof Leaflet, map: Leaflet.Map, at: Leaflet.LatLn
   }
 
   // 펼침: 한 줄에 3곳까지(2곳이면 나란히), 두 줄이면 아래 줄부터. 카드 아래 가운데가 자리 위 52px부터
-  const n = items.length, per = n <= 3 ? n : Math.ceil(n / 2), W = 132, GAP = 12, ROW = 78;
+  const n = items.length, per = n <= 3 ? n : Math.ceil(n / 2), GAP = 12, ROW = 78;
   // 자리 점(묶음 자리 표시)
   const dotHtml = '<i class="stk-dot" aria-hidden="true"></i>';
   L.marker(at, { interactive: false, keyboard: false, zIndexOffset: 4900, icon: L.divIcon({ className: 'stk-wrap', iconSize: [0, 0], html: dotHtml }) }).addTo(g);
-  const spots: [number, number][] = [];
-  items.forEach((x, i) => {
-    const row = Math.floor(i / per), col = i % per, inRow = Math.min(per, n - row * per);
-    const cx = c0.x + (col - (inRow - 1) / 2) * (W + GAP), by = c0.y - 40 - row * ROW;
-    spots.push([cx, by]);
-    const ll = map.containerPointToLatLng([cx, by]);
-    // 자리 점까지 잇는 선: 핀 html 안에 그려 핀과 같이 움직인다(지도 SVG 층은 옮길 때 잘려 안 보였다)
-    const lx = c0.x - cx, ly = c0.y - by, len = Math.hypot(lx, ly), ang = Math.atan2(ly, lx);
-    const html = `<i class="stk-leg" aria-hidden="true" style="width:${len.toFixed(1)}px;rotate:${ang.toFixed(4)}rad"></i><span class="kk-lf stk-lf${x.cls ? ` ${x.cls}` : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(x.head)}</span></span><b class="kk-v">${x.value}</b>${x.sub ? `<small class="kk-s">${x.sub}</small>` : ''}</span></span>`;
-    const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: 5000 - i, icon: L.divIcon({ className: 'stk-wrap', iconSize: [0, 0], html }) }).addTo(g);
+  // ① 자리에 핀을 먼저 올려 실제 너비를 잰다 ② 가장 넓은 핀에 맞춰 줄 세운다
+  const ms = items.map((x, i) => {
+    const html = `<span class="kk-lf stk-lf${x.cls ? ` ${x.cls}` : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(x.head)}</span></span><b class="kk-v">${x.value}</b>${x.sub ? `<small class="kk-s">${x.sub}</small>` : ''}</span></span>`;
+    const m = L.marker(at, { keyboard: true, title: '', zIndexOffset: 5000 - i, icon: L.divIcon({ className: 'stk-wrap', iconSize: [0, 0], html }) }).addTo(g);
     const el = m.getElement()!;
     el.setAttribute('role', 'button'); el.setAttribute('aria-label', `${x.aria} (${o.title} 중 ${i + 1}번째)`);
     els.push(el);
     m.on('click', (e) => { L.DomEvent.stopPropagation(e); pick(i); });
     el.addEventListener('keydown', (e) => keys(e, i), { signal: ac.signal });
+    return m;
+  });
+  const W = Math.max(120, ...ms.map((m) => m.getElement()?.querySelector<HTMLElement>('.kk-lf')?.offsetWidth ?? 0));
+  const H = Math.max(56, ...ms.map((m) => m.getElement()?.querySelector<HTMLElement>('.kk-lf')?.offsetHeight ?? 0));
+  const spots: [number, number][] = [];
+  ms.forEach((m, i) => {
+    const row = Math.floor(i / per), col = i % per, inRow = Math.min(per, n - row * per);
+    const cx = c0.x + (col - (inRow - 1) / 2) * (W + GAP), by = c0.y - 40 - row * Math.max(ROW, H + 10);
+    spots.push([cx, by]);
+    m.setLatLng(map.containerPointToLatLng([cx, by]));
+    const el = m.getElement()!;
+    // 자리 점까지 잇는 선: 핀 html 안에 그려 핀과 같이 움직인다(지도 SVG 층은 옮길 때 잘려 안 보였다)
+    const lx = c0.x - cx, ly = c0.y - by;
+    el.insertAdjacentHTML('afterbegin', `<i class="stk-leg" aria-hidden="true" style="width:${Math.hypot(lx, ly).toFixed(1)}px;rotate:${Math.atan2(ly, lx).toFixed(4)}rad"></i>`);
     const lf = el.querySelector<HTMLElement>('.kk-lf');
     if (lf && !reduced()) {
       // 자리에서 제자리로(카드 아래 가운데가 자리에서 출발)
-      const dx = c0.x - cx, dy = c0.y - by;
-      lf.style.transition = 'none'; lf.style.translate = `${dx}px ${dy}px`; lf.style.opacity = '0'; lf.style.scale = '.6';
+      lf.style.transition = 'none'; lf.style.translate = `${lx}px ${ly}px`; lf.style.opacity = '0'; lf.style.scale = '.6';
       const lg = el.querySelector<HTMLElement>('.stk-leg');
       if (lg) { lg.style.scale = '0 1'; lg.style.translate = `${lx}px ${ly}px`; }
       requestAnimationFrame(() => requestAnimationFrame(() => { if (lg) { lg.style.transition = 'scale .3s ease-out, translate .3s ease-out'; lg.style.scale = '1 1'; lg.style.translate = '0px 0px'; } lf.style.transition = 'translate .3s ease-out, opacity .2s ease-in, scale .3s ease-out'; lf.style.translate = '0px 0px'; lf.style.opacity = '1'; lf.style.scale = '1'; }));
@@ -119,7 +126,7 @@ export function openStack(L: typeof Leaflet, map: Leaflet.Map, at: Leaflet.LatLn
   // 펼친 핀이 화면 밖으로 나가면 지도를 조금 옮긴다(옮겨도 닫히지 않음: zoomstart만 닫음)
   // (펼치는 움직임 중이라 지금 그려진 자리 대신 갈 자리로 잰다)
   const cr = map.getContainer().getBoundingClientRect();
-  fitRects(map, spots.map(([x, y]) => new DOMRect(cr.left + x - W / 2, cr.top + y - 64, W, 64)));
+  fitRects(map, spots.map(([x, y]) => new DOMRect(cr.left + x - W / 2, cr.top + y - H, W, H)));
   els[0]?.focus({ preventScroll: true });
   return () => close(false);
 }
@@ -128,8 +135,8 @@ export function openStack(L: typeof Leaflet, map: Leaflet.Map, at: Leaflet.LatLn
 const fitRects = (map: Leaflet.Map, rs: DOMRect[]) => {
   const c = map.getContainer().getBoundingClientRect();
   const pane = document.getElementById('map-pane')?.getBoundingClientRect();
-  const left = Math.max(c.left, pane && pane.width > 300 && pane.left > c.left ? pane.left : c.left) + 12;
-  const top = c.top + 96, right = c.right - 12, bottom = c.bottom - 12;
+  const left = Math.max(c.left, 0, pane && pane.width > 300 && pane.left > c.left ? pane.left : c.left) + 12;
+  const top = Math.max(c.top, 0) + 96, right = Math.min(c.right, innerWidth) - 12, bottom = Math.min(c.bottom, innerHeight) - 12;
   const x0 = Math.min(...rs.map((r) => r.left)), x1 = Math.max(...rs.map((r) => r.right));
   const y0 = Math.min(...rs.map((r) => r.top)), y1 = Math.max(...rs.map((r) => r.bottom));
   const dx = x0 < left ? x0 - left : x1 > right ? x1 - right : 0;
