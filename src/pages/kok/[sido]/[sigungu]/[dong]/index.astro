@@ -40,10 +40,13 @@ import { pharmPath, PHARM } from '../../../../../lib/life-places.ts';
 import { progsOf } from '../../../../../lib/programs.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
 import { walkIntro, josa, festLink, festKind, shortFest } from '../../../../../../scripts/lib/tour.ts';
+import { toolHref, type ToolKey } from '../../../../../lib/map-tools.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
 const code = dongCode(sido, a.sigungu, dong);
+// 합친 동네 지도 4단계: 칩 줄의 장소 층(약국 등)은 이 시·군·구의 옛 주소로(없으면 시·도, 그것도 없으면 첫 화면)
+const layerTools = Object.fromEntries((['pharmacy', 'clinic', 'childcare', 'sports', 'parking', 'toilet'] as ToolKey[]).map((k) => [k, toolHref(k, sido, a.sigungu)]).filter(([, v]) => v));
 const TYPES = [['villa', '빌라', 'v'], ['officetel', '오피스텔', 'o'], ['apt', '아파트', 'a'], ['house', '원룸·다가구', 'h']] as const;
 const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
 const rows = TYPES.map(([t, name, k]) => {
@@ -160,7 +163,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </section>
     )}
     {(tourPts.length > 0 || shopPts.length > 0) && (
-      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-pts={JSON.stringify(tourPts)} data-shop-pts={JSON.stringify(shopPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
+      <div class="kk-seg mt-3" role="group" aria-label="지도에 보일 것" data-tour-seg data-tools={JSON.stringify(layerTools)} data-pts={JSON.stringify(tourPts)} data-shop-pts={JSON.stringify(shopPts)} data-center={JSON.stringify(center)} data-lines={tour.lines.length ? JSON.stringify(tour.lines) : undefined}>
         <button type="button" aria-pressed="true" data-seg="price">집값</button>
         {shopPts.length > 0 && <button type="button" aria-pressed="false" data-seg="life">생활 가게</button>}
         {/* '천·공원·볼거리' 버튼은 뺐다(2026-12-04 '덜어 내기'): 구경 칸 '산책길 → 지도에 길'과 같은 일 */}
