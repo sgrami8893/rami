@@ -13,27 +13,30 @@ import { walkMin } from '../../scripts/lib/tour.ts';
 import { shopsNear } from './shops.ts';
 import { HUBS, hubRows } from './commute-hubs.ts';
 import { lastOf } from './lasttrain.ts';
+import { clock } from './clock.ts';
+import { COMMON_SHARE, COMMON_MIN } from './common.ts';
 
 const S = (sub as unknown as { s: [string, string, number, number][] }).s;
 const meters = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180)) * 111_320;
 
-/** 두드러진 점(남은 것만 값이 있다). 역: [역 이름, 걸어서 분, 오르막 없음 1]. 가게: 걸어서 분. 비율: %. 출근: [큰 직장 거리, 분]. 막차: 자정 넘긴 분(24:49 = 1489) */
-export type Trait = { st?: [string, number, 0 | 1]; la?: number; gy?: number; yo?: number; gr?: [string, number]; pe?: number; ma?: number; ki?: number; lb?: number; hb?: [string, number]; ls?: number };
+/** 두드러진 점(남은 것만 값이 있다). 역: [역 이름, 걸어서 분, 오르막 없음 1]. 가게: 걸어서 분. 비율: %. 출근: [큰 직장 거리, 분].
+ *  막차: 집 앞 역 막차 [늦은 쪽 분(자정 넘기면 24:49 = 1489), 역, 가는 쪽 끝 역, 반대쪽 분 | null, 반대쪽 끝 역 | null](2026-12-07 결정 2: 막차는 어느 역에서인지·두 방향) */
+export type LastT = [number, string, string, number | null, string | null];
+export type Trait = { st?: [string, number, 0 | 1]; la?: number; gy?: number; yo?: number; gr?: [string, number]; pe?: number; ma?: number; ki?: number; lb?: number; hb?: [string, number]; ls?: LastT };
 /** [두드러진 점, 이름표 2개, 이름표 2개(옛 '둘이' 자리, 지금은 같은 것)] */
 export type HomeT = [Trait, string[], string[]];
 /** 칩 층 값(모든 동): [역까지 걸어서 분, 큰 직장 거리 짧은 이름, 출근 분, 공원·천 이름, 걸어서 분] */
 export type Chip = [number | null, string | null, number | null, string | null, number | null];
 
-/** 흔함 기준(점검 C-9와 같음) */
-export const COMMON_SHARE = 0.75, COMMON_MIN = 10;
+/** 흔함 기준(점검 C-9와 같음, src/lib/common.ts 한 곳) */
+export { COMMON_SHARE, COMMON_MIN };
 /** 이름표에 쓰는 큰 직장 거리 짧은 이름 */
 const HUB_SHORT: Record<string, string> = { 디지털미디어시티역: 'DMC', 가산디지털단지역: '가산', 구로디지털단지역: '구로디지털', 정부과천청사역: '과천청사', 을지로입구역: '을지로', 마곡나루역: '마곡' };
 export const hubShort = (n: string) => HUB_SHORT[n] ?? n.replace(/역$/, '');
 // 긴 이름은 줄여 쓰되, 이름 없는 '공원 7분'은 쓰지 않는다(2026-12-03 버그 찾기 24번: 어느 공원인지 알 수 없었다). 천·강은 '천변'
 export const greenShort = (n: string) => { if (/(천|강)$/.test(n) && n.length > 7) return '천변'; const c = n.replace(/\s+/g, '').replace(/근린공원$/, '공원').replace(/공원공원$/, '공원'); return c.length <= 8 ? c : null; };
-export const clockOf = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
 
-type Raw = { pop: number; st: [string, number, 0 | 1]; la: number | null; gy: number | null; ma: number | null; pe: number | null; lb: number | null; gr: [string, number] | null; hb: [string, number] | null; ls: number | null; yo: number | null; ki: number | null };
+type Raw = { pop: number; st: [string, number, 0 | 1]; la: number | null; gy: number | null; ma: number | null; pe: number | null; lb: number | null; gr: [string, number] | null; hb: [string, number] | null; ls: number | null; lt: LastT | null; yo: number | null; ki: number | null };
 /** 이름표 후보 한 가지: 값 꺼내기 · 작을수록 나음 · 가운데보다 이만큼 나아야 · 무게(같은 드묾이면 앞에) · 글자 · 흔함 검사 대상 */
 type Item = { k: keyof Trait; v: (r: Raw) => number | null; small: boolean; gap: number | null; w: number; text: (r: Raw) => string | null; walk?: boolean };
 const ITEMS: Item[] = [
@@ -42,7 +45,7 @@ const ITEMS: Item[] = [
   { k: 'gr', v: (r) => (r.gr && greenShort(r.gr[0]) ? r.gr[1] : null), small: true, gap: 5, w: 0, text: (r) => (r.gr ? `${greenShort(r.gr[0])} ${r.gr[1]}분` : null) },
   { k: 'lb', v: (r) => r.lb, small: true, gap: 5, w: 0, text: (r) => `도서관 ${r.lb}분`, walk: true },
   { k: 'pe', v: (r) => r.pe, small: true, gap: 5, w: -0.05, text: (r) => `소아과 ${r.pe}분`, walk: true },
-  { k: 'ls', v: (r) => r.ls, small: false, gap: 20, w: -0.05, text: (r) => (r.ls ? `막차 ${clockOf(r.ls)}` : null) },
+  { k: 'ls', v: (r) => r.ls, small: false, gap: 20, w: -0.05, text: (r) => (r.lt ? `${r.lt[1]}역 막차 ${clock(r.lt[0])}` : null) },
   { k: 'la', v: (r) => r.la, small: true, gap: 5, w: -0.25, text: (r) => `빨래방 ${r.la}분`, walk: true },
   { k: 'gy', v: (r) => r.gy, small: true, gap: 5, w: -0.35, text: (r) => `헬스장 ${r.gy}분`, walk: true },
   { k: 'ma', v: (r) => r.ma, small: true, gap: 5, w: -0.1, text: (r) => `마트 ${r.ma}분`, walk: true },
@@ -55,6 +58,13 @@ let cache: { t: Map<string, HomeT>; c: Map<string, Chip> } | null = null;
 /** 동 가운데 자리로 역·가게·막차를 채운다(kok-more는 동 가운데를 내보내지 않아 explore.ts가 넘겨준다) */
 export function buildHomeTraits(centers: Map<string, [number, number]>): Map<string, HomeT> { return build(centers).t; }
 export function buildHomeChips(centers: Map<string, [number, number]>): Map<string, Chip> { return build(centers).c; }
+
+/** 집 앞 역 막차: 늦은 쪽 분(이름표·견주기)과 [분, 역, 끝 역, 반대쪽 분, 반대쪽 끝 역] */
+function lastT(ll: [number, number]): { ls: number | null; lt: LastT | null } {
+  const x = lastOf(ll);
+  if (!x || !(x.wk > 0)) return { ls: null, lt: null };
+  return { ls: x.wk, lt: [x.wk, x.st, x.term, x.back?.wk ?? null, x.back?.term ?? null] };
+}
 
 function build(centers: Map<string, [number, number]>) {
   if (cache?.t.size) return cache;
@@ -73,7 +83,7 @@ function build(centers: Map<string, [number, number]>) {
     rows.push({ c, r: {
       pop, st: [bn, walkMin(best), up != null && up <= FLAT_M ? 1 : 0],
       la: sh.get('laundry') ?? null, gy: sh.get('gym') ?? null, ma: sh.get('mart') ?? null, pe: sh.get('kids') ?? null, lb: sh.get('lib') ?? null,
-      gr: gname && gmin ? [gname, gmin] : null, hb: hub.get(c) ?? null, ls: lastOf(ll)?.wk ?? null,
+      gr: gname && gmin ? [gname, gmin] : null, hb: hub.get(c) ?? null, ...lastT(ll),
       yo: big ? life?.young ?? null : null, ki: big ? life?.kids ?? null : null,
     } });
   }
@@ -97,7 +107,7 @@ function build(centers: Map<string, [number, number]>) {
       // 카드 문장·동네 찾기 힌트용 사실은 가운데 값보다 나으면 남기고(예전 기준), 이름표는 ② 기준을 넘을 때만
       const fine = it.small ? v <= s.mid : it.gap == null ? v >= Math.max(s.mid, AGE_FLOOR[it.k] ?? 0) : v > s.mid;
       if (!fine) continue;
-      (t as Record<string, unknown>)[it.k] = it.k === 'st' ? r.st : it.k === 'gr' ? r.gr : it.k === 'hb' ? r.hb : v;
+      (t as Record<string, unknown>)[it.k] = it.k === 'st' ? r.st : it.k === 'gr' ? r.gr : it.k === 'hb' ? r.hb : it.k === 'ls' ? r.lt : v;
       const ok = it.small ? v <= s.top && s.mid - v >= it.gap! : it.gap == null ? v >= s.top && v >= Math.max(s.mid * 1.2, AGE_FLOOR[it.k] ?? 0) : v >= s.top && v - s.mid >= it.gap;
       if (!ok) continue;
       const txt = it.text(r); if (!txt) continue;

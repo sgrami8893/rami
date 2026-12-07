@@ -1,6 +1,6 @@
 // 공통·도구별 공유 미리보기 이미지와 홈 화면 아이콘(포인트 색 유칼립투스 #3B7366).
 // 2026-12-03 새 로고: 판 = 언덕에서 돋은 흰 새싹(V3), 글자 = 주아 '동네콕콕' + 두 '콕' 사이 새싹(lockup.svg = 새싹 아이콘 + 글자 가로 로고). 지도 핀은 잎 카드(초록 띠 + 연한 초록 속).
-// 실행(색·문구를 바꿀 때만): node scripts/og/brand.cjs → public/og.png, og-rent.png, og-parking.png, og-muin.png, apple-touch-icon.png
+// 실행(색·문구를 바꿀 때만): node scripts/og/brand.cjs → public/og.png, og-rent.png, og-parking.png, apple-touch-icon.png
 // 2026-12-01 코랄 제거(사용자 '코랄 안 어울림'): 알약은 지도 핀과 같은 '모서리 콕'(왼쪽 아래만 각짐)·짙은 유칼립투스, 고른 것·첫 칩은 활성색 #3B7366.
 // 숫자(건수·시세)는 넣지 않는다: 데이터가 바뀌어도 이미지가 틀리지 않게. 위험·추천 같은 판정 말 없이 사실만.
 const fs = require('fs'), path = require('path');
@@ -22,14 +22,12 @@ const SC = {
   home: pill(30, 60, '망원동', '천변 5분 · 역 4분') + pill(240, 150, '연남동', '역까지 평지') + pill(70, 250, '서교동', '20·30대 58%', 1) + pill(250, 330, '합정동', '막차 0:49') + pill(26, 390, '성산동', '도서관 3분'),
   rent: pill(30, 60, '59㎡·18평', '1<small>억</small>/95<small>만</small>') + pill(250, 150, '33㎡·10평', '1,000/62<small>만</small>') + pill(70, 250, '46㎡·14평', '5,000/80<small>만</small>', 1) + pill(250, 330, '26㎡·8평', '500/55<small>만</small>') + pill(26, 390, '84㎡·25평', '2<small>억</small>/150<small>만</small>'),
   parking: chip(46, 80, '무료', 'free') + chip(236, 54, '150<small>원/5분</small>', 'k') + chip(110, 206, '100<small>원/5분</small>', 'k') + chip(56, 350, '무료', 'free') + chip(250, 310, '300<small>원/5분</small>', 'k'),
-  muin: chip(46, 80, '24시간', '', '') + chip(250, 54, '~22시', '', '') + chip(140, 206, '24시간', '', '') + chip(50, 350, '~18시', '', '') + chip(270, 310, '24시간', '', ''),
 };
 const PAGES = [
   // 2026-12-03 사이트 정체성 다시 정함(사용자 '이미 사는 사람도 이사를 준비하는 사람도'): 공통 이미지는 전월세 값 대신 동네 생활 핀
   ['og', '우리 동네도,<br><span class="hl">이사 갈 동네도</span>', '역까지 몇 분 · 막차 · 약국 · 전월세 실거래', ['동네', '동네 찾기', '전월세', '생활 지도'], 'home'],
   ['og-rent', '전월세 실거래,<br><span class="hl">건물마다 3년치</span>', '아파트·빌라·오피스텔 · 보증금/월세 그대로', ['월세', '전세', '건물별 이력'], 'rent'],
   ['og-parking', '공영주차장,<br><span class="hl">요금 비교</span>', '수도권 위치 · 운영시간 · 2시간 요금', ['무료', '24시간', '2시간 요금'], 'parking'],
-  ['og-muin', '무인민원발급기,<br><span class="hl">가까운 곳</span>', '수도권 위치 · 운영시간 · 발급 서류', ['24시간', '주말', '등기부'], 'muin'],
 ];
 const css = `*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;font-family:"Pretendard Variable",sans-serif;letter-spacing:-.035em;color:#191F28;background:radial-gradient(900px 560px at 100% 0%,#E2EDEA 0%,rgba(226,237,234,0) 70%),#fff}
 .wrap{position:absolute;inset:0;padding:72px 84px;display:flex;flex-direction:column;width:690px}.brand{display:flex;align-items:center;gap:18px}

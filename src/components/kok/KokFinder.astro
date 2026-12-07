@@ -10,29 +10,28 @@ const WM = [40, 50, 60, 80, 100];
 const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000) / 1000}천` : ''}` : `${v.toLocaleString('ko-KR')}만`);
 ---
   {HAS_PAGES ? (
-  <div id="kok" data-step="pri" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
+  <div id="kok" data-step="to" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
     <!-- 처음 온 사람에게 '무엇을 하고 무엇을 받는지'를 한 줄 + 결과 예시 한 줄로(2026-12-01 사용자 '대뜸 이렇게 나오면 이게 뭔지 어케 앎' → 시안 B).
          폰 반쯤 올라온 시트에서 검색 칸이 그대로 보이게 두 줄까지만. 첫 단계에서만 보이고, 다음 단계부터는 숨는다(#kok[data-step]). -->
     <div class="kok-intro">
-      <p class="kok-lead">내가 중요하게 여기는 것과 집값으로 이사 갈 동네를 찾아요.</p>
+      <p class="kok-lead">회사·학교를 고르면 바로 동네마다 출퇴근 분과 실제 월세를 보여 줘요.</p>
     </div>
 
-    <!-- ⓪ 중요한 것(2026-12-02 사용자 '나한테 우선순위를 물었으면' → 시안 A). 누른 순서가 ①②③. 다음은 늘 회사·학교 질문(출퇴근 없이 보기는 그 화면에서 작게) -->
-    <section class="kok-step" data-step="pri" aria-labelledby="kok-pri-h">
-      <h1 class="v-h1" id="kok-pri-h">이사할 때 무엇이 가장 중요해요?</h1>
+    <!-- 중요한 것(2026-12-02 사용자 '나한테 우선순위를 물었으면' → 시안 A). 누른 순서가 ①②③.
+         2026-12-07 사용자 A안('오가는 곳부터'): 첫 화면에서 묻던 것을 결과 위 '중요한 것' 칸에서 여는 화면으로(첫 화면 10칸에서 77%가 나갔다) -->
+    <section class="kok-step" data-step="pri" aria-labelledby="kok-pri-h" hidden>
+      <button type="button" class="kok-back" data-go="list" data-pri-back hidden><Icon name="chevron-left" size={18} /><span>결과</span></button>
+      <h2 class="v-h1" id="kok-pri-h">이사할 때 무엇이 가장 중요해요?</h2>
       <p class="kok-note mt-1">{PRI_MAX}개까지 눌러요. 먼저 누른 것부터 줄 세워 보여 줘요.</p>
       <div class="kok-pri mt-3" role="group" aria-label="중요한 것(누른 순서대로)">
         {PRI.map((p) => <button type="button" data-pk={p.k} aria-pressed="false"><b>{p.n}</b><small>{p.s}</small><i class="kok-pri-n" aria-hidden="true"></i></button>)}
       </div>
       <button type="button" class="v-btn pri mt-4 w-full" data-pri-go>다음</button>
-      {/* 첫 계약 10걸음(2026-12-03): 첫 화면에서 옮겨 옴 */}
-      <a class="kok-first" href="/guide/first/">처음 집이라면, 계약 전에 볼 것 10걸음 ›</a>
     </section>
 
-    <!-- ① 출퇴근 -->
-    <section class="kok-step" data-step="to" aria-labelledby="kok-to-h" hidden>
-      <button type="button" class="kok-back" data-go="pri"><Icon name="chevron-left" size={18} /><span>중요한 것</span></button>
-      <h2 class="v-h1" id="kok-to-h">자주 오가는 곳은 어디예요?</h2>
+    <!-- ① 출퇴근 = 첫 화면(2026-12-07 사용자 A안 '오가는 곳부터'): 고르면 기본 예산으로 바로 결과. 집값·중요한 것은 결과 위 칸에서 바꾼다 -->
+    <section class="kok-step" data-step="to" aria-labelledby="kok-to-h">
+      <h1 class="v-h1" id="kok-to-h">어디로 자주 오가요?</h1>
       <p class="kok-note mt-1">회사·학교, 부모님 집처럼 가까이 살고 싶은 곳이면 돼요.</p>
       {/* 둘이 살아요(2026-12-03 버그 5): 두 사람 곳을 따로. 찾기 칸은 눌린 칸을 채운다(kok-page.ts paintDuo) */}
       <div class="kok-duo mt-3" role="group" aria-label="누가 오가는 곳이에요?" hidden>
@@ -45,15 +44,15 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
       </div>
       <label class="kok-q mt-3"><Icon name="search" size={20} /><span class="sr-only">자주 오가는 곳의 건물 이름, 주소, 역이나 동 이름</span><input id="kok-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역·동 (예: 강남역, 영통동)" aria-controls="kok-hits" /></label>
       <div id="kok-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
-      {/* 혼자/둘이 칩 대신(2026-12-03 사용자 A안: '둘이'가 맞벌이·아이·부모님·룸메이트 중 무엇인지 몰랐다). 같이 사는 사람도 오가는 곳이 있을 때만 누른다 */}
-      <button type="button" class="kok-duo-add mt-2" data-duo-add>＋ 같이 사는 사람 회사·학교도 넣기</button>
-      <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
-      <button type="button" class="kok-cur mt-2" data-keep hidden></button>
       <!-- 글자 없이 한 번에: 지하철 이용이 많은 업무 지역 역(특정 동네를 꼽는 게 아니라 '회사 있는 곳' 바로 고르기) -->
       <div class="kok-quick mt-3" role="group" aria-label="바로 고르기">
         <p class="kok-lab">바로 고르기</p>
         <div class="kok-chips mt-1">{QUICK.map((n) => <button type="button" data-quick={n}>{n}</button>)}</div>
       </div>
+      {/* 혼자/둘이 칩 대신(2026-12-03 사용자 A안: '둘이'가 맞벌이·아이·부모님·룸메이트 중 무엇인지 몰랐다). 같이 사는 사람도 오가는 곳이 있을 때만 누른다 */}
+      <button type="button" class="kok-duo-add mt-2" data-duo-add>＋ 같이 사는 사람 회사·학교도 넣기</button>
+      <!-- 이미 고른 곳이 있으면(조건 바꾸기로 돌아왔을 때) 다시 찾지 않고 그대로 다음으로(2026-12-01 '바꾸기'가 막다른 길이었다) -->
+      <button type="button" class="kok-cur mt-2" data-keep hidden></button>
       <a class="kok-skip kok-hubx mt-1" href="/kok/to/">회사 거리·대학가별로 정리한 동네 보기</a>
       <p class="kok-note mt-2">넣은 곳은 이 화면 주소에만 남고, 어디에도 저장·전송하지 않아요.</p>
       <!-- 회사·학교가 없으면 관심 지역(2026-12-02 사용자 '출퇴근 아니면 그래도 처음 지역 정도는 골라 줘야… 관심 지역?') -->
@@ -68,6 +67,9 @@ const won = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
         <div class="kok-chips kok-area-l mt-2" role="group" aria-label="시·군·구(누르면 골라요)"></div>
         <button type="button" class="v-btn pri mt-3 w-full" data-area-go>지역 없이 수도권 전체로 보기</button>
       </div>
+      <p class="kok-note mt-3">집값·중요한 것은 결과 위에서 언제든 바꿔요.</p>
+      {/* 첫 계약 10걸음(2026-12-03): 첫 화면에 둔다(2026-12-07 첫 화면이 '오가는 곳'으로 바뀌며 같이 옮김) */}
+      <a class="kok-first" href="/guide/first/">처음 집이라면, 계약 전에 볼 것 10걸음 ›</a>
     </section>
 
     <!-- ② 집값 -->

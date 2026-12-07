@@ -40,7 +40,7 @@ export function sumKok(days: { day: string; n: Record<string, number> }[], w: We
 }
 
 /** 동네 찾기 단계 이름(functions/lib/stats.ts FUNNEL·EXTRA와 같은 순서). 어디서 많이 나가는지 보려고 단계마다 센다(2026-12-07) */
-export const KOK_STEPS: readonly [string, string][] = [['open', '시작'], ['to', '회사·학교'], ['price', '집값'], ['list', '결과'], ['dong', '동네 열기'], ['rent', '집 구경'], ['cand', '나란히']];
+export const KOK_STEPS: readonly [string, string][] = [['open', '시작'], ['to', '오가는 곳 고름'], ['list', '결과'], ['price', '집값 바꿈'], ['dong', '동네 열기'], ['rent', '집 구경'], ['cand', '나란히']];
 /** 주마다 단계별 합계(link 포함) */
 export function sumKokSteps(days: { day: string; n: Record<string, number> }[], w: Week) {
   const out: Record<string, number> = Object.fromEntries([...KOK_STEPS.map(([k]) => k), 'link'].map((k) => [k, 0]));
@@ -110,7 +110,7 @@ export function report(x: Numbers): { line: string; md: string } {
     const kv = x.visits.last?.kokViews;
     if (kv != null) rows.push(`  - 동네 찾기 화면(/kok/)을 연 수(Cloudflare): ${fmt(kv)}번.`);
     const st = k.last.steps;
-    if (st) rows.push(`  - 단계별: ${KOK_STEPS.map(([key, t]) => `${t} ${fmt(st[key] ?? 0)}`).join(' → ')} · 링크로 결과부터 ${fmt(st.link ?? 0)}번. (회사·학교는 건너뛸 수 있어 집값보다 작을 수 있어요)`);
+    if (st) rows.push(`  - 단계별: ${KOK_STEPS.map(([key, t]) => `${t} ${fmt(st[key] ?? 0)}`).join(' → ')} · 링크로 결과부터 ${fmt(st.link ?? 0)}번. (12-07부터 첫 화면이 오가는 곳: 고르면 바로 결과, 집값은 결과에서 바꾼 사람만)`);
   } else {
     parts.push('동네 찾기 연결 전');
     rows.push(`- **동네 찾기**: 아직 자동으로 못 가져와요${k.note ? `(${k.note})` : ''}. [동네 찾기 통계](${LINKS.kok})에서 운영자 키로 봐요.`);
