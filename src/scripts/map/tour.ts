@@ -117,7 +117,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     if (!ll.length) { requestAnimationFrame(place); return; }
     // 지도 칸은 시트 위까지라 시트 높이는 빼지 않는다. 폰 위는 검색칸 자리, 오른쪽은 이름표가 뻗는 자리
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [24, LG.matches ? 84 : 132], paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
+    map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [v.home ? 56 : 24, LG.matches ? 84 : 132] /* '○○동 가운데' 도장 핀이 화면 왼쪽 끝에 걸려 잘렸다(2026-12-07 사용자 폰 캡처) */, paddingBottomRight: [Math.min(210, map.getSize().x * 0.45), 24], maxZoom: v.maxZoom ?? 16, animate: !reduced() });
     requestAnimationFrame(place);
   };
   // 핀 카드: 약국·주차장 카드와 같은 틀(2026-12-04 핀·카드 통일): 큰 이름 · 종류·걸어서 N분 · 더 쓸 한 줄 + 버튼 줄(.pd-act)
