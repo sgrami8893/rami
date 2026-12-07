@@ -820,7 +820,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; if (!holdRecent(map, 1500)) holdPins(map); /* 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게 */ const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
+      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v;
+        // 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게. 값 이름표를 눌러 온 길이면 이미 맞바꾸는 중이거나 방금 맞바꿨으니
+        // 또 붙들지도, 새 핀을 다시 '처음 나타남'으로 움직이지도 않는다(2026-12-07 잼: 새 건물 핀이 떴다가 흐려졌다가 다시 떴음)
+        if (!holdRecent(map, 1500)) { holdPins(map); h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); } }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
