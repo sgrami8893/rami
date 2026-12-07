@@ -9,19 +9,19 @@ const LOCAL = /^(서울특별시|인천광역시|경기도|경기주택도시공
 // 신청하는 정책이 아닌 것(시설 늘리기·단지 만들기)은 뺀다. 이름 없이 부서만 적힌 옛 줄도 뺀다
 const rows = (data?.rows ?? []).filter((r) => LOCAL.test(r[5]) && !/(확충|조성)\s*$/.test(r[1]));
 const md = (v: string) => `${Number(v.slice(4, 6))}월 ${Number(v.slice(6, 8))}일`;
-export type YouthItem = { name: string; kind: string; when: string; open: boolean; age: string; url: string; local: boolean };
+export type YouthItem = { name: string; kind: string; when: string; open: boolean; ended: boolean; age: string; url: string; local: boolean };
 /** 신청 때: 지금 신청 중 / ○월 ○일부터 / 올해 신청 끝남(○월) / 공고 확인 */
-function when(aply: string, today: string): { t: string; open: boolean } {
+function when(aply: string, today: string): { t: string; open: boolean; ended?: boolean } {
   const m = aply.match(/(\d{8})\s*~\s*(\d{8})/);
   if (!m) return { t: '때마다 공고', open: false };
   const [, a, b] = m;
   if (today < a) return { t: `${a.slice(0, 4) !== today.slice(0, 4) ? `${a.slice(0, 4)}년 ` : ''}${md(a)}부터 신청`, open: false };
   if (today <= b) return { t: `지금 신청 중 · ${md(b)}까지`, open: true };
   const ma = Number(a.slice(4, 6)), mb = Number(b.slice(4, 6));
-  return { t: `올해 신청 끝남(${ma === mb ? ma : `${ma}~${mb}`}월)`, open: false };
+  return { t: `올해 신청 끝남(${ma === mb ? ma : `${ma}~${mb}`}월)`, open: false, ended: true };
 }
 const clean = (n: string) => n.replace(/^\(?\d{4}년?\)?\s*/, '').replace(/^\(([^)]+)\)\s*(.+)$/, '$2($1)').replace(/\s+/g, ' ').trim();
-/** 이 시군구(5자리 코드)에 닿는 정책. 시군구만의 것 먼저, 그다음 지금 신청 중, 전월세 지원 먼저 */
+/** 이 시군구(5자리 코드)에 닿는 정책. 지금 신청 중 먼저, 그다음 시군구만의 것, 전월세 지원 먼저. 올해 신청이 끝난 것은 맨 뒤(화면은 접힘 안, 2026-12-07 전체 점검) */
 // 시·도 전체 정책(코드 4곳 넘게)은 시·도 앞 두 자리로 맞추고, 시군구 정책은 그 시군구 코드로 맞춘다(동 코드가 없으면 시·도 것만)
 const SIDO: Record<string, string> = { seoul: '11', incheon: '28', gyeonggi: '41' };
 const local = (r: Row) => r[12].split(',').length <= 3;
@@ -38,6 +38,6 @@ export function youthFor(sido: string, sgg: string | null, today = new Date(Date
     const w = when(r[8], today);
     const lo = Number(r[10]), hi = Number(r[11]);
     const age = lo > 0 && hi > 0 && hi <= 45 ? `만 ${lo}~${hi}세` : '';
-    return { name: clean(r[1]), kind: r[2], when: w.t, open: w.open, age, url: /^https?:\/\//.test(r[9]) ? r[9] : '', local: local(r) };
-  }).sort((a, b) => Number(b.local) - Number(a.local) || Number(b.open) - Number(a.open) || Number(b.kind.startsWith('전월세')) - Number(a.kind.startsWith('전월세')));
+    return { name: clean(r[1]), kind: r[2], when: w.t, open: w.open, ended: !!w.ended, age, url: /^https?:\/\//.test(r[9]) ? r[9] : '', local: local(r) };
+  }).sort((a, b) => Number(a.ended) - Number(b.ended) || Number(b.open) - Number(a.open) || Number(b.local) - Number(a.local) || Number(b.kind.startsWith('전월세')) - Number(a.kind.startsWith('전월세')));
 }
