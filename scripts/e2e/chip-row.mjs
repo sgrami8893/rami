@@ -37,7 +37,7 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
   await step('첫 화면', async () => {});
   for (let i = 1; i <= 3; i++) {
     await step(`${i}번째 산책·운동`, () => click('.ex-lay [data-grp="walk"]'));
-    await step(`${i}번째 체육관`, () => click('.ex-lay a', '체육관'));
+    await step(`${i}번째 체육관`, () => pickClick(p, '.ex-lay a', '체육관')); // 묶음 안 줄은 고르는 알약 하나로 접힘(2026-12-07 사용자 B)
     await step(`${i}번째 ‹`, () => click('.v-lchips .lc-back'));
   }
   await step('주차·화장실', () => click('.ex-lay a', '주차·화장실'));
