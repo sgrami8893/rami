@@ -36,6 +36,8 @@ const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21
         {kid.ks && <p class="s">{kid.ks}</p>}
         {kid.v && <p class="v kv">{kid.v}</p>}
         {kid.s && <p class="s">{kid.s}</p>}
+        {kid.pv && <p class="v kv">{kid.pv}</p>}
+        {kid.ps && <p class="s">{kid.ps}</p>}
       </details>
     )}
     {youth.length > 0 && (
