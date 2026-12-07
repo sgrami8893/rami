@@ -20,10 +20,9 @@ const free = l.fee.type === 'free';
     <p class="mt-2 rounded-2xl bg-ok-bg px-4 py-4 text-body font-semibold text-ok">무료 주차장이에요</p>
   ) : (
     <>
-      <div role="group" aria-label="주차 시간 선택" class="mt-3 grid grid-cols-5 gap-1.5">
+      <div role="group" aria-label="주차 시간 선택" class="v-seg v-seg-fill mt-3">
         {results.map((x) => (
-          <button type="button" data-fee-key={x.key} aria-pressed={x.key === DEFAULT ? 'true' : 'false'}
-            class="min-h-11 rounded-xl bg-bg px-1 text-[length:var(--text-cap)] font-semibold text-ink-2 hover:text-brand aria-pressed:bg-brand aria-pressed:text-white">{x.label}</button>
+          <button type="button" data-fee-key={x.key} aria-pressed={x.key === DEFAULT ? 'true' : 'false'}>{x.label}</button>
         ))}
       </div>
       <div class="mt-3 rounded-2xl bg-bg px-4 py-4" aria-live="polite">
