@@ -47,9 +47,6 @@
   "radius:5px": 2,
   "radius:2px": 3
  },
- "src/components/v2/MapView.astro": {
-  "color:#8aa39c": 1
- },
  "src/lib/rent-geo.ts": {
   "color:#fdf0c4": 1,
   "color:#fbcb7a": 1,
@@ -109,7 +106,7 @@
  },
  "src/styles/global.css": {
   "radius:14px": 54,
-  "radius:10px": 50,
+  "radius:10px": 47,
   "color:#0f172a": 2,
   "radius:9px": 9,
   "radius:3px": 50,
@@ -129,13 +126,13 @@
   "radius:1px": 11,
   "color:#168a55": 1,
   "color:#16847b": 1,
-  "radius:5px": 10,
   "color:#0b8a4c": 1,
   "color:#12a15e": 1,
   "color:#8cc4b4": 3,
   "radius:11px": 2,
   "radius:22px": 12,
   "radius:18px": 6,
+  "radius:5px": 9,
   "color:#2a8f82": 2,
   "color:#e0773a": 2,
   "color:#6b5a86": 1,
