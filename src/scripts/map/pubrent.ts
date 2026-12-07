@@ -7,6 +7,7 @@ import { dv } from '../dv.ts';
 import { arm } from './motion.ts';
 import { toast } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
+import { openStack, shortNames } from './stack-pick.ts';
 import type { PubFile, PubRow, PubNotice } from '../../lib/pubrent.ts';
 import { m2py, py } from '../../lib/pyeong.ts';
 import { tagOf } from '../../lib/apply-fmt.ts';
@@ -101,7 +102,8 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     const groups: { p: Leaflet.Point; rs: PubRow[] }[] = [];
     for (const r of rows) {
       const p = map.latLngToContainerPoint([r[5], r[6]]);
-      const g = flat ? undefined : groups.find((x) => Math.abs(x.p.x - p.x) < W && Math.abs(x.p.y - p.y) < H);
+      // 가장 가까이서는 거의 같은 자리(15m 안)끼리만 묶는다: 확대로 못 푸는 묶음이라 누르면 그 자리에서 펼쳐 고른다(stack-pick.ts)
+      const g = flat ? groups.find((x) => map.distance([x.rs[0][5], x.rs[0][6]], [r[5], r[6]]) < 15) : groups.find((x) => Math.abs(x.p.x - p.x) < W && Math.abs(x.p.y - p.y) < H);
       if (g) g.rs.push(r); else groups.push({ p, rs: [r] });
     }
     for (const { rs } of groups) {
@@ -110,10 +112,18 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
         icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r, more, ns.get(r[10])) }) });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
+        // 같은 자리 단지(2026-12-07 사용자 '같은자리 두곳은 내가 지도에서도 선택하게'): 확대해도 안 풀리면 그 자리에서 펼쳐 고른다
+        if (more && (flat || rs.every((x) => map.distance([x[5], x[6]], [r[5], r[6]]) < 15))) {
+          const kb = (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent;
+          const nms = shortNames(rs.map((x) => x[1]));
+          openStack(L, map, L.latLng(r[5], r[6]), rs.map((x, i) => { const u = x[9][0]; return { head: nms[i], value: u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(x[2]), sub: u ? `${esc(x[2])} · ${py(u[0])}평` : undefined, cls: 'pr-lf', aria: `${x[1]}, ${x[2]}, ${ns.get(x[10]) ? noticeState(ns.get(x[10])!) : '접수 중'}` }; }),
+            (i) => openCard(rs[i], ns, kb), { title: `같은 자리 단지 ${rs.length}곳`, from: m.getElement() });
+          return;
+        }
         if (more) { arm(map); map.fitBounds(L.latLngBounds(rs.map((x) => [x[5], x[6]] as [number, number])), { padding: [120, 120], maxZoom: Math.min(map.getMaxZoom(), map.getZoom() + 4) }); return; }
         openCard(r, ns, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
       });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', more ? `${r[1]} 외 ${more}곳, 접수 중, 눌러서 확대` : `${r[1]}, ${r[2]}, ${ns.get(r[10]) ? noticeState(ns.get(r[10])!) : '접수 중'}`); });
+      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', more ? `${r[1]} 외 ${more}곳, 접수 중, ${flat || rs.every((x) => map.distance([x[5], x[6]], [r[5], r[6]]) < 15) ? '눌러서 고르기' : '눌러서 확대'}` : `${r[1]}, ${r[2]}, ${ns.get(r[10]) ? noticeState(ns.get(r[10])!) : '접수 중'}`); });
       m.addTo(layer); marks.set(r[0], m);
     }
   };
