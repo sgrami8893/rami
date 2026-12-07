@@ -104,11 +104,15 @@ const rows: DayRow[] = ([
 // 아이 학교는 띠 밖 접힌 줄(2026-12-03 사용자: 혼자·둘이와 상관없이 아이가 있을 수도 없을 수도 → 모두에게 '아이가 있다면 ▸')
 const kinTxt = kin.length ? kin.map((x, i) => `${i ? '공립 ' : ''}${kinderShort(x.name)} 걸어서 ${x.min}분`).join(' · ') : '';
 const dcTxt = dc.length ? dc.map((x, i) => `${i ? '국공립 ' : ''}${x.name}${i ? '' : `(${x.kind})`} 걸어서 ${x.min}분`).join(' · ') : '';
-const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string }) | null = kids.length || kin.length || dc.length ? {
+// 소아과(2026-12-07 전체 점검 제안): 가장 가까운 소아과까지 걸어서 분(심평원 병원정보, 생활 가게와 같은 자료)(밤·휴일 아이 진료는 '아플 때' 줄에 이미 있어 여기 다시 적지 않음)
+const ped = shopsNear(center).find((x) => x.k === 'kids' && x.min != null);
+const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string; pv?: string; ps?: string }) | null = kids.length || kin.length || dc.length || ped ? {
   k: 'kid', t: '아이 학교',
   v: kids.map((x) => `${schoolShort(x.name)} 걸어서 ${x.min}분`).join(' · '),
-  s: kids.length ? [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명(수도권 초등 가운데 ${Math.round(ke.mid ?? 0)}명)` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') : '',
+  s: kids.length ? [ke?.per ? `${schoolShort(ke.name)} 학급당 ${Math.round(ke.per)}명 · 수도권 보통 ${Math.round(ke.mid ?? 0)}명` : '', '가장 가까운 공립 학교 · 배정은 주소로 따로 정해져요'].filter(Boolean).join(' · ') : '',
   kv: kinTxt || undefined,
+  pv: ped ? `소아과 걸어서 ${ped.min}분${ped.n ? ` · ${ped.n}` : ''}` : undefined,
+  ps: ped ? '가장 가까운 소아청소년과 · 진료 시간은 병원에 확인해요' : undefined,
   cv: dcTxt || undefined,
   cs: dc.length ? `가장 가까운 어린이집${dc.length > 1 ? '과 국공립' : ''}(직장 어린이집 빼고) · 입소는 아이사랑에서 대기 신청해요` : undefined,
   ks: kin.length ? `가장 가까운 유치원${kin.length > 1 ? '(사립)과 공립' : ''} · 입학은 '처음학교로' 추첨이에요` : undefined,

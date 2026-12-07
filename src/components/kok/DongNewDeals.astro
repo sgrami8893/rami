@@ -15,6 +15,9 @@ const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000
 const price = (r: NewRow) => (r[4] ? `${amt(r[3])} / ${r[4]}만` : `전세 ${amt(r[3])}`);
 const dayTxt = (d: number) => `${Math.floor((d % 10000) / 100)}월 ${d % 100}일`;
 const days = [...new Set(rows.map((r) => r[0]))];
+// 같은 날 같은 줄(종류·넓이·보증금·월세·계약한 달·재계약)은 한 줄로 묶어 'N건'(2026-12-07 전체 점검 제안: 똑같은 줄이 되풀이돼 길었다)
+const merge = (xs: NewRow[]) => { const m = new Map<string, { r: NewRow; n: number }>(); for (const r of xs) { const k = r.slice(1).join('|'); const g = m.get(k); if (g) g.n++; else m.set(k, { r, n: 1 }); } return [...m.values()]; };
+const lines = days.reduce((a, d) => a + merge(rows.filter((r) => r[0] === d)).length, 0);
 const SHOW = 8;
 const first = rows[0];
 const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
@@ -36,10 +39,10 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
           <section class="grp" data-day={d}>
             <h3 class="gh"><span data-nd-rel></span>{dayTxt(d)} 올라옴 · {xs.length}건</h3>
             <ul>
-              {xs.map((r) => (
-                <li data-t={r[1]} data-a={r[2]}>
+              {merge(xs).map(({ r, n }) => (
+                <li data-t={r[1]} data-a={r[2]} data-n={n}>
                   <span class="ty">{NEW_TYPE[r[1]]}<small>{decadePy(r[2])}</small></span>
-                  <span class="pr">{r[4] ? <>월세 </> : null}<span class="nw">{price(r)}</span>{r[6] === 1 && <i>재계약</i>}</span>
+                  <span class="pr">{r[4] ? <>월세 </> : null}<span class="nw">{price(r)}</span>{r[6] === 1 && <i>재계약</i>}{n > 1 && <em class="same">{n}건</em>}</span>
                   <span class="ym">{r[5] % 100}월 계약</span>
                 </li>
               ))}
@@ -47,7 +50,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
           </section>
         );
       })}
-      {rows.length > SHOW && <button type="button" class="more" data-nd-more>{rows.length}건 모두 보기</button>}
+      {lines > SHOW && <button type="button" class="more" data-nd-more>{rows.length}건 모두 보기</button>}
       <p class="note">국토부 실거래 신고에 새로 올라온 계약이에요. 계약하고 30일 안에 신고해서 올라온 날과 계약한 달이 달라요. 층·호수·번지는 보여 주지 않아요.{all.length > MAX && ` 최근 ${MAX}건까지만 보여요.`}</p>
     </div>
   </details>
@@ -61,7 +64,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
   for (const box of document.querySelectorAll<HTMLDetailsElement>('details[data-nd]')) {
     const groups = [...box.querySelectorAll<HTMLElement>('.grp')];
     for (const g of groups) { const d = Number(g.dataset.day); if (d < from) g.remove(); else { const rel = g.querySelector('[data-nd-rel]'); if (rel) rel.textContent = d === today ? '오늘 ' : d === yest ? '어제 ' : ''; } }
-    const left = box.querySelectorAll('li').length;
+    const left = [...box.querySelectorAll<HTMLElement>('li')].reduce((a, li) => a + Number(li.dataset.n || 1), 0); // 묶인 줄은 N건으로 셈
     if (!left) { box.remove(); continue; }
     const f = Number(box.dataset.first);
     const day = box.querySelector('[data-nd-day]'); if (day && (f === today || f === yest)) day.textContent = f === today ? '오늘' : '어제';
@@ -71,7 +74,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
     const more = box.querySelector<HTMLButtonElement>('[data-nd-more]');
     if (lis.length > SHOW && more) {
       const hide = (on: boolean) => { lis.forEach((li, i) => { li.hidden = on && i >= SHOW; }); for (const g of box.querySelectorAll<HTMLElement>('.grp')) g.hidden = on && ![...g.querySelectorAll('li')].some((li) => !(li as HTMLElement).hidden); };
-      hide(true); more.textContent = `${lis.length.toLocaleString('ko-KR')}건 모두 보기`;
+      hide(true); more.textContent = `${left.toLocaleString('ko-KR')}건 모두 보기`;
       more.addEventListener('click', () => { hide(false); more.remove(); });
     } else more?.remove();
     // 내 월세(우리 동네 지도 칸에서 넣은 값, 이 기기에만): 같은 집 종류·넓이 띠 줄에 색
@@ -84,7 +87,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
         mine.forEach((li) => li.classList.add('me'));
         const BL = AREA_BAND_PY, TL = ['빌라', '오피스텔', '아파트', '원룸·다가구'];
         const s = box.querySelector<HTMLElement>('[data-nd-mine]');
-        if (s && mine.length) { s.textContent = ` · 내 집과 같은 ${TL[T[m.t]]} ${BL[m.b]} ${mine.length}건`; s.hidden = false; }
+        if (s && mine.length) { s.textContent = ` · 내 집과 같은 ${TL[T[m.t]]} ${BL[m.b]} ${mine.reduce((a, li) => a + Number(li.dataset.n || 1), 0)}건`; s.hidden = false; }
       }
     } catch {}
   }
@@ -106,6 +109,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
   li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--color-pin-body); }
   li:last-child { border-bottom: 0; }
   li[hidden], .grp[hidden] { display: none; }
+  .same { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--color-card); border: 1px solid var(--color-brand-soft); color: var(--color-brand-ink); font-style: normal; font-size: 12px; font-weight: 600; white-space: nowrap; }
   li.me { background: var(--color-card); margin: 0 -8px; padding: 6px 8px; border-radius: 8px; }
   .ty { font-size: 13px; color: var(--color-ink-2); font-weight: 600; }
   .ty small { display: block; font-weight: 500; color: var(--color-off); font-size: 12px; }
