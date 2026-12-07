@@ -19,7 +19,8 @@ const CASES = [
   ['화장실 핀', '/toilet/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['공영주차장 핀', '/parking/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['동 화면 생활 가게 핀', '/kok/seoul/mapo-gu/망원동/', '생활 가게', ['.tp'], ['.tp-pop', '.leaflet-popup']],
-  ['동 화면 천·공원 핀', '/kok/seoul/mapo-gu/망원동/', '천·공원·볼거리', ['.tp'], ['.tp-pop', '.leaflet-popup']],
+  // 천·공원은 2026-12-07 합친 동네 지도부터 묶음 칩 '산책·운동' › 산책길(옛 '천·공원·볼거리' 칸은 없어져 늘 '보이는 핀 없음'이었음)
+  ['동 화면 천·공원 핀', '/kok/seoul/mapo-gu/망원동/', '산책·운동', ['.tp-water', '.tp-park', '.tp'], ['.tp-pop', '.leaflet-popup']],
 ];
 const SIZES = [{ n: 'pc', width: 1280, height: 800 }, { n: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true }];
 const STYLE = (el) => { const s = getComputedStyle(el); return { radius: s.borderRadius, bg: s.backgroundColor, font: s.fontFamily.split(',')[0], size: s.fontSize, shadow: s.boxShadow !== 'none' || s.filter !== 'none' }; };
@@ -39,8 +40,20 @@ for (const sz of SIZES) {
       // 폰에서 목록 화면이면 지도 화면으로
       if (sz.n === 'phone') { const t = p.locator('#sh-toggle'); if (await t.isVisible().catch(() => false) && /지도/.test(await t.innerText().catch(() => '') + (await t.getAttribute('aria-label').catch(() => '') ?? ''))) { await t.click(); await p.waitForTimeout(800); } }
       let pin = null;
-      // 묶음 핀이 아니라 낱개 핀이 보이게 확대(건물·장소 화면)
-      if (!pre && path !== '/') { await p.evaluate(() => (window).kkMap?.setZoom(17)).catch(() => {}); await p.waitForTimeout(1500); }
+      // 묶음 핀이 아니라 낱개 핀이 보이게 확대(건물·장소 화면). 시·군·구 가운데에 핀이 없을 수 있어(폰 화장실·주차장이 늘 '보이는 핀 없음'이었음, 2026-12-07)
+      // 화면 가운데에 가장 가까운 묶음 핀 자리로 가서 확대한다. 낱개 핀이 보일 때까지 몇 번
+      if (!pre && path !== '/') for (let k = 0; k < 5; k++) {
+        const more = await p.evaluate((sels) => { const m = (window).kkMap; if (!m) return false; const box = m.getContainer().getBoundingClientRect();
+          const at = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, ok: r.width > 0 && r.x + r.width / 2 > box.left + 10 && r.x + r.width / 2 < box.right - 10 && r.y + r.height / 2 > box.top + 60 && r.y + r.height / 2 < box.bottom - 10 }; };
+          if (m.getZoom() >= 17 && sels.some((s) => [...document.querySelectorAll(s)].some((e) => at(e).ok))) return false;
+          const mid = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+          const g = [...document.querySelectorAll('.kk-plg')].map(at).filter((c) => c.ok).sort((a, b) => Math.hypot(a.x - mid.x, a.y - mid.y) - Math.hypot(b.x - mid.x, b.y - mid.y))[0];
+          if (g) { m.setView(m.containerPointToLatLng([g.x - box.left, g.y - box.top]), Math.min(19, Math.max(17, m.getZoom() + 1)), { animate: false }); return true; }
+          if (m.getZoom() < 17) { m.setZoom(17, { animate: false }); return true; }
+          return false; }, pins).catch(() => false);
+        await p.waitForTimeout(1500);
+        if (!more) break;
+      }
       // 지도 칸 안에 실제로 보이는 핀(화면 밖·숨김 빼고, 위에 다른 것이 덮지 않은 것)
       for (const s of pins) {
         const i = await p.evaluate((sel) => { const m = document.getElementById('map-pane') ?? document.querySelector('.leaflet-container'); const mr = m?.getBoundingClientRect(); const xs = [...document.querySelectorAll(sel)];
@@ -86,8 +99,8 @@ await b.close();
 writeFileSync(`${OUT}/report.json`, JSON.stringify({ notes, rows }, null, 1));
 // '보이는 핀 없음'은 그 자리에 핀이 없거나 화면이 목록으로 열린 것이라 알림만(실패로 세지 않음)
 const bad = rows.filter((r) => !r.ok && r.err !== '보이는 핀 없음');
-for (const r of rows.filter((r) => r.err === '보이는 핀 없음')) console.log(` · ${r.size} ${r.name}: 보이는 핀 없음(건너뜀)`);
-console.log(`핀·카드 ${rows.length}곳: 문제 ${bad.length}곳${notes.length ? `, 다른 것 ${notes.map(([k]) => k).join('·')}` : ''}`);
+for (const r of rows.filter((r) => r.err === '보이는 핀 없음')) console.log(` △ ${r.size} ${r.name}: 보이는 핀 없음(건너뜀 — 확인 못 한 곳)`);
+console.log(`핀·카드 ${rows.length}곳: 확인 ${rows.filter((r) => r.ok).length}곳, 문제 ${bad.length}곳, 건너뜀 ${rows.filter((r) => r.err === '보이는 핀 없음').length}곳${notes.length ? `, 다른 것 ${notes.map(([k]) => k).join('·')}` : ''}`);
 for (const r of bad) console.log(` ✗ ${r.size} ${r.name}: ${r.err ?? ''}${r.left ? ` 넘어감 ${r.left}` : ''}${r.newTabs ? ' 새 창' : ''}`);
 for (const [k, v] of notes) console.log(` △ ${k}: ${v.join(' / ')}`);
 console.log(`한 장 보기: ${OUT}/sheet.png`);
