@@ -39,6 +39,10 @@ const toolDate = {
 const guideDate = new Map([...GUIDES.map((g) => [`/muin/guide/${g.slug}/`, g.modified]), ...LIFE_GUIDES.map((g) => [lifePath(g), g.modified])]);
 const lastmodOf = (path) => guideDate.get(path) ?? Object.entries(toolDate).find(([pre, d]) => d && path.startsWith(pre) && !path.includes('/guide/'))?.[1];
 
+// 주차장 한 곳 화면(/parking/…/p/…, 약 5,400개)은 사이트맵에서 뺀다(2026-12-07 검색 노출 스레드). 새 도메인이라 구글이 하루에 보는 양이 적은데
+// 사이트맵의 65%가 주차장 한 곳 화면이라 동 화면·집 공부 글이 뒤로 밀렸다. 화면은 그대로 두고 색인도 막지 않음(목록 링크로는 찾아감).
+const PARKING_LOT = /^\/parking\/[^/]+\/[^/]+\/p\//;
+
 // 준비 중(status 'soon') 도구 경로는 미리보기 빌드에서 페이지가 생겨도 사이트맵에 넣지 않는다
 const notLive = TOOLS.filter((t) => t.status !== 'live').map((t) => t.path);
 
@@ -55,7 +59,7 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'always' },
   // 링크에 손가락·마우스를 올리면 다음 페이지를 미리 받아 둔다(화면에 보이는 링크 전체를 받지는 않음: 데이터 절약)
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
-  integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return !noindex.has(p) && !notLive.some((t) => p.startsWith(t)); }, chunks,
+  integrations: [sitemap({ filter: (page) => { const p = new URL(page).pathname; return !noindex.has(p) && !notLive.some((t) => p.startsWith(t)) && !PARKING_LOT.test(p); }, chunks,
     serialize: (item) => { const d = lastmodOf(decodeURI(new URL(item.url).pathname)); return d ? { ...item, lastmod: new Date(`${d}T00:00:00+09:00`).toISOString() } : item; } })],
   vite: { plugins: [tailwindcss()] },
 });

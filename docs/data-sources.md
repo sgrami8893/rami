@@ -27,7 +27,7 @@
 | 전월세 건물 좌표(새 건물) | `rent-buildings/` 안 좌표 | 주소정보 내비게이션용DB | 매월 | **PC** `npm run pc-refresh -- --rent` | 좌표 있는 건물 97% 미만 |
 | 매매 실거래(전세가율) | `sale-buildings/`, `sale.report.json` | 국토부 매매 API 3종 | 매일 | **자동** 월·목 `data-refresh.yml` | 10일 |
 | 공영주차장 | `parking.json`, `parking.report.json` | 전국주차장정보표준데이터 API | 지자체 수시 | **자동** 월·목 `data-refresh.yml` | 10일 |
-| 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 건축물대장 API | 수시 | **자동** 매일 02:37 `bld-reg.yml` | 4일 |
+| 건물 정보(건축물대장) | `bld-reg/`, `bld-reg.report.json` | 건축HUB 대용량 통째 파일(표제부·총괄표제부) + 건축물대장 API | 매월 20일(지난달 자료), API 수시 | **PC** 달마다 통째 파일 → `npm run pc-refresh`(`build-bld-file`). 그 사이 새 건물만 **자동** 매일 02:37 `bld-reg.yml` API | 4일, 통째 파일 45일 |
 | 생활 자료(인구·나이대·약국·밤·주말 병원) — 1인 세대(15097974)는 2026-12-03 화면에서 빠져 받기 그만. 병원은 의원·병원·종합병원 중 평일 밤 9시 넘어·일요일·공휴일 진료하는 곳만(2026-12-03) | `life/pop.json`, `life/age.json`, `life/pharmacy.json`, `life/clinic.json`, `life.report.json` | 행안부 주민등록(15108071·15108074), 국립중앙의료원 약국(15000576)·병·의원 찾기(15000736) | 매월 | **자동** 매달 15일 03:47 `life-data.yml` | 40일, 받기 오류 |
 | 동네 둘러보기(공원·볼거리, 2026-12-03 전통시장·축제 뺌) | `life/tour.json`, `tour.report.json` | 도시공원 표준데이터(15012890, 이용허락 저작자표시), 한국관광공사 TourAPI(15101578). 화면엔 공원·천·이름이 '공원'인 볼거리만(동 위 그림은 볼거리 지붕까지) — 출처는 동 페이지 바닥 '자료 출처'와 둘러보기 칸 아래에 표시 | 수시 | **자동** 매주 월 05:23 `tour-data.yml` | 10일, 받기 오류 |
 | 천 물길(산책·러닝) | `life/streams.json` | OpenStreetMap(© OpenStreetMap 기여자, ODbL), Geofabrik 한국 파일을 osmium으로 거름. 수도권 이름 '…천', 덮인 물길 제외, 2km 이상. 출처는 둘러보기 칸 아래·동 페이지 '자료 출처'. 브이월드 하천망은 약관 19조 6항(저장 금지)으로 쓰지 않음 | 수시 | **자동** 매달 1일 06:41 `stream-data.yml` | 45일 |
@@ -64,6 +64,14 @@
 - 왜 별도 브랜치: 무료이고 지워지지 않아요. Actions 보관 파일은 최대 90일이라 탈락, 릴리스 첨부는 줄마다 비교가 안 돼서 탈락. 사이트 빌드에 안 들어가 Pages 파일 한도·배포와 상관없어요. **dev·main에 병합하지 않아요.**
 - 내 PC에서: `node scripts/data-history.ts --out .cache/history`(만들기만). 묶음 추가는 `scripts/history/collect.ts`.
 
+## 건물 정보: 통째 파일 + API(2026-12-07)
+
+- 왜: API는 하루 약 60번 부르면 빈 응답이 와서 2.7%에서 멈췄어요(#404). 건축HUB '대용량 데이터 제공'은 전국 표제부를 매달 파일 하나로 줘요(매월 20일에 지난달까지).
+- 원장은 매일 바뀌지만, 우리가 보여 주는 칸(사용승인 연월·주용도·구조·세대·가구·호·승강기·주차·동 수·연면적)은 새로 짓거나 증축·용도변경할 때만 바뀌어요. 그래서 **달마다 통째 파일로 덮어쓰고**, 그 사이 새로 생긴 거래 건물만 매일 API가 메워요(파일에 없던 지번은 `miss`로 적혀 API가 90일 동안 다시 안 불러요).
+- 달마다 얼마나 바뀌었는지는 `src/data/bld-reg.report.json`의 `file.changed`(칸별 곳 수)·`file.diff`로 봐요. 미리 보기만: `npm run build-bld-file -- <zip> --dry`.
+- 이용 허락: 공공데이터포털의 같은 자료(건축물대장 표제부 [15044720](https://www.data.go.kr/data/15044720/fileData.do), 제공 주소가 이 대용량 페이지)가 '이용허락범위 제한 없음'. 대용량 페이지 안내도 '이용자가 별도 데이터베이스를 구축해 활용하도록 제공'이에요. 층수·높이·내진·에너지 등급은 저장하지 않아요.
+- 처리 시간: 줄 300만 개에 약 20초(전국 약 800만 줄이면 1분 안팎). zip은 Windows `tar`로 풀지 않고 흘려 읽어요.
+
 ## 왜 어떤 건 PC에서만 되나요
 
 GitHub Actions(해외 서버)에서는 `apis.data.go.kr`·`api.data.go.kr`·`api.odcloud.kr`이 열려서 공공데이터포털 API는 전부 자동으로 받아요. 하지만 `localdata.go.kr`(발급기 CSV), `juso.go.kr`(주소정보 DB·도형), 공공데이터포털 **파일 내려받기**는 해외 접속이 막히거나 로그인·수동 내려받기가 필요해서 사용자 PC가 필요해요. 좌표는 VWorld 지오코더를 쓰지 않아요(받은 결과 저장 금지 약관) → PC의 내비게이션용DB로 찾아요.
@@ -75,11 +83,12 @@ GitHub Actions(해외 서버)에서는 `apis.data.go.kr`·`api.data.go.kr`·`api
 1. 이슈가 내려받으라고 한 파일이 있으면 받아서 `Documents\rami\.cache\inbox` 폴더에 넣어요.
    - 무인발급기: localdata.go.kr에서 `무인민원발급기정보_설치정보조회.csv`, `무인민원발급기정보_발급제증명조회.csv`
    - 공중화장실: 공공데이터포털에서 서울·경기·인천 CSV(파일 이름에 '화장실'이 들어가게)
+   - 건물 정보(달마다, 매월 20일 뒤): [건축HUB 대용량 데이터 제공](https://www.hub.go.kr/portal/opn/lps/idx-lgcpt-pvsn-srvc-list.do) → 구분 '건축물대장' → 검색 → '표제부 (YYYY년 MM월)' **전체 다운로드** → 목적 '웹사이트개발' → 확인. '총괄표제부'도 같은 방법(단지 주차 대수). 로그인 없음, 전국 파일 하나(zip). **압축 풀지 말고** 그대로 넣어요. 칸 수로 표제부(77칸)·총괄표제부(64칸)를 알아봐요.
    - 좌표가 필요하면 juso.go.kr '내비게이션용DB'(전체분)를 `.cache\juso`에 풀어 둬요(이미 있으면 그대로, 분기에 한 번 새로 받으면 충분).
 2. `git pull` → `npm run pc-refresh`
 3. 마지막에 나오는 '올릴 파일'을 GitHub `src/data` 해당 폴더에 업로드 → 자동 배포. 다음 월요일 점검에서 이슈가 닫혀요.
 
-`npm run pc-refresh`가 하는 일: inbox의 발급기 CSV → `update-data`, 화장실 CSV → `build-toilet`, 내비게이션용DB가 있으면 `geo-kiosks`(발급기·주차장 좌표)·`geo-toilets`(화장실 좌표). `--rent`를 붙이면 전월세를 다시 받아 새 건물 좌표까지 채워요(1시간쯤, 이슈가 말할 때만). 경계·건물 도형·지하철은 1년에 한두 번이라 위 표의 명령을 따로 돌려요.
+`npm run pc-refresh`가 하는 일: inbox의 발급기 CSV → `update-data`, 화장실 CSV → `build-toilet`, 건축물대장 zip·txt → `build-bld-file`(수도권 우리 건물 지번만 골라 API와 같은 규칙으로 요약, 칸별로 바뀐 곳 수를 `bld-reg.report.json`의 `file.changed`에 남김), 내비게이션용DB가 있으면 `geo-kiosks`(발급기·주차장 좌표)·`geo-toilets`(화장실 좌표). `--rent`를 붙이면 전월세를 다시 받아 새 건물 좌표까지 채워요(1시간쯤, 이슈가 말할 때만). 경계·건물 도형·지하철은 1년에 한두 번이라 위 표의 명령을 따로 돌려요.
 
 ## 새 자료를 넣을 때
 
