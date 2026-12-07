@@ -1,6 +1,6 @@
 // 동네 콕보기 동 페이지: 주소의 조건(?by=&to=&k=&dep=&mon=&ht=, /kok/ 목록에서 넘어옴)으로 출퇴근·예산 안 거래를 이 브라우저에서 계산해 맨 위에 보여 준다.
 // 조건이 없으면 '출퇴근 시간과 내 예산으로 보기' 한 줄만. 출퇴근 곳은 어디로도 보내지 않는다.
-import { MAP_GROUPS } from '../lib/map-groups.ts';
+import { MAP_GROUPS, groupIcon } from '../lib/map-groups.ts';
 import { dv } from './dv.ts';
 import { onPage } from './soft-nav.ts';
 import { announce } from './copy.ts';
@@ -351,12 +351,12 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
   const paint = () => {
     const segOn = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg ?? 'price', on = dOn();
     if (grp === 'top') {
-      box.innerHTML = btns.map((b) => `<button type="button" data-kseg="${b.dataset.seg}" aria-pressed="${!on && b.dataset.seg === segOn}">${esc(b.textContent ?? '')}</button>`).join('')
-        + MAP_GROUPS.filter((g) => g.k !== 'see').map((g) => (lays(g.k).length ? `<button type="button" data-kgrp="${g.k}" aria-pressed="false">${g.label}</button>` : links(g.k).length ? `<a href="${esc(tools[links(g.k)[0].tool!])}">${g.label}</a>` : '')).join('');
+      box.innerHTML = btns.map((b) => `<button type="button" data-kseg="${b.dataset.seg}" aria-pressed="${!on && b.dataset.seg === segOn}">${groupIcon(b.dataset.seg === 'life' ? 'shop' : 'rent')}${esc(b.textContent ?? '')}</button>`).join('')
+        + MAP_GROUPS.filter((g) => g.k !== 'see').map((g) => (lays(g.k).length ? `<button type="button" data-kgrp="${g.k}" aria-pressed="false">${groupIcon(g.k)}${g.label}</button>` : links(g.k).length ? `<a href="${esc(tools[links(g.k)[0].tool!])}">${groupIcon(g.k)}${g.label}</a>` : '')).join('');
       box.setAttribute('aria-label', '지도에 보일 것');
     } else {
       const g = MAP_GROUPS.find((x) => x.k === grp)!;
-      box.innerHTML = `<button type="button" class="kd-gback" data-kgrp="top" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${g.label}</b>`
+      box.innerHTML = `<button type="button" class="kd-gback" data-kgrp="top" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>`
         + lays(grp).map(([k, t]) => `<button type="button" data-kday="${k}" aria-pressed="${on === k}">${t}</button>`).join('')
         + links(grp).map((l) => `<a href="${esc(tools[l.tool!])}">${l.label}</a>`).join('');
       box.setAttribute('aria-label', `${g.label}에서 볼 것`);
