@@ -270,7 +270,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (rows.length) { addCard(at, p.k, rows, (mine ? 1e9 : 0) + p.n + (at !== p.l ? 1e8 : 0), mine, lyr); continue; }
         }
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, kokd() && mine && !bld && !chgOn() && !rnOn() && !cmpOn() ? `${p.k} · 최근 1년` : p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0)); // 동 화면 기준 글자 '최근 1년'은 칩 줄 대신 이 동 이름표 머리에
+        // 구 화면에서 구 밖 동은 회색 이름표·낮은 순위(2026-12-07 사용자 'B 구 밖은 흐리게': 한 화면 이름표 약 100개 중 대부분이 구 밖이라 난잡했다. 옆 구와 견주기는 남김)
+        // 동 화면 집값 층도 같게: 이 동만 초록, 옆 동은 회색(같은 날 사용자 '동네 지도도 하는 건 어때')
+        const out = !cmpOn() && !kokOn() && !bld && (level() === 'sgg' ? !key.startsWith(`${fileOf()}|`) : kokd() && !mine);
+        const lm = addLabel(p.l, kokd() && mine && !bld && !chgOn() && !rnOn() && !cmpOn() ? `${p.k} · 최근 1년` : p.k, v === null ? null : valTxt(p, v, k), out ? p.n / 1e4 : (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0));
+        if (out) lm.getElement()?.querySelector('.kk-area')?.classList.add('is-out'); // 동 화면 기준 글자 '최근 1년'은 칩 줄 대신 이 동 이름표 머리에
       }
     }
     requestAnimationFrame(layoutLabels);

@@ -4054,3 +4054,10 @@ html:root:root:root body .ex-wrap:hover .ex-lbl.is-soft.is-pill b { color: var(-
   html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg:not(.ex-lay) { max-width: calc(100vw - 456px - 196px); }
   html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 456px - 167px); }
 }
+
+/* 집값 구 화면: 구 밖 동 이름표는 회색(2026-12-07 사용자 'B 구 밖은 흐리게', 설계도 3-3). 흰 글자 대비 4.8:1, 값 글자 7:1 */
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) { --kk-bg: #6B7280; background: #F1F2F4; color: #374151; box-shadow: 0 1px 2px rgb(25 31 40 / .12); }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) > s { background: #6B7280; }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) s::before { display: none; }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel)::after { background: #F1F2F4; }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b, html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b small { color: #374151; }
