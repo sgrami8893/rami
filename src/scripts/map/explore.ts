@@ -124,7 +124,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     <div class="ex-me-w"><a class="ex-me" hidden></a><button type="button" class="ex-me-pin" hidden>우리 동네로 두기</button></div>`;
   const card = document.createElement('div');
   card.className = 'ex-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
-  for (const el of [ctl, card]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+  // 폰 아래 판(2026-12-07 디자인 시안 2): 지도 위에 떠 있던 줄 넷(검색·갈림길·임대·청약·칩)을 둘로. 갈림길과 임대·청약 줄은 아래 메뉴 바로 위 판 하나로 내림
+  const dock = document.createElement('div');
+  dock.className = 'ex-dock';
+  const row0 = ctl.querySelector<HTMLElement>('.ex-row')!, apl0 = ctl.querySelector<HTMLElement>('.ex-apl');
+  for (const el of [ctl, card, dock]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   // '내 위치'를 누른 사람에게만 우리 동네 바로 가기 한 줄(2026-12-03 사용자 추천안: 이미 사는 사람이 다시 올 이유). 묻지 않고, 누르기 전엔 안 보임.
   // 동 가운데가 가장 가까운 동(경계 판정이 아니라서 '가까운 동네'라고 씀). 좌표는 저장·전송하지 않음
   const meLink = ctl.querySelector<HTMLAnchorElement>('.ex-me')!;
@@ -152,8 +156,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let pharmN: number | null = null;
   const paintMine = () => {
     const d = mineD();
-    const cn = readCand().length, cg = ctl.querySelector<HTMLAnchorElement>('[data-cand-go]')!;
-    ctl.querySelector<HTMLElement>('[data-ask-mine]')!.hidden = !!(mine && d);
+    const cn = readCand().length, cg = row0.querySelector<HTMLAnchorElement>('[data-cand-go]')!;
+    row0.querySelector<HTMLElement>('[data-ask-mine]')!.hidden = !!(mine && d);
     cg.hidden = !(mine && d) || !cn; cg.querySelector('[data-cand-n]')!.textContent = String(cn);
     if (!mine || !d) { mineBox.hidden = true; minePill.hidden = true; return; }
     askBox.hidden = true;
@@ -229,18 +233,21 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     if (card.parentElement !== host) host.append(card);
     const lh = slot ? wrap.querySelector<HTMLElement>('.leaflet-top.leaflet-left') ?? wrap : ctl; // PC 지도 왼쪽 위(다른 지도와 같은 자리), 폰은 갈림길 아래 한 줄
     if (layBox.parentElement !== lh) { if (slot) lh.prepend(layBox); else lh.append(layBox); }
+    if (slot) { if (row0.parentElement !== ctl) { ctl.prepend(row0); if (apl0) row0.after(apl0); } dock.remove(); }
+    else { if (row0.parentElement !== dock) { dock.append(row0); if (apl0) dock.append(apl0); } if (dock.parentElement !== wrap) wrap.append(dock); requestAnimationFrame(() => wrap.style.setProperty('--ex-dock', `${dock.offsetHeight + 12}px`)); }
     wrap.classList.toggle('ex-on-map', !slot);
   };
   place();
 
-  ctl.addEventListener('click', (e) => {
+  const onCtl = (e: Event) => {
     const t = e.target as Element;
     if (t.closest('[data-ask-mine]')) { openAsk(true); return; }
     if (t.closest('[data-ask-x]')) { openAsk(false); return; }
     if (t.closest('[data-ask-loc]')) { askLoc(); return; }
     const pk = t.closest<HTMLElement>('[data-ask-pick]'); if (pk && idx) { const d = idx.dong.find((x) => x[6] === pk.dataset.askPick); if (d) pinGo(d); return; }
     const a = t.closest<HTMLAnchorElement>('.ex-fk[href]'); if (a && !(e as MouseEvent).metaKey && !(e as MouseEvent).ctrlKey) { e.preventDefault(); go(a.href); return; }
-  }, { signal });
+  };
+  ctl.addEventListener('click', onCtl, { signal }); dock.addEventListener('click', onCtl, { signal });
 
   // 동 이름 찾기(2026-12-03 버그 6): '망원동'·'수원 중동'·'수원시 중동'·'팔달구 중동'·'중동'(같은 이름 여럿이면 고르게)
   const ns = (x: string) => x.replace(/\s/g, '');
@@ -263,9 +270,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // ── 우리 동네 보기(시안 N-2): 그 자리에서 '사는 동네가 어디예요?' → 동네 이름 또는 내 위치 → 우리 동네로 두고 그 동 화면(오늘 우리 동네)으로 ──
   const askBox = ctl.querySelector<HTMLElement>('.ex-ask')!, askIn = askBox.querySelector<HTMLInputElement>('input')!, askL = askBox.querySelector<HTMLElement>('.ex-ask-l')!;
   const openAsk = (on: boolean) => {
-    askBox.hidden = !on; ctl.querySelector('[data-ask-mine]')!.setAttribute('aria-expanded', String(on));
-    ctl.classList.toggle('is-asking', on);
-    if (on) { askIn.value = ''; askL.hidden = true; askIn.focus(); } else ctl.querySelector<HTMLElement>('[data-ask-mine]')!.focus();
+    askBox.hidden = !on; row0.querySelector('[data-ask-mine]')!.setAttribute('aria-expanded', String(on));
+    ctl.classList.toggle('is-asking', on); dock.classList.toggle('is-asking', on);
+    if (on) { askIn.value = ''; askL.hidden = true; askIn.focus(); } else row0.querySelector<HTMLElement>('[data-ask-mine]')!.focus();
     void draw();
   };
   const pinGo = (d: Dg) => {
@@ -373,6 +380,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', aria);
     return el?.querySelector<HTMLElement>('.ex-lbl') ?? null;
   };
+  // PC 판 '지금 지도에 보이는 동네'(2026-12-07 디자인 시안 3): 판 아래 빈자리에 지도 이름표와 같은 줄. 지도를 옮기면 같이 바뀜(원칙 4), 누르면 그 동 카드
+  const list = document.createElement('div');
+  list.className = 'ex-list';
+  list.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-ex-d]'); const d = b && idx?.dong.find((x) => (x[6] ?? x[2]) === b.dataset.exD); if (d) pick(d, false); }, { signal });
+  const paintList = (rows: { d: Dg; line: string }[]) => {
+    const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
+    if (!slot || !rows.length) { list.remove(); return; }
+    if (list.parentElement !== slot) slot.after(list);
+    list.innerHTML = `<h2>지금 지도에 보이는 동네</h2><p>지도를 옮기면 이 목록도 바뀌어요</p><ul>${rows.slice(0, 8).map(({ d, line }) => `<li><button type="button" data-ex-d="${esc(d[6] ?? d[2])}"${d === sel ? ' aria-current="true"' : ''}><b>${esc(d[2])}</b><span>${esc(line)}</span><i aria-hidden="true">›</i></button></li>`).join('')}</ul>`;
+  };
   let seq = 0;
   const draw = async () => {
     const my = ++seq;
@@ -381,15 +398,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     lbl.clearLayers();
     const z = map.getZoom(), v = map.getBounds().pad(0.1), size = map.getSize();
     const cr = wrap.getBoundingClientRect();
-    const items: { el: HTMLElement; x: number; y: number; w: number; h: number }[] = [];
+    const items: { el: HTMLElement; x: number; y: number; w: number; h: number; ll: [number, number] }[] = [];
     // 지도 위에 놓인 조작판·카드 자리는 비워 둔다(폰)
     let top = 2, bottom = size.y;
-    for (const el of [ctl, card, layBox]) if (wrap.contains(el) && !el.hidden && (el === layBox || el.parentElement === wrap)) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
+    for (const el of [ctl, card, layBox, dock]) if (wrap.contains(el) && !el.hidden && (el === layBox || el.parentElement === wrap)) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.top - cr.top < size.y / 2) top = Math.max(top, r.bottom - cr.top + 4); else bottom = Math.min(bottom, r.top - cr.top - 4); }
     const gap = z < Z_DONG ? 10 : 8;
     // 이름표를 다 붙인 뒤 한 번에 잰다(2026-12-03 확대 속도 점검: 하나 붙이고 재기를 되풀이해 줌 13에서 한 프레임 234ms, 느린 폰 412ms)
     const todo: [HTMLElement, [number, number]][] = [];
+    const rows: { d: Dg; line: string }[] = [];
     const push = (el: HTMLElement | null, ll: [number, number]) => { if (el) todo.push([el, ll]); };
-    const measure = (el: HTMLElement, ll: [number, number], w: number, h: number) => { const p = map.latLngToContainerPoint(ll); if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2 }); };
+    const measure = (el: HTMLElement, ll: [number, number], w: number, h: number) => { const p = map.latLngToContainerPoint(ll); if (p.x - w / 2 < 2 || p.x + w / 2 > size.x - 2 || p.y - h < top || p.y > bottom) { (el.parentElement ?? el).style.visibility = 'hidden'; return; } items.push({ el: el.parentElement ?? el, x: p.x, y: p.y - h / 2, w: w + gap * 2, h: h + gap * 2, ll }); };
     if (z < Z_DONG) {
       // 멀리서는 우리 이름표를 두지 않는다(2026-12-04 사용자 '여기 두 개 핀은 의도인가': 바탕 지도의 시·군·구 이름과 똑같은 이름이 두 번 보였다).
       // 이름만 되풀이하는 이름표는 두지 않기(설계도 3-11). 지도를 누르면 그 자리 동 단계로 확대(아래 farTap)
@@ -403,14 +421,25 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       for (const { d, on } of list) {
         // 눈에 띄는 값이 없는 동(2026-12-03 개선 21, 사용자 A안): 작은 흰 글자 대신 회색 잎. 둘째 줄은 걸어서 가는 천·공원 이름(없으면 이름만)
         const tg = on ? (lay === 'a' ? shown(d) : [layLine(d[8], lay)!]) : [];
-        const line = tg.length ? tg.join(' · ') : on || lay !== 'a' ? null : d[3]; // 칩 층에선 회색 공원 이름표를 끈다(한 번에 한 층)
+        const line = tg.length ? tg.join(' · ') : on || lay !== 'a' ? null : d[3] ?? layLine(d[8], 'st'); // 공원·천이 없으면 '역 N분'(2026-12-07 디자인 시안 3: 실제 지도에서 빈 동이 많았다) // 칩 층에선 회색 공원 이름표를 끈다(한 번에 한 층)
         if (!on && !line && d !== sel && !(mine?.code != null && d[6] === mine.code)) continue; // 이름만 되풀이(바탕 지도 동 이름과 겹침)는 두지 않기(2026-12-04, 설계도 3-11)
-        push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : line ? 'is-soft' : 'is-soft is-one', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
+        if (on && line) rows.push({ d, line });
+        push(label(d[2], line, [d[0], d[1]], d === sel || (!sel && mine?.code != null && d[6] === mine.code) ? 'is-sel' : on ? '' : line ? 'is-soft is-pill' : 'is-soft is-one', `${d[2]}${line ? `, ${line}` : ''}. 눌러서 동네 풀어 보기`, () => { if (d[7]) pick(d, false); else if (d[4]) go(d[4]); else map.flyTo([d[0], d[1]], Math.max(map.getZoom(), 14), { animate: !reduced() }); }), [d[0], d[1]]);
       }
     }
     const sz = todo.map(([el]) => [el.offsetWidth, el.offsetHeight] as const); // 읽기만 한꺼번에(레이아웃 한 번), 숨기기(쓰기)는 그 뒤에
     todo.forEach(([el, ll], i) => measure(el, ll, sz[i][0], sz[i][1]));
     placeLabels(items);
+    // 자리가 없어 숨은 두드러진 동은 작은 흰 알약 한 줄(이름 + 첫 사실)로 한 번 더 놓아 본다(2026-12-07 디자인 시안 3: 실제 지도에서 이름표가 겹쳐 대부분 숨고 지도가 비었다)
+    const soft = (it: (typeof items)[number]) => !!it.el.querySelector('.ex-lbl.is-soft');
+    const full = items.filter((it) => !soft(it)), late = full.filter((it) => it.el.style.visibility === 'hidden' && !it.el.querySelector('.is-sel'));
+    if (late.length) {
+      for (const it of late) { const lb = it.el.querySelector<HTMLElement>('.ex-lbl')!; lb.classList.add('is-soft', 'is-pill'); const sEl = lb.querySelector('s'); if (sEl) sEl.textContent = (sEl.textContent ?? '').split(' · ')[0]; }
+      const wh = late.map((it) => { const lb = it.el.querySelector<HTMLElement>('.ex-lbl')!; return [lb.offsetWidth, lb.offsetHeight] as const; });
+      late.forEach((it, i) => { const p = map.latLngToContainerPoint(it.ll); it.w = wh[i][0] + 8; it.h = wh[i][1] + 6; it.y = p.y - wh[i][1] / 2; });
+      placeLabels([...full.filter((it) => !late.includes(it)), ...late, ...items.filter(soft).filter((it) => !late.includes(it))]);
+    }
+    paintList(rows);
   };
   map.on('moveend', () => void draw()); // 확대가 끝나면 zoomend·moveend가 둘 다 와서 두 번 그리던 것(2026-12-03 점검) → moveend만
   // 우리 동네가 있으면 그 동에서 연다(목록을 먼저 받아 자리를 안다)
@@ -427,6 +456,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     hover() {},
     resize() { place(); map.invalidateSize(); void draw(); },
     me(pt) { showMe(pt.lat, pt.lng); me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); ctl.remove(); card.remove(); layBox.remove(); /* 칩 줄도 뗀다: PC에선 지도 왼쪽 위(지도는 화면끼리 같이 씀)에 있어 안 떼면 다른 화면에 남고, 돌아올 때마다 한 줄씩 쌓였다(2026-12-07 사용자 캡처) */ wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
+    destroy() { ac.abort(); ctl.remove(); card.remove(); dock.remove(); list.remove(); wrap.style.removeProperty('--ex-dock'); layBox.remove(); /* 칩 줄도 뗀다: PC에선 지도 왼쪽 위(지도는 화면끼리 같이 씀)에 있어 안 떼면 다른 화면에 남고, 돌아올 때마다 한 줄씩 쌓였다(2026-12-07 사용자 캡처) */ wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
   };
 }
