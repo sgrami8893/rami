@@ -26,7 +26,7 @@
 공통 규칙
 
 - 버튼을 누를 때만 묻는다(화면에 들어올 때 묻지 않음). 계속 따라가기(`watchPosition`) 안 씀. 정확도는 저전력(동네 수준).
-- 좌표는 이 탭 메모리에만. 서버·Pages Functions·단계 세기(`/api/ev`)·의견 보내기·로그(`[kk]`)·주소(URL·#)·localStorage·sessionStorage·쿠키에 넣지 않음.
+- 좌표는 이 탭 메모리에만. 서버·Pages Functions·단계 세기(`/api/ev`)·화면 오류 세기(`/api/err`, 오류 종류·화면 묶음·우리 코드인지 세 칸 이름만, 2026-12-07)·의견 보내기·로그(`[kk]`)·주소(URL·#)·localStorage·sessionStorage·쿠키에 넣지 않음.
 - 다른 사이트 틀(iframe)은 위치를 물을 수 없음(`public/_headers` Permissions-Policy `geolocation=(self)`).
 
 ## 3. 2026-12-04 점검에서 찾아 막은 틈
