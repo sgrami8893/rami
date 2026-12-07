@@ -21,7 +21,10 @@ const CONC = Number(arg('--concurrency', '6'));
 const UA = 'dongnekokkok-site-health (+GitHub Actions weekly check)';
 
 // 주요 화면(속도도 잰다). 없어진 화면은 문제로 알린다
-const KEY_PAGES = ['/', '/rent/', '/parking/', '/muin/', '/guide/', '/about/'];
+// /muin/은 무인발급기 페이지를 빼며(#252) 첫 화면으로 넘김(public/_redirects 301)이라 뺐다: 넣어 두면 매주 '다른 주소로 넘어감'으로 이슈가 닫히지 않음
+const KEY_PAGES = ['/', '/rent/', '/parking/', '/guide/', '/about/'];
+// 사이트맵에서 일부러 뺀 주소(before: 이 때보다 앞서 잰 지난 점검과 견줄 때만, UTC). 그 사이 줄어든 건 문제로 치지 않고 알림만(배포가 늦어도 2주는 덮음)
+const PLANNED_URL_DROPS = [{ before: '2026-12-21T00:00:00Z', why: '주차장 한 곳 화면(/parking/…/p/…)을 사이트맵에서 뺐어요(#407, 화면·색인은 그대로)' }];
 // 지도·검색이 불러오는 자료
 const DATA_FILES = ['/search.json', '/geo/muin.json', '/geo/parking.json', '/geo/rent/sgg.json', '/geo/rent/dongs.json', '/geo/area/sido.json', '/geo/area/sgg.json', '/geo/area/tools.json'];
 
@@ -105,7 +108,10 @@ if (home.status !== 200) {
   if (otherHost.size) add('sitemap', 'sitemap:host', `사이트맵에 다른 사이트 주소가 섞여 있어요: ${[...otherHost].join(', ')}`);
   pageUrls = [...seen.keys()].map(local);
   stats.push(`사이트맵 주소 ${fmt(pageUrls.length)}개`);
-  if (prev?.urls && pageUrls.length < prev.urls * (1 - RULES.urlDrop))
+  // 일부러 줄인 것: 지난 점검이 그 변경 배포 전에 쟀으면 문제 대신 알림만(다음 주부터는 줄어든 숫자끼리 견줌)
+  const planned = prev?.urls && pageUrls.length < prev.urls * (1 - RULES.urlDrop) ? PLANNED_URL_DROPS.find((d) => prev.at < d.before) : undefined;
+  if (planned) notes.push(`사이트맵 주소가 지난주 ${fmt(prev!.urls)}개 → ${fmt(pageUrls.length)}개로 줄었어요. 일부러 뺀 거예요: ${planned.why}`);
+  else if (prev?.urls && pageUrls.length < prev.urls * (1 - RULES.urlDrop))
     add('sitemap', 'sitemap:drop', `사이트맵 주소가 지난주 ${fmt(prev.urls)}개 → ${fmt(pageUrls.length)}개로 확 줄었어요(페이지가 빠졌을 수 있어요)`);
 }
 
