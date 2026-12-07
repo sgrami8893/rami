@@ -4,7 +4,7 @@
 // 핀은 버튼이라 키보드·화면 읽기로도 누를 수 있고, 누르면 카드(이름·종류·N분)가 뜬다. 길찾기·홈페이지는 카드 안 작은 링크(2026-12-03). 바깥 요청 없음(자료는 페이지에 실려 옴).
 import { dv } from '../dv.ts';
 import type Leaflet from 'leaflet';
-import { esc, LG, reduced } from './base.ts';
+import { esc, LG, reduced, repPin } from './base.ts';
 import * as pin from './pin-card.ts';
 import { FEST_IC } from '../../../scripts/lib/tour.ts';
 import { SHOP_IC } from '../../../scripts/lib/shops.ts';
@@ -100,7 +100,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     }
     for (const d of v.dots ?? []) L.circleMarker(d, { radius: 4.5, interactive: false, stroke: false, fillColor: '#9AA3AD', fillOpacity: 0.9 }).addTo(group);
     const hAt = v.circle?.c ?? v.homeAt;
-    if (v.home && hAt) L.marker(hAt, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mv-lbl-wrap ex-wrap', iconSize: [0, 0], html: `<span class="ex-lbl is-sel"><b>${esc(v.home)}</b></span>` }) /* 표준 잎 핀(옛 검은 알약) */ }).addTo(group);
+    if (v.home && hAt) L.marker(hAt, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'rp-wrap', iconSize: [0, 0], html: repPin('home', v.home) }) /* 대표 핀(도장 핀) */ }).addTo(group);
     for (const ln of v.lines ?? []) L.polyline(ln, v.dash ? { className: 'tp-line tp-dash', interactive: false, color: '#3B7366', weight: 3, opacity: 0.9, dashArray: '1 8', lineCap: 'round' } : { className: 'tp-line', interactive: false, color: '#5E9C8F', weight: 6, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }).addTo(group);
     v.pts.forEach((p, i) => {
       // 핀을 누르면 바로 바깥(카카오맵)으로 나가지 않고 우리 카드부터(2026-12-03 사용자). 길찾기는 카드 안 작은 링크

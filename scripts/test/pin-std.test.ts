@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..', '..');
 const DIR = 'src/scripts/map';
 /** 지도 표시 표준(첫 클래스): 건물 잎 · 지역/동 값 잎 · 이름표 잎 · 장소 잎 · 생활 편의 작은 잎 · 둘러보기 잎 · 도형 이름표(원·선 위 글자) · 내 위치 */
-export const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'kok-dest', 'me-pin'];
+export const STD = ['kk-lf', 'kk-area', 'ex-lbl', 'kk-pl', 'lo-pin', 'tp', 'tp-rt', 'kk-night-d', 'rp', 'me-pin'];
 /** 없앤 옛 모양: 다시 들어오면 막는다 */
 const OLD = ['my-mk', 'at-pin', 'kok-to', 'tp-home', 'kk-b2', 'kk-pin', 'kk-p '];
 
