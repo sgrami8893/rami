@@ -59,13 +59,11 @@ import EmptyState from '../ui/EmptyState.astro';
 
   <div class="v-listhead mt-4">
     <span class="v-count">조건에 맞는 동네 <b class="rb-count num">-</b></span>
-    <label class="v-sort"><span class="sr-only">정렬</span>
-      <select class="rb-sort">
-        <option value="near">예산에 가까운 순</option>
-        <option value="room">여유 큰 순</option>
-        <option value="n">거래 많은 순</option>
-      </select>
-    </label>
+    <div class="v-seg rb-sort" role="group" aria-label="정렬">
+      <button type="button" data-rb-s="near" aria-pressed="true">예산에 가까운 순</button>
+      <button type="button" data-rb-s="room" aria-pressed="false">여유 큰 순</button>
+      <button type="button" data-rb-s="n" aria-pressed="false">거래 많은 순</button>
+    </div>
   </div>
   <div class="rb-loading py-4 text-cap text-ink-3">동네 목록을 펼치고 있어요</div>
   <div class="rb-list v-list" aria-labelledby="rb-h"></div>
@@ -93,7 +91,9 @@ import EmptyState from '../ui/EmptyState.astro';
     const radios = (name: string) => [...root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
     const val = (name: string) => radios(name).find((r) => r.checked)?.value ?? '';
     const setRadio = (name: string, v: string) => radios(name).forEach((r) => { r.checked = r.value === v; });
-    const dep = $<HTMLInputElement>('#rb-dep'), mon = $<HTMLInputElement>('#rb-mon'), sortSel = $<HTMLSelectElement>('.rb-sort');
+    const dep = $<HTMLInputElement>('#rb-dep'), mon = $<HTMLInputElement>('#rb-mon'), sortBox = $<HTMLElement>('.rb-sort');
+    // 정렬은 '하나 고르기' 부품(v-seg) — 값은 눌린 단추
+    const sortSel = { get value() { return sortBox.querySelector<HTMLElement>('[aria-pressed="true"]')?.dataset.rbS ?? 'near'; }, set value(v: string) { sortBox.querySelectorAll<HTMLElement>('[data-rb-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rbS === v))); } };
     const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-rb-region]')];
     const region = () => chips.find((c) => c.getAttribute('aria-pressed') === 'true')?.dataset.rbRegion ?? '';
 
@@ -202,7 +202,7 @@ import EmptyState from '../ui/EmptyState.astro';
       apply();
     }));
     radios('rb-type').forEach((r) => r.addEventListener('change', () => apply()));
-    sortSel.addEventListener('change', () => apply());
+    sortBox.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-rb-s]'); if (!b) return; sortSel.value = b.dataset.rbS!; apply(); });
     chips.forEach((c) => c.addEventListener('click', () => { chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c))); apply(); }));
     let inputTimer = 0;
     for (const x of [dep, mon]) x.addEventListener('input', () => { sync(); clearTimeout(inputTimer); inputTimer = window.setTimeout(() => apply(), 250); });

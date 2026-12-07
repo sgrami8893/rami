@@ -37,7 +37,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   try { const r = await fetch(dv('/geo/apply.json'), { signal }); if (r.ok) items = ((await r.json()) as { items: ApItem[] }).items; } catch { /* 목록은 쪽에 있으니 지도만 빈 채로 */ }
   if (signal.aborted) return { focus() {}, hover() {}, resize() {}, destroy() {} };
 
-  const pinHtml = (it: ApItem, p: ApPin, on: boolean) => `<span class="kk-lf ${it.k === 'r' ? 'pr-lf' : 'ap-lf'}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${WORD[it.k]} · ${esc(p.nm)}</span></span><b class="kk-v">${esc(p.v)}</b><small class="kk-s">${esc(p.s)}</small></span><em class="pr-tag">${esc(tagOf(it.b, it.e))}</em></span>`;
+  const pinHtml = (it: ApItem, p: ApPin, on: boolean) => `<span class="kk-lf ${it.k === 'r' ? 'pr-lf' : 'ap-lf'}${on ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${WORD[it.k]} · ${esc(p.nm)}</span></span><b class="kk-v">${esc(p.v)}</b></span><em class="pr-tag">${esc(tagOf(it.b, it.e))}</em></span>`;
   const card = (it: ApItem, p: ApPin, kb: boolean) => {
     sel = p.id; const me = pins.get(p.id); if (me && !marks.hasLayer(me.m)) draw(); restyle(); // 펼쳐서 고른 핀이 그 자리 대표가 된다
     document.querySelectorAll<HTMLElement>('#apply [data-map-id]').forEach((li) => li.classList.toggle('is-sel', li.dataset.mapId === it.id));
