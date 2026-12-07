@@ -133,12 +133,12 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
   };
   map.on('zoomend moveend', () => requestAnimationFrame(place));
   // 동 화면 목록(생활 가게·둘러보기·밤 진료)도 바로 카카오맵으로 나가지 않고 지도에서 그 자리 + 같은 핀 카드(2026-12-03 사용자 '누르면 바로 카카오맵으로 가는데').
-  // data-pc 줄만. Ctrl·⌘·Shift 누르기는 브라우저 그대로
+  // data-pc 줄만. 2026-12-07 전체 점검: 줄은 버튼(data-href = 카드 안 바깥 링크)이라 화면 읽기 안내와 실제가 같다. 옛 링크 꼴(a[data-pc])이면 Ctrl·⌘·Shift 누르기는 브라우저 그대로
   const KIND: Record<string, string> = { pill: '약국', clinic: '병원', market: '시장', park: '공원', sight: '볼거리', fest: '축제', water: '천' };
   document.addEventListener('click', (e) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const r = (e.target as Element).closest<HTMLAnchorElement>('a[data-pc]');
+    const r = (e.target as Element).closest<HTMLElement>('[data-pc]');
     if (!r) return;
+    if (r.tagName === 'A' && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
     let c: { n: string; t: string; lat: number; lng: number; k?: TourPt['k']; ic?: string };
     try { c = JSON.parse(r.dataset.pc!); } catch { return; }
     if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng)) return;
@@ -146,7 +146,8 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     const [kind, rest] = c.t.includes(' · ') ? [c.t.slice(0, c.t.indexOf(' · ')), c.t.slice(c.t.indexOf(' · ') + 3)] : [KIND[c.ic ?? ''] ?? KIND[c.k ?? ''] ?? '', c.t];
     document.dispatchEvent(new CustomEvent('sheet:to', { detail: 'peek' }));
     map.setView([c.lat, c.lng], Math.max(map.getZoom(), 16), { animate: false });
-    card({ n: c.n, t: rest, lat: c.lat, lng: c.lng, k: c.k ?? 'shop', href: r.href, ext: /^https?:/.test(r.getAttribute('href') ?? '') } as TourPt, kind || '장소', r);
+    const href = r.dataset.href ?? r.getAttribute('href') ?? '';
+    card({ n: c.n, t: rest, lat: c.lat, lng: c.lng, k: c.k ?? 'shop', href, ext: /^https?:/.test(href) } as TourPt, kind || '장소', r);
   }, { signal });
   // 걸어서 10분 원 자리 옮기기(2026-12-03): html[data-spot="1"]일 때 지도를 누른 자리를 알린다(dong-near.ts). 좌표는 이 기기 밖으로 나가지 않는다
   map.on('click', (e: Leaflet.LeafletMouseEvent) => { if (document.documentElement.dataset.spot === '1') document.dispatchEvent(new CustomEvent('map:spot', { detail: [e.latlng.lat, e.latlng.lng] })); });
