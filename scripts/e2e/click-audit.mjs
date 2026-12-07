@@ -62,6 +62,7 @@ async function checkPage(page, size, path) {
       if (clipped) continue;
       const hit = document.elementFromPoint(cx, cy);
       if (hit?.closest('.v-tab') && document.scrollingElement.scrollHeight > innerHeight) continue; // 폰 아래 메뉴 줄(고정) 밑은 스크롤하면 닿는다(구조 v4)
+      if (hit?.closest('.kk-cmore') && hit.parentElement?.contains(el)) continue; // 칩 줄 '›' 단추 밑의 칩은 밀면 닿는다(chip-more.ts)
       if (hit?.closest('#sh-toggle') && el.closest('#main')) continue; // 목록 끝은 버튼 높이만큼 비워 둬서 스크롤하면 닿는다
       const lab = el.tagName === 'INPUT' && el.id ? document.querySelector(`label[for="${el.id}"]`) : null;
       if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(lab && (lab === hit || lab.contains(hit))) && !(el.tagName === 'INPUT' && hit.closest('label')?.contains(el)))
