@@ -809,7 +809,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
+      if (v !== lastVl) { lastVl = v; holdPins(map); /* 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게 */ const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
