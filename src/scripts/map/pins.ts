@@ -286,7 +286,18 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     pinZoom();
   };
   fit();
-  void drawArea();
+  // 동 화면 '지금 여는 약국 보기 ›'(시·군·구 화면#동이름, 2026-12-07 전체 점검 B-06): 시·군·구 전체 대신 그 동으로 맞춘다. 동 이름이 이 시·군·구 경계 자료에 없으면 그대로
+  const hashDong = async () => {
+    let nm = ''; try { nm = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const a = area;
+    if (!nm || /[=,]/.test(nm) || active || !a?.slug || a.dong) return;
+    const emd = await fetch(dv(`/geo/area/emd/${a.sido}__${a.slug}.json`)).then((r) => (r.ok ? (r.json() as Promise<{ features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] }>) : null)).catch(() => null);
+    const g = emd?.features.find((f) => f.properties.k === nm)?.geometry;
+    if (!g || area !== a || touched) return;
+    map.fitBounds(L.geoJSON(g as GeoJSON.GeoJsonObject).getBounds(), { paddingTopLeft: [32, 72], paddingBottomRight: [56, 32], maxZoom: 16, animate: false });
+    flashArea(L, areaLayer, g);
+  };
+  void drawArea().then(hashDong);
   if (active) { const m = markers.get(active); if (m) { if (kept && cluster.getVisibleParent(m) === m) paint(active); else cluster.zoomToShowLayer(m, () => paint(active!)); } }
 
   // 지도를 움직이면 가운데 지역 화면으로 주소·시트가 따라간다(전월세와 같은 방식, 뒤로 가기 기록은 안 쌓음).

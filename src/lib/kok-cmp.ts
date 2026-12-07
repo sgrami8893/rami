@@ -6,7 +6,7 @@
 // 편의점·헬스장(어디나 있는 것)·약국 '지금 여는 곳'(세 동 같은 글)은 뺐다(2026-12-07 사용자 전체 점검 결정 3번 추천대로, src/lib/common.ts)
 import { stats } from './rent.ts';
 import { dongCode, dongCenter } from './move.ts';
-import { lifeOf } from './life.ts';
+import { lifeOf, LIFE_BASIS } from './life.ts';
 import { lastOf } from './lasttrain.ts';
 import { kidsNight, shareIn } from './shops.ts';
 import { walkOf } from './tour.ts';
@@ -15,7 +15,7 @@ import { buildingRows } from './rent-buildings.ts';
 import { fileOf } from './rent-geo.ts';
 
 type Cmp = { y: number | null; k: number | null; lt: [number, string, string, string, number | null, string | null] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[] };
-let cache: { d: Record<string, Cmp> } | null = null;
+let cache: { d: Record<string, Cmp>; ym: string | null } | null = null;
 export function kokCmp() {
   if (cache) return cache;
   const d: Record<string, Cmp> = {};
@@ -43,6 +43,6 @@ export function kokCmp() {
       cv: [shareIn(homes, 'laundry', 5)],
     };
   }
-  cache = { d };
+  cache = { d, ym: LIFE_BASIS.age }; // 20~30대·아이 비율의 주민등록 달(2026-12-07 전체 점검 C-1: 나란히 칸에 기준 달이 없었다)
   return cache;
 }

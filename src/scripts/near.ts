@@ -100,7 +100,7 @@ export async function findNear(pt: Pt): Promise<Near | null> {
   return { pt, sido, slug, sggName: s.properties.nm, sd: s.properties.sd, dong: d?.properties.k ?? null, n: p.n, na: (p as { na?: number }).na, nh: (p as { nh?: number }).nh, m: p.m, href: p.h ?? s.properties.h, low: sgg.low, lots };
 }
 
-const short = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
+import { won as short } from '../lib/money.ts';
 const el = (tag: string, cls = '', text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 /** 결과 그리기(홈 카드·깊은 화면 패널 공통). 글자는 textContent만 */

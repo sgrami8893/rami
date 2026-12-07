@@ -76,8 +76,7 @@ export function busyBuildings(file: string, dong: string) {
  *  자료를 불러오면 rent-bld.ts가 같은 자리를 다시 그린다(모양 변화 없음). */
 export type BldSsrRow = { id: string; t: 0 | 1 | 2; name: string; sub: string; deal: string; ym: string };
 const TYPE_NAME = ['빌라', '오피스텔', '아파트'] as const;
-const amtFull = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
-const amtShort = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
+import { won as amtFull, eok as amtShort } from './money.ts';
 export function buildingListSsr(file: string, dong: string, perType = 20): BldSsrRow[] {
   const g = bySgg.get(file);
   if (!g) return [];

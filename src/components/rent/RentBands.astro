@@ -11,7 +11,7 @@ const T = [['v', 'villa', '빌라'], ['o', 'officetel', '오피스텔'], ['a', '
 const label = (key: string, fb: string) => bandPy(AREA_BANDS.find((x) => x.key === key)?.label ?? fb); // 평 먼저, ㎡ 괄호(2026-12-05)
 // 범위 막대(2026-12-02 사용자 '글보다 그래프'): 점 = 가운데값, 진한 띠 = 거래 절반, 옅은 선 = 거래 80%. 마우스 올리면·누르면 실제 값.
 // 표는 아래 '숫자로 보기'에 그대로(화면 읽기용). 범위 자료(jq·wq)가 없는 넓이는 가운데 점만
-const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
+import { eok } from '../../lib/money.ts';
 type B = NonNullable<RentArea['byType']['villa']>['bands'];
 function chart(bands: B, k: string, kind: 'j' | 'w', nm: string) {
   const rows = bands.map((b) => {

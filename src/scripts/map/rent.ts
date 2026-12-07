@@ -63,7 +63,7 @@ type SggFC = { features: Feat<SggP>[]; low: number; breaks: Record<string, numbe
 /** 첫 화면 범위에서 뺄 먼 섬 지역 */
 // 강화군도 서쪽 섬(교동·볼음도)까지 범위가 125.96°라 넣으면 가운데가 서쪽으로 밀려 왼쪽 절반이 바다였다(2026-12-02 점검)
 const FAR = new Set(['incheon__ongjin-gun', 'incheon__ganghwa-gun']);
-const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
+import { eok as short } from '../../lib/money.ts';
 const fmt = (v: number, k: 'j' | 'w') => (slOn() ? short(v) : rnOn() ? (v === 0 ? '그대로' : pct(v)) : chgOn() ? pct(v) : k === 'j' ? short(v) : `월 ${v}만`);
 
 export async function mount(ctx: Ctx): Promise<Layer> {
@@ -257,6 +257,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         }
         const myLab = W_ML.kkMyLab; if (myLab && kokd() && !bld && !chgOn() && !rnOn()) { const t = myLab[p.c]; addLabel(p.l, p.k, t ?? null, (mine ? 1e9 : 0) + p.n + (t ? 1e6 : 0), !t, lyr, true, mine && !!t, false, undefined, W_ML.kkMyNew?.[p.c] ?? ''); continue; }
         const v = outOf(p) ? null : valueOf(p);
+        // 동 화면은 이 동 값 하나만(설계도 3-11 '숨기는 것: 옆 동 값', 2026-12-07 전체 점검 H-8: 영통동을 열면 서천동 값이 먼저 보였다). 내 월세와 견주기·재계약처럼 옆 동과 견주는 층은 그대로
+        if (kokd() && !mine && !bld && !chgOn() && !rnOn()) continue;
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
         if (mode().t === 'h' && !chgOn() && !rnOn() && !cmpOn() && map.getZoom() >= Z_BLD && v !== null && p.hb?.length) {
@@ -267,7 +269,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
           if (rows.length) { addCard(at, p.k, rows, (mine ? 1e9 : 0) + p.n + (at !== p.l ? 1e8 : 0), mine, lyr); continue; }
         }
         // 건물 단계: 동 이름표는 작은 흰 한 줄(건물 알약이 주인공)
-        addLabel(p.l, pi >= 0 ? `${'①②③'[pi]} ${p.k}` : p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0));
+        addLabel(p.l, p.k, v === null ? null : valTxt(p, v, k), (mine ? 1e9 : 0) + p.n, v === null, lyr, true, mine && !bld, bld && !(pi >= 0));
       }
     }
     requestAnimationFrame(layoutLabels);
@@ -509,20 +511,31 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const bldCard = (items: B[], one: boolean, b: B, pl: ReturnType<typeof pillOf>, label: string) => {
     const k = slOn() ? '매매' : mode().k === 'j' ? '전세' : '월세';
     const last = Number.isFinite(b.last) && bldFrom ? fns?.ymText(bldFrom, b.last) ?? '' : '';
+    // 매매일 땐 '같은 넓이 빌리면 / 사면' 한 줄(2026-12-07 설계도 3-10 #3: 폰 매매 카드에 없었다)
+    const rb = one && slOn() ? fns?.rentBuy(b, bldSpan) ?? null : null;
     ctx.pick({ key: `bld:${items.map((x) => x.id).join(',')}`, title: one ? b.name || '이름 없는 건물' : `같은 자리 건물 ${items.length}곳`, detail: (body) => {
       body.innerHTML = one
         ? `<p class="pc-v"><b>${unit(label)}</b><small>${pin.esc(pl.area ? `${pl.area} ${k}` : k)}</small></p><p class="pc-s">${slOn() ? `매매 ${pl.sub}` : `최근 3년 ${b.n}건`}${last ? ` · 최근 거래 ${pin.esc(last)}` : ''}</p>`
+          + (rb ? `<p class="pc-s pc-rb">${rb.j ? `같은 넓이 빌리면 <b>전세 ${unit(rb.j)}</b> / 사면 <b>${unit(rb.s)}</b>` : '같은 넓이 3년 전세 거래는 없어요'}</p>` : '')
           + pin.acts([{ label: '3년 이력 보기', icon: 'list', pri: true, act: 'hist' }, pin.wayAct(b.name || '건물', b.lat!, b.lng!)])
         : `<ul class="pc-list">${items.map((x, i) => { const q = pillOf(x); return `<li><button type="button" data-pc-act="b${i}"><span>${pin.esc(x.name || '이름 없는 건물')}<small>${pin.esc(q.area)} · 3년 ${x.n}건</small></span><b>${unit(q.label)}</b>${pin.ic('chevron-right', 16)}</button></li>`; }).join('')}</ul>`;
       const go = (x: B[], o: boolean) => () => { pin.closePinCard(); sendBld(x, o); };
       pin.wire(body, Object.fromEntries([['hist', go([b], true)], ...items.map((x, i) => [`b${i}`, go([x], true)])]));
     } });
   };
+  // 목록이 지도 범위를 따르게(2026-12-07 전체 점검 A-9, 설계도 3-10 #5): 핀(+N 포함)에 담긴 건물 id를 목록에 알린다. 건물 줌이 아니면 null(동 전체)
+  let viewKey = '';
+  const sendView = (ids: string[] | null) => {
+    const k = ids ? ids.slice().sort().join(',') : '-';
+    if (k === viewKey) return;
+    viewKey = k;
+    document.dispatchEvent(new CustomEvent('rent:bld-view', { detail: ids }));
+  };
   const layoutBld = () => {
     ol?.draw(bldList, activeBld);
     const prev = bldByKey; bldByKey = new Map(); bldMarkers.clear();
     const prevOwner = ownerLL; ownerLL = new Map();
-    if (!bldList.length || vl() !== 'bld') { fadeOut(prev.values()); return; }
+    if (!bldList.length || vl() !== 'bld') { fadeOut(prev.values()); sendView(null); return; }
     const view = map.getBounds().pad(0.05);
     // 배치(2026-11-27 제미나이 14:06): 요즘 거래 많은 건물부터 가격 알약을 겹치지 않게 놓는다(최대 bldCap()개).
     // 자리를 못 얻은 건물은 가까운 것끼리 'N곳' 묶음으로, 그 묶음도 알약과 겹치지 않을 때만(최대 8개). 고른 건물은 항상 보인다.
@@ -593,6 +606,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       bldByKey.set(key, m);
       for (const x of g.items) bldMarkers.set(x.id, m);
     });
+    sendView([...ownerLL.keys()]);
     kk('건물 알약 배치', { 보이는알약: shown.length, 묶인건물: shown.reduce((n, g) => n + g.items.length - 1, 0), 빠진알약: prev.size, 확대: map.getZoom() });
     fadeOut(prev.values());
   };
@@ -849,7 +863,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     candL.clearLayers();
     if (kokInfo?.only) Object.entries(kokInfo.only).forEach(([c, [la, ln, n]]) => {
       const i = kokInfo!.top.indexOf(c), v = kokInfo!.lab?.[c] ?? '';
-      L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${'①②③'[i] ?? ''} ${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
+      L.marker([la, ln], { interactive: false, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: 'mv-lbl-wrap', iconSize: [0, 0], html: `<span class="kk-area is-sel kk-tl"><s>${esc(n)}</s><b>${unit(v)}</b></span>` }) }).addTo(candL);
     });
     // 담은 동네 나란히(2026-12-03 A2안): 고른 줄의 갈 곳(역·밤 소아과·천·공원·출퇴근 곳)까지 점선 + 끝 점 + 이름표
     // 점선은 동네에서 갈 곳까지 그려지듯 이어지고(0.4초), 다 이어지면 끝 점·이름표가 톡(2026-12-03 핀 움직임)

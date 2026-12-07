@@ -32,7 +32,13 @@ jobs:
         run: |
           npm i -g playwright@1 >/dev/null
           npx -y playwright@1 install --with-deps chromium >/dev/null
+      - name: 화면 옮기기·말풍선(지도 그대로인지, 전체 점검표 A-10)
+        run: |
+          NODE_PATH=$(npm root -g) node scripts/e2e/no-flash.mjs 2>&1 | tee noflash.log; s=${PIPESTATUS[0]}
+          { echo "### 화면 옮기기·말풍선 ($BASE)"; echo '```'; tail -20 noflash.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
       - name: 교차 점검(PC·폰)
+        if: always()
         run: |
           NODE_PATH=$(npm root -g) node scripts/e2e/cross-audit.mjs 2>&1 | tee cross.log; s=${PIPESTATUS[0]}
           { echo "### 교차 점검 ($BASE)"; echo '```'; grep -E "✗|돌림|문제|runs|모두" cross.log | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

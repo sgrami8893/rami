@@ -3,6 +3,8 @@
 import { HUBS, hubRows, hubLL } from './commute-hubs.ts';
 import { CLINIC, PHARM, pharmFacts } from './life-places.ts';
 import { clock } from './lasttrain.ts';
+import { won, wol as wolT } from './money.ts';
+const wolOr = (dep: number | null | undefined, mon: number) => (dep == null ? `–/${mon}만` : wolT(dep, mon));
 import type { ShopCover } from './shops.ts';
 import type { RentArea } from './rent.ts';
 import { kidSchools, schoolShort } from './schools.ts';
@@ -26,7 +28,7 @@ export function dayRows({ a, code, center, last, water, park, homes = [] }: DayP
 
 const dong = a.dong!;
 const nf = (v: number) => v.toLocaleString('ko-KR');
-const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${nf(v % 10000)}` : ''}` : nf(v));
+
 const km = (p: [number, number], q: [number, number]) => Math.hypot((p[0] - q[0]) * 111.32, (p[1] - q[1]) * 111.32 * Math.cos((p[0] * Math.PI) / 180));
 
 // 아침: 큰 직장 거리 15곳 중 가까운 두 곳(45분 안)
@@ -44,11 +46,11 @@ const pick = T.map(([t, nm]) => ({ t, nm, x: a.byType[t] })).filter((r) => r.x?.
 const wol = pick ? { nm: pick.nm, dep: pick.x!.wolse!.deposit?.median ?? null, mon: pick.x!.wolse!.monthly!.median!, n: pick.x!.wolse!.n } : null;
 // 카드 '한 달 집값' 줄(2026-12-07 사용자 전체 점검 결정 1번 추천대로): 지도에서 고른 종류·전세/월세 하나를 따른다.
 // 종류 4 × 전세·월세 2를 다 만들어 두고 html[data-rt][data-rk]로 하나만 보인다(.rm-vj…). 고른 종류 거래가 적으면 다른 종류로 바꾸지 않고 '적어요'.
-const eok = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${nf(v % 10000)}만` : ''}` : `${nf(v)}만`);
+const eok = won;
 const monVV = T.flatMap(([t, nm, c]) => (['j', 'w'] as const).map((k) => {
   const x = a.byType[t], w = x?.wolse, j = x?.jeonse, cls = `rm-${c}${k}`;
   if (k === 'w') return w?.monthly?.median != null && (w.n ?? 0) >= 10
-    ? { cls, t: '한 달 집값', v: `${nm} 월세 ${amt(w.deposit?.median ?? null)}/${w.monthly.median}만`, s: `최근 12개월 ${nf(w.n)}건의 가운데 값` }
+    ? { cls, t: '한 달 집값', v: `${nm} 월세 ${wolOr(w.deposit?.median, w.monthly.median)}`, s: `최근 12개월 ${nf(w.n)}건의 가운데 값` }
     : { cls, t: '한 달 집값', v: `${nm} 월세 거래가 적어요`, s: `최근 12개월 ${nf(w?.n ?? 0)}건이라 가운데 값을 안 보여 줘요` };
   return j?.median != null && (j.n ?? 0) >= 10
     ? { cls, t: '전세 집값', v: `${nm} 전세 ${eok(j.median)}`, s: `최근 12개월 ${nf(j.n)}건의 가운데 값` }
@@ -129,7 +131,7 @@ const kid: (DayRow & { kv?: string; ks?: string; cv?: string; cs?: string; pv?: 
 } : null;
 // 카드를 그릴지(줄 4개 이상)는 예전처럼 재계약 줄까지 세어 정한다(재계약은 맨 위 한 줄로 옮겼을 뿐, 카드가 그려지는 동이 바뀌지 않게)
 const cardN = rows.length + (T.some(([t]) => { const r = (a.byType[t] as any)?.renew; return !!(r?.wolse || r?.jeonse); }) ? 1 : 0);
-return { rows, cardN, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: `${amt(wol.dep)}/${wol.mon}만` } : null };
+return { rows, cardN, maps, er, kid, kids, hub: hubs[0] ? { name: hubs[0].h.name, min: hubs[0].r!.min } : null, lateClinic, latePharm, last, walk, wol: wol ? { ...wol, txt: wolOr(wol.dep, wol.mon) } : null };
 }
 
 /** 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택). 카드가 그려질 때(줄 4개 이상)만, 아니면 null → 원래 제목 */

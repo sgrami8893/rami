@@ -8,7 +8,7 @@ import { m2py } from '../../lib/pyeong.ts';
 interface Props { sido: string; sigungu: string; dong: string }
 const { sido, sigungu, dong } = Astro.props;
 const ds = dongSale(sido, sigungu, dong);
-const eok = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
+import { eok } from '../../lib/money.ts';
 const TYPES = [[0, 'v', '빌라는'], [1, 'o', '오피스텔은'], [2, 'a', '아파트는']] as const;
 const rows = TYPES.map(([t, k, nm]) => ({ k, nm, s: ds?.[t] as DongSale | undefined }));
 // 2026-12-01 쉬운 말: '전세가율 62% · 매매 중위 8.5억' → '집값 시세 8.5억 중 62%'

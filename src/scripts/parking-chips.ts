@@ -11,6 +11,7 @@ const mapOnly = () => !!document.querySelector('#main [data-map-only]');
 const writeUrl = () => {
   const on = [...onFilters()];
   const u = new URL(location.href);
+  u.searchParams.delete('f');
   if (on.length) u.searchParams.set('filter', on.join(',')); else u.searchParams.delete('filter');
   if (u.href !== location.href) history.replaceState(history.state, '', u);
 };
@@ -30,7 +31,7 @@ export function initParkingChips() {
   });
   onPage(() => {
     if (!mapOnly()) return;
-    const pre = new URLSearchParams(location.search).get('filter')?.split(',') ?? [];
+    const q = new URLSearchParams(location.search), pre = (q.get('filter') ?? q.get('f'))?.split(',') ?? []; // ?f= 는 옛 약국 화면 주소(2026-12-07 전체 점검 B-06)
     chipsOf().forEach((c) => c.setAttribute('aria-pressed', String(pre.includes(c.dataset.filter ?? ''))));
     document.dispatchEvent(new CustomEvent('list:filtered'));
   });

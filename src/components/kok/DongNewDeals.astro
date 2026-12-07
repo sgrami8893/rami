@@ -10,7 +10,9 @@ const { sido, sigungu, dong } = Astro.props;
 const all = newDealsOf(sido, sigungu, dong);
 const MAX = 60;
 const rows = all.slice(0, MAX);
-const amt = (v: number) => (v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+// 계약 연월 YYMM → '2026.11'(설계도 3-7·점검 C-6 날짜 한 모양, 연도 없는 '11월 계약'이었다)
+const ymFull = (yymm: number) => `20${String(Math.floor(yymm / 100)).padStart(2, '0')}.${String(yymm % 100).padStart(2, '0')}`;
+import { won as amt } from '../../lib/money.ts';
 // 보증금에도 '만'(2026-12-07 전체 점검 C-6: '월세 500 / 45만'만 보증금 단위가 빠져 답 카드 '2,000만 / 70만'과 달랐다)
 const price = (r: NewRow) => (r[4] ? `${amt(r[3])} / ${r[4]}만` : `전세 ${amt(r[3])}`);
 const dayTxt = (d: number) => `${Math.floor((d % 10000) / 100)}월 ${d % 100}일`;
@@ -43,7 +45,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
                 <li data-t={r[1]} data-a={r[2]} data-n={n}>
                   <span class="ty">{NEW_TYPE[r[1]]}<small>{decadePy(r[2])}</small></span>
                   <span class="pr">{r[4] ? <>월세 </> : null}<span class="nw">{price(r)}</span>{r[6] === 1 && <i>재계약</i>}{n > 1 && <em class="same">{n}건</em>}</span>
-                  <span class="ym">{r[5] % 100}월 계약</span>
+                  <span class="ym">{ymFull(r[5])} 계약</span>
                 </li>
               ))}
             </ul>

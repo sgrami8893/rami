@@ -26,7 +26,7 @@ const check = (tag, s, want) => {
   const type = TYPE[want.t];
   if (s.rt !== want.t) say(`종류 칩은 ${type}인데 화면 상태는 ${TYPE[s.rt]}`);
   if (s.h1 && !s.h1.includes(type)) say(`제목에 '${type}'이 없음: ${s.h1}`);
-  if (s.count && !s.count.startsWith(type)) say(`목록 머리가 다른 종류: ${s.count}`);
+  if (s.count && !s.count.replace(/^지도에 보이는 /, '').startsWith(type)) say(`목록 머리가 다른 종류: ${s.count}`);
   for (const t of s.rowsT) if (!t.includes(type) && !/원룸|다가구/.test(t + type)) { say(`목록 줄 종류가 다름: ${t}`); break; }
   if (want.mode === 's') {
     if (!s.rs) say('매매 칩을 눌렀는데 매매 상태가 아님');

@@ -16,7 +16,7 @@ const rnOf = (m: string) => { const d = a.byType[RT[m[0] as keyof typeof RT]]?.r
 const rdata = Object.fromEntries(MODES.flatMap((m) => { const d = rnOf(m); return [[`data-r${m}`, d ? d.median : ''], [`data-rn${m}`, d ? d.n : 0]]; }));
 // 조건 '매매'(2026-12-04 설계도 6단계, 칩 바꾸면 목록도 같이 3-10 #6): 최근 1년 매매 중위
 const sale = saleSum(a.sido, a.sigungu, a.dong);
-const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${v.toLocaleString('ko-KR')}만`);
+import { eok } from '../../lib/money.ts';
 ---
 <div class="v-row" data-row data-n={a.n} data-nm={name} data-vvj={modeNum('vj', x)} data-vvw={modeNum('vw', x)} data-voj={modeNum('oj', x)} data-vow={modeNum('ow', x)} data-vaj={modeNum('aj', x)} data-vaw={modeNum('aw', x)} data-vhj={modeNum('hj', x)} data-vhw={modeNum('hw', x)} data-dvw={x.vw?.dep ?? ''} data-dow={x.ow?.dep ?? ''} data-daw={x.aw?.dep ?? ''} data-dhw={x.hw?.dep ?? ''} data-na={na} data-nh={nh} data-key={mapKey ?? a.dong ?? a.sigungu} {...rdata}>
   <div class="t">
