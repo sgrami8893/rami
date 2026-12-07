@@ -1,7 +1,7 @@
 // 지도 칩 줄이 넘칠 때 '더 있어요' 단추(2026-12-07 PC 브라우저 점검):
 // 칩 줄은 한 줄 + 넘치면 옆으로 밀기(설계도 칩 줄 규칙)인데, 밀 수 있다는 표시가 없어 PC 1024px에선 [보기 ▾]가, 폰에선 [보기]·[필터]가 화면 밖에 숨어 있었다.
 // 넘칠 때만 줄 오른쪽 끝에 작은 '›' 단추를 붙이고(누르면 옆으로 밀림), 끝까지 밀면 숨긴다. PC는 칩 위에서 휠을 굴려도 옆으로 밀린다.
-const ROWS = '#main .v-rentmode, #main .v-filters > .v-mapf, .map-pane .leaflet-left > .mv-seg.kd-mseg.ex-lay';
+const ROWS = '#main .v-rentmode, #main .v-filters > .v-mapf, .map-pane .leaflet-left > .mv-seg.kd-mseg';
 const fix = (row: HTMLElement) => {
   let b = row.querySelector<HTMLButtonElement>(':scope > .kk-cmore');
   const over = row.scrollWidth - (b && !b.hidden ? b.offsetWidth + 8 : 0) > row.clientWidth + 4 && getComputedStyle(row).overflowX !== 'visible';

@@ -338,7 +338,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (vl() !== 'bld' && !budget) {
         const p = f.properties;
         const nm = isDong ? (p as DongP).k : (p as SggP).nm;
-        if (outOf(p)) toast(`${nm}${josa(nm, '은', '는')} ${plainK()}가 정한 가격 범위 밖이에요. 필터에서 범위를 넓히면 가격이 보여요.`, { key: `area:${nm}` });
+        if (outOf(p)) toast(`${nm} ${plainK()}는 필터에서 고른 가격 범위 밖이에요. 범위를 넓히면 가격이 보여요.`, { key: `area:${nm}` });
         else if (valueOf(p) === null) toast(slOn() ? (mode().t === 'h' ? '원룸·다가구는 매매 자료가 없어요. 빌라·오피스텔·아파트를 골라 주세요.' : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()}가 3건이 안 돼 가격을 보여 드리지 않아요.`) : rnOn() ? `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 재계약이 10건이 안 돼 오른 폭을 보여 드리지 않아요.` : chgOn() ? `${nm}${josa(nm, '은', '는')} 두 해 모두 ${kindLabel()} 거래가 30건을 넘지 않아 1년 변화를 보여 드리지 않아요.` : `${nm}${josa(nm, '은', '는')} 최근 12개월 ${kindLabel()} 거래가 적어 가격을 보여 드리지 않아요.`, { key: `area:${nm}` });
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')

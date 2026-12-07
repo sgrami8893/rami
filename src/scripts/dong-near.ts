@@ -165,7 +165,7 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
     loadRank(file).then((f) => {
       if (!box.isConnected) return;
       rank.replaceChildren();
-      if (!f) { rank.hidden = true; toast('이 동 계약 자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+      if (!f) { rank.hidden = true; toast('이 동 계약 자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); return; }
       const nf = (x: number) => x.toLocaleString('ko-KR');
       const amt = (kk: Kind, x: number) => (kk === 'w' ? `${nf(x)}만` : eok(x));
       for (const it of its) {
@@ -227,7 +227,7 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
       box.querySelectorAll<HTMLAnchorElement>('[data-kn-nb] a').forEach((a) => { const s = a.querySelector('[data-d]'); if (s) s.textContent = labs[a.dataset.c ?? ''] ? ` ${labs[a.dataset.c!].replace('한 달 ', '').replace('전세 ', '')}` : ''; });
       const s = box.querySelector('[data-kn-nxs]'); if (s) s.textContent = ' · 내 집과 차이';
       if (say) announce(`지도 이름표를 내 ${me.mon > 0 ? '한 달 값' : '전세 보증금'}과의 차이로 바꿨어요.`);
-    }).catch(() => toast('동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+    }).catch(() => toast('동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'));
     // 내 집과 같은 종류·넓이 띠·전세/월세 새 계약이 가장 최근 올라온 날 있는 동 → 지도 '새' + 이 칸 한 줄(이 동·옆 동만 이름으로)
     loadNew().then((j) => {
       if (!j || !box.isConnected || !getMyRent()) return;
@@ -326,7 +326,7 @@ function w10Row(box: HTMLElement, code: string, name: string, R: number, mine: b
     const ll = (e as CustomEvent<[number, number]>).detail;
     delete document.documentElement.dataset.spot;
     if (pick) pick.textContent = mine ? '집 자리 다시 찍기' : '자리 옮기기';
-    recount([Math.round(ll[0] * 1e5) / 1e5, Math.round(ll[1] * 1e5) / 1e5]).then(() => { at = mine ? 'home' : 'spot'; if (mine) setSpot(code, w.c); show(); }).catch(() => toast('자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+    recount([Math.round(ll[0] * 1e5) / 1e5, Math.round(ll[1] * 1e5) / 1e5]).then(() => { at = mine ? 'home' : 'spot'; if (mine) setSpot(code, w.c); show(); }).catch(() => toast('자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'));
   }, { signal: ac.signal });
   document.addEventListener('dnkk:swap', () => { if (!box.isConnected) { ac.abort(); delete document.documentElement.dataset.spot; } }, { signal: ac.signal });
   paint();

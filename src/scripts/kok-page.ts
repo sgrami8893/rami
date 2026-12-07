@@ -654,7 +654,7 @@ function mount(root: HTMLElement) {
   const toggle = (c: string) => {
     const r = byCode.get(c); if (!r) return;
     if (cand.includes(c)) { cand = cand.filter((x) => x !== c); announce(`${eun(r[1])} 후보에서 뺐어요.`); }
-    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. '담은 후보'에서 한 곳을 빼고 담아 주세요.`); return; }
+    else if (cand.length >= MAX) { toast(`담은 동네는 ${MAX}곳까지예요. 담은 곳에서 한 곳을 빼고 담아 주세요.`); return; }
     else { cand = [...cand, c]; announce(`${eun(r[1])} 후보에 담았어요. 지금 ${cand.length}곳이에요.`); }
     save(); setMap(hit, cand); if (st.step === 'list') renderList();
   };
@@ -871,7 +871,7 @@ function mount(root: HTMLElement) {
         setCommute();
         if (st.step === 'list') renderList(); else if (st.step === 'cand') renderCand(); else if (st.step === 'price') previewMap();
       }).catch(() => { /* 버스 자료가 없으면 지하철만 */ });
-    }).catch(() => { toast('지하철 자료를 불러오지 못했어요. 자차로 보거나 잠시 뒤 다시 시도해 주세요.'); });
+    }).catch(() => { toast('지하철 자료를 불러오지 못했어요. 자차로 보거나 잠시 뒤 다시 해 주세요.'); });
   }).then(() => {
     if (document.getElementById('kok') !== root) return;
     place = places.find((p) => p.id === st.to) ?? null;
@@ -889,7 +889,7 @@ function mount(root: HTMLElement) {
     const wantCand = !!P.get('d') || location.hash === '#cand' || location.hash === '#cand-m';
     if (st.dep) go('list'); else if (st.to && !wantCand) { fillBudget(); go('list'); } else if (P.get('pr') && !wantCand) { const n = afterPri(); if (n === 'list') fillBudget(); go(n); } // 주소로 온 것만(자료가 오기 전에 누른 것으로 넘어가지 않게)
     if (wantCand) go('cand');
-  }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+  }).catch(() => { $('.kok-loading').textContent = '동네 숫자를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'; });
 }
 
 export function initKokPage() {
