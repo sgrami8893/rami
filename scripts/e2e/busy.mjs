@@ -26,7 +26,8 @@ for (const [dev, vp, mob] of SIZES) {
       const W = innerWidth, H = innerHeight;
       const inView = (r) => r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < W && r.top < H;
       const shown = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false; } return true; };
-      const skip = (e) => e.closest('.kk-naver, .kk-naver-ghost, .leaflet-tile-pane, [aria-hidden="true"], .sr-only, script, style, noscript');
+      // 닫힌 접힘(details) 속은 크기가 잡혀도 안 보이니 뺌(지역 줄 고르기 목록 53개가 세어지던 것)
+      const skip = (e) => e.closest('.kk-naver, .kk-naver-ghost, .leaflet-tile-pane, .leaflet-map-pane, [aria-hidden="true"], .sr-only, script, style, noscript') || (e.closest('details:not([open])') && !e.closest('summary'));
       let txt = 0; const fs = new Set(), col = new Set();
       const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
@@ -41,7 +42,8 @@ for (const [dev, vp, mob] of SIZES) {
       const boxes = [...document.querySelectorAll('body *')].filter((e) => !skip(e) && inView(e.getBoundingClientRect()) && shown(e) && isBox(e));
       const set = new Set(boxes); let depth = 0;
       for (const e of boxes) { let d = 1; for (let x = e.parentElement; x; x = x.parentElement) if (set.has(x)) d++; depth = Math.max(depth, d); }
-      const pins = [...document.querySelectorAll('#map-pane .leaflet-marker-pane > *, #map-pane .leaflet-tooltip-pane > *')].filter((e) => inView(e.getBoundingClientRect()) && shown(e)).length;
+      // 지도 위 핀·이름표는 글자·누를 것에서 빼고 따로 셈(판이 난잡한지와 지도가 빽빽한지를 나눠 보려고)
+      const pins = [...document.querySelectorAll('.leaflet-map-pane .leaflet-marker-icon, .leaflet-map-pane .leaflet-tooltip')].filter((e) => inView(e.getBoundingClientRect()) && shown(e)).length;
       return { txt, act, box: boxes.length, depth, fs: fs.size, col: col.size, pins };
     }).catch(() => null);
     if (!m) continue;

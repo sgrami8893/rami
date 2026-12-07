@@ -15,12 +15,11 @@ const wd = l.hours.weekday === null ? '' : `평일 ${dayText(l, 'weekday')}`;
 const facts = [wd, `${l.kind === 'private' ? '민영 ' : ''}${LOT_TYPE[l.lotType]}`, l.spaces !== null ? `${l.spaces}칸` : ''].filter(Boolean).join(' · ');
 const mapped = validPoints([l]).length > 0; // 지도에 핀이 있는 곳만 지도 연결(data-map-id·'지도' 버튼)
 ---
-<!-- v2(2026-11-26 'UX 처음부터'): 이름 · 한 줄 사실(운영 배지 · 평일 시간 · 종류) · 오른쪽 2시간 요금. 주소는 작은 글자 한 줄. 지도 연결은 줄 전체(마우스 올리면 지도 핀 강조) -->
+<!-- v2(2026-11-26 'UX 처음부터'): 이름 · 한 줄 사실(운영 배지 · 평일 시간 · 종류) · 오른쪽 2시간 요금. 주소는 2026-12-07 시안 C로 줄에서 빼고 상세·카드에만. 지도 연결은 줄 전체(마우스 올리면 지도 핀 강조) -->
 <article data-name={l.name} data-map-id={mapped ? l.id : undefined} data-f24={is24hLot(l) ? '1' : ''} data-free={l.fee.type === 'free' ? '1' : ''} data-hours={JSON.stringify(lotHours(l))} data-fee2={Number.isFinite(sortValue(two)) ? sortValue(two) : ''} data-fees={JSON.stringify(fees)} class="lot v-row">
   <div class="t">
     <H class="contents"><a href={lotPath(l)} class="n">{l.name}</a></H>
     <span class="s"><span class="p-open badge invisible bg-off-bg text-off" hidden></span> {facts}</span>
-    <span class="s truncate">{l.roadAddress || l.jibunAddress}</span>
   </div>
   <div class="val">
     <span class={`p-fee ${l.fee.type === 'free' ? 'text-ok' : two.status === 'ok' ? '' : 'text-ink-3 text-[length:var(--text-cap)]'}`}>{l.fee.type === 'free' ? '무료' : two.status === 'none' ? '' : feeText(two)}</span>

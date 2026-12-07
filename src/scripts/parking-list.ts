@@ -159,7 +159,7 @@ function bind() {
       const v = fs[si];
       r.dataset.fee2 = v === null || v === undefined ? '' : String(v);
       const fe = r.querySelector<HTMLElement>('.p-fee'), du = r.querySelector<HTMLElement>('.p-dur');
-      if (fe && r.dataset.free !== '1') fe.textContent = v === null || v === undefined ? '요금 정보 없음' : v === 0 ? '무료' : `${v.toLocaleString('ko-KR')}원`;
+      if (fe && r.dataset.free !== '1') fe.textContent = v === null || v === undefined ? '' /* 없는 정보는 비움(2026-12-01 규칙, 처음 그림과 같게) */ : v === 0 ? '무료' : `${v.toLocaleString('ko-KR')}원`;
       if (du) du.textContent = STAY_LABEL[si];
     }
   };
@@ -170,6 +170,7 @@ function bind() {
     const cur = sorts.find((x) => x.dataset.sort === sortBy);
     if (cur) cur.click(); else apply();
     if (status) status.textContent = `머물 시간 ${STAY_LABEL[si]} 기준 예상 요금으로 바꿨어요`;
+    document.dispatchEvent(new CustomEvent('kk:stay', { detail: si })); // 지도 핀 글자도 같은 시간 요금으로(map/pins.ts)
   }, { signal: ac.signal }));
   sorts.forEach((b) => b.addEventListener('click', () => {
     const by = b.dataset.sort;

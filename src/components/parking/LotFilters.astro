@@ -9,6 +9,12 @@ import EmptyState from '../ui/EmptyState.astro';
 ---
 <div class="v-filters mt-4 flex flex-wrap items-center gap-2" data-map-only={mapOnly ? '' : undefined}>
   <div role="group" aria-label="조건으로 거르기" class="v-mapf flex flex-wrap gap-2">
+    {/* 머물 시간(2026-12-07 사용자 시안 C): 판 안 다섯 칸 대신 지도 칩 줄의 고르는 알약 '2시간 ▾'. 핀 요금도 이 시간 기준(map/pins.ts) */}
+    {sort && !mapOnly && (
+      <div class="v-stay" role="group" aria-label="머물 시간" data-l="머물 시간">
+        {[['0', '30분'], ['1', '1시간'], ['2', '2시간'], ['3', '3시간'], ['4', '종일']].map(([i, t]) => <button type="button" data-stay={i} aria-pressed={i === '2' ? 'true' : 'false'} aria-label={i === '4' ? '종일(10시간 기준)' : undefined}>{t}</button>)}
+      </div>
+    )}
     {/* 칩 줄 한 모양(2026-12-04 전체 설계도): 조건 칩을 흰 판 하나에 */}
     <div class="kk-cg" data-l="조건">
     {free && <button type="button" data-filter="free" aria-pressed="false" class={chip}>무료만</button>}
@@ -17,21 +23,17 @@ import EmptyState from '../ui/EmptyState.astro';
     </div>
     <FilterSheet tool="parking" />
   </div>
-  {sort && !mapOnly && (
-    <p class="v-stay-k w-full" aria-hidden="true">머물 시간 <small>· 이 시간 기준 예상 요금(종일은 10시간 기준)</small></p>
-    <div class="v-stay w-full" role="group" aria-label="머물 시간(예상 요금 기준)">
-      {[['0', '30분'], ['1', '1시간'], ['2', '2시간'], ['3', '3시간'], ['4', '종일']].map(([i, t]) => <button type="button" data-stay={i} aria-pressed={i === '2' ? 'true' : 'false'}>{t}</button>)}
-    </div>
-  )}
-  {sort && !mapOnly && (
-    <div role="group" aria-label="정렬" class="v-seg">
+</div>
+{!mapOnly && <>
+<div class="lot-head">
+  <p class="text-cap text-ink-3"><span id="lot-count">{total}곳</span></p>
+  {sort && (
+    <div role="group" aria-label="정렬" class="v-seg lot-sort">
       <button type="button" data-sort="name" aria-pressed="true">이름순</button>
-      <button type="button" data-sort="fee2" aria-pressed="false">예상 요금 낮은 순</button>
+      <button type="button" data-sort="fee2" aria-pressed="false">요금 낮은 순</button>
     </div>
   )}
 </div>
-{!mapOnly && <>
-<p class="mt-2 text-cap text-ink-3"><span id="lot-count">{total}곳</span> · 요금·운영 여부는 공개된 자료로 계산한 참고값이에요</p>
 <p id="list-status" class="sr-only" aria-live="polite"></p>
 <EmptyState id="lot-empty" hidden art="filter" title="조건에 맞는 주차장이 없어요" desc="켜 둔 조건을 하나 꺼 보세요.">
   <div slot="extra" class="es-chips" id="lot-empty-chips"></div>

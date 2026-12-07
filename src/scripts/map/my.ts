@@ -19,7 +19,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const area = L.layerGroup().addTo(map);
   const marks = L.layerGroup().addTo(map);
   // 다 뜨기 전에 떠나면(메뉴 연타) 그린 것을 바로 치운다: 이 화면 destroy는 다 뜬 뒤에만 불려서 늦게 온 핀이 다음 화면에 남았다(2026-12-07)
-  ctx.signal?.addEventListener('abort', () => { ac.abort(); area.remove(); marks.remove(); }, { once: true });
+  let ready = false; // 다 뜬 뒤엔 destroy가 옛 핀 그림을 남기고 치운다(apply.ts와 같음)
+  ctx.signal?.addEventListener('abort', () => { if (ready) return; ac.abort(); area.remove(); marks.remove(); }, { once: true });
   const byKey = new Map<string, Leaflet.Marker>(); // 요소는 그때그때 getElement()로(층을 다시 붙이면 새 요소가 생긴다)
   const elOf = (k: string) => byKey.get(k)?.getElement() ?? null;
   const pts: [number, number][] = [];
@@ -101,12 +102,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   requestAnimationFrame(tidy);
 
   let me: Leaflet.Marker | null = null;
+  ready = true;
   return {
     focus(_f: Focus) {},
     hover(key) { byKey.forEach((_, k) => elOf(k)?.querySelector('.rp')?.classList.toggle('is-sel', k === key)); },
     resize() { map.invalidateSize(); tidy(); },
     reveal() { fit(); tidy(); },
     me(pt) { me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); map.off('zoomend moveend resize', tidy); area.clearLayers(); marks.clearLayers(); releaseMap(map); },
+    destroy() { ac.abort(); map.off('zoomend moveend resize', tidy); releaseMap(map); /* 지우기 전에 옛 핀 그림부터(apply.ts와 같음) */ area.clearLayers(); marks.clearLayers(); },
   };
 }

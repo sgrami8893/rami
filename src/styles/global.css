@@ -566,7 +566,6 @@ html[data-rs="1"] .rs-off, html:not([data-rs="1"]) .rs-on { display: none !impor
 .v-range .mine[data-edge="r"] b { left: auto; right: -4px; transform: none; }
 /* 주차장 머물 시간(2026-11-27) */
 .v-stay { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--color-bg); }
-.v-stay-k { margin: 6px 0 -2px; font-size: var(--text-cap); font-weight: 700; color: var(--color-ink-2); } .v-stay-k small { font-weight: 500; color: var(--color-ink-3); font-size: inherit; }
 .v-stay .k { flex: none; padding: 0 8px 0 6px; font-size: var(--text-sm); font-weight: 700; color: var(--color-ink-3); white-space: nowrap; }
 .v-stay button { position: relative; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 4px; border-radius: 10px; font-size: var(--text-cap); font-weight: 600; color: var(--color-ink-2); white-space: nowrap; transition: background-color .2s cubic-bezier(.2,.8,.2,1); }
 .v-stay button::after { content: ''; position: absolute; inset: -4px 0; }
@@ -4062,3 +4061,10 @@ html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-se
 html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) s::before { display: none; }
 html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel)::after { background: var(--color-info-bg); }
 html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b, html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b small { color: var(--color-ink-strong); }
+/* 주차장 판 정리(2026-12-07 사용자 시안 C): 머물 시간은 지도 칩 줄 고르는 알약, 정렬은 '31곳' 옆 알약. 접히면 회색 판 없이 알약만 */
+html:root:root:root body #main .v-stay[data-pick], html:root:root:root body #main .lot-sort[data-pick] { flex: none; padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 0; }
+#main .lot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+/* 칩 줄은 빈 곳을 지도에 넘기려고 누름을 끄고(pointer-events: none) 알약만 켠다 → 머물 시간 알약도 켬 */
+html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-stay { pointer-events: auto; }
+/* 칩 줄로 옮긴 뒤 판에 남는 빈 거르기 줄 여백 줄이기 */
+html.app-split #main .v-filters:has(> .v-mapf) { margin-top: 0; }
