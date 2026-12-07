@@ -41,6 +41,10 @@ import { progsOf } from '../../../../../lib/programs.ts';
 import { walkView, walkOf, festDays, tourSources } from '../../../../../lib/tour.ts';
 import { walkIntro, josa, festLink, festKind, shortFest } from '../../../../../../scripts/lib/tour.ts';
 import { toolHref, type ToolKey } from '../../../../../lib/map-tools.ts';
+import { sggCenter } from '../../../../../lib/area-geo.ts';
+import { youthFor } from '../../../../../lib/youth.ts';
+import { newDealsOf } from '../../../../../lib/rent-new.ts';
+import type { TourPt } from '../../../../../scripts/map/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
 const sido = a.sido as SidoSlug, dong = a.dong!;
@@ -71,6 +75,17 @@ const progs = progsOf(sido, a.sigunguName); // 서울만, 구 단위(2026-12-03)
 const life = lifeOf(code);
 // 동네 얼굴·걸어서 둘러보기(2026-12-01 사용자 '정감 가고 머물고 싶은 사이트'): 동 가운데에서 걸어서 15분 안(동 경계 상관없이)
 const center = (cmpRow(code)?.[9] ?? null) as [number, number] | null;
+// 소식 층(합친 동네 지도 6단계, 설계도 0-2): 가짜 핀을 만들지 않는다. 동 단위(새 계약)는 이 동 이름표의 값으로,
+// 구 단위(무료 프로그램·청년 지원)는 구 경계 점선 + 점선 이름표 '○○구 어디서나' 하나로. 시·도 단위는 지도에 두지 않고 목록에만
+const newsN = newDealsOf(sido, a.sigungu, dong).length;
+const newsProg = progsOf(sido, a.sigunguName).length;
+const newsYouth = youthFor(sido, code?.slice(0, 5) ?? null).filter((y) => y.local && y.open).length;
+const sggAt = await sggCenter(sido, a.sigungu);
+const newsPts: TourPt[] = center ? [
+  ...(newsN ? [{ n: dong, t: `최근 8일 새 계약 ${newsN}건`, lat: center[0], lng: center[1], k: 'shop' as const, ic: 'news', kind: '동 단위 소식', href: '#kokd-new' }] : []),
+  ...(sggAt && (newsProg || newsYouth) ? [{ n: `${a.sigunguName} 어디서나`, t: [newsProg ? `무료 프로그램 ${newsProg}개` : '', newsYouth ? `청년 지원 ${newsYouth}개` : ''].filter(Boolean).join(' · '), lat: sggAt[0], lng: sggAt[1], k: 'shop' as const, ic: 'news', kind: '구 단위 소식(자리 없음)', href: newsProg ? '#kokd-seoul-h' : '#dday-h', any: true }] : []),
+] : [];
+const extraMaps = newsPts.length ? { news: { view: { pts: newsPts, center: center!, label: newsPts.some((p) => p.any) ? `${dong} 소식 · 점선은 ${a.sigunguName} 어디서나` : `${dong} 소식 · 최근 8일 새 계약`, area: newsPts.some((p) => p.any) ? `${sido}__${a.sigungu}` : undefined, maxZoom: 14 } } } : undefined;
 const tour = walkView(code, center);
 // 역까지 오르막(2026-12-02): 동 가운데에서 가장 가까운 역 기준. 내 조건(출퇴근) 줄은 그 길에 타는 역 기준(kok-dong.ts, data-elev)
 const elev = elevOf(code, center);
@@ -180,7 +195,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       </div>
     </section>
 
-    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} />
+    <DongDay a={a} code={code} center={center} cover={cover} last={last} water={near.water} park={near.park} homes={homes} extraMaps={extraMaps} />
     <DongFact code={code} nb={nbLinks} />
     {/* 더 보기(2026-12-04 전체 설계도, 사용자 승인): 동 화면 17칸 → 8칸. 맨 위는 답(재계약) · 하루 카드 · 알고 보면.
         나머지(구경·새 계약·집값 막대·집 구경·생활 가게·생활·둘러보기·서울 더 보기·한 표)는 지우지 않고 이 접힘 하나로(접힘은 2단까지).

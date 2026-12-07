@@ -3778,3 +3778,6 @@ html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0
 @media (hover: hover) { .map-pane .kd-mkg button:not([aria-pressed="true"]):hover { background: var(--color-bg); color: var(--color-ink); } }
 @media (max-width: 1023px) { html.msheet .map-pane :is(.kd-mkbar, .kd-mkp) { margin-left: 12px !important; } }
 @media (max-width: 1023px) { html.msheet[data-sheet="full"] .map-pane :is(.kd-mkbar, .kd-mkp) { display: none; } }
+
+/* 자리 없는 구 단위 소식 이름표('○○구 어디서나', 설계도 0-2 6단계): 같은 핀 틀에 테두리만 점선. 새 색 없음 */
+.tp.tp-any { border: 1.5px dashed var(--color-brand); box-shadow: none; background: var(--color-card); }
