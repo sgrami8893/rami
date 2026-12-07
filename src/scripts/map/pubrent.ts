@@ -131,7 +131,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     const my = ++seq;
     if (!on()) { layer.clearLayers(); marks.clear(); painted = false; return; }
     let d: PubFile;
-    try { d = await load(); } catch { toast('공공임대 자료를 못 받았어요. 잠시 뒤 다시 해 주세요', { key: 'pub-fail' }); return; }
+    try { d = await load(); } catch { toast('공공임대 자료를 못 받았어요. 잠시 뒤 다시 해 주세요.', { key: 'pub-fail' }); return; }
     if (my !== seq || !on()) return;
     if (!painted || !document.querySelector('#main .pub-panel')) { paintPanel(d); painted = true; }
     last = d; place(d);

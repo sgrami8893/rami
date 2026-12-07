@@ -54,7 +54,7 @@ function mount(root: HTMLElement) {
   paintAdd();
   adds.forEach((add) => add.addEventListener('click', () => {
     if (cand.includes(code)) { cand = cand.filter((c) => c !== code); announce(`${name} 후보에서 뺐어요.`); }
-    else if (cand.length >= MAX) { toast(`후보는 ${MAX}곳까지 담을 수 있어요. 동네 찾기의 '담은 후보'에서 한 곳을 빼 주세요.`); return; }
+    else if (cand.length >= MAX) { toast(`담은 동네는 ${MAX}곳까지예요. 담은 곳에서 한 곳을 빼고 담아 주세요.`); return; }
     else { cand = [...cand, code]; const c = name.charCodeAt(name.length - 1) - 0xac00; toast(`${name}${c >= 0 && c < 11172 && c % 28 ? '을' : '를'} 담았어요. 아래 '담은 곳'에서 나란히 볼 수 있어요.`); }
     try { localStorage.setItem(CAND_KEY, JSON.stringify(cand)); } catch { /* 저장 못 해도 그대로 */ }
     paintAdd();
@@ -145,7 +145,7 @@ function mount(root: HTMLElement) {
     }
     me.querySelector('.kokd-me-t')!.textContent = '내 조건으로';
     paint();
-  }).catch(() => { toast('내 조건 숫자를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
+  }).catch(() => { toast('내 조건 숫자를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); });
 }
 
 /** '이 동네 집 구경하기'(2026-12-02 B안): 동네 찾기 조건(ht·k·dep·mon)을 전월세 화면의 유형(t)·가격 범위(pj 또는 pd·pm)로 바꿔 넘긴다.

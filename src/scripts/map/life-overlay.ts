@@ -143,7 +143,7 @@ export function mountLifeOverlay(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, 
     if (!b) return;
     const t = b.dataset.lo as Tool;
     // 한 번에 하나: 누른 것이 켜져 있으면 끄고, 아니면 그것만 켠다
-    const was = on.has(t); on.clear(); if (!was) { on.add(t); if (t === 'cctv') toast('생활방범 CCTV가 달린 자리예요. 찍는 방향과 켜져 있는지는 자료에 없어요', { key: 'lo-cctv' }); }
+    const was = on.has(t); on.clear(); if (!was) { on.add(t); if (t === 'cctv') toast('생활방범 CCTV가 달린 자리예요. 찍는 방향과 켜져 있는지는 자료에 없어요.', { key: 'lo-cctv' }); }
     bar.querySelectorAll<HTMLButtonElement>('[data-lo]').forEach((x) => x.setAttribute('aria-pressed', String(on.has(x.dataset.lo as Tool))));
     // CCTV를 켜면 건물 시세 핀을 흐리게(2026-12-03 사용자 '추천대로': 핀에 점이 가려서)
     map.getContainer().classList.toggle('kk-cctv', on.has('cctv'));

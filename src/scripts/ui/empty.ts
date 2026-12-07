@@ -44,7 +44,7 @@ export function failBox(title: string, retry: () => void, size: 'block' | 'inlin
   return emptyBox({
     art: 'fail', size, live: true,
     title,
-    desc: off ? '인터넷 연결이 끊겨 있어요. 연결되면 다시 시도해 주세요.' : '인터넷 연결이 잠시 불안정했을 수 있어요. 다시 시도해 주세요.',
+    desc: off ? '인터넷 연결이 끊겨 있어요. 연결되면 다시 해 주세요.' : '인터넷 연결이 잠시 불안정했을 수 있어요. 다시 해 주세요.',
     actions: [{ label: '다시 시도', primary: true, icon: RETRY, onClick: retry }],
   });
 }

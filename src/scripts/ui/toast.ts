@@ -91,7 +91,7 @@ export function hide() {
 
 /** 자료 받기가 네트워크 때문에 실패했을 때(같은 알림은 10초에 한 번) */
 export function netFail() {
-  toast(navigator.onLine === false ? '인터넷 연결이 끊겨 있어요. 연결되면 다시 눌러 주세요.' : '자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.', { key: 'net', gap: 10000 });
+  toast(navigator.onLine === false ? '인터넷 연결이 끊겨 있어요. 연결되면 다시 눌러 주세요.' : '자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', { key: 'net', gap: 10000 });
 }
 
 let wired = false;
