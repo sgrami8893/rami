@@ -6,6 +6,7 @@ import { announce, copyText } from './copy.ts';
 import { toast } from './ui/toast.ts';
 import { countIn, pyIn, budgetShare, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { ICONS } from '../lib/icons.ts';
+import { NICK } from '../lib/station-nick.ts';
 import { jusoFind, geocode, roadShort, OURS, type Juso } from './addr-search.ts';
 import { loadSubway, loadLate, lastFrom, fromPlace, carMin, km, routeLinks, type Subway, type Late } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, modeLabel, legText, type Bus } from './kok-transit.ts';
@@ -17,7 +18,7 @@ import { m2Of } from '../lib/pyeong.ts';
 type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], [number, number, string | null], [number, number, string | null], [number, number] | null];
 type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
-type Place = { n: string; sub: string; ll: [number, number]; id: string };
+type Place = { n: string; sub: string; ll: [number, number]; id: string; k?: string };
 type Commute = { txt: string; sort: number; aria: string };
 type CmpD = { y: number | null; k: number | null; lt: [number, string, string, string, (number | null)?, (string | null)?] | null; nt: [string, number, string | null, number, number] | null; g: [string, number, number, number] | null; cv: (number | null)[] };
 
@@ -256,7 +257,7 @@ function mount(root: HTMLElement) {
     clearTimeout(aTimer); const my = ++aSeq;
     if (!s) { hits.hidden = true; hits.innerHTML = ''; addrs = []; return; }
     if (!places.length) { hits.hidden = false; hits.innerHTML = '<p>찾을 곳을 불러오는 중이에요.</p>'; return; }
-    const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s))
+    const f = places.filter((p) => p.n.includes(s) || `${p.sub}${p.n}`.replace(/\s/g, '').includes(s) || !!p.k?.includes(s))
       .sort((a, b) => Number(!a.n.startsWith(s)) - Number(!b.n.startsWith(s)) || Number(a.id[0] !== 's') - Number(b.id[0] !== 's')).slice(0, /\d/.test(raw) ? 3 : 6);
     const local = f.map((p) => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.sub)}</span></button>`).join('');
     const paint = (more: string, msg = '') => { hits.hidden = false; hits.innerHTML = local + more || `<p>${msg || '찾는 곳이 없어요. 회사 이름은 그 회사 건물(사옥)일 때만 나와요. 회사가 있는 건물 이름, 가까운 역, 도로명 주소(예: 테헤란로 152)로 찾아 주세요.'}</p>`; };
@@ -860,7 +861,7 @@ function mount(root: HTMLElement) {
       const seen: Place[] = [];
       g.s.forEach((s) => {
         if (seen.some((p) => p.n === `${s[0]}역` && km(p.ll, [s[2], s[3]]) < 0.8)) { const p = seen.find((p) => p.n === `${s[0]}역`)!; if (!p.sub.includes(s[1])) p.sub += ` · ${s[1]}`; return; }
-        seen.push({ n: `${s[0]}역`, sub: s[1], ll: [s[2], s[3]], id: `s${s[0]}@${s[2].toFixed(3)}` });
+        seen.push({ n: `${s[0]}역`, sub: s[1], ll: [s[2], s[3]], id: `s${s[0]}@${s[2].toFixed(3)}`, k: NICK[s[0]]?.replace(/\s/g, '') });
       });
       places = [...seen, ...places];
       // 버스(2026-12-02): 지하철 뒤에 따로 받는다(크다). 오면 출퇴근을 다시 계산해 화면을 새로 그린다
