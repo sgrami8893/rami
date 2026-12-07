@@ -73,5 +73,7 @@ test('받는 곳: 단계 이름만, 같은 사이트에서만, 운영자 키 없
 test('동네 찾기 화면은 단계 이름 말고 고른 값을 보내지 않는다', () => {
   const src = readFileSync(new URL('../../src/scripts/funnel.ts', import.meta.url), 'utf8');
   assert.match(src, /JSON\.stringify\(\{ e \}\)/);
-  assert.doesNotMatch(src, /document\.cookie|localStorage/);
+  // 쿠키·기기 저장소에 쓰지 않는다. 읽는 것은 운영자·점검 기기 표시(ME_KEY) 하나뿐(2026-12-07)
+  assert.doesNotMatch(src, /document\.cookie|localStorage\.(setItem|removeItem|clear)|sessionStorage/);
+  assert.deepEqual([...src.matchAll(/localStorage\.getItem\(([^)]*)\)/g)].map((m) => m[1]), ['ME_KEY']);
 });
