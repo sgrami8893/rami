@@ -53,6 +53,7 @@ export const ICONS = {
  "direction-sign": "<path d=\"M3.32 12.774l7.906 7.905c.427 .428 1.12 .428 1.548 0l7.905 -7.905a1.095 1.095 0 0 0 0 -1.548l-7.905 -7.905a1.095 1.095 0 0 0 -1.548 0l-7.905 7.905a1.095 1.095 0 0 0 0 1.548z\" /> <path d=\"M8 12h7.5\" /> <path d=\"M12 8.5l3.5 3.5l-3.5 3.5\" />",
  "moon": "<path d=\"M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z\"/><circle class=\"kd\" cx=\"16.5\" cy=\"6.5\" r=\"1.4\"/>",
  "slope": "<path d=\"M3 19h18\"/><path d=\"M4.5 19 18 8.5V19\"/><circle class=\"kd\" cx=\"18\" cy=\"5.2\" r=\"1.5\"/>",
+ "apply": "<path d=\"M4 21V10l8-6 8 6v11\" /> <path d=\"M9 21v-6h6v6\" /> <path d=\"M9.5 10.5h5\" />",
  "building": "<path d=\"M3 21l18 0\" /> <path d=\"M9 8l1 0\" /> <path d=\"M9 12l1 0\" /> <path d=\"M9 16l1 0\" /> <path d=\"M14 8l1 0\" /> <path d=\"M14 12l1 0\" /> <path d=\"M14 16l1 0\" /> <path d=\"M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16\" />",
 } as const;
 export type IconName = keyof typeof ICONS;

@@ -39,7 +39,8 @@ jobs:
 
       - name: 받기
         if: github.event_name != 'pull_request'
-        run: npm run fetch-bld -- --max-calls "${{ inputs.max_calls || '19000' }}" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
+        env: { MAX_CALLS: "${{ inputs.max_calls || '19000' }}" } # 손으로 넣는 값은 env로 넘겨 명령 줄에 바로 끼지 않게(보안 점검 2026-12-07)
+        run: npm run fetch-bld -- --max-calls "$MAX_CALLS" --delay 120 --max-minutes 130 2>&1 | tee bld.log; exit ${PIPESTATUS[0]}
 
       - name: dev에 커밋(다음 묶음 배포 때 사이트에 반영)
         # 받기가 도중에 실패해도 그때까지 저장한 것은 올린다(save()가 500곳마다·실패 직전에 저장)
