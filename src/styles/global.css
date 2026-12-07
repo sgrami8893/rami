@@ -3740,6 +3740,11 @@ html:root:root:root body #main .rm-vmenu .lo-bar > .lo-btn[aria-pressed="true"] 
 html:root:root:root body #main .rm-vmenu :is(button):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 @media (hover: hover) { html:root:root:root body #main .rm-vmenu :is(.rm-vseg > button, .lo-bar > .lo-btn):not([aria-pressed="true"]):hover { background: var(--color-bg); color: var(--color-ink); } }
 /* 줄 하나: 좁은 PC에서 두 줄로 넘기던 것(2026-12-04)을 되돌림. 그래도 넘치면 옆으로 밀기 */
+html:root:root:root body #main .rm-vmenu .rm-vnote { font-size: var(--text-sm); color: var(--color-ink-3); }
 @media (min-width: 1024px) {
   html.app-split:root:root:root body #main .v-rentmode { flex-wrap: nowrap !important; }
+}
+/* 좁은 PC: 칩 옆 기준 글자는 메뉴 안 설명으로 대신(한 줄에 '필터'까지 들어가게) */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html:root:root:root body #main .v-rentmode > .rm-view > .rn-legend { display: none; }
 }
