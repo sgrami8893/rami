@@ -3925,3 +3925,32 @@ html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore {
 html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore[hidden] { display: none; }
 @media (hover: hover) { html:root:root:root:root body #main :is(.v-rentmode, .v-mapf) > .kk-cmore:hover { background: var(--color-bg); } }
 .pr-lf .pr-more { margin-left: 4px; font-size: var(--text-xs); font-weight: 600; opacity: .85; white-space: nowrap; }
+
+/* ── 같은 자리 고르기(2026-12-07 사용자 "같은자리 두곳은 내가 지도에서도 선택하게", map/stack-pick.ts) ──
+   묶음 핀을 누르면 그 자리 위로 낱개 잎 핀을 펼치고 자리 점에서 가는 선으로 잇는다. 7곳 넘으면 지도 위 작은 고르기 목록. */
+.stk-wrap { background: none; border: 0; }
+.stk-wrap:focus-visible { outline: none; }
+.stk-lf { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
+.stk-lf .kk-s { display: block; }
+.stk-wrap:hover .stk-lf, .stk-wrap:focus-visible .stk-lf { filter: drop-shadow(0 2px 3px rgb(20 40 34 / .24)) drop-shadow(0 6px 14px rgb(20 40 34 / .2)); }
+.stk-wrap:hover .stk-lf .kk-h, .stk-wrap:focus-visible .stk-lf .kk-h { background: var(--color-brand-press); }
+.stk-wrap:focus-visible .stk-lf .kk-lfi { outline: 3px solid var(--color-brand-press); outline-offset: 2px; }
+.stk-wrap.stk-out { opacity: 0; transition: opacity .16s ease-in; pointer-events: none; }
+.stk-leg { position: absolute; left: 0; top: 0; height: 2px; margin-top: -1px; background: var(--color-brand); transform-origin: 0 50%; opacity: .75; pointer-events: none; }
+.stk-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-brand-press); box-shadow: 0 0 0 2px var(--color-card), 0 1px 3px rgb(20 40 34 / .3); }
+.leaflet-marker-icon.stk-src { visibility: hidden; } /* 펼친 동안 원래 묶음 핀은 숨기고 그 자리에 점 + 선 */
+.stk-list { position: absolute; left: 0; top: 0; transform: translate(-50%, calc(-100% - 14px)); width: 248px; max-height: 300px; overflow: auto; cursor: default; white-space: normal;
+  background: var(--color-card); border-radius: 16px; box-shadow: 0 2px 4px rgb(20 40 34 / .14), 0 10px 24px rgb(20 40 34 / .18); transition: opacity .2s ease, translate .2s ease-out; }
+.stk-in .stk-list { opacity: 0; translate: 0 8px; }
+.stk-list .stk-lh { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 8px 6px 6px 16px; background: var(--color-brand); color: var(--color-card); font-size: var(--text-xs); font-weight: 700; position: sticky; top: 0; }
+.stk-list .stk-x { width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.stk-list ul { margin: 0; padding: 4px 0; list-style: none; }
+.stk-list li button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 6px 16px; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+.stk-list li button:hover, .stk-list li button:focus-visible { background: var(--color-pin-body); outline: none; }
+.stk-list li button:focus-visible { box-shadow: inset 0 0 0 3px var(--color-brand-press); }
+.stk-list li span { display: flex; flex-direction: column; font-size: var(--text-sm, 14px); font-weight: 600; color: var(--color-ink, #1D2B27); }
+.stk-list li small { font-size: var(--text-xs); font-weight: 500; color: #4F6B63; }
+.stk-list li b { flex: none; font-size: var(--text-cap); font-weight: 800; color: var(--color-brand-deep); }
+.stk-list li b small { font-size: .76em; color: var(--color-brand); }
+.stk-wrap.stk-out .stk-list { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .stk-list, .stk-wrap.stk-out { transition: none; } }
