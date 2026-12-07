@@ -6,10 +6,8 @@ const KEY = 'kk-first';
 const CK = 'kk-first-check6';
 const read = (k: string): string[] => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 const write = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 막힘: 무시 */ } };
-const won = (man: number) => {
-  const e = Math.floor(man / 10000), r = man % 10000;
-  return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''} 원`;
-};
+import { won as mWon } from '../lib/money.ts';
+const won = (man: number) => `${mWon(man)} 원`;
 const q = <T extends Element = HTMLElement>(root: ParentNode, s: string) => root.querySelector<T & HTMLElement>(s) as (T & HTMLElement);
 
 export function initFirstBoard() {

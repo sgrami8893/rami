@@ -21,7 +21,7 @@ import { nearCard } from './dong-near.ts';
 
 const TN: Record<KokType, string> = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' };
 const CAND_KEY = 'dnkk:kok:cand:v1', MAX = 3;
-const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; }; // '만' 빠짐 고침(버그 찾기 32번)
+import { won } from '../lib/money.ts'; // '만' 빠짐 고침(버그 찾기 32번) → 한 곳(src/lib/money.ts)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 type Hist = { d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Row = [string, string, string, string, string, unknown, unknown, unknown, unknown, [number, number] | null];

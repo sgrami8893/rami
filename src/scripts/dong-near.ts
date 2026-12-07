@@ -26,7 +26,7 @@ const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가�
 const BN = AREA_BAND_PY;
 const MIN_N = 5; // 같은 종류·넓이 거래가 이보다 적으면 '거래 적음'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const won = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return e ? `${e}억${r ? ` ${r.toLocaleString('ko-KR')}만` : ''}` : `${r.toLocaleString('ko-KR')}만`; };
+import { won } from '../lib/money.ts';
 
 /** 지도 이름표 글자(rent.ts가 읽음). 지도가 나중에 떠도 읽을 수 있게 window에 둔다 */
 /** 비슷한 새 계약이 올라온 동(2026-12-04 시안 3): 동 코드 → 카드 한 줄. rent.ts가 이름표에 '새'를 붙인다 */

@@ -2,11 +2,8 @@
 import type { RentArea } from '../../scripts/lib/rent.ts';
 import { colorOf, LOW_N } from './rent-geo.ts';
 /** 만원 → '2억 4,000만' / '9,500만' / '2억' */
-export const amt = (v: number | null | undefined) => {
-  if (v === null || v === undefined) return '-';
-  const e = Math.floor(v / 10000), r = v % 10000;
-  return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`;
-};
+import { wonOr } from './money.ts';
+export const amt = (v: number | null | undefined) => wonOr(v, '-');
 export type Mode = 'vj' | 'vw' | 'oj' | 'ow' | 'aj' | 'aw' | 'hj' | 'hw';
 export const MODES: Mode[] = ['vj', 'vw', 'oj', 'ow', 'aj', 'aw', 'hj', 'hw'];
 /** 지역 하나의 4가지 값. 거래 적음(LOW_N 미만)이면 값 없음 */

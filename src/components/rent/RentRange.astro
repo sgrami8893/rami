@@ -64,7 +64,7 @@ import { bandPy } from '../../lib/pyeong.ts';
 <script>
   import { onPage } from '../../scripts/soft-nav.ts';
   const P = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
-  const amt = (v: number) => { const e = Math.floor(v / 10000), r = v % 10000; return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r || !e ? `${r.toLocaleString('ko-KR')}만` : ''}`; };
+  import { won as amt } from '../../lib/money.ts';
   /** '2억 3000', '2.3억', '23000', '2억' → 만 원 */
   const parse = (s: string, j: boolean) => {
     const t = s.replace(/[,\s원]/g, '').replace(/만$/, '');

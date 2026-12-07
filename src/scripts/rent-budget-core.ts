@@ -84,13 +84,10 @@ export const countStep = (c: number) => { let i = 0; while (i < COUNT_BREAKS.len
 export const OVER = '#E5E8EB';
 
 /** 만원 → '2.1억', '9,500만' */
-export const short = (v: number) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toString()}억` : `${v.toLocaleString('ko-KR')}만`);
+export { eok as short } from '../lib/money.ts';
+import { won as mWon } from '../lib/money.ts';
 /** 만원 → '2억 1,000만 원' */
-export const won = (v: number) => {
-  if (v === 0) return '0원';
-  const e = Math.floor(v / 10000), r = v % 10000;
-  return `${e ? `${e}억` : ''}${e && r ? ' ' : ''}${r ? `${r.toLocaleString('ko-KR')}만` : ''} 원`;
-};
+export const won = (v: number) => (v === 0 ? '0원' : `${mWon(v)} 원`);
 export const typeName = (t: One) => (t === 'v' ? '빌라' : t === 'o' ? '오피스텔' : '원룸·다가구');
 export const budgetText = (b: Budget) => {
   const ty = b.type === 'a' ? '빌라·오피스텔' : typeName(b.type);

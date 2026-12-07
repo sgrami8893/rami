@@ -52,7 +52,8 @@ const code = dongCode(sido, a.sigungu, dong);
 // 합친 동네 지도 4단계: 칩 줄의 장소 층(약국 등)은 이 시·군·구의 옛 주소로(없으면 시·도, 그것도 없으면 첫 화면)
 const layerTools = Object.fromEntries((['pharmacy', 'clinic', 'childcare', 'sports', 'parking', 'toilet'] as ToolKey[]).map((k) => [k, toolHref(k, sido, a.sigungu)]).filter(([, v]) => v));
 const TYPES = [['villa', '빌라', 'v'], ['officetel', '오피스텔', 'o'], ['apt', '아파트', 'a'], ['house', '원룸·다가구', 'h']] as const;
-const amt = (v: number | null | undefined) => (v == null ? '–' : v >= 10000 ? `${Math.floor(v / 10000)}억${v % 10000 ? ` ${(v % 10000).toLocaleString('ko-KR')}만` : ''}` : `${v.toLocaleString('ko-KR')}만`);
+import { wonOr, wol } from '../../../../../lib/money.ts';
+const amt = (v: number | null | undefined) => wonOr(v);
 const rows = TYPES.map(([t, name, k]) => {
   const x = a.byType[t]; const cap = capitalMid(t);
   return x ? { t, name, k, n: x.n, j: x.jeonse?.median ?? null, jn: x.jeonse?.n ?? 0, wd: x.wolse?.deposit?.median ?? null, wm: x.wolse?.monthly?.median ?? null, wn: x.wolse?.n ?? 0, by: x.buildYearMedian, cap } : null;
@@ -116,7 +117,7 @@ const lifeM = [
 // 다음 동네 막대(2026-12-02): 지금 동네를 진하게 맨 위에, 옆 동네는 가까운 순. 소개 한 줄은 막대 아래 그대로
 // 2026-12-07 사용자 전체 점검 결정 1번 추천대로: 옆 동네 막대도 지도에서 고른 종류·전세/월세를 따른다. 종류 4 × 전세·월세 2를 다 그려 두고 .rm-vj… 로 하나만 보인다
 // 월세는 보증금과 같이(2026-12-03 사용자 '월세는 보증금 빼고 볼 수 없다'): '1억/55만'
-const dwm = (d: number | null | undefined, v: number) => `${d == null ? '' : d >= 10000 ? `${Math.round(d / 1000) / 10}억/` : `${d.toLocaleString('ko-KR')}/`}${v}만`;
+const dwm = (d: number | null | undefined, v: number) => (d == null ? `${v}만` : wol(d, v));
 const nbHref = (r: (typeof nb)[number]['r']) => { const p = String(r[4]).split('/').filter(Boolean); return p.length === 4 ? `/kok/${p.slice(1).join('/')}/` : String(r[4]); };
 const nbIntro = nb.map(({ r }) => walkIntro(walkOf(r[9] as [number, number] | null)) ?? undefined);
 const NBT = [['villa', '빌라', 'v'], ['officetel', '오피스텔', 'o'], ['apt', '아파트', 'a'], ['house', '원룸·다가구', 'h']] as const;

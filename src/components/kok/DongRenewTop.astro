@@ -25,7 +25,7 @@ const ds = a.dong ? dongSale(a.sido, a.sigungu, a.dong) : null;
 const ST = [[0, 'villa', '빌라', 'v'], [1, 'officetel', '오피스텔', 'o'], [2, 'apt', '아파트', 'a']] as const;
 const buy = ST.map(([i, t, nm, c]) => ({ t, nm, c, s: ds?.[i]?.med != null ? ds[i] : null }));
 const anyBuy = buy.some((x) => x.s);
-const eok = (v: number) => (v >= 10000 ? `${Math.round(v / 1000) / 10}억` : `${nf(v)}만`);
+import { eok } from '../../lib/money.ts';
 // 누르면 같은 종류로 열기(2026-12-04 설계도 5-1 ⑦)
 ---
 {anyRen && ren.map((x) => <div class={x.cls}>{x.d ? (
