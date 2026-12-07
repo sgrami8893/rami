@@ -9,7 +9,7 @@ import { kidSchools, schoolShort } from './schools.ts';
 import { erNear } from './er.ts';
 import { kinders, kinderShort } from './kinders.ts';
 import { daycares } from './daycare-near.ts';
-import { kidsNight } from './shops.ts';
+import { kidsNight, shopsNear } from './shops.ts';
 import type { TourView, TourPt } from '../scripts/map/tour.ts';
 
 export type DayProps = {
