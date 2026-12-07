@@ -217,6 +217,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
       import { initFbNudge } from '../scripts/ui/fb-nudge.ts'; initFbNudge();
       // 지도 칩 줄이 넘칠 때 오른쪽 끝 '›' 단추(src/scripts/ui/chip-more.ts)
       import { initChipMore } from '../scripts/ui/chip-more.ts'; initChipMore();
+      import { initChipPick } from '../scripts/ui/chip-pick.ts'; initChipPick();
       // 마우스·손가락으로 누른 뒤엔 지도 둘레 초점 선을 숨긴다(2026-12-01 사용자 '지도 주변 검정 포커스 선 없애줘'). 키보드(Tab 등)를 쓰면 다시 보인다
       const H = document.documentElement;
       addEventListener('pointerdown', () => H.classList.add('kk-ptr'), { capture: true, passive: true });
