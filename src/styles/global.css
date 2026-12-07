@@ -4054,6 +4054,12 @@ html:root:root:root body .ex-wrap:hover .ex-lbl.is-soft.is-pill b { color: var(-
   html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 456px - 167px); }
 }
 
+/* 집값 구 화면: 구 밖 동 이름표는 회색(2026-12-07 사용자 'B 구 밖은 흐리게', 설계도 3-3). 토큰 색만 */
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) { --kk-bg: var(--color-ink-3); background: var(--color-info-bg); color: var(--color-ink-strong); box-shadow: var(--shadow-card); }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) > s { background: var(--color-ink-3); }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) s::before { display: none; }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel)::after { background: var(--color-info-bg); }
+html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b, html body .mv-lbl-wrap .kk-area.kk-tl.is-out:not(#kk-x):not(.kk-card):not(.is-sel) b small { color: var(--color-ink-strong); }
 /* 주차장 판 정리(2026-12-07 사용자 시안 C): 머물 시간은 지도 칩 줄 고르는 알약, 정렬은 '31곳' 옆 알약. 접히면 회색 판 없이 알약만 */
 html:root:root:root body #main .v-stay[data-pick], html:root:root:root body #main .lot-sort[data-pick] { flex: none; padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 0; }
 #main .lot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
