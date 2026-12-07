@@ -2,6 +2,7 @@
 // 동 페이지 '걸어서 둘러보기'(시장·공원·볼거리·축제 + 걸어서 약 N분)와 첫 화면 '이번 달 축제'가 같이 쓴다.
 // 켜면 html[data-tour="1"]: 가격 카드는 숨기고(CSS), 지도를 움직여도 다른 동 화면으로 따라가지 않는다(rent.ts sync).
 // 핀은 버튼이라 키보드·화면 읽기로도 누를 수 있고, 누르면 카드(이름·종류·N분)가 뜬다. 길찾기·홈페이지는 카드 안 작은 링크(2026-12-03). 바깥 요청 없음(자료는 페이지에 실려 옴).
+import { dv } from '../dv.ts';
 import type Leaflet from 'leaflet';
 import { esc, LG, reduced } from './base.ts';
 import * as pin from './pin-card.ts';
@@ -11,14 +12,19 @@ export { FEST_IC };
 
 /** ic: 아이콘 이름(없으면 k). 축제는 종류별(FEST_IC) */
 /** kind: 종류 이름(카드 둘째 줄, 없으면 k로) · d: 카드에 더 쓸 한 줄(닫는 시각 등) · noName: 종류만 알면 되는 핀(이름 숨김, 화면 읽기엔 남김) */
-export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string; kind?: string; d?: string; noName?: boolean };
+export type TourPt = { n: string; k: 'market' | 'park' | 'sight' | 'fest' | 'water' | 'shop'; lat: number; lng: number; t: string; href: string; ext?: boolean; ic?: string; kind?: string; d?: string; noName?: boolean;
+  /** any: 자리가 없는 구 단위 소식('○○구 어디서나') → 점선 이름표(가짜 핀이 아님을 모양으로, 설계도 0-2) */
+  any?: boolean };
 const KIND: Record<TourPt['k'], string> = { market: '시장', park: '공원', sight: '볼거리', fest: '축제', water: '물길', shop: '가게' };
 /** lines: 함께 그릴 천 물길(동 가까운 부분만) */
 /** circle: 걸어서 10분 원(2026-12-03) · dots: 지금 닫힌 곳(이름 없이 회색 점) · polys: 공원 경계(옅은 초록) · home: 원 가운데 '여기' 핀 글자 */
 export type TourView = { pts: TourPt[]; center?: [number, number]; label: string; lines?: [number, number][][]; maxZoom?: number;
   circle?: { c: [number, number]; r: number; t: string }; dots?: [number, number][]; polys?: [number, number][][]; home?: string; fit?: 'circle';
   /** homeAt: 원 없이 '여기' 글자를 놓을 자리 · dash: 선을 점선으로(길이 아니라 방향만, 하루 카드 2026-12-04) */
-  homeAt?: [number, number]; dash?: boolean };
+  homeAt?: [number, number]; dash?: boolean;
+  /** area: 점선으로 두를 시·군·구 경계(`sido__slug`, /geo/area/sgg.json). 구 단위 소식이 '이 구 어디서나'임을 보여 준다 */
+  area?: string };
+let sggP: Promise<{ features: { properties: { f?: string } }[] } | null> | null = null;
 
 let cur: TourView | null = null;
 // 걸어서 10분 원의 약국·병원 아이콘(2026-12-03)
@@ -32,6 +38,8 @@ const EXTRA_IC: Record<string, string> = {
   // 아이 층(2026-12-07 합친 동네 지도 5단계): 학교·유치원(지붕 있는 집 + 문), 어린이집(유모차)
   school: '<path d="M3 10 12 4l9 6"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/>',
   baby: '<path d="M4 6h2l2 9h9l2-6H9"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
+  // 소식 층(6단계): 새 계약·구 단위 소식
+  news: '<path d="M6 3h9l4 4v14H6Z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
 };
 export const tourNow = () => cur;
 /** 둘러보기 핀 켜기(null이면 끄기). 지도가 아직 없으면 붙을 때 그린다 */
@@ -61,7 +69,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     const kept: { b: DOMRect; el: HTMLElement; n: number }[] = [];
     const box = map.getContainer().getBoundingClientRect();
     group.eachLayer((l) => {
-      const el = (l as Leaflet.Marker).getElement()?.firstElementChild as HTMLElement | null;
+      const el = (l as Leaflet.Marker).getElement?.()?.firstElementChild as HTMLElement | null; // 구 경계(geoJSON 묶음)는 getElement가 없다
       if (!el || !el.classList.contains('tp')) return; // 원 이름표·'가운데' 글자는 겹침 셈에서 뺀다(핀을 가리던 문제, 폰)
       el.style.visibility = '';
       // 오른쪽 끝에 걸리면 이름표를 핀 왼쪽으로 뒤집는다(잘리지 않게)
@@ -81,6 +89,10 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     map.closePopup();
     if (!v) return;
     // 천 물길: 핀 아래 부드러운 띠(유칼립투스 옅게). 누를 수 없음
+    if (v.area) { // 구 경계 점선(칠하지 않음, 누를 수 없음). 받는 동안 다른 층으로 바뀌었으면 그리지 않는다
+      sggP ??= fetch(dv('/geo/area/sgg.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      void sggP.then((g) => { const f = g?.features.find((x) => x.properties.f === v.area); if (f && tourNow() === v) L.geoJSON(f as never, { interactive: false, style: { className: 'tp-area', color: '#3B7366', weight: 2, opacity: 0.9, dashArray: '2 7', lineCap: 'round', fill: false } }).addTo(group).bringToBack(); });
+    }
     for (const pg of v.polys ?? []) L.polygon(pg, { className: 'tp-park', interactive: false, color: '#7FA36B', weight: 1.5, opacity: 0.8, fillColor: '#9BC28A', fillOpacity: 0.22 }).addTo(group);
     if (v.circle) {
       L.circle(v.circle.c, { radius: v.circle.r, className: 'tp-ring', interactive: false, color: '#3B7366', weight: 2, dashArray: '6 6', fillColor: '#3B7366', fillOpacity: 0.06 }).addTo(group);
@@ -93,7 +105,7 @@ export function mountTour(L: typeof import('leaflet'), map: Leaflet.Map, signal:
     v.pts.forEach((p, i) => {
       // 핀을 누르면 바로 바깥(카카오맵)으로 나가지 않고 우리 카드부터(2026-12-03 사용자). 길찾기는 카드 안 작은 링크
       const kind = p.kind ?? KIND[p.k];
-      const html = `<button type="button" class="tp tp-${p.k}${p.noName ? ' tp-nn' : ''}" aria-haspopup="dialog" aria-label="${esc(`${p.n}, ${kind}, ${p.t}`)}"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] ?? EXTRA_IC[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s></button>`;
+      const html = `<button type="button" class="tp tp-${p.k}${p.noName ? ' tp-nn' : ''}${p.any ? ' tp-any' : ''}" aria-haspopup="dialog" aria-label="${esc(`${p.n}, ${kind}, ${p.t}`)}"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(p.k === 'shop' ? (SHOP_IC as Record<string, string>)[p.ic ?? ''] ?? EXTRA_IC[p.ic ?? ''] : FEST_IC[p.ic ?? '']) ?? TOUR_IC[p.k]}</svg></i><span class="tp-x"><b>${esc(p.n)}</b><em>${esc(p.t)}</em></span><s class="tp-n" hidden></s></button>`;
       const m = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: 3000 - i, icon: L.divIcon({ className: 'tp-wrap tp-new', iconSize: [0, 0], html }) }).addTo(group);
       const el = m.getElement();
       if (el) { L.DomEvent.disableClickPropagation(el); el.querySelector('button')?.addEventListener('click', () => card(p, kind, el.querySelector('button')!)); }
