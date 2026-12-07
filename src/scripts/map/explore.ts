@@ -20,6 +20,7 @@ type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
 import { MAP_GROUPS, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
+import { funnel } from '../funnel.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
@@ -196,7 +197,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   paintLay();
   L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
+  const evChip = funnel(); // 칩 줄을 써 본 횟수만(무엇을 골랐는지는 보내지 않음)
   layBox.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button, a')) evChip('chip');
     const gb = (e.target as Element).closest<HTMLButtonElement>('[data-grp]');
     if (gb) { // 묶음 고르기: 그 묶음의 첫 이름표 층을 켠다. ‹ 는 '한눈에'로
       const g = MAP_GROUPS.find((x) => x.k === gb.dataset.grp)!; const was = lay;

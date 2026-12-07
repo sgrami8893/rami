@@ -14,8 +14,8 @@ export const FUNNEL = [
   { k: 'rent', t: '그 동네에서 전월세(집 구경)로 넘어감' },
   { k: 'cand', t: '담은 동네 나란히 봄' },
 ] as const;
-/** 단계 밖 개수: 공유 링크·새로 고침으로 결과부터 연 횟수 */
-export const EXTRA = [{ k: 'link', t: '링크로 결과부터 연 횟수' }] as const;
+/** 단계 밖 개수: 공유 링크·새로 고침으로 결과부터 연 횟수, 합친 동네 지도 칩 줄을 써 본 횟수(2026-12-07 설계도 0-2 8단계 측정) */
+export const EXTRA = [{ k: 'link', t: '링크로 결과부터 연 횟수' }, { k: 'chip', t: '동네 지도 칩 줄에서 묶음·층을 고른 횟수(첫 화면·동 화면, 한 번 들어와 한 번만)' }] as const;
 export const EV_KEYS: readonly string[] = [...FUNNEL.map((f) => f.k), ...EXTRA.map((f) => f.k)];
 export const isEv = (v: unknown): v is string => typeof v === 'string' && EV_KEYS.includes(v);
 /** 운영자 화면에서 한 번에 보는 최대 날수 */
