@@ -941,6 +941,10 @@ html .kk-grp.has-free { --kk-bg: var(--color-ok); }
 html .kk-grp em.kk-more { left: auto; top: -9px; right: -10px; transform: none; background: var(--color-card); color: var(--color-ink); box-shadow: 0 0 0 1px rgb(16 18 22 / .1), var(--shadow-float); }
 html .map-hit:hover .kk-grp, html .map-hit.is-hover .kk-grp { background: var(--color-brand); color: var(--color-card); }
 /* 확대 단계가 바뀔 때(시·군·구 → 동 → 건물): 새 가격 표시가 살짝 커지며 나타난다. 같은 단계에서 옮길 때는 움직임 없음 */
+/* 핀 붙들기(map/base.ts holdPins): 층·지역을 바꾸는 동안 얹어 두는 옛 핀 그림. 누를 수 없고, 베낀 그림이 다시 '떠오르는 움직임'을 하지 않게 한다 */
+.kk-ghost, .kk-ghost * { pointer-events: none !important; }
+.kk-ghost > * { animation: none !important; }
+.kk-ghost > * * { animation: none !important; transition: none !important; }
 @keyframes kk-in { from { opacity: 0; } to { opacity: 1; } } /* 자리는 그대로 두고 옅게만(2026-12-01 사용자 '뒤늦게 제자리로 움직이는 게 보임': 크기·위치가 바뀌는 움직임 뺌) */
 html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: kk-in .16s ease-out both; }
 @media (prefers-reduced-motion: reduce) { html.vl-anim .kk-area, html.vl-anim .kk-pin, html.vl-anim .kk-grp { animation: none; } }

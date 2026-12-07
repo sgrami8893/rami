@@ -16,7 +16,7 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
-import { createMap, releaseMap, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
+import { createMap, releaseMap, holdPins, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
 import { arm, growLine } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
@@ -342,7 +342,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       }
       // 누르면 그 가운데로, 다음 단계(시·군·구 → 동 → 건물)만큼 확대(2026-11-30 사용자 '누르면 중심으로 이동 + 다음 뎁스')
       const bb = (lyr as unknown as Leaflet.Polygon).getBounds();
-      touched = true; tapNav = true;
+      touched = true; tapNav = true; holdPins(map); // 다음 단계 핀이 그려질 때까지 옛 핀 그림을 남긴다(확대하는 동안 옅어짐)
       flyNext(map, L, bb, isDong ? Z_BLD : Z_DONG, f.properties.l); // 생활 지도 이름 카드와 같은 동작(base.ts)
   }
 

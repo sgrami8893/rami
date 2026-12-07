@@ -43,9 +43,73 @@ export function releaseMap(map: Leaflet.Map) {
   const c = map.getContainer(), k = keptOf(c);
   if (!k) { map.remove(); return; }
   map.stop();
+  const again = holdPins(map, true); // 다음 종류의 핀이 다 그려질 때까지 옛 핀 그림을 남겨 둔다(지우기 전에 베껴 두고, 다 뗀 뒤 얹는다)
   for (const [t, fn, cx] of k.track.splice(0)) map.off(t, fn, cx as object);
   map.eachLayer((l) => { if (l !== k.tiles) map.removeLayer(l); });
+  again?.();
   c.classList.remove('kk-keep', 'pk-far');
+}
+// 핀 붙들기(2026-12-07 사용자 '레이어들 깜빡거리는 현상', '핀 눌렀을 때도 엄청 깜빡거려'): 층·지역을 바꾸면 핀을 전부 지우고 자료를 받은 뒤 다시 그려
+// 그 사이 0.3~0.8초 지도가 비었다. → 바꾸기 직전 보이던 핀을 그림으로 베껴 얹어 두고(누를 수 없는 그림), 새 핀이 다 그려지면 부드럽게 맞바꾼다.
+// 확대·축소가 끼면(값 핀을 눌러 다음 단계로) 옛 핀 그림은 움직이는 동안 옅어지며 사라지고, 새 핀은 멈춘 뒤 옅게 떠오른다. 그림은 Leaflet 마커라 지도와 같이 움직인다.
+type Hold = { end: () => void; more: () => void };
+const holdOf = (c: HTMLElement) => (c as unknown as { __hold?: Hold | null });
+/** later = true면 베끼기만 하고, 돌려준 함수를 부를 때 얹는다(releaseMap이 층을 다 뗀 뒤 얹으려고) */
+export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
+  const c = map.getContainer(), L = (window as unknown as { L?: typeof import('leaflet') }).L, pane = map.getPane('markerPane');
+  if (!L || !pane || !c.isConnected) return null;
+  const cur = holdOf(c).__hold;
+  if (cur) { cur.more(); return null; } // 이미 붙들고 있으면 그대로 더 기다린다(연달아 바꿀 때 옛 그림 위에 또 베끼지 않는다)
+  const cr = c.getBoundingClientRect();
+  const shots: { ll: Leaflet.LatLng; el: HTMLElement; z: number }[] = [];
+  for (const el of [...pane.children] as HTMLElement[]) {
+    const r = (el.firstElementChild ?? el).getBoundingClientRect();
+    if (!r.width || r.right < cr.left || r.left > cr.right || r.bottom < cr.top || r.top > cr.bottom) continue;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
+    const pos = L.DomUtil.getPosition(el); if (!pos) continue;
+    const g = el.cloneNode(true) as HTMLElement;
+    g.removeAttribute('tabindex'); g.removeAttribute('role'); g.removeAttribute('title'); g.removeAttribute('id');
+    for (const k of g.querySelectorAll('[id],[tabindex]')) { k.removeAttribute('id'); k.removeAttribute('tabindex'); }
+    g.classList.remove('leaflet-interactive');
+    shots.push({ ll: map.layerPointToLatLng(pos), el: g, z: (+el.style.zIndex || 0) - Math.round(pos.y) });
+    if (shots.length >= 600) break;
+  }
+  if (!shots.length) return null;
+  const put = () => {
+    if (!c.isConnected || holdOf(c).__hold) return;
+    const gp = map.getPane('kkGhost') ?? map.createPane('kkGhost');
+    gp.classList.add('kk-ghost'); gp.setAttribute('aria-hidden', 'true'); gp.style.zIndex = '600'; gp.style.transition = ''; gp.style.opacity = '';
+    const Shot = L.Icon.extend({ createIcon(this: { options: { el: HTMLElement } }) { return this.options.el; }, createShadow() { return null; } }) as unknown as new (o: { el: HTMLElement }) => Leaflet.Icon;
+    const grp = L.layerGroup(shots.map((s) => L.marker(s.ll, { icon: new Shot({ el: s.el }), interactive: false, keyboard: false, pane: 'kkGhost', zIndexOffset: s.z }))).addTo(map);
+    const still = reduced();
+    pane.style.transition = ''; pane.style.opacity = '0';
+    const z0 = map.getZoom(), t0 = performance.now();
+    let muts = 0, lastMut = t0, lastMove = t0, key = '', faded = false, done = false, wait = 1200;
+    const mo = new MutationObserver(() => { muts++; lastMut = performance.now(); }); mo.observe(pane, { childList: true });
+    const end = () => {
+      if (done) return; done = true; clearInterval(iv); mo.disconnect(); holdOf(c).__hold = null;
+      const off = () => { grp.remove(); gp.style.transition = ''; gp.style.opacity = ''; pane.style.transition = ''; };
+      if (still || !c.isConnected) { pane.style.opacity = ''; off(); return; }
+      // 새 핀이 먼저 또렷해지고 옛 그림이 조금 늦게 빠진다: 그대로인 핀은 흐려지지 않고, 달라진 핀만 스르르 바뀐다
+      pane.style.transition = `opacity ${faded ? '.22s' : '.14s'} ease-out`; pane.style.opacity = '';
+      if (!faded) { gp.style.transition = 'opacity .18s ease-in .08s'; gp.style.opacity = '0'; }
+      setTimeout(off, 320);
+    };
+    const iv = setInterval(() => {
+      const now = performance.now();
+      if (!c.isConnected) { end(); return; }
+      const ce = map.getCenter(), z = map.getZoom(), k2 = `${z.toFixed(3)}:${ce.lat.toFixed(5)}:${ce.lng.toFixed(5)}`;
+      if (key && k2 !== key) lastMove = now; key = k2;
+      // 단계가 바뀔 만큼 확대·축소되면 옛 핀 그림은 움직이는 동안 사라진다
+      if (!faded && Math.abs(z - z0) > 0.3) { faded = true; if (!still) gp.style.transition = 'opacity .5s ease-in'; gp.style.opacity = '0'; }
+      const calm = now - lastMove > 140 && now - lastMut > 110;
+      if (calm && ((muts > 0 && pane.childElementCount > 0) || now - Math.max(t0, lastMove) > wait)) end();
+      else if (now - t0 > 5000) end();
+    }, 40);
+    holdOf(c).__hold = { end, more: () => { lastMut = performance.now(); wait = 1200 + (performance.now() - t0); } };
+  };
+  if (later) return put;
+  put(); return null;
 }
 export async function createMap(canvas: HTMLElement) {
   const had = keptOf(canvas);
