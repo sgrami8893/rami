@@ -1,0 +1,61 @@
+---
+// '임대·청약'(2026-12-07 사용자 B안: 메뉴 5번째 칸. "GH LH SH 모든 임대 … 청약까지 … 언제든지 볼 수 있게 메뉴에 첫 화면에 … 지도에서도").
+// 하는 일(한 줄): 지금 접수 중이거나 곧 받는 공공임대·청약(분양) 공고를 마감 빠른 순 목록과 지도 핀으로 본다.
+// - 판: 답 카드(임대 N건 · 청약 M건) → 목록(공고 한 줄: 이름 · 지역 · 기관/종류 · 금액 · 접수 날짜 · '지도' 또는 작은 '공고 ↗').
+// - 지도(map/apply.ts): 칩 줄 [모두 · 임대 · 청약], 임대 핀(유칼립투스)·청약 핀(밀색). 설계도 3-8b.
+// - 판정·추천 말 없음. 금액·날짜 사실만, 자격·경쟁률 같은 건 공고 원문(마이홈포털·청약홈)으로.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MapView from '../../components/v2/MapView.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE_NAME, MAP } from '../../config.ts';
+import { applyItems, applyCount, stateOf, todayK, md, APPLY_AT, APPLY_SAMPLE, APPLY } from '../../lib/apply.ts';
+const items = applyItems();
+const n = applyCount(items);
+const t = todayK();
+const at = APPLY_AT ? md(APPLY_AT.replace(/-/g, '')) : '';
+const SH_LIST = 'https://www.i-sh.co.kr/main/lay2/program/S1T294C297/www/brd/m_247/list.do?multi_itm_seq=2';
+const sources = [
+  { name: '국토교통부 마이홈포털 공공주택 모집공고·단지정보', url: 'https://www.data.go.kr/data/15108420/openapi.do', label: '기준일', date: APPLY_AT || '미상' },
+  { name: '한국부동산원 청약홈 분양정보', url: 'https://www.data.go.kr/data/15098547/openapi.do', label: '기준일', date: APPLY?.at ?? '미상' },
+];
+---
+<BaseLayout title={`공공임대·청약 접수 중 공고 지도 | ${SITE_NAME}`} description={`서울·경기·인천에서 지금 접수 중이거나 곧 받는 공공임대(LH·SH·GH·iH)와 청약 분양 공고를 마감 빠른 순 목록과 지도로 봐요. 보증금·월세·분양가·접수 날짜${at ? `, ${at} 기준` : ''}.`} sources={sources}>
+  <div id="apply" class="apl" data-sheet-start="full">
+    <h1 class="v-h1">임대·청약</h1>
+    <div class="apl-ans">
+      <p class="k">지금 접수 중이거나 곧 받는 공고 · 수도권</p>
+      <p class="v"><span><i class="apl-dot r" aria-hidden="true"></i>임대 {n.r}건</span><span><i class="apl-dot a" aria-hidden="true"></i>청약 {n.a}건</span></p>
+      <p class="s">{at && `${at} 기준 · `}금액·자격은 공고를 따라요{APPLY_SAMPLE && <b> (견본 자료)</b>}</p>
+    </div>
+    {items.length > 0 ? (
+      <>
+        <h2 class="apl-h">날짜 빠른 순</h2>
+        <ul class="apl-list">
+          {items.map((x) => {
+            const soon = !(x.b && x.b > t);
+            return (
+              <li data-map-id={x.pins.length ? x.id : undefined} data-apk={x.k}>
+                <div class="a">
+                  <p class="n"><span class={`apl-tag ${x.k}`}>{x.k === 'r' ? '임대' : '청약'}</span>{x.nm}</p>
+                  <p class="m">{[x.where, x.who, x.type, x.extra, x.price].filter(Boolean).join(' · ')} · {soon ? <b>{stateOf(x.b, x.e, t)}</b> : stateOf(x.b, x.e, t)}</p>
+                </div>
+                {x.pins.length
+                  ? <button type="button" class="go" data-map-go aria-label={`${x.nm} 지도에서 보기`}>지도</button>
+                  : x.url && <a class="out" href={x.url} target="_blank" rel="noopener" aria-label={`${x.nm} 공고 보기(새 창)`}>공고 ↗</a>}
+              </li>
+            );
+          })}
+        </ul>
+        <p class="apl-none" data-apl-none hidden>이 종류는 지금 접수 중인 공고가 없어요.</p>
+      </>
+    ) : (
+      <p class="apl-none">지금 수도권에서 접수 중이거나 곧 받는 공고가 없어요. 날마다 새벽에 다시 받아 와요.</p>
+    )}
+    <nav class="apl-more" aria-label="더 알아보기">
+      <a href="/guide/study/public-rental-types/">공공임대 종류 알아보기<Icon name="chevron-right" size={16} /></a>
+      <a href="/guide/#ch-buy">처음 집 사기 · 청약<Icon name="chevron-right" size={16} /></a>
+    </nav>
+    <p class="apl-src">임대는 마이홈포털(국토교통부)에 올라온 LH·SH·GH·iH·도시공사 공고, 청약은 청약홈(한국부동산원) 분양 공고예요. SH가 자기 누리집에만 올리는 공고는 여기 없어요 · <a href={SH_LIST} target="_blank" rel="noopener">SH 공고 ↗<span class="sr-only">(새 창)</span></a> · <a href="https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do" target="_blank" rel="noopener">마이홈 공고 모두 ↗<span class="sr-only">(새 창)</span></a> · <a href="https://www.applyhome.co.kr/" target="_blank" rel="noopener">청약홈 ↗<span class="sr-only">(새 창)</span></a></p>
+  </div>
+  {MAP.enabled && <MapView slot="map" kind="apply" title="임대·청약 지도" />}
+</BaseLayout>

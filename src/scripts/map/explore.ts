@@ -20,6 +20,7 @@ type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
 import { MAP_GROUPS, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
+import { funnel } from '../funnel.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
@@ -104,8 +105,11 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 메인 = 지도 하나 + 갈림길 하나(2026-12-03 사용자 ㄱㄱ, 시안 N-1~5). 묻지 않고, 첫 클릭에서 사는 사람('우리 동네 보기')과 이사할 사람('이사 갈 동네 찾기')이 갈린다.
   // 혼자/둘이·출퇴근·첫 계약 10걸음은 동네 찾기 안으로. 그 아래 생활 칩(말로 찾기 칸은 2026-12-03 사용자 결정으로 뺌, 찾기는 위 검색창 하나). 우리 동네가 있으면 맨 위 한 줄 + '이사 갈 동네 찾기'·'담은 동네 N곳'.
   // PC는 왼쪽 판에 카드·갈림길·찾기·칩 순서(.ex-row는 풀어서 순서만), 폰은 지도 위 한 줄(옆으로 넘김)
+  // 임대·청약 한 줄(2026-12-07 사용자 "첫 화면에"): 접수 중·곧 접수 공고 수(빌드 날 기준, index.astro가 넘김). 없으면 줄도 없다
+  const apl = (document.querySelector<HTMLElement>('#main .home-slot')?.dataset.apl ?? '').split(',').map(Number);
+  const aplLine = apl.length === 2 && apl[0] + apl[1] > 0 ? `<a class="ex-apl" href="/apply/"><b>임대·청약 접수 중</b>${apl[0] ? `<span><i class="apl-dot r" aria-hidden="true"></i>임대 ${apl[0]}건</span>` : ''}${apl[1] ? `<span><i class="apl-dot a" aria-hidden="true"></i>청약 ${apl[1]}건</span>` : ''}<em aria-hidden="true">›</em></a>` : '';
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
-    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>
+    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>${aplLine}
     <div class="ex-mine" hidden></div>
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>
       <form class="ex-ask-r" data-ask-f><input type="search" autocomplete="off" enterkeyhint="go" aria-labelledby="ex-ask-t" placeholder="동네 이름 · 예: 망원동" /><button type="button" class="ex-ask-loc" data-ask-loc>${ico('locate')}내 위치로</button></form>
@@ -188,7 +192,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const g = MAP_GROUPS.find((x) => x.k === grp)!;
     const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}">${l.label}</a>`);
     layBox.innerHTML = grp === 'see'
-      ? MAP_GROUPS.map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${x.label}</button>`; }).join('')
+      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${x.label}</button>`; }).join('')
       : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
     layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
     const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);
@@ -196,7 +200,9 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   paintLay();
   L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
+  const evChip = funnel(); // 칩 줄을 써 본 횟수만(무엇을 골랐는지는 보내지 않음)
   layBox.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button, a')) evChip('chip');
     const gb = (e.target as Element).closest<HTMLButtonElement>('[data-grp]');
     if (gb) { // 묶음 고르기: 그 묶음의 첫 이름표 층을 켠다. ‹ 는 '한눈에'로
       const g = MAP_GROUPS.find((x) => x.k === gb.dataset.grp)!; const was = lay;

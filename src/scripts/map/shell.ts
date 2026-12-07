@@ -155,7 +155,7 @@ function setup() {
 
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
-    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : await import('./pins.ts');
+    const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : kind === 'apply' ? await import('./apply.ts') : await import('./pins.ts');
     // 지도를 그대로 둔 채 옮겨 왔고(메뉴·칩 줄) 보던 자리를 이어 갈 거면, 새 화면이 뜨는 동안 지도 자리를 잠근다(2026-12-07 사용자 '화면들 깜빡이는 게 너무 싫은데').
     // 안 잠그면 새 화면이 먼저 자기 자리(수도권 전체 등)로 튀었다가 0.7초 뒤 보던 자리로 돌아와 지도가 두 번 번쩍였다. 아래에서 자리를 이어 붙일 때 푼다
     let unlock: (() => void) | null = null;

@@ -4,7 +4,7 @@
 // GET  /api/ev?days=30 (헤더 x-kk-key: CHECK_ADMIN_KEY) → 최근 N일 단계별 합계·날짜별 개수(JSON)
 // 필요한 설정: D1 바인딩 KK_DB(동네 한 표와 같음), 비밀 CHECK_ADMIN_KEY(정보 확인 목록과 같음). 없으면 503 → 화면은 조용히 넘어간다.
 import { FUNNEL, EXTRA, isEv, addEv, readFunnel } from '../lib/stats.ts';
-import { json, sameOrigin, type D1Like } from '../lib/participate.ts';
+import { json, sameOrigin, sameKey, type D1Like } from '../lib/participate.ts';
 
 interface Env { KK_DB?: D1Like; CHECK_ADMIN_KEY?: string }
 type Ctx = { request: Request; env: Env };
@@ -23,7 +23,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   const u = new URL(request.url);
   if (!u.searchParams.has('days')) return new Response(PAGE, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } });
   if (!env.KK_DB || !env.CHECK_ADMIN_KEY) return json(503, { ok: false, error: 'not_configured' });
-  if ((request.headers.get('x-kk-key') ?? '') !== env.CHECK_ADMIN_KEY) return json(403, { ok: false, error: 'forbidden' });
+  if (!sameKey(request.headers.get('x-kk-key'), env.CHECK_ADMIN_KEY)) return json(403, { ok: false, error: 'forbidden' });
   try { return json(200, { ok: true, steps: FUNNEL, extra: EXTRA, ...(await readFunnel(env.KK_DB, Number(u.searchParams.get('days')))) }); }
   catch { return json(500, { ok: false, error: 'db' }); }
 };
