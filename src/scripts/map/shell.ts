@@ -52,7 +52,7 @@ export function initMapView() {
     document.addEventListener('dnkk:unmount', () => { teardown?.(); teardown = null; });
     document.addEventListener('dnkk:swap', (e) => { const d = (e as CustomEvent<SwapDetail>).detail; if (d.remount) { setup(); return; }
       // 같은 지도에서 다른 지역으로(목록·검색에서 고름): 핀을 지우고 다시 그리는 사이가 비지 않게 옛 핀 그림을 남긴다. 지도를 끌어 주소만 따라가는 조용한 이동은 핀이 그대로라 뺀다
-      const m = (window as unknown as { kkMap?: Leaflet.Map }).kkMap; if (!d.quiet && m) { holdPins(m); if (new URL(d.url, location.href).pathname === '/kok/') holdCut(m, 250); /* 동네 찾기 첫 화면은 이름표 없이 시작한다: 집값 이름표를 오래 남기지 않는다 */ } });
+      const m = (window as unknown as { kkMap?: Leaflet.Map }).kkMap; if (!d.quiet && m) { holdPins(m); if (new URL(d.url, location.href).pathname === '/kok/') holdCut(m, 80); /* 동네 찾기 첫 화면은 이름표 없이 시작한다: 집값 이름표를 오래 남기지 않는다 */ } });
   }
   setup();
   initSoftNav();

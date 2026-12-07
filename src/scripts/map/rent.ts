@@ -16,7 +16,7 @@ import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
 import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
-import { createMap, releaseMap, holdPins, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
+import { createMap, releaseMap, holdPins, holdRecent, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
 import { arm, growLine } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
@@ -820,7 +820,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     tmr = window.setTimeout(async () => {
       keep();
       const v = vl();
-      if (v !== lastVl) { lastVl = v; holdPins(map); /* 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게 */ const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
+      if (v !== lastVl) { lastVl = v; if (!holdRecent(map, 1500)) holdPins(map); /* 단계가 바뀌면 핀이 통째로 바뀐다: 옛 핀이 뚝 사라지지 않고 새 핀과 맞바뀌게 */ const h = document.documentElement; h.dataset.vl = v; h.classList.add('vl-anim'); setTimeout(() => h.classList.remove('vl-anim'), 450); arm(map); }
       await drawDongs();
       sggLayer.setStyle((f) => sggStyle((f as Feat<SggP>).properties));
       drawSel(); drawLabels(); void drawBld(); warmBld();
