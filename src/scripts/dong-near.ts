@@ -20,13 +20,18 @@ type MrBand = [number | null, number, number | null];
 type MrDong = ([MrBand[], number | null, number | null, number] | null)[];
 type Walk10 = { c: [number, number]; ph: [number, number, string, string, number][]; cl: [number, number, string, string, number][]; mt: [number, number, string][]; pk: [string, number, number, number, number][] };
 type MyRent = { t: 'v' | 'o' | 'a' | 'h'; b: number; dep: number; mon: number };
-const KEY = 'dnkk:myrent:v1', SPOT = 'dnkk:homespot:v1';
+const KEY = 'dnkk:myrent:v1', SPOT = 'dnkk:homespot:v1', BUY = 'dnkk:mybuy:v1';
+/** 매매로 넣은 내 집(2026-12-07 '매매전세도'): 종류·넓이 띠·매매가(만 원). 이 기기에만 */
+type MyBuy = { t: 'v' | 'o' | 'a'; b: number; price: number };
+const KN = { w: '월세', j: '전세', s: '매매' } as const;
 const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
 const TN = { v: '빌라', o: '오피스텔', a: '아파트', h: '원룸·다가구' } as const;
 const BN = AREA_BAND_PY;
 const MIN_N = 5; // 같은 종류·넓이 거래가 이보다 적으면 '거래 적음'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-import { won } from '../lib/money.ts';
+import { won, eok } from '../lib/money.ts';
+import { rankOf, histOf, monthOf, RANK_MIN, type Kind } from '../lib/rank-core.ts';
+import { openCard, type RankCard } from './share-card.ts';
 
 /** 지도 이름표 글자(rent.ts가 읽음). 지도가 나중에 떠도 읽을 수 있게 window에 둔다 */
 /** 비슷한 새 계약이 올라온 동(2026-12-04 시안 3): 동 코드 → 카드 한 줄. rent.ts가 이름표에 '새'를 붙인다 */
@@ -40,6 +45,15 @@ export function getMyRent(): MyRent | null {
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null') as MyRent | null; return v && v.t in TI && v.b >= 0 && v.b < 5 && v.dep >= 0 && v.mon >= 0 ? v : null; } catch { return null; }
 }
 const setMyRent = (v: MyRent | null) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); return true; } catch { return false; } };
+export function getMyBuy(): MyBuy | null {
+  try { const v = JSON.parse(localStorage.getItem(BUY) || 'null') as MyBuy | null; return v && ['v', 'o', 'a'].includes(v.t) && v.b >= 0 && v.b < 5 && v.price > 0 ? v : null; } catch { return null; }
+}
+const setMyBuy = (v: MyBuy | null) => { try { if (v) localStorage.setItem(BUY, JSON.stringify(v)); else localStorage.removeItem(BUY); return true; } catch { return false; } };
+type RankBand = [number[], number[], number[]];
+type RankDong = [(RankBand[] | 0), (RankBand[] | 0), (RankBand[] | 0), ([number[], number[]] | 0)];
+type RankFile = { to: string; rate: number; d: Record<string, RankDong> };
+const rankP = new Map<string, Promise<RankFile | null>>();
+const loadRank = (file: string) => { let p = rankP.get(file); if (!p) { p = fetch(dv(`/geo/rank/${file}.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => { rankP.delete(file); return null; }); rankP.set(file, p); } return p; };
 const getSpot = (code: string): [number, number] | null => { try { const v = JSON.parse(localStorage.getItem(SPOT) || 'null') as { code: string; ll: [number, number] } | null; return v?.code === code ? v.ll : null; } catch { return null; } };
 const setSpot = (code: string, ll: [number, number]) => { try { localStorage.setItem(SPOT, JSON.stringify({ code, ll })); } catch { /* 이번 화면만 */ } };
 
@@ -89,27 +103,105 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
   const dep = form.querySelector<HTMLInputElement>('[data-dep]')!, mon = form.querySelector<HTMLInputElement>('[data-mon]')!;
   const tBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-t]')], bBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-b]')];
   const del = form.querySelector<HTMLButtonElement>('[data-kn-del]')!;
-  let t: MyRent['t'] = 'v', b = 1;
-  const press = () => { tBtns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.t === t))); bBtns.forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.b) === b))); };
-  const fillForm = (m: MyRent | null) => { if (m) { t = m.t; b = m.b; dep.value = String(m.dep); mon.value = String(m.mon); } press(); del.hidden = !m; };
+  const kBtns = [...form.querySelectorAll<HTMLButtonElement>('[data-k]')];
+  const depL = form.querySelector<HTMLElement>('[data-dep-l]')!, monL = form.querySelector<HTMLElement>('[data-mon-l]')!, monW = form.querySelector<HTMLElement>('[data-mon-w]')!;
+  const rank = box.querySelector<HTMLElement>('[data-kn-rank]');
+  const file = box.dataset.file ?? '', place = box.dataset.place ?? '';
+  let t: MyRent['t'] = 'v', b = 1, k: Kind = 'w';
+  const press = () => {
+    if (k === 's' && t === 'h') t = 'v'; // 원룸·다가구는 매매 자료가 없다
+    kBtns.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.k === k)));
+    tBtns.forEach((x) => { x.setAttribute('aria-pressed', String(x.dataset.t === t)); x.hidden = k === 's' && x.dataset.t === 'h'; });
+    bBtns.forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.b) === b)));
+    depL.textContent = k === 's' ? '매매가' : '보증금'; dep.placeholder = k === 's' ? '30000' : k === 'j' ? '20000' : '1000';
+    monL.hidden = monW.hidden = k !== 'w';
+  };
+  /** 고른 계약(월세·전세·매매)에 넣어 둔 값이 있으면 칸에 채운다 */
+  const fillKind = () => {
+    const m = getMyRent(), y = getMyBuy();
+    const mk: Kind | null = m ? (m.mon > 0 ? 'w' : 'j') : null;
+    if (k === 's' && y) { t = y.t; b = y.b; dep.value = String(y.price); mon.value = ''; del.hidden = false; }
+    else if (k !== 's' && mk === k) { t = m!.t; b = m!.b; dep.value = String(m!.dep); mon.value = m!.mon ? String(m!.mon) : ''; del.hidden = false; }
+    else { dep.value = ''; mon.value = ''; del.hidden = true; }
+    press();
+  };
+  const fillForm = (m: MyRent | null) => { k = m ? (m.mon > 0 ? 'w' : 'j') : getMyBuy() ? 's' : 'w'; fillKind(); };
+  kBtns.forEach((x) => x.addEventListener('click', () => { k = x.dataset.k as Kind; fillKind(); }));
   tBtns.forEach((x) => x.addEventListener('click', () => { t = x.dataset.t as MyRent['t']; press(); }));
   bBtns.forEach((x) => x.addEventListener('click', () => { b = Number(x.dataset.b); press(); }));
-  const open = (on: boolean) => { form.hidden = !on; go.setAttribute('aria-expanded', String(on)); if (on) { fillForm(getMyRent()); (getMyRent() ? dep : tBtns[0]).focus(); } };
+  const open = (on: boolean) => { form.hidden = !on; go.setAttribute('aria-expanded', String(on)); if (on) { fillForm(getMyRent()); (getMyRent() || getMyBuy() ? dep : kBtns[0]).focus(); } };
   go.addEventListener('click', () => open(form.hidden));
   const num = (s: string) => { const v = Number(s.replace(/[^\d]/g, '')); return Number.isFinite(v) ? v : NaN; };
   form.querySelector<HTMLButtonElement>('[data-kn-ok]')!.addEventListener('click', () => {
-    const d = num(dep.value || '0'), m = num(mon.value || '0');
-    if (!(d >= 0) || !(m >= 0) || (d === 0 && m === 0)) { toast('보증금이나 월세를 만 원 단위로 넣어 주세요.'); (dep.value ? mon : dep).focus(); return; }
-    if (d > 300000 || m > 2000) { toast('만 원 단위로 넣어 주세요. 예: 보증금 1000, 월세 50'); return; }
-    if (!setMyRent({ t, b, dep: d, mon: m })) toast('이 브라우저에선 저장이 안 돼서 이 화면에서만 써요.');
+    const d = num(dep.value || '0'), m = k === 'w' ? num(mon.value || '0') : 0;
+    if (k === 's') {
+      if (!(d > 0)) { toast('매매가를 만 원 단위로 넣어 주세요. 예: 3억이면 30000'); dep.focus(); return; }
+      if (d > 3000000) { toast('만 원 단위로 넣어 주세요. 예: 3억이면 30000'); return; }
+      if (!setMyBuy({ t: t as MyBuy['t'], b, price: d })) toast('이 브라우저에선 저장이 안 돼서 이 화면에서만 써요.');
+    } else {
+      if (k === 'j' && !(d > 0)) { toast('전세 보증금을 만 원 단위로 넣어 주세요. 예: 2억이면 20000'); dep.focus(); return; }
+      if (k === 'w' && (!(d >= 0) || !(m > 0))) { toast('월세를 만 원 단위로 넣어 주세요. 예: 보증금 1000, 월세 50'); (dep.value ? mon : dep).focus(); return; }
+      if (d > 300000 || m > 2000) { toast('만 원 단위로 넣어 주세요. 예: 보증금 1000, 월세 50'); return; }
+      if (!setMyRent({ t, b, dep: d, mon: m })) toast('이 브라우저에선 저장이 안 돼서 이 화면에서만 써요.');
+    }
+    open(false); paint(true);
+    rank?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  del.addEventListener('click', () => {
+    if (k === 's') { setMyBuy(null); announce('넣은 매매가를 지웠어요.'); } else { setMyRent(null); announce('넣은 값을 지웠어요. 지도는 원래 시세로 보여요.'); }
     open(false); paint(true);
   });
-  del.addEventListener('click', () => { setMyRent(null); open(false); paint(true); announce('넣은 월세를 지웠어요. 지도는 원래 시세로 보여요.'); });
+
+  // 어디쯤(2026-12-07): 이 동 같은 종류·넓이의 최근 12개월 실제 계약을 낮은 값부터 줄 세운 자리. 월세·전세는 넣은 값, 매매는 따로 넣은 값. 판정 말 없음
+  const rankPaint = () => {
+    if (!rank) return;
+    const me = getMyRent(), buy = getMyBuy();
+    type It = { k: Kind; t: MyRent['t']; b: number; v: number; mine: string };
+    const its: It[] = [];
+    if (me) { const kk: Kind = me.mon > 0 ? 'w' : 'j'; its.push({ k: kk, t: me.t, b: me.b, v: kk === 'w' ? monthOf(me.dep, me.mon, rate) : me.dep, mine: kk === 'w' ? `내 집 보증금 ${won(me.dep)} / 월세 ${me.mon}만 (한 달 값 ${monthOf(me.dep, me.mon, rate)}만)` : `내 집 전세 ${won(me.dep)}` }); }
+    if (buy) its.push({ k: 's', t: buy.t, b: buy.b, v: buy.price, mine: `내 집 매매 ${won(buy.price)}` });
+    rank.hidden = !its.length;
+    if (!its.length) { rank.replaceChildren(); return; }
+    loadRank(file).then((f) => {
+      if (!box.isConnected) return;
+      rank.replaceChildren();
+      if (!f) { rank.hidden = true; toast('이 동 계약 자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+      const nf = (x: number) => x.toLocaleString('ko-KR');
+      const amt = (kk: Kind, x: number) => (kk === 'w' ? `${nf(x)}만` : eok(x));
+      for (const it of its) {
+        const x = f.d[name]?.[TI[it.t]];
+        const ki = it.k === 'j' ? 0 : it.k === 'w' ? 1 : 2;
+        const arr = !x ? [] : it.t === 'h' ? ((x as number[][])[ki] ?? []) : ((x as RankBand[])[it.b]?.[ki] ?? []);
+        const what = `${TN[it.t]}${it.t === 'h' ? '' : ` ${BN[it.b].split('(')[0]}`} ${KN[it.k]}`;
+        const el = document.createElement('div'); el.className = 'kr';
+        const r = rankOf(arr, it.v);
+        if (!r) { el.innerHTML = `<p class="kr-k"><span class="kr-p">${KN[it.k]}</span>${esc(name)} ${esc(what)}</p><p class="kr-none">최근 12개월 같은 조건 계약이 ${arr.length}건이라 자리를 말하기엔 적어요<s> · ${RANK_MIN}건부터 보여 줘요</s></p>`; rank.append(el); continue; }
+        const h = histOf(arr, it.v), top = Math.max(...h.bins, 1);
+        const unit = it.k === 'w' ? '한 달 값' : it.k === 'j' ? '전세 보증금' : '매매가';
+        el.innerHTML = `<p class="kr-k"><span class="kr-p">${KN[it.k]}</span>${esc(name)} ${esc(what)} · 최근 12개월 계약 ${nf(r.n)}건</p>
+<p class="kr-v">낮은 값부터 <b>${nf(r.at)}번째</b></p>
+<p class="kr-s">내 집 ${it.k === 'w' ? `한 달 ${nf(it.v)}만` : esc(won(it.v))}<s> · 낮은 계약 ${nf(r.below)}건${r.same ? ` · 같은 값 ${nf(r.same)}건` : ''} · 높은 계약 ${nf(r.above)}건</s></p>
+<div class="kr-h" role="img" aria-label="${esc(`${unit}별 계약 수 막대. 내 집은 ${h.bins.length}칸 가운데 ${h.me + 1}번째 칸, 가운데 값 ${amt(it.k, h.mid)}`)}">${h.bins.map((c, i) => `<i${i === h.me ? ' class="me"' : ''} style="height:${Math.max(4, Math.round((c / top) * 100))}%">${i === h.me ? '<em>내 집</em>' : ''}</i>`).join('')}</div>
+<div class="kr-ax" aria-hidden="true"><span>${amt(it.k, h.lo)} 이하</span><span>가운데 ${amt(it.k, h.mid)}</span><span>${amt(it.k, h.hi)} 이상</span></div>
+<button type="button" class="kr-go" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M8 11H7a3 3 0 0 0-3 3v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3a3 3 0 0 0-3-3h-1"/></svg>카드로 보내기</button>`;
+        const go = el.querySelector<HTMLButtonElement>('.kr-go')!;
+        go.addEventListener('click', () => {
+          const basis = `최근 12개월(${f.to.replace('-', '.')}까지) 국토교통부 실거래가 공개자료로 셌어요.${it.k === 'w' ? ` 한 달 값 = 월세 + 보증금 × 연 ${f.rate}% ÷ 12.` : ''}${it.t === 'h' ? ' 원룸·다가구는 넓이 구분 없이 어림한 값이에요.' : ''}`;
+          const card = (withMine: boolean): RankCard => ({ kind: 'rank', dong: name, place, what, n: r.n, at: r.at, below: r.below, same: r.same, above: r.above, bins: h.bins, me: h.me, lo: `${amt(it.k, h.lo)} 이하`, mid: amt(it.k, h.mid), hi: `${amt(it.k, h.hi)} 이상`, mine: withMine ? it.mine : undefined, basis, url: `${location.origin}${location.pathname}#my` });
+          void openCard(card, go, { toggle: '카드에 내 금액도 넣기' });
+        });
+        rank.append(el);
+      }
+    });
+  };
 
   const paint = (say = false) => {
     const me = getMyRent();
+    rankPaint();
     if (!me) {
-      rl.textContent = '내 월세와 견주기'; rv.textContent = '내 집을 넣으면 이 동과 옆 동의 한 달 차이를 지도에 보여 줘요'; rs.hidden = true; go.textContent = '넣기';
+      const buy = getMyBuy();
+      rl.textContent = buy ? `내 집 ${TN[buy.t]} ${BN[buy.b]} · 매매 ${won(buy.price)}` : '내 집값, 이 동에서 어디쯤?';
+      rv.textContent = buy ? '월세·전세 값도 넣으면 옆 동과의 차이를 지도에 보여 줘요' : '월세·전세·매매 값을 넣으면 이 동 실제 계약 가운데 어디쯤인지 보여 줘요'; rs.hidden = true; go.textContent = buy ? '바꾸기' : '넣기';
       document.documentElement.removeAttribute('data-myrent'); myLabs(null); myNew(null); nw.hidden = true;
       box.querySelectorAll<HTMLElement>('[data-kn-nb] [data-d]').forEach((x) => (x.textContent = ''));
       legend(null); return;
@@ -121,8 +213,8 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
     if (!here) { rv.innerHTML = `${esc(name)}엔 같은 ${TN[me.t]} ${BN[me.b]} 거래가 적어요<s> · 최근 12개월 ${x?.[0][me.b][1] ?? 0}건</s>`; }
     else rv.innerHTML = me.mon > 0 ? `보통 한 달 ${here.base}만<s> · 내 집보다 </s>${esc(here.t.replace('한 달 ', ''))}` : `보통 전세 ${esc(won(here.base))}<s> · 내 보증금보다 </s>${esc(here.t.replace('전세 ', ''))}`;
     const r = x ? (me.mon > 0 ? x[1] : x[2]) : null;
-    rs.hidden = !here && r == null;
-    rs.textContent = here ? `최근 12개월 같은 집 ${here.n}건${r != null ? ' · ' : ''}` : '';
+    rs.hidden = r == null; // 건수는 아래 '어디쯤' 칸이 계약 종류별로 말한다
+    rs.textContent = '';
     if (r != null && r <= 0) rs.textContent += `재계약 때 ${me.mon > 0 ? '월세' : '전세'}는 보통 그대로였어요`;
     else if (r != null) rs.textContent += me.mon > 0 ? `재계약 때 월세는 보통 ${r}% 올랐어요 · 내 월세에 대면 약 ${Math.max(1, Math.round((me.mon * r) / 100))}만 원` : `재계약 때 전세는 보통 ${r}% 올랐어요 · 내 보증금에 대면 약 ${won(Math.round((me.dep * r) / 100 / 100) * 100)}`;
     document.documentElement.dataset.myrent = '1';
@@ -155,6 +247,10 @@ function rentRow(box: HTMLElement, code: string, name: string, mr: MrDong, rate:
     });
   };
   paint();
+  // 카드를 받은 사람이 주소 끝 #my로 오면 바로 넣는 칸을 연다(접힘 '더 보기' 안이라 펼쳐서)
+  if (location.hash === '#my') { box.closest('details')?.setAttribute('open', ''); if (!getMyRent() && !getMyBuy()) open(true);
+    // 폰은 지도가 먼저라 목록(시트)을 펼친 뒤에 그 줄로
+    setTimeout(() => { if (!box.isConnected) return; if (document.documentElement.dataset.sheet === 'peek') document.getElementById('sh-toggle')?.click(); requestAnimationFrame(() => li.scrollIntoView({ block: 'center' })); }, 400); }
   // 지도 숫자 한 줄(kok-dong.ts mapSeg가 만든 것)을 내 기준으로
   function legend(me: MyRent | null, mineM = 0) {
     const put = (tries = 0) => {

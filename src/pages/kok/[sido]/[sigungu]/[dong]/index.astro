@@ -44,6 +44,7 @@ import { toolHref, type ToolKey } from '../../../../../lib/map-tools.ts';
 import { sggCenter } from '../../../../../lib/area-geo.ts';
 import { youthFor } from '../../../../../lib/youth.ts';
 import { newDealsOf } from '../../../../../lib/rent-new.ts';
+import { dongCard } from '../../../../../lib/dong-card.ts';
 import type { TourPt } from '../../../../../scripts/map/tour.ts';
 export function getStaticPaths() { return KOK_PAGES.map((a) => ({ params: { sido: a.sido, sigungu: a.sigungu, dong: a.dong! }, props: { a } })); }
 const { a } = Astro.props as { a: RentArea };
@@ -149,6 +150,8 @@ const ageMs = rows.filter((r) => r.by).map((r) => { const ageMax = Math.max(40, 
 const place = dongPlace(sido, a.sigungu, a.sigunguName, dong), sgName = sggWithGu(sido, a.sigungu, a.sigunguName, dong); // 일반구 있는 시는 구까지
 // 검색 제목·소개 글(개선 33 A안, 2026-12-03 사용자 선택): '하루' 카드가 그려지는 동은 그 숫자로, 아니면 원래 글
 const seo = daySeo(dayRows({ a, code, center, cover, last, water: near.water, park: near.park, homes }), dong, `${SIDO[sido].aliases[0]} ${sgName} ${dong}`, sgName);
+// 동네 카드(2026-12-07): 이름 옆 '카드' 버튼이 그림 한 장으로(share-card.ts). 숫자는 빌드 때
+const card = dongCard(a, `${SIDO[sido].aliases[0]} ${sgName}`, last, stats.to);
 const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok/' }, { name: place, href: kokPath(sido, a.sigungu, dong) }];
 ---
 <BaseLayout title={seo?.title ?? `${sgName} ${dong} 살기 어때요? 생활·출퇴근·자취·신혼집 전월세`} description={seo?.description ?? `${SIDO[sido].aliases[0]} ${sgName} ${dong}에 살고 있거나 살 집을 찾는다면? 걸어서 닿는 편의점·약국·도서관, 역 막차와 오르막, 걸어서 갈 공원·천, 출퇴근 어림 시간, 최근 12개월 전월세 실거래 가운데 값(수도권과 나란히)을 한 화면에서 봐요.`} crumbs={crumbs} noindex={IS_MOCK || !dongIndexable(stats, a)} tool="rent" sources={[...RENT_SOURCES, ...shopSources(shops), ...tourSources(tour.cards), ...(elev ? [ELEV_SOURCE] : []), ...(last ? [LAST_SOURCE] : []), ...KID_SOURCES]} ogTitle={`${sgName} ${dong} 동네 정리`} ogDescription={`${tour.intro ? `${tour.intro} ` : ''}걸어서 닿는 생활 가게, 역 막차, 출퇴근 시간과 ${share.title ? share.title.slice(dong.length + 1) : '전월세 실거래'}까지 한 화면에서 봐요.`}>
@@ -158,7 +161,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
     <PlaceBar levels={kokPlace(sido, a.sigungu, dong)} />
     <a href="/kok/" class="kok-back" data-kok-back hidden><Icon name="chevron-left" size={18} /><span>동네 찾기</span></a>
     {/* 이름 옆 담기(2026-12-02 사용자 시안 3 '그림 남긴 A안'): 맨 끝까지 내려가지 않아도 담게. 그 옆 '우리 동네로'(2026-12-03 시안 2): 사는 동 하나를 이 기기에 두면 첫 화면이 그 동으로 열린다(kok-dong.ts, my-dong.ts) */}
-    <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}</div>
+    <div class="kokd-title"><h1 class="v-h1 kokd-name">{dong}</h1>{code && <button type="button" class="kok-add kokd-add" data-add={code} data-short aria-pressed="false">담기</button>}{code && <button type="button" class="kokd-mine" data-mine aria-pressed="false"><Icon name="home" size={16} /><span>우리 동네로</span></button>}{card && <button type="button" class="kokd-mine kokd-card" data-dong-card={JSON.stringify(card)} aria-haspopup="dialog"><Icon name="share" size={16} /><span>카드</span></button>}</div>
     <DongArt rows={tour.art} />
     {tour.intro && <p class="kokd-intro">{tour.intro}</p>}
     {/* 재계약 오른 폭 맨 위 한 줄(2026-12-04 사용자 B안). 2026-12-07 결정 1: 재계약 숫자는 여기 한 곳만, 지도에서 고른 종류·전세/월세를 따른다(하루 카드 줄은 뺌) */}
@@ -206,7 +209,7 @@ const crumbs = [{ name: '홈', href: '/' }, { name: '동네 찾기', href: '/kok
       <summary><span><b>{dong} 더 보기</b><small>구경 · 새 계약 · 집값 · 생활 가게 · 생활 · 둘러보기 · 한 표</small></span></summary>
     <a class="kokd-ask mt-2" href="/kok/" data-ask><Icon name="navigation" size={20} /><span><b>출퇴근 시간과 내 예산으로 보기</b><small>회사·학교와 예산을 넣으면 이 동네 숫자가 바로 나와요</small></span></a>
     {/* 동네 구경(2026-12-03 사용자 '다른 동네 구경도 같은 기능으로'): 내 월세와 견주기·걸어서 10분·산책길·옆 동 */}
-    <DongNear a={a} code={code} center={center} nb={nbLinks} />
+    <DongNear a={a} code={code} center={center} nb={nbLinks} file={fileOf(sido, a.sigungu)} place={`${SIDO[sido].aliases[0]} ${sgName}`} />
     {/* 새로 올라온 전월세 계약(2026-12-03 B안, 매일 새벽 갱신). 자리: '구경' 칸 아래, '살면 하루' 위(우리 동네 지도 스레드와 맞춤) */}
     <DongNewDeals sido={sido} sigungu={a.sigungu} dong={dong} />
     <!-- 순서(2026-12-02 사용자 시안 3): 출퇴근 → 집값 → 집 구경 → 걸어서 생활 → 생활 → 둘러보기 → 한 표 → 다음 동네 -->

@@ -90,6 +90,21 @@ export function dongSale(sido: string, slug: string, dong: string): Partial<Reco
   return Object.keys(out).length ? out : null;
 }
 
+/** '내 집값 어디쯤'(src/lib/rank.ts)용: 시·군·구 하나의 최근 12개월 매매 낱건 [동, 유형 0~2, 전용 ㎡, 매매가]. 기간은 dongSale과 같다 */
+export function saleDeals(file: string): [string, number, number, number][] {
+  if (!HAS_SALE) return [];
+  const g = buildingRows(file);
+  const end = Math.min(saleTo, g ? abs(g.to) : saleTo), start = end - WIN + 1;
+  const out: [string, number, number, number][] = [];
+  const pre = `${file}|`;
+  for (const [k, us] of idx) {
+    if (!k.startsWith(pre)) continue;
+    const [, dong, , ts] = k.split('|');
+    for (const u of us) for (let i = 1; i + 1 < u.length; i += 2) if (u[i] >= start && u[i] <= end) out.push([dong, Number(ts), u[0], u[i + 1]]);
+  }
+  return out;
+}
+
 /** 지도 '매매' 칩(2026-12-04 설계도 5단계)·동 화면 '오른 폭 나란히'용 묶음 숫자. 한 번만 훑어 동·시군구별로 모은다.
  *  med: 최근 12개월 매매 중위(만원)
  *  up: 1년 오른 폭(%) = 같은 건물·같은 넓이(평 반올림)끼리 최근 12개월 매매 중위 ÷ 그 전 12개월 중위의 가운데 값(그런 쌍 SALE_MIN개 이상일 때).
