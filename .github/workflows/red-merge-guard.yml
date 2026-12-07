@@ -1,0 +1,37 @@
+# 빨간불 병합 지키미(2026-12-07 사용자 전체 점검 결정 9 '추천대로: dev 보호').
+# GitHub 브랜치 보호의 '필수 검사'를 dev에 켜면 자료 받기 봇 12개가 dev에 바로 올리는 커밋까지 막혀요.
+# (GitHub 무료 요금에서 봇만 빼 주는 우회 목록은 배포 키를 따로 만들어야 해서 번거로움.)
+# 그래서 GitHub 설정은 건드리지 않고 이렇게 지켜요:
+#   - 병합 전: 병합하는 Claude는 검사가 모두 초록일 때만 병합(docs/full-check.md 1장, 모든 스레드 규칙).
+#   - 병합 뒤(이 파일): 빨간불이 남은 채 dev에 병합되면 이슈를 열어 다음 작업이 바로 고치게 해요.
+#   - 실사이트로 가는 길(deploy.yml 02:30 묶음 배포)은 원래부터 npm test·빌드·check-built가 실패하면 올리지 않아요.
+name: 빨간불 병합 지키미
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [dev]
+permissions:
+  contents: read
+  issues: write
+  checks: read
+  pull-requests: read
+jobs:
+  after-merge:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 병합된 PR의 검사 결과 보기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          NUM: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          bad=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name != "after-merge") | select(.conclusion=="failure" or .conclusion=="timed_out" or .conclusion=="cancelled" or .status!="completed") | "- \(.name): \(.conclusion // .status)"] | unique | .[]')
+          if [ -z "$bad" ]; then echo "검사가 모두 초록이었어요"; exit 0; fi
+          body=$(printf '**#%s 가 검사 빨간불(또는 끝나기 전)인 채 dev에 병합됐어요.** 다음 02:30 배포 전에 고쳐 주세요(배포는 테스트가 실패하면 올리지 않아요).\n\nPR: #%s %s\n\n%s\n\n_빨간불 병합 지키미(.github/workflows/red-merge-guard.yml)_' "$NUM" "$NUM" "$TITLE" "$bad")
+          gh api "repos/$REPO/issues" -f title="빨간불인 채 dev에 병합됐어요: #$NUM" -f body="$body" >/dev/null
+          echo "$bad"; echo "::warning::빨간불 병합 → 이슈를 열었어요"
