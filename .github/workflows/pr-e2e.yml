@@ -25,7 +25,7 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 80 # 검사가 늘어 45분을 넘김(2026-12-07 #461 취소)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
