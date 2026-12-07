@@ -95,8 +95,8 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
   }
 </script>
 <style>
-  .nd { margin: 12px 0 4px; border-radius: 14px; background: var(--color-brand-weak); border: 1px solid var(--color-pin-body); }
-  .nd summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px; }
+  .nd { margin: 12px 0 4px; border-top: 1px solid var(--color-line); }
+  .nd summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 0; min-height: 48px; }
   .nd summary::-webkit-details-marker { display: none; }
   .nd summary:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 14px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-brand); flex: none; box-shadow: 0 0 0 4px var(--color-brand-line); }
@@ -105,7 +105,7 @@ const firstDay = first ? rows.filter((r) => r[0] === first[0]) : [];
   .t small { display: block; font-size: 12px; color: var(--color-off); }
   .chev { color: var(--color-brand); font-weight: 800; font-size: 15px; flex: none; }
   .chev .c, .nd[open] .chev .o { display: none; } .nd[open] .chev .c { display: inline; }
-  .body { padding: 0 14px 12px; }
+  .body { padding: 0 0 12px; }
   .gh { font-size: 13px; font-weight: 700; color: var(--color-brand); margin: 10px 0 2px; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--color-pin-body); }

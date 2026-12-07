@@ -37,6 +37,7 @@
     "fetch-pubrent": "node scripts/fetch-pubrent.ts",
     "data-freshness": "node scripts/data-freshness.ts",
     "check-built": "node scripts/check-built.ts",
+    "check-design": "node scripts/check-design.ts",
     "check-consistency": "node --max-old-space-size=4096 scripts/check-consistency.ts",
     "fetch-loan": "node scripts/fetch-loan.ts",
     "pc-refresh": "node --env-file-if-exists=.env scripts/pc-refresh.ts",

@@ -10,6 +10,7 @@
 #   빌드 변수 PUBLIC_NAVER_MAP_KEY·PUBLIC_JUSO_KEY(+ 있으면 PUBLIC_TURNSTILE_SITE_KEY·PUBLIC_MAP_KEY·MAP_PROVIDER). 값은 Cloudflare 프로젝트 변수와 똑같이.
 #   Functions가 쓰는 비밀값(FEEDBACK_SECRET 등)·D1은 Cloudflare 프로젝트 설정에 그대로 두면 된다(여기 넣지 않음).
 # Cloudflare 키가 아직 없으면: 묶음 배포는 테스트·빌드만 확인하고 main에 올린다(→ Cloudflare Git 빌드가 배포). 미리보기·main 배포는 건너뛴다.
+# 배포 뒤 확인(after-deploy.yml): 실사이트에 올리면 주요 화면 7개를 PC·폰으로 열어 보고, 깨졌으면 배포 전 버전으로 되돌린 뒤 이슈를 연다.
 # 지금 바로 올리기: Actions 탭 → '배포' → Run workflow → 'dev를 사이트에 올리기'.
 name: 배포
 on:
@@ -35,6 +36,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      prev_id: ${{ steps.prev.outputs.id }}
+      live: ${{ steps.upload.outputs.live }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -120,7 +124,16 @@ jobs:
           if [ -n "${{ steps.merge.outputs.merged }}" ]; then git push -q origin HEAD:dev; fi
           git push -q origin HEAD:main # 앞으로 감기만(그사이 main이 바뀌었으면 실패 → 다음 차례에 다시)
 
+      - name: 지금 실사이트 배포 기억(배포 뒤 확인이 깨지면 여기로 되돌림)
+        id: prev
+        if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.cf && steps.mode.outputs.mode != ''preview'''
+        run: |
+          id=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).result?.canonical_deployment?.id??"")}catch{console.log("")}})')
+          echo "id=$id" >> "$GITHUB_OUTPUT"; echo "배포 전 실사이트: ${id:-모름(되돌리기 꺼짐)}"
+
       - name: Cloudflare에 올리기
+        id: upload
         if: '!steps.mode.outputs.skip && !steps.merge.outputs.nothing && steps.mode.outputs.cf'
         env:
           BRANCH: ${{ steps.mode.outputs.mode == 'preview' && 'dev' || 'main' }}
@@ -129,7 +142,7 @@ jobs:
           npx --yes "$WRANGLER" pages deploy dist --project-name="$PROJECT" --branch="$BRANCH" \
             --commit-hash="$(git rev-parse HEAD)" --commit-message="$msg" --commit-dirty=true 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' deploy.log | tail -1)
-          if [ "$BRANCH" = main ]; then echo "사이트에 올렸어요: https://dongnekokkok.kr (이번 배포 $url)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BRANCH" = main ]; then echo "사이트에 올렸어요: https://dongnekokkok.kr (이번 배포 $url)" >> "$GITHUB_STEP_SUMMARY"; echo "live=1" >> "$GITHUB_OUTPUT"
           else echo "미리보기: https://dev.dongnekokkok.pages.dev (이번 배포 $url)" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: 실패 알림(이슈)
@@ -156,3 +169,13 @@ jobs:
               await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: '다음 배포가 성공해서 닫아요.' });
               await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: 'closed', state_reason: 'completed' });
             }
+
+  # 배포 뒤 확인·되돌리기(2026-12-07 자동화 6): 실사이트에 올렸을 때만. 주요 화면이 깨졌으면 배포 전 버전으로 되돌리고 이슈
+  after-deploy:
+    needs: deploy
+    if: needs.deploy.outputs.live == '1'
+    uses: ./.github/workflows/after-deploy.yml
+    with:
+      prev_id: ${{ needs.deploy.outputs.prev_id }}
+      from_deploy: true
+    secrets: inherit

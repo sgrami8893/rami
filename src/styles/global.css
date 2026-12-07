@@ -1553,8 +1553,13 @@ svg .kd { fill: var(--kk-act, var(--color-brand)); stroke: none; }
 .kok-hits p { padding: 12px 16px; font-size: var(--text-cap); color: var(--color-ink-2); }
 .kok-note { font-size: var(--text-sm); line-height: 1.5; color: var(--color-ink-3); }
 /* 자료·기준 한 줄(2026-12-04 설계도 5-1 #9: '더 보기' 안에서는 접지 않고 작은 글씨로) */
-.kok-basis::before { content: 'ⓘ '; }
-.kok-basis > b { font-weight: 600; color: var(--color-ink-2); }
+/* 2026-12-07 디자인 시안 1: 긴 회색 기준 글은 숫자 아래 'ⓘ 제목' 알약 하나로 접고, 누르면 펼침 */
+.kok-basis > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px 0 8px; border-radius: var(--radius-pill); background: var(--color-subtle); font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); cursor: pointer; list-style: none; position: relative; }
+.kok-basis > summary::after { content: ''; position: absolute; inset: -6px 0; } /* 누르는 영역 44px */
+.kok-basis > summary::-webkit-details-marker { display: none; }
+.kok-basis > summary::before { content: 'ⓘ'; }
+.kok-basis[open] > summary { color: var(--color-ink-2); }
+.kok-basis > .kok-note { margin-top: 6px; }
 .kok-skip { min-height: 44px; font-size: var(--text-cap); font-weight: 600; color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
 .kok-back { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin-left: -6px; padding: 0 6px; font-size: var(--text-cap); font-weight: 600; color: var(--color-ink-2); }
 .kok-lab { font-size: var(--text-cap); font-weight: 700; color: var(--color-ink-2); }
@@ -1623,6 +1628,8 @@ svg .kd { fill: var(--kk-act, var(--color-brand)); stroke: none; }
 .kok-t thead th b { display: block; font-size: var(--text-body); font-weight: 800; color: var(--color-ink); }
 .kok-t small { font-size: var(--text-xs); font-weight: 500; color: var(--color-ink-3); }
 .kok-t thead small { display: block; }
+.kokd-more .kok-t th, .kokd-more .kok-t td { padding: 10px 4px; }
+.kokd-more .kok-t td small { display: block; margin-top: 2px; } /* 2026-12-07 점검 가-9: 동 화면 '숫자로 보기' 표가 판 폭을 넘어 오른쪽이 잘렸다 → 수도권 값은 아랫줄 */
 .kok-t tbody th { position: sticky; left: 0; background: var(--color-card); text-align: left; font-weight: 500; color: var(--color-ink-2); }
 .kok-t tbody td { font-weight: 700; color: var(--color-ink); }
 .kok-t a { color: var(--kk-act); text-decoration: underline; text-underline-offset: 3px; }
@@ -2125,11 +2132,11 @@ html[data-tour="1"] .mv-lbl-wrap, html[data-tour="1"] .mv-bpin-wrap { display: n
 .kokd-next b small { margin-left: 6px; font-size: .8em; font-weight: 600; color: var(--color-ink-3); }
 .kokd-next span { font-size: var(--text-cap); color: var(--color-ink-2); line-height: 1.45; }
 .kokd-next em { font-style: normal; font-size: var(--text-cap); font-weight: 800; color: var(--kk-act); }
-.kokd-end { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px 16px 16px 4px; background: var(--color-brand-weak); }
+.kokd-end { display: flex; align-items: center; gap: 12px; padding: 18px 0 4px; border-top: 1px solid var(--color-line); }
 .kokd-end svg { flex: none; }
 .kokd-end p { font-size: var(--text-cap); line-height: 1.5; color: var(--color-ink-2); }
 .kokd-end p b { color: var(--color-ink); }
-.kokd-end .kok-add { background: var(--color-card); }
+.kokd-end .kok-add { background: var(--color-brand-weak); }
 .kokd-end .kok-add[aria-pressed="true"] { background: var(--kk-act); color: var(--color-card); }
 .home-back { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border-radius: 14px 14px 14px 4px; background: var(--color-brand-weak); color: var(--color-ink); font-size: var(--text-cap); font-weight: 700; text-decoration: none; }
 .home-back span { flex: 1; min-width: 0; }
@@ -2383,8 +2390,8 @@ html .mv-lbl-wrap .kk-area.is-muted.is-sel s { color: var(--color-brand-deep); f
 
 /* ===== 이 동네 집 구경하기(2026-12-02 B안, 사용자 "직관적이고 쉬워야 해, 업무 느낌 빼기") =====
    동네 찾기 동 화면의 카드 → 전월세 동 화면 ?home=1(html.home-on): 한 문장 + 담은 동네 글자 탭 + 집 목록만. ★ 담기 → 담은 집 비교(카드 + 한 줄씩) */
-.kokd-home { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: 16px; background: var(--color-brand-weak); box-shadow: inset 0 0 0 1px var(--color-pin-body); color: var(--color-ink); text-decoration: none; }
-.kokd-home:hover { background: var(--color-pin-body); }
+.kokd-home { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px 0; border-top: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; }
+.kokd-home:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .kokd-home .ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--color-brand); color: var(--color-card); }
 .kokd-home b { display: block; font-size: var(--text-cap); font-weight: 800; }
 .kokd-home small { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--color-ink-2); line-height: 1.45; }
@@ -3118,15 +3125,15 @@ html.vc-on { overflow: hidden; }
 
 .v-tools a[hidden] { display: none; }
 /* 오늘 우리 동네(2026-12-03 사용자 시안 A): 우리 동네로 둔 동 화면 맨 위 */
-.kokd-today { margin: 18px 0 4px; padding: 16px 16px 4px; border-radius: 16px; background: var(--color-brand-weak); }
+.kokd-today { margin: 18px 0 4px; padding: 16px 0 4px; border-top: 1px solid var(--color-line); } /* 상자 한 겹(설계도 3-6) */
 .kokd-today[hidden] { display: none; }
 .kokd-today h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--text-body); font-weight: 800; color: var(--color-ink); }
 .kokd-today h2 small { font-size: var(--text-xs); font-weight: 600; color: var(--color-ink-3); }
 .kokd-today ul { margin-top: 6px; }
-.kokd-today li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgb(59 115 102 / .12); }
+.kokd-today li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--color-line); }
 .kokd-today li:first-child { border-top: 0; }
 .kokd-today li[hidden] { display: none; }
-.kokd-today .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--color-card); color: var(--color-brand); }
+.kokd-today .i { flex: none; display: grid; place-items: center; width: 24px; height: 32px; color: var(--color-brand); }
 .kokd-today .x { flex: 1; min-width: 0; }
 .kokd-today .l { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); }
 .kokd-today .v { margin-top: 1px; font-size: var(--text-cap); font-weight: 700; line-height: 1.4; color: var(--color-ink); }
@@ -3157,7 +3164,7 @@ html.vc-on { overflow: hidden; }
 .kokd-seoul li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--color-line); }
 .kokd-seoul > ul > li:first-child { border-top: 0; }
 .kokd-seoul li[hidden] { display: none; }
-.kokd-seoul .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--color-brand-weak); color: var(--color-brand); }
+.kokd-seoul .i { flex: none; display: grid; place-items: center; width: 24px; height: 32px; color: var(--color-brand); } /* 2026-12-07 점검 가-13: 줄 아이콘은 상자 없이 선만(걸어서 닿는 생활·생활과 같게) */
 .kokd-seoul .x { flex: 1; min-width: 0; }
 .kokd-seoul .l { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); }
 .kokd-seoul .v { margin-top: 1px; font-size: var(--text-cap); font-weight: 700; line-height: 1.4; color: var(--color-ink); }
@@ -3354,13 +3361,13 @@ html body .ex-wrap:hover .ex-lbl.is-soft b { background: #6F7C77; }
 html body .ex-wrap:hover .ex-lbl.is-soft s { color: #3A4542; }
 
 /* 동네 구경 칸(2026-12-03 사용자 '우리 동네 지도 발전', '다른 동네 구경도 같은 기능으로'): 어느 동 화면에서나. 흰 판 + 줄 셋 + 옆 동 알약 */
-.kn { margin: 18px 0 4px; padding: 16px 16px 10px; border-radius: 16px; background: var(--color-card); border: 1.5px solid var(--color-pin-body); }
+.kn { margin: 18px 0 4px; padding: 16px 0 10px; border-top: 1px solid var(--color-line); }
 .kn-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: var(--text-body); font-weight: 800; color: var(--color-ink); }
 .kn-h small { font-size: var(--text-xs); font-weight: 600; color: var(--color-ink-3); }
 .kn-l { margin-top: 6px; }
 .kn-l > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-line); }
 .kn-l > li:first-child { border-top: 0; }
-.kn-l .i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--color-pin-body); color: var(--color-brand); }
+.kn-l .i { flex: none; display: grid; place-items: center; width: 24px; height: 32px; color: var(--color-brand); }
 .kn-l .x { flex: 1; min-width: 0; }
 .kn-l .l { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); }
 .kn-l .v { margin-top: 1px; font-size: var(--text-cap); font-weight: 700; line-height: 1.45; color: var(--color-ink); }
@@ -3481,9 +3488,9 @@ button.pub-line { width: 100%; text-align: left; margin-top: 0; }
 .pub-panel .pr-ns .n { font-size: var(--text-cap); font-weight: 700; color: var(--color-ink); line-height: 1.4; }
 .pub-panel .pr-ns .m { margin-top: 2px; font-size: var(--text-sm); color: var(--color-ink-3); }
 .pub-panel .pr-ns .m b { color: var(--color-warn); }
-.pub-panel .pr-ns .go { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(59 115 102 / .35); font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-press); }
+.pub-panel .pr-ns .go, .pub-panel .pr-ns .out { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 72px; min-height: 40px; padding: 0; border-radius: 12px; border: 1px solid var(--color-brand-soft); font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-press); text-decoration: none; }
 .pub-panel .pr-ns .go:hover { background: var(--color-brand-weak); }
-.pub-panel .pr-ns .out { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; font-size: var(--text-sm); color: var(--color-brand-press); }
+
 .pub-panel .pr-src a { text-decoration: underline; text-underline-offset: 3px; }
 .pr-wrap { cursor: pointer; }
 .pr-wrap:focus-visible .kk-lfi { outline: 2.5px solid var(--color-ink); outline-offset: 3px; }
@@ -3727,17 +3734,17 @@ html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips { display: 
 html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a svg { display: none; }
 
 /* 동 화면 '더 보기' 접힘 하나(2026-12-04 전체 설계도 4단계): 17칸 → 8칸, 나머지는 지우지 않고 여기로 */
-.kokd-moreall { border-radius: var(--radius-l); background: var(--color-bg); }
-.kokd-moreall > summary { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 16px; cursor: pointer; list-style: none; border-radius: var(--radius-l); }
+.kokd-moreall { border-top: 1px solid var(--color-line); } /* 2026-12-07 시안 1 '상자 한 겹': 판 안 상자는 답(재계약·사면)만, 나머지는 제목 + 얇은 선 */
+.kokd-moreall > summary { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 0; cursor: pointer; list-style: none; border-radius: var(--radius-l); }
 .kokd-moreall > summary::-webkit-details-marker { display: none; }
 .kokd-moreall > summary > span { flex: 1; min-width: 0; }
 .kokd-moreall > summary b { display: block; font-size: var(--text-body); font-weight: 800; color: var(--color-ink); }
 .kokd-moreall > summary small { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--color-ink-3); }
 .kokd-moreall > summary::after { content: '펼치기'; flex: none; font-size: var(--text-sm); font-weight: 700; color: var(--color-brand); }
 .kokd-moreall[open] > summary::after { content: '접기'; }
-.kokd-moreall > summary:hover { background: var(--color-pin-body); }
+.kokd-moreall > summary:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .kokd-moreall > summary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-.kokd-moreall[open] { padding: 0 12px 12px; background: none; box-shadow: inset 0 0 0 1px var(--color-line); }
+.kokd-moreall[open] { padding: 0 0 12px; }
 .kokd-moreall[open] > summary { margin: 0 -12px; }
 
 /* 집값 화면 '처음이라면 · 집 공부' 한 줄(2026-12-04 설계도 5단계) */
@@ -3837,9 +3844,8 @@ html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0
 .apl-list .m b { color: var(--color-warn); }
 .apl-tag { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--color-pin-body); color: var(--color-brand-deep); font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .apl-tag.a { background: var(--color-caution-bg); color: #5B3A08; }
-.apl-list .go { flex: none; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(59 115 102 / .35); font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-press); }
+.apl-list .go, .apl-list .out { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 72px; min-height: 40px; padding: 0; border-radius: 12px; border: 1px solid var(--color-brand-soft); font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-press); text-decoration: none; } /* 2026-12-07 점검 가-11: '지도'와 '공고 ↗'를 같은 폭·같은 모양으로(오른쪽 줄이 들쭉날쭉했다) */
 .apl-list .go:hover { background: var(--color-card); }
-.apl-list .out { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 4px; font-size: var(--text-sm); font-weight: 700; color: var(--color-brand-press); white-space: nowrap; }
 html[data-apk="r"] .apl-list li[data-apk="a"], html[data-apk="a"] .apl-list li[data-apk="r"] { display: none; }
 .apl-none { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--color-bg); font-size: var(--text-cap); color: var(--color-ink-2); }
 .apl-more { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; }
@@ -3995,3 +4001,35 @@ html:root:root:root:root:root:root:root body .map-pane .kd-mseg .kd-pk:not([data
 /* PC 첫 화면: '이사 갈 동네 찾기' 칸은 탭이 대신한다. 폰 첫 화면은 지도 위 알약 둘이 탭 구실이라 탭을 숨긴다 */
 @media (min-width: 1024px) { html.app-split .home-slot .ex-fork { grid-template-columns: 1fr; } html.app-split .home-slot .ex-fork > a.ex-fk[href="/kok/"] { display: none; } }
 @media (max-width: 1023px) { html.msheet[data-home] #main > .kk-mode { display: none; } }
+
+/* 2026-12-07 디자인 시안 2: 폰 첫 화면 지도 위는 검색 + 칩 줄 두 줄만. 갈림길·임대·청약 줄은 아래 메뉴 바로 위 판 하나(.ex-dock, map/explore.ts place) */
+.ex-dock { display: none; }
+.ex-on-map > .ex-dock { position: absolute; z-index: 800; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--radius-l); background: var(--color-card); box-shadow: var(--shadow-card); }
+.ex-on-map.ex-carding > .ex-dock, .ex-on-map > .ex-dock.is-asking { display: none; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-row { display: block; margin: 0; padding: 0; overflow: visible; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-fk { justify-content: center; min-height: 48px; padding: 0 10px; border-radius: var(--radius-m); background: var(--color-brand-weak); color: var(--color-brand-ink); box-shadow: none; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-fk.is-p { background: var(--color-brand); color: var(--color-card); }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-fk[hidden] { display: none; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-mine-p:not([hidden]) { display: flex; justify-content: center; min-height: 48px; margin-bottom: 8px; border-radius: var(--radius-m); box-shadow: none; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-apl { min-height: 44px; padding: 0 6px; background: none; box-shadow: none; }
+html:root:root body .map-pane .ex-on-map > .ex-dock .ex-apl em { margin-left: auto; }
+.ex-on-map:has(> .ex-dock) .leaflet-bottom.leaflet-right { bottom: var(--ex-dock, 140px); }
+.ex-on-map.ex-carding .leaflet-bottom.leaflet-right { bottom: 0; }
+/* 2026-12-07 디자인 시안 3: PC 첫 화면 판 '지금 지도에 보이는 동네'(map/explore.ts paintList). 지도 이름표와 같은 줄, 지도 따라 바뀜 */
+.ex-list { margin-top: 24px; border-top: 1px solid var(--color-line); }
+.ex-list h2 { margin: 18px 0 2px; font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); }
+.ex-list p { margin: 0 0 6px; font-size: var(--text-sm); color: var(--color-ink-3); }
+.ex-list ul { list-style: none; margin: 0; padding: 0; }
+.ex-list button { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--color-line); text-align: left; }
+.ex-list li:last-child button { border-bottom: 0; }
+.ex-list b { flex: none; width: 80px; font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); }
+.ex-list span { flex: 1; min-width: 0; font-size: var(--text-cap); line-height: 1.4; color: var(--color-ink-2); }
+.ex-list i { flex: none; font-style: normal; color: var(--color-ink-3); }
+.ex-list button:hover { background: var(--color-subtle); }
+.ex-list button[aria-current="true"] { background: var(--color-brand-weak); border-radius: var(--radius-m); border-bottom-color: transparent; }
+/* 2026-12-07 디자인 시안 3: 두드러진 점이 없는 동은 흰 알약 한 줄(이름 + 걸어서 가는 공원·천 또는 '역 N분'). 두드러진 동의 잎 이름표보다 작고 옅게, 지도를 덜 비게 */
+html:root:root:root body .ex-wrap .ex-lbl.is-soft.is-pill { flex-direction: row; align-items: baseline; gap: 5px; padding: 3px 9px; overflow: visible; border-radius: var(--radius-pill); background: rgb(255 255 255 / .94); box-shadow: var(--shadow-float); filter: none; }
+html:root:root:root body .ex-wrap .ex-lbl.is-soft.is-pill b { order: 0; display: inline; padding: 0; background: none; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+html:root:root:root body .ex-wrap .ex-lbl.is-soft.is-pill s { order: 1; display: inline; padding: 0; margin: 0; font-size: var(--text-xs); font-weight: 400; color: var(--color-ink-2); }
+html:root:root:root body .ex-wrap:hover .ex-lbl.is-soft.is-pill b { color: var(--color-brand-press); }

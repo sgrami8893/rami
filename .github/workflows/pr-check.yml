@@ -25,3 +25,6 @@ jobs:
       - name: 자료 정합성 점검 표
         if: always()
         run: npm run -s check-consistency -- --out consistency.md; s=$?; cat consistency.md >> "$GITHUB_STEP_SUMMARY"; exit $s
+      - name: 디자인 규칙(토큰 밖 색·글자 크기·모서리·그림자를 새로 썼나, 설계도 4장)
+        if: always()
+        run: node scripts/check-design.ts --out design.md; s=$?; cat design.md >> "$GITHUB_STEP_SUMMARY"; exit $s
