@@ -58,6 +58,19 @@ for (const [dev, vp] of [['폰', { width: 375, height: 667 }], ['PC', { width: 1
       }
       const bk = p.locator('.map-pane .kd-mseg .kd-gback').first(); if (await bk.count()) { await bk.click().catch(() => {}); await p.waitForTimeout(500); }
     }
+    // 폰: 넘치는 칩 줄을 손가락으로 밀면 실제로 밀리나(2026-12-07 사용자 "좌우 스크롤 안 됨", "손으로 끌기"). 터치 이벤트로 왼쪽으로 220px
+    if (mob) {
+      const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.map-pane .kd-mseg')].find((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 4); if (!r) return null; r.scrollLeft = 0; const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), x: Math.round(Math.min(q.right - 30, innerWidth - 40)) }; });
+      if (at) {
+        const cdp = await c.newCDPSession(p);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at.x, y: at.y }] });
+        for (let k = 1; k <= 10; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x - 22 * k, y: at.y }] }); await p.waitForTimeout(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500);
+        const sl = await p.evaluate(() => [...document.querySelectorAll('.map-pane .kd-mseg')].find((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 4)?.scrollLeft ?? 0);
+        if (sl < 40) bad.push(`${dev} ${name}: 넘치는 칩 줄을 손가락으로 밀어도 안 밀림(${Math.round(sl)}px)`);
+        await cdp.detach().catch(() => {});
+      }
+    }
     console.log(`… ${dev} ${name}: 묶음 ${groups.length}개 봄`);
   }
   await c.close();
