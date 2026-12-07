@@ -52,7 +52,7 @@ export function releaseMap(map: Leaflet.Map) {
 // 핀 붙들기(2026-12-07 사용자 '레이어들 깜빡거리는 현상', '핀 눌렀을 때도 엄청 깜빡거려'): 층·지역을 바꾸면 핀을 전부 지우고 자료를 받은 뒤 다시 그려
 // 그 사이 0.3~0.8초 지도가 비었다. → 바꾸기 직전 보이던 핀을 그림으로 베껴 얹어 두고(누를 수 없는 그림), 새 핀이 다 그려지면 부드럽게 맞바꾼다.
 // 확대·축소가 끼면(값 핀을 눌러 다음 단계로) 옛 핀 그림은 움직이는 동안 옅어지며 사라지고, 새 핀은 멈춘 뒤 옅게 떠오른다. 그림은 Leaflet 마커라 지도와 같이 움직인다.
-type Hold = { end: () => void; more: () => void };
+type Hold = { end: () => void; more: () => void; cut: (ms: number) => void };
 const holdOf = (c: HTMLElement) => (c as unknown as { __hold?: Hold | null });
 /** later = true면 베끼기만 하고, 돌려준 함수를 부를 때 얹는다(releaseMap이 층을 다 뗀 뒤 얹으려고) */
 export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
@@ -96,7 +96,7 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
       for (const el of fresh) stopPop(el);
       const keyOf = (el: HTMLElement) => { const k = (el.firstElementChild ?? el) as HTMLElement, r = k.getBoundingClientRect(); return `${Math.round(r.left / 3)},${Math.round(r.top / 3)}|${k.className}|${el.textContent}`; };
       const old = new Map<string, HTMLElement>();
-      if (!faded) for (const s of shots) old.set(keyOf(s.el), s.el);
+      for (const s of shots) old.set(keyOf(s.el), s.el);
       const born: HTMLElement[] = [];
       for (const el of fresh) { const g = old.get(keyOf(el)); if (g) { old.delete(keyOf(el)); g.remove(); } else born.push(el); }
       for (const g of old.values()) g.classList.add('kk-bye');
@@ -109,16 +109,18 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
       const ce = map.getCenter(), z = map.getZoom(), k2 = `${z.toFixed(3)}:${ce.lat.toFixed(5)}:${ce.lng.toFixed(5)}`;
       if (key && k2 !== key) lastMove = now; key = k2;
       // 단계가 바뀔 만큼 확대·축소되면 옛 핀 그림은 움직이는 동안 사라진다
-      if (!faded && Math.abs(z - z0) > 0.3) { faded = true; if (!still) gp.style.transition = 'opacity .5s ease-in'; gp.style.opacity = '0'; }
+      if (!faded && Math.abs(z - z0) > 0.3) { faded = true; if (!still) gp.style.transition = 'opacity .3s ease-out'; gp.style.opacity = '.45'; }
       const calm = now - lastMove > 140 && now - lastMut > 110;
       if (calm && ((muts > 0 && pane.childElementCount > 0) || now - Math.max(t0, lastMove) > wait)) end();
       else if (now - t0 > 5000) end();
     }, 40);
-    holdOf(c).__hold = { end, more: () => { lastMut = performance.now(); wait = 1200 + (performance.now() - t0); } };
+    holdOf(c).__hold = { end, more: () => { lastMut = performance.now(); wait = 1200 + (performance.now() - t0); }, cut: (ms) => { wait = Math.min(wait, ms); } };
   };
   if (later) return put;
   put(); return null;
 }
+/** 다음 화면이 핀 없이 시작하는 지도(동네 찾기)면 옛 핀 그림을 오래 붙들지 않는다(2026-12-07 잼: 집값 → 동네 찾기에서 집값 이름표가 1.4초 남았음) */
+export function holdCut(map: Leaflet.Map, ms: number) { holdOf(map.getContainer()).__hold?.cut(ms); }
 export async function createMap(canvas: HTMLElement) {
   const had = keptOf(canvas);
   if (had) { had.map.invalidateSize(); arm(had.map); return { L: had.L, map: had.map }; }
@@ -356,7 +358,7 @@ export async function createMap(canvas: HTMLElement) {
     // 날아가기·바로 옮기기에서도 하얗게 비지 않게(2026-12-07 사용자 '핀이랑 지도도 아직 깜빡이는 곳들'): 값 핀을 눌러 날아가거나 다른 단계로 바로 옮기면
     // 네이버 단계를 바꾸는 순간 옛 그림이 지워지고 새 그림이 올 때까지 지도 전체가 하얬다(정수 단계를 지날 때마다 한 번씩, 미리보기에서 20~50ms·느린 망에선 더 길게).
     // → 단계를 바꾸기 직전 그림을 복사해 위에 얹어 Leaflet 화면을 따라 움직이고, 새 그림이 다 오면(tilesloaded) 옅게 치운다. 날아가는 동안엔 단계마다 새 복사본으로 갈아 끼운다
-    let hold: { el: HTMLElement; bz: number; bc: Leaflet.LatLng; t: number } | null = null;
+    let hold: { el: HTMLElement; bz: number; bc: Leaflet.LatLng; t: number; ice?: boolean } | null = null;
     const dropHold = (soft = false) => {
       const h = hold; if (!h) return; hold = null; clearTimeout(h.t);
       if (!soft || reduced()) { h.el.remove(); return; }
@@ -370,18 +372,20 @@ export async function createMap(canvas: HTMLElement) {
       return g;
     };
     /** 네이버 단계를 바꾸기 직전에 부른다: 지금 그림을 붙들어 둔다 */
-    const snap = () => {
+    const snap = (ice = false) => {
       if (ghost) return; // 확대 버튼·휠 움직임은 따로 복사본을 쓴다
       const c = map.getCenter(), z = map.getZoom();
       // 이미 붙든 그림이 있으면: 아래 판이 그사이 다 그려졌을 때만 새 그림으로 갈아 끼운다(덜 그려진 판을 베끼면 빈 칸을 베낀다)
       if (hold) { if (!holdFresh) return; dropHold(); }
       const el = cloneBase(); under.after(el);
-      const h = { el, bz: nz, bc: nc, t: window.setTimeout(() => { if (hold === h) dropHold(true); }, 2500) };
-      hold = h; holdFresh = false; fitEl(el, c, z, h.bz, h.bc);
+      // 얼리기(ice): 한 번에 축소해 옮길 땐 옛 그림을 새 화면에 맞추면 가운데 조각만 남고 둘레가 하얗다(2026-12-07 잼: 동네 찾기 → 담은 곳, 줌 13→11에서 1~2프레임).
+      // → 옛 그림을 보이던 그대로 두었다가 새 그림이 오면 바꾼다(길어도 0.6초)
+      const h = { el, bz: nz, bc: nc, ice, t: window.setTimeout(() => { if (hold === h) dropHold(true); }, ice ? 600 : 2500) };
+      hold = h; holdFresh = false; if (!ice) fitEl(el, c, z, h.bz, h.bc);
     };
     let holdFresh = true, moving = false;
     N.Event.addListener(nm, 'tilesloaded', () => { holdFresh = true; if (hold && !moving) dropHold(true); });
-    const fitHold = (c: Leaflet.LatLng, z: number) => { if (hold) fitEl(hold.el, c, z, hold.bz, hold.bc); };
+    const fitHold = (c: Leaflet.LatLng, z: number) => { if (hold && !hold.ice) fitEl(hold.el, c, z, hold.bz, hold.bc); };
     // 멈췄을 때: 네이버를 Leaflet과 같은 단계·가운데로 두고 CSS는 뺀다
     const settle = () => {
       if (canvas.dataset.base !== 'naver') return;
@@ -389,19 +393,20 @@ export async function createMap(canvas: HTMLElement) {
       if (toInt()) return; // 소수 단계로 멈췄으면(화면이 setView로 직접 정함) 정수로 맞추고 그 뒤 zoomend에서 다시
       const c = map.getCenter(), z = Math.round(map.getZoom());
       under.style.transition = '';
-      if (z !== nz) snap();
+      if (z !== nz) snap(!moving && z < nz);
       nz = z; nc = c;
       nm.setZoom(z, false); nm.setCenter(new N.LatLng(c.lat, c.lng));
       fit(c, map.getZoom()); fitHold(c, map.getZoom());
       moving = false; if (hold && holdFresh) dropHold(true);
     };
-    const follow = () => {
+    const follow = (e?: Leaflet.LeafletEvent) => {
       if (anim || canvas.dataset.base !== 'naver') return;
+      const d = e as unknown as { flyTo?: boolean; pinch?: boolean } | undefined, jump = !d?.flyTo && !d?.pinch; // 날아가기·두 손가락이 아니면 한 번에 옮긴 것
       const c = map.getCenter(), z = map.getZoom();
       if (Math.abs(z - nz) < 1e-6) { nc = c; nm.setCenter(new N.LatLng(c.lat, c.lng)); under.style.transform = ''; } // 끌기: 그대로 따라감
       else { // 두 손가락 확대·날아가기 중: 네이버 단계를 아래 정수로 따라가 판은 1~2배만 늘인다(흐림·빈 칸 방지)
         const fz = Math.floor(z + 1e-6);
-        if (fz !== nz) { moving = true; snap(); nz = fz; nc = c; nm.setZoom(fz, false); nm.setCenter(new N.LatLng(c.lat, c.lng)); }
+        if (fz !== nz) { moving = true; snap(jump && fz < nz); nz = fz; nc = c; nm.setZoom(fz, false); nm.setCenter(new N.LatLng(c.lat, c.lng)); }
         fit(c, z);
       }
       fitHold(c, z);

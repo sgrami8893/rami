@@ -81,6 +81,13 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ac = new AbortController();
   const { signal } = ac;
   const wrap = map.getContainer();
+  // 다 뜨기 전에 다른 화면으로 옮기면(이름표 자료를 받는 중) 지도가 아직 이 화면의 destroy를 모른다: 그때 칩 줄·갈림길·이름표가 다음 화면(임대·청약 등)에 남았다(2026-12-07).
+  // 옮기는 순간 스스로 치우고, 남은 일(그리기·자리 맞추기)은 하지 않는다
+  let ready = false;
+  const gone = (): Layer => ({ focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} }); // 이미 치웠으니 할 일 없음
+  const early = () => { if (ready || signal.aborted) return; ac.abort(); ctl.remove(); card.remove(); layBox.remove(); wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); };
+  document.addEventListener('dnkk:unmount', early, { once: true });
+  signal.addEventListener('abort', () => document.removeEventListener('dnkk:unmount', early));
   wrap.classList.add('ex-map');
   map.setView([37.553, 126.95], 13, { animate: false });
   const lbl = L.layerGroup().addTo(map);
@@ -407,8 +414,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   map.on('moveend', () => void draw()); // 확대가 끝나면 zoomend·moveend가 둘 다 와서 두 번 그리던 것(2026-12-03 점검) → moveend만
   // 우리 동네가 있으면 그 동에서 연다(목록을 먼저 받아 자리를 안다)
-  if (mine) { idx = await loadIdx(); const d = mineD(); if (d) map.setView([d[0], d[1]], 14, { animate: false }); else { mine = null; } }
+  if (mine) { idx = await loadIdx(); if (signal.aborted) return gone(); const d = mineD(); if (d) map.setView([d[0], d[1]], 14, { animate: false }); else { mine = null; } }
   await draw();
+  if (signal.aborted) return gone();
+  ready = true;
   paintMine();
   if (mine) { const run = () => void countPharm(); if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 800); }
 

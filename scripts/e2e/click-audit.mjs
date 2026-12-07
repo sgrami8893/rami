@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 // 저장소에 playwright가 없으면 전역 설치본을 쓴다(NODE_PATH=$(npm root -g))
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { pickClick } from './pick.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
 const PAGES = [
@@ -88,8 +89,8 @@ async function flows(page, size, path) {
   const T = 4000;
   // 유형·전월세 칩
   if (await page.locator('#main [data-rm-t]').count()) await tryStep(size, path, '유형 칩', async () => {
-    for (const t of ['v', 'o', 'a']) { await page.locator(`#main [data-rm-t="${t}"]`).first().click({ timeout: T }); const rt = await page.evaluate(() => document.documentElement.dataset.rt); if (rt !== t) throw new Error(`눌러도 ${t}로 안 바뀜(${rt})`); }
-    await page.locator('#main [data-rm-k="w"]').first().click({ timeout: T }); await page.locator('#main [data-rm-k="j"]').first().click({ timeout: T });
+    for (const t of ['v', 'o', 'a']) { await pickClick(page, `#main [data-rm-t="${t}"]`, undefined, T); const rt = await page.evaluate(() => document.documentElement.dataset.rt); if (rt !== t) throw new Error(`눌러도 ${t}로 안 바뀜(${rt})`); }
+    await pickClick(page, '#main [data-rm-k="w"]', undefined, T); await pickClick(page, '#main [data-rm-k="j"]', undefined, T);
   });
   // 탭
   const tabs = page.locator('#main [role="tab"]');

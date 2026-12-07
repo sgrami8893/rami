@@ -7,6 +7,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { pickClick } from './pick.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
 // 메뉴: 이름, 메뉴 링크 주소, 처음 열 화면, 도착했는지 볼 주소 규칙
@@ -106,9 +107,14 @@ async function kindSwap(browser, size) {
     for (const k of ['j', 'w']) {
       // PC는 위 전세·월세 칩, 폰은 전체 화면 상세라 상세 안의 전세·월세 버튼
       let chip = page.locator(`[data-rm-k="${k}"]`).filter({ visible: true }).first();
-      if (!(await chip.count())) chip = page.locator('.bld-hist .v-seg button').filter({ hasText: k === 'j' ? '전세' : '월세' }).filter({ visible: true }).first();
-      if (!(await chip.count())) { add(size.name, seq, '전세·월세 버튼 안 보임', k); break; }
-      await chip.click({ timeout: 4000 });
+      // 칩이 '고르는 알약'으로 접혀 있으면(설계도 3-4) 알약을 열어 메뉴에서 고른다
+      const folded = !(await chip.count()) && await page.locator(`[data-pick]:has(> [data-rm-k="${k}"]) > .kk-pick`).filter({ visible: true }).count();
+      if (folded) await pickClick(page, `[data-pick] > [data-rm-k="${k}"]`, undefined, 4000);
+      else {
+        if (!(await chip.count())) chip = page.locator('.bld-hist .v-seg button').filter({ hasText: k === 'j' ? '전세' : '월세' }).filter({ visible: true }).first();
+        if (!(await chip.count())) { add(size.name, seq, '전세·월세 버튼 안 보임', k); break; }
+        await chip.click({ timeout: 4000 });
+      }
       await page.waitForTimeout(1500);
       const after = await page.evaluate(() => { const c = window.kkMap.getCenter(); return [c.lat, c.lng, window.kkMap.getZoom()]; });
       if (Math.abs(after[0] - before[0]) > 1e-4 || Math.abs(after[1] - before[1]) > 1e-4 || after[2] !== before[2]) add(size.name, seq, '지도 자리가 바뀜', `${k}: ${before.map((x) => +x.toFixed(5))} → ${after.map((x) => +x.toFixed(5))}`);

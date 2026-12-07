@@ -6,7 +6,7 @@
 // 4) 지도 위 조작은 확대·축소와 작은 범례뿐. 단계 막대·선택 상자 없음, 확대해도 범위가 저절로 바뀌지 않는다.
 // 모바일: '지도' 알약(data-map-open) → 전체 화면 대화상자, '목록'·뒤로 가기·Esc로 닫는다.
 import { initSoftNav, type SwapDetail } from '../soft-nav.ts';
-import { LG, reduced, holdPins } from './base.ts';
+import { LG, reduced, holdPins, holdCut } from './base.ts';
 import { holdFromMe, meHeld } from '../geo-hold.ts';
 import { toast } from '../ui/toast.ts';
 import { emptyBox, ES_ICONS, type EmptyAction } from '../ui/empty.ts';
@@ -52,7 +52,7 @@ export function initMapView() {
     document.addEventListener('dnkk:unmount', () => { teardown?.(); teardown = null; });
     document.addEventListener('dnkk:swap', (e) => { const d = (e as CustomEvent<SwapDetail>).detail; if (d.remount) { setup(); return; }
       // 같은 지도에서 다른 지역으로(목록·검색에서 고름): 핀을 지우고 다시 그리는 사이가 비지 않게 옛 핀 그림을 남긴다. 지도를 끌어 주소만 따라가는 조용한 이동은 핀이 그대로라 뺀다
-      const m = (window as unknown as { kkMap?: Leaflet.Map }).kkMap; if (!d.quiet && m) holdPins(m); });
+      const m = (window as unknown as { kkMap?: Leaflet.Map }).kkMap; if (!d.quiet && m) { holdPins(m); if (new URL(d.url, location.href).pathname === '/kok/') holdCut(m, 250); /* 동네 찾기 첫 화면은 이름표 없이 시작한다: 집값 이름표를 오래 남기지 않는다 */ } });
   }
   setup();
   initSoftNav();
@@ -163,7 +163,7 @@ function setup() {
     let unlock: (() => void) | null = null;
     try { const v = JSON.parse(menuMem ?? sessionStorage.getItem(MENU_VIEW) ?? 'null') as { z: number; t: number; to: string; soft?: boolean } | null;
       const m = (window as unknown as { kkMap?: Record<string, unknown> & { getContainer: () => HTMLElement } }).kkMap;
-      if (v && m && m.getContainer() === canvas && !v.soft && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok)\//.test(location.pathname) && !(kind === 'explore' && v.z < 12)) {
+      if (v && m && m.getContainer() === canvas && !v.soft && Date.now() - v.t < 30000 && v.to === location.pathname && !/^\/(my|kok|apply)\//.test(location.pathname) && !(kind === 'explore' && v.z < 12)) {
         const names = ['setView', 'fitBounds', 'flyTo', 'flyToBounds', 'panTo', 'setZoom'];
         for (const n of names) m[n] = () => m;
         unlock = () => { for (const n of names) delete m[n]; unlock = null; };
@@ -178,8 +178,8 @@ function setup() {
       const v = JSON.parse(raw ?? 'null') as { lat: number; lng: number; z: number; t: number; to: string; soft?: boolean } | null;
       sessionStorage.removeItem(MENU_VIEW);
       const m = (window as unknown as { kkMap?: { setView: (c: [number, number], z: number, o?: object) => void; getBounds: () => { contains: (p: [number, number]) => boolean } } }).kkMap;
-      // 메뉴로 옮기면 담은 곳·동네 찾기 빼고 늘, 본문 링크로 옮기면 새 화면이 맞춘 범위 안에 보던 자리가 있을 때만(같은 지역)
-      const ok = v && m && Date.now() - v.t < 30000 && v.to === location.pathname && (v.soft ? !/^\/(my|kok)\/$/.test(location.pathname) && m.getBounds().contains([v.lat, v.lng]) : !/^\/(my|kok)\//.test(location.pathname));
+      // 메뉴로 옮기면 담은 곳·동네 찾기·임대·청약(수도권 공고를 한눈에, 2026-12-07 사용자 "임대청약지도 안 나와": 보던 동네에 머물러 공고 핀이 안 보였음) 빼고 늘, 본문 링크로 옮기면 새 화면이 맞춘 범위 안에 보던 자리가 있을 때만(같은 지역)
+      const ok = v && m && Date.now() - v.t < 30000 && v.to === location.pathname && (v.soft ? !/^\/(my|kok|apply)\/$/.test(location.pathname) && m.getBounds().contains([v.lat, v.lng]) : !/^\/(my|kok|apply)\//.test(location.pathname));
       // 첫 화면은 동 이름표가 보이는 줌(12)보다 멀리서 온 자리는 이어 받지 않는다: 집값 수도권 전체(줌 9)에서 '동네'를 누르면 이름표 하나 없는 빈 지도가 됐다(2026-12-07)
       if (v && m && ok && !(kind === 'explore' && v.z < 12)) { const z = kind === 'explore' ? Math.min(v.z, 14) : v.z; /* 첫 화면은 옆 동 이름표도 보이게 줌 14까지만 이어 받는다(버그 70: 전월세 건물 단계 줌 16을 그대로 받아 이름표가 하나뿐) */ const go = () => m.setView([v.lat, v.lng], z, { animate: false }); requestAnimationFrame(go); setTimeout(() => { unlock?.(); go(); document.dispatchEvent(new CustomEvent('map:carried')); }, 700); } // PC는 지도 칸 크기가 늦게 잡혀 한 번 더
     } catch { /* 저장소를 못 쓰면 그 화면 자리 그대로 */ }

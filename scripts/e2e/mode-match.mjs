@@ -3,6 +3,7 @@
 // 동 화면 '사면 보통' 링크로 들어오면 매매로 열리는지도 본다. 전체 점검표 C-5.
 // 쓰는 법: npm run build && npm run preview(다른 창) → NODE_PATH=$(npm root -g) node scripts/e2e/mode-match.mjs  (BASE=주소 로 바꿀 수 있음)
 import { createRequire } from 'node:module';
+import { pickClick } from './pick.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
@@ -105,7 +106,7 @@ for (const [path, vp] of [['/kok/incheon/bupyeong-gu/부평동/', { width: 1280,
   const kokRead = () => p.evaluate(() => {
     const vis = (e) => e.getClientRects().length > 0;
     const t = (s) => [...document.querySelectorAll(s)].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim());
-    return { rt: document.documentElement.dataset.rt, rk: document.documentElement.dataset.rk, chip: t('.kd-mkind')[0] ?? '', ren: t('#kokd a.rrt-b:not(.rrt-s), #kokd p.rrt-b:not(.rrt-s)'), buy: t('#kokd .rrt-s'), mon: t('.dday li').filter((x) => /집값/.test(x)), y2: t('.dday li').filter((x) => /재계약/.test(x)), nb: t('#kokd-nb') };
+    return { rt: document.documentElement.dataset.rt, rk: document.documentElement.dataset.rk, chip: t('.kd-pk > .kk-pick, .kd-pk:not([data-pick]) > button').join(' '), ren: t('#kokd a.rrt-b:not(.rrt-s), #kokd p.rrt-b:not(.rrt-s)'), buy: t('#kokd .rrt-s'), mon: t('.dday li').filter((x) => /집값/.test(x)), y2: t('.dday li').filter((x) => /재계약/.test(x)), nb: t('#kokd-nb') };
   });
   const kokCheck = (tag, s) => {
     const type = { a: '아파트', v: '빌라', o: '오피스텔', h: '원룸·다가구' }[s.rt], k = s.rk === 'j' ? '전세' : '월세';
@@ -119,9 +120,11 @@ for (const [path, vp] of [['/kok/incheon/bupyeong-gu/부평동/', { width: 1280,
   };
   kokCheck(`${path} 처음`, await kokRead());
   for (const [kt, kk] of [['v', 'j'], ['o', 'w'], ['a', 'w']]) {
-    if (!(await p.locator('.kd-mkind').isVisible())) { bad.push(`${path}: 지도 종류 칩이 안 보임`); break; }
-    await p.click('.kd-mkind'); await p.click(`.kd-mkp [data-kt="${kt}"]`).catch(() => {}); await p.click(`.kd-mkp [data-kk="${kk}"]`).catch(() => {});
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    if (!(await p.locator('.kd-pk[data-pk="kk"] > .kk-pick').isVisible())) { bad.push(`${path}: 지도 종류 알약이 안 보임`); break; }
+    // 칩 줄의 '고르는 알약'(설계도 3-4)을 열어 메뉴에서 고른다. 이 동에 없는 종류는 건너뛴다
+    if (await p.locator(`.kd-pk > [data-kt="${kt}"]`).count()) await pickClick(p, `.kd-pk > [data-kt="${kt}"]`, undefined, 5000).catch(() => {});
+    await pickClick(p, `.kd-pk > [data-kk="${kk}"]`, undefined, 5000).catch(() => {});
+    await p.waitForTimeout(300);
     kokCheck(`${path} ${kt}${kk}`, await kokRead());
   }
   await p.close();
