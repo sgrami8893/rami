@@ -1953,7 +1953,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .v-tab { display: none; }
 @media (max-width: 1023px) {
   :root { --tb: calc(58px + env(safe-area-inset-bottom)); }
-  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
+  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
     background: var(--color-card); box-shadow: 0 -1px 0 rgb(25 31 40 / .06); }
   .v-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font-size: calc(12px * min(var(--fs, 1), 1.15)); font-weight: 600; color: var(--color-ink-3); white-space: nowrap; }
   .v-tab a svg { color: var(--color-line-strong); }
@@ -3985,3 +3985,13 @@ html:root:root:root:root:root:root:root body #main .v-rentmode > .rm-view > .rm-
 /* 동 화면 집값 층: 같은 줄 안의 종류 · 전세/월세 알약(kok-dong.ts .kd-pk). 묶음은 자리만 잡고 칩이 줄에 바로 놓인다 */
 .map-pane .kd-mseg .kd-pk { display: contents; }
 html:root:root:root:root:root:root:root body .map-pane .kd-mseg .kd-pk:not([data-pick]) > button { flex: none; height: 38px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 9999px; background: var(--color-card); color: var(--color-ink); box-shadow: var(--shadow-float); font-size: var(--text-cap); font-weight: 700; white-space: nowrap; }
+/* ===== 동네 = 한 화면, 탭 두 개 (2026-12-07 사용자 'A 한 화면, 탭 두 개' 고름, 설계도 3-2) =====
+   판 맨 위 [둘러보기 | 조건으로 찾기]. 첫 화면(/)과 동네 찾기(/kok/)를 오가는 링크 두 개. 고른 탭 = 흰 칸 + 유칼립투스 글자 */
+.kk-mode { display: flex; gap: 4px; margin: 0 0 16px; padding: 4px; border-radius: var(--radius-m); background: var(--color-bg); }
+.kk-mode a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: var(--radius-s); font-size: var(--text-cap); font-weight: 600; color: var(--color-ink-2); text-decoration: none; }
+.kk-mode a[aria-current] { background: var(--color-card); color: var(--color-brand); font-weight: 800; box-shadow: var(--shadow-float); }
+.kk-mode a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+@media (hover: hover) { .kk-mode a:not([aria-current]):hover { color: var(--color-ink); } }
+/* PC 첫 화면: '이사 갈 동네 찾기' 칸은 탭이 대신한다. 폰 첫 화면은 지도 위 알약 둘이 탭 구실이라 탭을 숨긴다 */
+@media (min-width: 1024px) { html.app-split .home-slot .ex-fork { grid-template-columns: 1fr; } html.app-split .home-slot .ex-fork > a.ex-fk[href="/kok/"] { display: none; } }
+@media (max-width: 1023px) { html.msheet[data-home] #main > .kk-mode { display: none; } }

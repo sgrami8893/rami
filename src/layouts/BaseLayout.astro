@@ -149,8 +149,8 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {/* PC 맨 위 '동네' 칸(2026-12-03 사용자 추천안): 폰 아래 메뉴 첫 칸과 같게 첫 화면·동 화면에서 켜짐. 사이트 정체성 '동네라는 범주가 큰 사이트' */}
         {/* 2026-12-04 전체 설계도(사용자 승인): 메뉴는 PC·폰 같은 5칸(동네 · 동네 찾기 · 집값 · 생활 지도 · 담은 곳). '우리 동네' 칸은 없애고,
             우리 동네를 둔 사람은 '동네' 칸이 그 동을 연다(my-dong.ts initMineNav). 그 동 화면에서 누르면 첫 화면 */}
-        <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={24} /><span>동네</span></a>
-        <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={24} /><span>동네 찾기</span></a>
+        <a href="/" data-home-nav aria-current={isHomeOrDong || isKok ? 'page' : undefined}><Icon name="map-pin" size={24} /><span>동네</span></a>
+        {/* 2026-12-07 사용자 '동네 화면 동네 찾기 통합' → A안: '동네 찾기' 칸을 없애고 동네 칸 하나로. 판 맨 위 탭 [둘러보기 | 조건으로 찾기]로 오간다(주소 /kok/ 는 그대로) */}
         {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={24} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
         {/* PC가 주력(2026-12-02 사용자): 폰 메뉴 줄과 같게 '담은 곳'도 */}
         <a href="/apply/" aria-current={isApply ? 'page' : undefined}><Icon name="apply" size={24} /><span>임대·청약</span></a>
@@ -174,9 +174,15 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         {/* 폰 시트 손잡이·한 줄 답 자리(map/sheet.ts가 채운다. 순서: 손잡이 · 도구 탭 · 한 줄 답). 미리 두어야 스크립트가 넣을 때 본문이 밀리지 않는다. 시트가 아니면 숨김 */}
         {/* 폰 지도 화면: 도구 탭은 바텀시트 맨 위(2026-12-01 구조 v3, 머리 줄 없앰). PC·지도 없는 화면에선 숨김 */}
         <nav class="v-stools" aria-label="도구">
-          <a href="/kok/" aria-current={isKok ? 'page' : undefined}><Icon name="navigation" size={18} />동네 찾기</a>
           {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={18} />{SHORT[t.slug] ?? t.name}</a>)}
         </nav>
+        {/* 동네 = 한 화면, 탭 두 개(설계도 3-2): 첫 화면(둘러보기)과 동네 찾기(/kok/, 조건으로 찾기)를 판 맨 위 탭으로 오간다. 링크라 주소·검색 유입·단계 측정은 그대로 */}
+        {(isHome || Astro.url.pathname === '/kok/') && (
+          <nav class="kk-mode" aria-label="동네 보는 방식">
+            <a href="/" aria-current={isHome ? 'page' : undefined}>둘러보기</a>
+            <a href="/kok/" aria-current={isHome ? undefined : 'page'}>조건으로 찾기</a>
+          </nav>
+        )}
         {isLife && <LifeChips tool={tool!} />}
         <slot />
         <SiteFooter sources={sources} muin={tool === 'muin'} />
@@ -198,8 +204,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
         목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). 설계는 docs/blueprint.md */}
     <nav class="v-tab" aria-label="메뉴">
       {/* 첫 칸 '동네'(2026-12-02 사용자 '모바일은 메인 따로 없어' → A안): 누르면 첫 화면 '동네 알아 가기 지도'. 동네 찾기(/kok/)는 첫 화면 버튼으로 들어가고, 거기서도 이 칸이 켜진다 */}
-      <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
-      <a href="/kok/" aria-current={isKok && !isDong ? 'page' : undefined}><Icon name="navigation" size={22} /><span>동네 찾기</span></a>
+      <a href="/" data-home-nav aria-current={isHomeOrDong || isKok ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
       {liveTools.map((t) => <a href={t.path} aria-current={current(t.slug)}><Icon name={ICON[t.slug] ?? 'map-pin'} size={22} /><span>{SHORT[t.slug] ?? t.name}</span></a>)}
       <a href="/apply/" aria-current={isApply ? 'page' : undefined}><Icon name="apply" size={22} /><span>임대·청약</span></a>
       <a href="/my/" aria-current={isMy ? 'page' : undefined}><Icon name="star" size={22} /><span>담은 곳</span></a>

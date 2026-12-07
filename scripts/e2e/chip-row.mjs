@@ -44,7 +44,9 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
   await step('화장실', () => pickClick(p, '.v-lchips a', '화장실'));
   await step('브라우저 뒤로', () => p.goBack());
   await step('브라우저 뒤로 2', () => p.goBack());
-  for (const href of ['/kok/', '/rent/', '/apply/', '/my/', '/']) await step(`메뉴 ${href}`, () => menu(href));
+  // 동네 찾기는 메뉴 칸이 아니라 동네 화면 탭 [둘러보기 | 조건으로 찾기](2026-12-07 A안). 폰 첫 화면은 지도 위 '이사 갈 동네 찾기' 알약
+  await step('탭 조건으로 찾기', () => p.locator('.kk-mode a[href="/kok/"], .ex-fk[href="/kok/"]').locator('visible=true').first().click({ timeout: 15000 }));
+  for (const href of ['/rent/', '/apply/', '/my/', '/']) await step(`메뉴 ${href}`, () => menu(href));
   // 임대·청약(2026-12-07 새 메뉴 칸): 칩 [모두·임대·청약]을 바꾸고 다른 화면으로 가도 줄이 남지 않게
   await step('메뉴 임대·청약 다시', () => menu('/apply/'));
   await step('임대 칩', () => p.evaluate(() => { const b = document.querySelector('.ap-seg [data-apk="r"]'); if (!b) throw new Error('임대 칩 없음'); b.click(); })); // 폰은 지도가 목록 뒤에 있어 눌러 주기만
