@@ -1,0 +1,188 @@
+{
+ "src/components/BottomActionBar.astro": {
+  "font:18px": 2
+ },
+ "src/components/Feedback.astro": {
+  "radius:6px": 1
+ },
+ "src/components/kok/DongArt.astro": {
+  "color:#9fb8b1": 1,
+  "color:#6b7684": 1,
+  "color:#c9d3d0": 1,
+  "radius:4px": 1
+ },
+ "src/components/kok/DongDay.astro": {
+  "color:#1f2a27": 2
+ },
+ "src/components/kok/DongFact.astro": {
+  "radius:14px": 1
+ },
+ "src/components/kok/DongNewDeals.astro": {
+  "radius:14px": 2,
+  "radius:6px": 1
+ },
+ "src/components/kok/DongRenewTop.astro": {
+  "radius:14px": 1
+ },
+ "src/components/kok/DongShops.astro": {
+  "radius:3px": 2
+ },
+ "src/components/kok/DongTour.astro": {
+  "radius:10px": 2,
+  "radius:6px": 1
+ },
+ "src/components/life/PlaceCheck.astro": {
+  "radius:14px": 1
+ },
+ "src/components/rent/RentRenew.astro": {
+  "color:#dce6e3": 1,
+  "color:#8fb3aa": 2,
+  "radius:3px": 1
+ },
+ "src/components/rent/RentSale.astro": {
+  "color:#e6eeeb": 1
+ },
+ "src/components/rent/RentSummary.astro": {
+  "radius:6px": 4,
+  "radius:5px": 2,
+  "radius:2px": 3
+ },
+ "src/components/v2/MapView.astro": {
+  "color:#8aa39c": 1
+ },
+ "src/lib/rent-geo.ts": {
+  "color:#fdf0c4": 1,
+  "color:#fbcb7a": 1,
+  "color:#f59a4f": 1,
+  "color:#e4634a": 1,
+  "color:#b23a5c": 1,
+  "color:#6b1f58": 1,
+  "color:#dde1e6": 1
+ },
+ "src/pages/about.astro": {
+  "radius:10px": 3,
+  "radius:3px": 1
+ },
+ "src/pages/kok/[sido]/[sigungu]/[dong]/index.astro": {
+  "color:#6b7684": 1
+ },
+ "src/scripts/home-seen.ts": {
+  "color:#dde1e6": 1
+ },
+ "src/scripts/map/life-overlay.ts": {
+  "color:#8a4b5c": 1
+ },
+ "src/scripts/map/outlines.ts": {
+  "color:#f6b98a": 1
+ },
+ "src/scripts/map/tour.ts": {
+  "color:#7fa36b": 1,
+  "color:#9bc28a": 1,
+  "color:#9aa3ad": 1,
+  "color:#5e9c8f": 1
+ },
+ "src/scripts/rent-bld.ts": {
+  "color:#24483f": 1,
+  "color:#f59a4f": 1,
+  "color:#6fa294": 1,
+  "radius:10px": 1
+ },
+ "src/scripts/rent-budget-core.ts": {
+  "color:#fbcb7a": 1,
+  "color:#f59a4f": 1,
+  "color:#e4634a": 1,
+  "color:#b23a5c": 1,
+  "color:#6b1f58": 1,
+  "color:#e5e8eb": 1
+ },
+ "src/styles/first.css": {
+  "radius:5px": 2,
+  "radius:18px": 2,
+  "radius:14px": 10,
+  "radius:10px": 1,
+  "radius:2px": 3,
+  "color:#333": 1,
+  "radius:6px": 1,
+  "radius:4px": 1,
+  "radius:9px": 1,
+  "radius:22px": 1
+ },
+ "src/styles/global.css": {
+  "radius:14px": 54,
+  "radius:10px": 50,
+  "color:#0f172a": 2,
+  "radius:9px": 9,
+  "radius:3px": 50,
+  "color:#fdf0c4": 1,
+  "color:#f59a4f": 1,
+  "color:#b23a5c": 2,
+  "radius:2px": 16,
+  "color:#5b6b66": 1,
+  "radius:7px": 8,
+  "radius:30px": 1,
+  "shadow:0 -4px 24px rgb(16 18 22 / .14)": 5,
+  "shadow:0 2px 10px rgb(25 31 40 / .14))": 2,
+  "color:#fce9b6": 1,
+  "color:#f2994a": 1,
+  "color:#6b1f58": 1,
+  "radius:6px": 15,
+  "radius:1px": 11,
+  "color:#168a55": 1,
+  "color:#16847b": 1,
+  "radius:5px": 10,
+  "color:#0b8a4c": 1,
+  "color:#12a15e": 1,
+  "color:#8cc4b4": 3,
+  "radius:11px": 2,
+  "radius:22px": 12,
+  "radius:18px": 6,
+  "color:#2a8f82": 2,
+  "color:#e0773a": 2,
+  "color:#6b5a86": 1,
+  "color:#9a5a3e": 1,
+  "color:#3f5452": 3,
+  "radius:15px": 3,
+  "radius:4px": 17,
+  "radius:28px": 3,
+  "radius:34px": 3,
+  "color:#c2410c": 1,
+  "color:#2563a6": 1,
+  "color:#2b3433": 1,
+  "shadow:0 2px 6px rgb(0 0 0/.25))": 1,
+  "color:#8fa39d": 1,
+  "radius:19px": 1,
+  "radius:13px": 5,
+  "color:#9aa7a2": 1,
+  "color:#5e8f82": 1,
+  "shadow:-2px -2px 3px rgb(16 24 20 / .04)": 1,
+  "color:#142822": 24,
+  "radius:24px": 2,
+  "radius:29px": 2,
+  "color:#4f6b63": 3,
+  "color:#8aa39c": 2,
+  "color:#e9cf9c": 1,
+  "radius:26px": 2,
+  "color:#8a9a95": 1,
+  "color:#5c5470": 2,
+  "color:#8a4b5c": 2,
+  "color:#8a9792": 1,
+  "color:#4e5a56": 1,
+  "color:#6f7c77": 1,
+  "color:#3a4542": 1,
+  "color:#8fb3aa": 1,
+  "color:#e8a33d": 1,
+  "shadow:0 1px 3px rgb(0 0 0 / .2)": 1,
+  "color:#5b3a08": 5,
+  "shadow:0 1px 3px rgb(20 40 34 / .3)": 1,
+  "shadow:0 2px 4px rgb(20 40 34 / .14), 0 10px 24px rgb(20 40 34 / .18)": 1,
+  "color:#1d2b27": 1
+ },
+ "src/styles/study.css": {
+  "radius:18px": 4,
+  "radius:10px": 2,
+  "color:#8e9a96": 1,
+  "color:#5e9486": 1,
+  "radius:3px": 1,
+  "radius:14px": 1
+ }
+}
