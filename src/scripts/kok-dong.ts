@@ -352,6 +352,7 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
       box.setAttribute('aria-label', `${g.label}에서 볼 것`);
     }
     box.append(legend);
+    legend.classList.toggle('sr-only', kindOk()); // 집값 기준 '최근 1년'은 지도 동 이름표 머리가 말한다(알약 틈으로 바탕 글자가 비쳐 보이던 것). 화면 읽기 프로그램엔 그대로
     legend.hidden = grp === 'top' ? !!on || segOn !== 'price' : !on || legend.dataset.dayOrig === undefined; // 층 설명이 없는 층(산책길)에 집값 기준 글자가 남지 않게
     syncPicks(); // 방금 그린 종류 칩을 바로 알약으로 접는다(한 번 깜빡이지 않게)
   };
