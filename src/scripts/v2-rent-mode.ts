@@ -48,7 +48,8 @@ const paint = () => {
  *  칩마다 기록을 쌓지 않는다(replaceState, '뒤로'는 앞 화면으로). 매매·재계약·전세는 그 칩이 있는 화면에서만 */
 const syncUrl = (m: RentModeState) => {
   const u = new URL(location.href);
-  if (m.t === 'a') u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
+  // 종류는 집값·동네 찾기·동 화면 주소에만 적는다: 메뉴로 지도를 둔 채 옮기면 첫 화면·담은 곳 주소에도 ?t=villa가 붙었다(2026-12-07)
+  if (m.t === 'a' || !/^\/(rent|kok)\//.test(u.pathname)) u.searchParams.delete('t'); else u.searchParams.set('t', ({ v: 'villa', o: 'officetel', h: 'house' } as const)[m.t]);
   if (pubOn() && document.querySelector('.v-rentmode')) u.searchParams.set('pub', '1'); else u.searchParams.delete('pub');
   if (document.querySelector('.v-rentmode')) {
     const d = document.documentElement.dataset;

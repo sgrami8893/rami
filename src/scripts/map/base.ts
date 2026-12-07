@@ -61,7 +61,11 @@ export async function createMap(canvas: HTMLElement) {
     maxZoom: cfg.maxZoom || 19 });
   // 넓은 화면에서 최대로 줄이면 수도권 범위(AREA)보다 화면이 커져 타일 없는 빈 칸·회색 판이 보였다(2026-11-27 사용자)
   // → 범위가 화면을 늘 꽉 채우는 단계까지만 줄어들게 한다
-  const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; const st = canvas.classList.contains('kk-nv') ? 1 : 4; map.setMinZoom(Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * st) / st)); };
+  const fitMin = () => { const s = map.getSize(); if (!s.x || !s.y) return; const st = canvas.classList.contains('kk-nv') ? 1 : 4; const mz = Math.max(8, Math.ceil(map.getBoundsZoom(area, true) * st) / st);
+    // 지금 줌이 새 최소보다 작으면 움직임 없이 먼저 맞춘다: setMinZoom이 줌을 '움직이며' 올리는 사이에 새 화면이 자기 자리(예: 첫 화면 줌 13)를 잡으면,
+    // 그 움직임이 끝나며 줌을 도로 9로 돌려 이름표 없는 빈 지도가 됐다(2026-12-07 폰 동네 찾기 → 동네)
+    if (map.getZoom() < mz) map.setView(map.getCenter(), mz, { animate: false });
+    map.setMinZoom(mz); };
   fitMin(); map.on('resize', fitMin);
   // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '© 브이월드(국토교통부)' 한 줄(저작권정책 공공누리 1유형 '출처를 구체적으로'). 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
   // 브이월드라는 글씨가 있어도 됨'(약관 13조 9항). 확대 버튼보다 먼저 붙여 그 아래(맨 끝)에 놓인다. 'Leaflet' 글자는 /about/#licenses에 적어 두어 지도 위에선 뺀다(BSD-2)
