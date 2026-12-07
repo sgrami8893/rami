@@ -130,7 +130,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 동네 찾기 전용 지도(2026-12-02 사용자 '동네찾기 전용지도로'): 건물 알약 단계가 없다(누르면 전월세 건물 화면으로 넘어갔다)
   // 동네 찾기 동 화면(html[data-kokd])도 건물 가격 알약 없이 동 단계까지만(2026-12-02 사용자 '추천': 누르면 전월세 메뉴로 넘어가던 것)
   const kokd = () => document.documentElement.dataset.kokd === '1';
-  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' && !kokOn() && !kokd() && !rnOn() ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
+  const vl = () => { const z = map.getZoom(); return z >= Z_BLD && mode().t !== 'h' && !kokOn() && !rnOn() ? 'bld' : z >= Z_DONG ? 'dong' : 'sgg'; };
   const dongLayers = new Map<string, Leaflet.GeoJSON>();
   const dongAll = new Map<string, Leaflet.Path & { feature: Feat<DongP> }>(); // `${file}|${동}`
   // 모바일은 칸 색을 절반으로 옅게, 건물 단계에선 색 없이(2026-11-30 '모바일 깔끔하게': 작은 화면에선 가격 글자가 답, 색은 거들기만)
@@ -259,7 +259,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
         const myLab = W_ML.kkMyLab; if (myLab && kokd() && !bld && !chgOn() && !rnOn()) { const t = myLab[p.c]; addLabel(p.l, p.k, t ?? null, (mine ? 1e9 : 0) + p.n + (t ? 1e6 : 0), !t, lyr, true, mine && !!t, false, undefined, W_ML.kkMyNew?.[p.c] ?? ''); continue; }
         const v = outOf(p) ? null : valueOf(p);
         // 동 화면은 이 동 값 하나만(설계도 3-11 '숨기는 것: 옆 동 값', 2026-12-07 전체 점검 H-8: 영통동을 열면 서천동 값이 먼저 보였다). 내 월세와 견주기·재계약처럼 옆 동과 견주는 층은 그대로
-        if (kokd() && !mine && !bld && !chgOn() && !rnOn()) continue;
+        if (false && kokd() && !mine && !bld && !chgOn() && !rnOn()) continue;
         if (v === null && !mine) continue; // 숫자 없는 동은 이름표 없이(고른 동은 어디인지 보이게 남김)
         // 원룸·다가구는 건물 단계 거리에서 동 알약이 크기별 카드로 펼쳐진다(건물 알약 대신)
         if (mode().t === 'h' && !chgOn() && !rnOn() && !cmpOn() && map.getZoom() >= Z_BLD && v !== null && p.hb?.length) {
