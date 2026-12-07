@@ -37,7 +37,8 @@ jobs:
 
       - name: 받기
         if: github.event_name != 'pull_request'
-        run: npm run fetch-life -- --only "${{ inputs.only || 'pop,age,hh,pharm,clinic,sports' }}" 2>&1 | tee life.log; exit ${PIPESTATUS[0]}
+        env: { ONLY: "${{ inputs.only || 'pop,age,hh,pharm,clinic,sports' }}" } # 손으로 넣는 값은 env로(보안 점검 2026-12-07)
+        run: npm run fetch-life -- --only "$ONLY" 2>&1 | tee life.log; exit ${PIPESTATUS[0]}
 
       - name: 검사
         if: github.event_name != 'pull_request'
