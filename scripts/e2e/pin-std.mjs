@@ -21,6 +21,7 @@ const PAGES = [
   ['약국', '/pharmacy/seoul/mapo-gu/'],
   ['화장실', '/toilet/seoul/mapo-gu/'],
   ['주차장', '/parking/seoul/mapo-gu/'],
+  ['임대·청약', '/apply/'],
   ['담은 곳', '/my/', null, 'seed'],
 ];
 const b = await chromium.launch();

@@ -75,9 +75,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       if (x.p.id !== sel && (hit(r) || r.right > cr.right - 4 || r.left < cr.left + 4)) { lf.classList.add('is-dot'); boxes.push(lf.getBoundingClientRect()); } else boxes.push(r);
     }
   };
+  // 칩을 바꿀 땐 바뀌는 핀만 넣고 뺀다(모두 → 임대면 청약 핀만 빠지고 임대 핀은 그대로). 전부 지웠다 다시 올리면 남는 핀까지 번쩍였다(2026-12-07 공통 작업 '핀 깜빡임')
   const draw = () => {
-    marks.clearLayers();
-    for (const x of shown()) x.m.addTo(marks);
+    const want = new Set(shown().map((x) => x.m));
+    for (const x of pins.values()) { if (want.has(x.m)) { if (!marks.hasLayer(x.m)) x.m.addTo(marks); } else if (marks.hasLayer(x.m)) marks.removeLayer(x.m); }
     root.dataset.apk = k;
     requestAnimationFrame(tidy);
   };

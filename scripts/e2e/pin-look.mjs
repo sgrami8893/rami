@@ -18,6 +18,7 @@ const CASES = [
   ['약국 핀', '/pharmacy/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['화장실 핀', '/toilet/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['공영주차장 핀', '/parking/seoul/mapo-gu/', null, ['.kk-pl:not(.kk-plg)'], ['.mv-card:not([hidden])', '.leaflet-popup']],
+  ['임대·청약 핀', '/apply/', null, ['.ap-wrap .kk-lf'], ['.mv-card:not([hidden])', '.leaflet-popup']],
   ['동 화면 생활 가게 핀', '/kok/seoul/mapo-gu/망원동/', '생활 가게', ['.tp'], ['.tp-pop', '.leaflet-popup']],
   // 천·공원은 2026-12-07 합친 동네 지도부터 묶음 칩 '산책·운동' › 산책길(옛 '천·공원·볼거리' 칸은 없어져 늘 '보이는 핀 없음'이었음)
   ['동 화면 천·공원 핀', '/kok/seoul/mapo-gu/망원동/', '산책·운동', ['.tp-water', '.tp-park', '.tp'], ['.tp-pop', '.leaflet-popup']],
@@ -42,7 +43,7 @@ for (const sz of SIZES) {
       let pin = null;
       // 묶음 핀이 아니라 낱개 핀이 보이게 확대(건물·장소 화면). 시·군·구 가운데에 핀이 없을 수 있어(폰 화장실·주차장이 늘 '보이는 핀 없음'이었음, 2026-12-07)
       // 화면 가운데에 가장 가까운 묶음 핀 자리로 가서 확대한다. 낱개 핀이 보일 때까지 몇 번
-      if (!pre && path !== '/') for (let k = 0; k < 5; k++) {
+      if (!pre && path !== '/' && !path.startsWith('/apply/')) for (let k = 0; k < 5; k++) { // 임대·청약은 처음부터 낱개 핀(확대하면 핀이 화면 밖으로 나감)
         const more = await p.evaluate((sels) => { const m = (window).kkMap; if (!m) return false; const box = m.getContainer().getBoundingClientRect();
           const at = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, ok: r.width > 0 && r.x + r.width / 2 > box.left + 10 && r.x + r.width / 2 < box.right - 10 && r.y + r.height / 2 > box.top + 60 && r.y + r.height / 2 < box.bottom - 10 }; };
           if (m.getZoom() >= 17 && sels.some((s) => [...document.querySelectorAll(s)].some((e) => at(e).ok))) return false;
@@ -70,7 +71,7 @@ for (const sz of SIZES) {
       row.left = !p.url().startsWith(BASE + encodeURI(path).split('#')[0]) ? p.url() : null;
       let card = null;
       for (const s of cards) { const l = p.locator(s).first(); if (await l.isVisible().catch(() => false)) { card = l; break; } }
-      if (card) { row.card = await card.evaluate(STYLE); const t = await card.locator('b, h2, h3, .tpc-n, strong').first().evaluate((e) => getComputedStyle(e).fontSize).catch(() => null); row.card.title = t; await card.screenshot({ path: `${f}-card.png` }).catch(() => {}); }
+      if (card) { row.card = await card.evaluate(STYLE); const t = await card.evaluate((c) => { const e = c.querySelector('.mv-card-title') ?? c.querySelector('b, h2, h3, .tpc-n, strong'); return e ? getComputedStyle(e).fontSize : null; }).catch(() => null); /* 카드 제목 칸(.mv-card-title)을 먼저: 본문 굵은 글자(접수 날짜 등)를 제목으로 잘못 쟀음 */ row.card.title = t; await card.screenshot({ path: `${f}-card.png` }).catch(() => {}); }
       else row.err = '카드 안 보임';
       await p.screenshot({ path: `${f}-view.png` });
       row.img = f.slice(OUT.length + 1); row.ok = !!card && !row.left && !row.newTabs;

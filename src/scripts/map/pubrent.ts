@@ -9,6 +9,7 @@ import { toast } from '../ui/toast.ts';
 import type { Ctx } from './shell.ts';
 import type { PubFile, PubRow, PubNotice } from '../../lib/pubrent.ts';
 import { m2py, py } from '../../lib/pyeong.ts';
+import { tagOf } from '../../lib/apply-fmt.ts';
 
 const MYHOME = 'https://www.myhome.go.kr/hws/portal/sch/selectRsdtRcritNtcView.do';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -35,7 +36,8 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     ? `<table class="pr-t"><thead><tr><th scope="col">전용 넓이</th><th scope="col">보증금</th><th scope="col">월세</th></tr></thead><tbody>${r[9].map(([a, d, m]) => `<tr><td>${m2py(a)}</td><td>${won(d)}</td><td>${rentTxt(m)}</td></tr>`).join('')}</tbody></table><p class="pr-tn">기본형 금액이에요. 보증금을 더 내면 월세가 줄어드는 전환도 돼요.</p>`
     : '<p class="pr-tn">금액 자료가 아직 없어요. 공급 기관 공고에서 확인해 주세요.</p>';
   const openCard = (r: PubRow, ns: Map<string, PubNotice>, kb: boolean) => {
-    sel = r[0]; void draw();
+    // 핀을 다시 그리지 않고 고른 표시만 바꾼다(누를 때마다 핀이 전부 번쩍였다, 2026-12-07 공통 작업 '핀 깜빡임'). 고른 단지가 묶음 안에 숨어 있을 때만 다시 놓는다
+    sel = r[0]; if (marks.has(sel) || !last) restyle(); else place(last);
     const n = r[10] ? ns.get(r[10]) : undefined;
     ctx.pick({ key: `pub:${r[0]}`, title: r[1], detail: (body) => {
       body.innerHTML = `<p class="pr-k">${esc(r[2])} · ${esc(instName(r[3]))}${r[4] ? ` · ${r[4].toLocaleString('ko-KR')}세대` : ''}</p>${r[7] ? `<p class="pr-a">${esc(r[7].replace(/^(서울특별시|인천광역시|경기도)\s*/, ''))}${r[8] ? ` · ${esc(r[8])}년 준공` : ''}</p>` : ''}
@@ -80,17 +82,20 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
       <p class="pr-src">자료: 마이홈포털 모집공고(국토교통부) · ${esc(d.at)} 기준 · 금액·자격은 공고를 따라요 · <a href="${MYHOME}" target="_blank" rel="noopener">공고 모두 보기 ↗</a></p>`;
   };
 
-  const pinHtml = (r: PubRow, more = 0) => {
+  // 꼬리표는 임대·청약 지도(/apply/)의 같은 임대 핀과 같은 글자: '12/15부터' · '12/9까지'(2026-12-07 공통 작업 '핀 통일')
+  const pinHtml = (r: PubRow, more = 0, n?: PubNotice) => {
     const u = r[9][0];
-    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span>${more ? `<span class="pr-more">외 ${more}곳</span>` : ''}</span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">접수 중</em></span>`;
+    return `<span class="kk-lf pr-lf${r[0] === sel ? ' is-on' : ''}"><span class="kk-lfi"><span class="kk-h"><span class="kk-h1">${esc(r[1])}</span>${more ? `<span class="pr-more">외 ${more}곳</span>` : ''}</span><b class="kk-v">${u ? `${shortDep(u[1])}/${rentTxt(u[2])}` : esc(r[2])}</b><small class="kk-s">${u ? `${esc(r[2])} · ${py(u[0])}평` : `${r[4] ? `${r[4].toLocaleString('ko-KR')}세대 · ` : ''}${esc(instName(r[3]))}`}</small></span><em class="pr-tag">${esc(n ? tagOf(n[4], n[5]) : '접수 중')}</em></span>`;
   };
   let painted = false;
   let last: PubFile | null = null;
+  const marks = new Map<string, Leaflet.Marker>(); // 지금 지도에 놓인 핀(묶음이면 맨 앞 단지)
+  const restyle = () => { for (const [k, m] of marks) { m.getElement()?.querySelector('.kk-lf')?.classList.toggle('is-on', k === sel); m.setZIndexOffset(k === sel ? 1000 : 0); } };
   // 접수 중 공고가 걸린 단지만 잎 핀. 화면에서 겹치는 핀은 하나로 묶고(이름 옆 '외 N곳') 누르면 그 범위로 확대(설계도 원칙 7 '겹치면 묶고 줌마다 자세히').
   // 2026-12-07 PC 점검: 서울 동북쪽 단지 핀끼리 겹쳐 '접수 중' 꼬리표가 옆 핀 이름을 가렸다
   const place = (d: PubFile) => {
     const ns = new Map(d.n.map((x) => [x[0], x]));
-    layer.clearLayers();
+    layer.clearLayers(); marks.clear();
     const rows = d.h.filter((x) => x[10]).sort((a, b) => Number(b[0] === sel) - Number(a[0] === sel));
     const W = 170, H = 70, flat = map.getZoom() >= map.getMaxZoom() - 1;
     const groups: { p: Leaflet.Point; rs: PubRow[] }[] = [];
@@ -102,19 +107,19 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
     for (const { rs } of groups) {
       const r = rs[0], more = rs.length - 1;
       const m = L.marker([r[5], r[6]], { pane: 'pubPane', keyboard: true, zIndexOffset: r[0] === sel ? 1000 : 0, title: more ? `${r[1]} 외 ${more}곳` : r[1], alt: r[1],
-        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r, more) }) });
+        icon: L.divIcon({ className: 'pr-wrap', iconSize: [0, 0], html: pinHtml(r, more, ns.get(r[10])) }) });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         if (more) { arm(map); map.fitBounds(L.latLngBounds(rs.map((x) => [x[5], x[6]] as [number, number])), { padding: [120, 120], maxZoom: Math.min(map.getMaxZoom(), map.getZoom() + 4) }); return; }
         openCard(r, ns, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent);
       });
-      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', more ? `${r[1]} 외 ${more}곳, 접수 중, 눌러서 확대` : `${r[1]}, ${r[2]}, 접수 중`); });
-      m.addTo(layer);
+      m.on('add', () => { const el = m.getElement(); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', more ? `${r[1]} 외 ${more}곳, 접수 중, 눌러서 확대` : `${r[1]}, ${r[2]}, ${ns.get(r[10]) ? noticeState(ns.get(r[10])!) : '접수 중'}`); });
+      m.addTo(layer); marks.set(r[0], m);
     }
   };
   const draw = async () => {
     const my = ++seq;
-    if (!on()) { layer.clearLayers(); painted = false; return; }
+    if (!on()) { layer.clearLayers(); marks.clear(); painted = false; return; }
     let d: PubFile;
     try { d = await load(); } catch { toast('공공임대 자료를 못 받았어요. 잠시 뒤 다시 해 주세요', { key: 'pub-fail' }); return; }
     if (my !== seq || !on()) return;
@@ -126,7 +131,7 @@ export function mountPubRent(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map, sign
   signal.addEventListener('abort', () => map.off('zoomend', onZoom));
   let tm = 0;
   document.addEventListener('rent:pub', () => {
-    if (!on()) { sel = ''; ctx.unpick?.('pub:'); document.querySelector('#main .pub-panel')?.remove(); layer.clearLayers(); return; }
+    if (!on()) { sel = ''; ctx.unpick?.('pub:'); document.querySelector('#main .pub-panel')?.remove(); layer.clearLayers(); marks.clear(); return; }
     arm(map); painted = false; void draw(); (document.querySelector('#main') as HTMLElement | null)?.scrollTo?.(0, 0);
   }, { signal });
   document.addEventListener('dnkk:swap', () => { painted = false; if (on()) requestAnimationFrame(() => void draw()); }, { signal });
