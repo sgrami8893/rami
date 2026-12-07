@@ -8,7 +8,7 @@ export const rentMode = (): RentModeState => {
   const d = document.documentElement.dataset;
   return { t: d.rt === 'o' ? 'o' : d.rt === 'v' ? 'v' : d.rt === 'h' ? 'h' : 'a', k: d.rk === 'j' ? 'j' : 'w' }; // 기본은 아파트(2026-11-30 사용자)·월세(2026-12-03 사용자: 대상 세입자 대부분이 월세)
 };
-/** 공공임대 접수 중 보기(2026-12-05): 집값 판 한 줄 [data-rm-p]을 누르면 판이 공고 목록(저장 안 함, 주소 ?pub=1, 집값 지도가 있는 화면 어디서나) */
+/** 공공임대 접수 중 보기(2026-12-05 판 한 줄, 2026-12-07 지도 '보기' 칩 [시세|재계약|공공임대]도): [data-rm-p]을 누르면 판이 공고 목록(저장 안 함, 주소 ?pub=1, 집값 지도가 있는 화면 어디서나) */
 export const pubOn = () => document.documentElement.dataset.pub === '1';
 const paint = () => {
   const m = rentMode();
@@ -27,7 +27,7 @@ const paint = () => {
   document.querySelectorAll<HTMLElement>('.v-rentmode .rm-vgrp[data-g="n"]').forEach((g) => { g.hidden = dd.rs === '1'; });
   document.querySelectorAll<HTMLElement>('.v-rentmode .rm-view').forEach((v) => {
     const lo = [...v.querySelectorAll<HTMLElement>('.lo-btn[aria-pressed="true"] span')].map((x) => x.textContent ?? '');
-    const on = [...(dd.rr === '1' && dd.rs !== '1' ? ['재계약'] : []), ...lo];
+    const on = [...(pubOn() ? ['공공임대'] : dd.rr === '1' && dd.rs !== '1' ? ['재계약'] : []), ...lo];
     const btn = v.querySelector<HTMLElement>('.rm-vbtn'), l = v.querySelector<HTMLElement>('.rm-vl');
     if (l) l.textContent = on.length ? `보기 · ${on[0]}${on.length > 1 ? ` 외 ${on.length - 1}` : ''}` : '보기'; // 칩 줄이 한 줄에 들어가게 짧게(전부는 메뉴·읽어 주는 이름에)
     btn?.classList.toggle('is-on', on.length > 0);
@@ -39,7 +39,7 @@ const paint = () => {
   // 지도 '재계약' 보기(2026-12-04): 전월세 화면에서만(저장 안 함). html[data-rr="1"]. 버튼 없는 화면으로 가면 끈다
   const h = document.documentElement.dataset;
   if (h.rr === '1' && !document.querySelector('[data-rm-r]')) delete h.rr;
-  document.querySelectorAll<HTMLButtonElement>('[data-rm-r]').forEach((b) => b.setAttribute('aria-pressed', String((h.rr === '1') === (b.dataset.rmR === '1'))));
+  document.querySelectorAll<HTMLButtonElement>('[data-rm-r]').forEach((b) => b.setAttribute('aria-pressed', String(!pubOn() && (h.rr === '1') === (b.dataset.rmR === '1'))));
   // 목록 정렬 칩 '거래 많은 순' ↔ '재계약 많은 순'
   document.querySelectorAll<HTMLButtonElement>('[data-vsort-v="n"]').forEach((b) => { b.dataset.l0 ??= b.textContent ?? ''; b.textContent = h.rr === '1' ? '재계약 많은 순' : b.dataset.l0; });
 };
@@ -141,7 +141,8 @@ export function initRentMode() {
     const r = (e.target as Element).closest<HTMLButtonElement>('[data-rm-r]');
     if (r) {
       const h = document.documentElement.dataset;
-      if ((h.rr === '1') === (r.dataset.rmR === '1')) return;
+      const wasPub = pubOn(); if (wasPub) setPub(false); // 공공임대 층에서 시세·재계약으로
+      if ((h.rr === '1') === (r.dataset.rmR === '1')) { if (wasPub) announce(h.rr === '1' ? '지도 숫자를 재계약하면 오른 폭으로 바꿨어요.' : '지도 숫자를 시세로 바꿨어요.'); return; }
       if (r.dataset.rmR === '1') { h.rr = '1'; delete h.rc; delete h.rs; } else delete h.rr;
       paint(); syncUrl(rentMode());
       document.dispatchEvent(new CustomEvent('rent:mode', { detail: rentMode() }));

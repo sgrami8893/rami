@@ -7,8 +7,10 @@ import Icon from '../Icon.astro';
 import FilterSheet from './FilterSheet.astro';
 import { HAS_HOUSE_UI as HAS_HOUSE } from '../../lib/rent.ts';
 import { HAS_SALE } from '../../lib/sale.ts';
+import { pubOpen } from '../../lib/pubrent.ts';
 interface Props { kind?: boolean; area?: boolean; cmp?: boolean | 'on'; class?: string }
 const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
+const PUB_NOW = pubOpen().length > 0;
 ---
 <div class={`v-rentmode flex flex-wrap gap-2 ${cls}`} hidden>
   <div class="v-seg" role="group" aria-label="집 종류" data-l="종류">
@@ -34,6 +36,8 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
           <div class="rm-vseg" role="group" aria-labelledby="rm-vn">
             <button type="button" data-rm-r="0" aria-pressed="true">시세</button>
             <button type="button" data-rm-r="1" aria-pressed="false">재계약</button>
+            {/* 공공임대 접수 중·곧 접수(2026-12-07 사용자 '언제든 쉽게 보였으면'): 지도 층 하나. 판 '공공임대' 줄과 같은 스위치(map/pubrent.ts) */}
+            {PUB_NOW && <button type="button" data-rm-p aria-pressed="false">공공임대</button>}
           </div>
           <small class="rm-vnote">재계약 = 같은 집 앞뒤 계약 오른 폭 · 최근 12개월</small>
         </div>

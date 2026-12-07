@@ -10,6 +10,7 @@ import { createMap, releaseMap, esc, placeLabels, meIcon, reduced } from './base
 import { netFail, toast } from '../ui/toast.ts';
 import { dv } from '../dv.ts';
 import type { HomeT, Trait, Chip } from '../../lib/home-traits.ts';
+import { clock } from '../../lib/clock.ts';
 import { getMyDong, setMyDong, type MyDong } from '../my-dong.ts';
 import { ICONS } from '../../lib/icons.ts';
 import { isOpenNow, hoursFromCol } from '../open-now.ts';
@@ -50,11 +51,12 @@ export function sentence(name: string, t: Trait, mode: Mode, labels: string[] = 
     lb: t.lb && `도서관까지 걸어서 ${b(`${t.lb}분`)}이에요.`,
     la: t.la && `코인빨래방까지 걸어서 ${b(`${t.la}분`)}이에요.`,
     gr: t.gr && `${esc(t.gr[0])}까지 ${mode === 'duo' ? '유모차로' : '걸어서'} ${t.gr[1]}분이에요.`,
-    ls: t.ls && `가까운 역 평일 막차가 ${b(`${Math.floor(t.ls / 60) % 24}:${String(t.ls % 60).padStart(2, '0')}`)}이에요.`,
+    // 집 앞 역 막차(2026-12-07 결정 2): 어느 역에서인지 + 두 방향(○○행·○○행), 시각은 '밤 12:49' 한 모양
+    ls: t.ls && `${esc(t.ls[1])}역 평일 막차가 ${b(clock(t.ls[0]))}(${esc(t.ls[2])}행)${t.ls[3] != null && t.ls[4] ? `·${b(clock(t.ls[3]))}(${esc(t.ls[4])}행)` : ''}이에요.`,
     yo: t.yo && `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`,
     ki: t.ki && `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`,
   };
-  const KIND: [RegExp, keyof Trait][] = [[/^역 /, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/^막차/, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
+  const KIND: [RegExp, keyof Trait][] = [[/^역 /, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/역 막차 /, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
   const first = labels.map((l) => KIND.find(([re]) => re.test(l))?.[1] ?? 'gr');
   const rest: (keyof Trait)[] = mode === 'solo' ? ['st', 'hb', 'lb', 'la', 'ls', 'yo', 'gr', 'pe', 'ki'] : ['pe', 'gr', 'st', 'hb', 'lb', 'ki', 'yo', 'la', 'ls'];
   const out = [...new Set([...first, ...rest])].map((k) => part[k]).filter((x): x is string => !!x).slice(0, 3);

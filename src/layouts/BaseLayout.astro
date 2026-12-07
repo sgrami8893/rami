@@ -192,7 +192,7 @@ const crumbLd = !hasCrumbLd && crumbs.length > 1 ? [{ '@context': 'https://schem
     {/* 하단 고정 바 자리: 화면 이동(soft-nav) 때 본문과 함께 바꾼다(목록→상세로 와도 길찾기 바가 나오게) */}
     <div id="v-bottom"><slot name="bottom" /></div>
     {/* 구조 v4(2026-12-01 사용자 폰 A안 선택): 폰은 모든 화면 맨 아래 메뉴 줄 4칸. 늘 같은 자리(시트를 올려도 그대로). PC는 왼쪽 세로 메뉴라 숨김.
-        목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). docs/screens/README.md */}
+        목록은 PC 세로 메뉴·시트 탭과 같은 liveTools + '담은 곳'(이 기기에 담은 것·가이드·글자 크기). 설계는 docs/blueprint.md */}
     <nav class="v-tab" aria-label="메뉴">
       {/* 첫 칸 '동네'(2026-12-02 사용자 '모바일은 메인 따로 없어' → A안): 누르면 첫 화면 '동네 알아 가기 지도'. 동네 찾기(/kok/)는 첫 화면 버튼으로 들어가고, 거기서도 이 칸이 켜진다 */}
       <a href="/" data-home-nav aria-current={isHomeOrDong ? 'page' : undefined}><Icon name="map-pin" size={22} /><span>동네</span></a>
