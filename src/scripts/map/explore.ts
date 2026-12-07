@@ -178,6 +178,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 칩 줄(설계도 3-3 '지도 위 칩 줄 한 모양'): PC는 지도 왼쪽 위, 폰은 지도 위 조작판(갈림길) 아래 한 줄. 아래 작은 글씨로 무엇의 숫자인지
   let lay: Lay = 'a';
   // 설계도 '칩 줄 한 모양'(kd-mseg): 흰 판 하나에 칩, 기준 글자는 같은 판 안 작게(따로 뜬 설명 상자 없음)
+  document.querySelectorAll('.kd-mseg.ex-lay').forEach((e) => e.remove()); // 혹시 남은 옛 줄이 있으면 먼저 치운다(줄은 늘 하나)
   const layBox = document.createElement('div');
   layBox.className = 'leaflet-control mv-seg kd-mseg ex-lay'; layBox.setAttribute('role', 'group'); layBox.setAttribute('aria-label', '지도에 띄울 숫자'); layBox.dataset.l = '보기';
   // 합친 동네 지도 칩 줄 A(설계도 0-2, 2026-12-07): 처음엔 묶음 한 줄, 묶음을 누르면 같은 줄이 '‹ 묶음 · 층'으로 바뀜(두 줄 안 씀).
@@ -413,6 +414,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     hover() {},
     resize() { place(); map.invalidateSize(); void draw(); },
     me(pt) { showMe(pt.lat, pt.lng); me?.remove(); me = L.marker([pt.lat, pt.lng], { icon: meIcon(L), keyboard: false, interactive: false, zIndexOffset: 4000 }).addTo(map); map.flyTo([pt.lat, pt.lng], 14, { animate: !reduced() }); },
-    destroy() { ac.abort(); ctl.remove(); card.remove(); wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
+    destroy() { ac.abort(); ctl.remove(); card.remove(); layBox.remove(); /* 칩 줄도 뗀다: PC에선 지도 왼쪽 위(지도는 화면끼리 같이 씀)에 있어 안 떼면 다른 화면에 남고, 돌아올 때마다 한 줄씩 쌓였다(2026-12-07 사용자 캡처) */ wrap.classList.remove('ex-map', 'ex-on-map'); releaseMap(map); },
   };
 }
