@@ -130,7 +130,7 @@ for (const size of SIZES) {
   await kindSwap(browser, size);
   for (const from of MENUS) for (const to of MENUS) {
     if (from === to) continue;
-    if (size.mobile && to.href === '/kok/') continue; // 폰 아래 메뉴엔 '동네 찾기' 칸이 없다(첫 화면 버튼으로 들어감)
+    if (to.href === '/kok/') continue; // 메뉴에 '동네 찾기' 칸이 없다(2026-12-07 A안: 동네 화면 탭 [둘러보기 | 조건으로 찾기]로 들어감). 동네 찾기에서 다른 메뉴로 가는 쪽은 그대로 본다
     for (const wait of [false, true]) await one(browser, size, from, to, wait);
   }
 }
