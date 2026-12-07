@@ -3969,7 +3969,8 @@ html:root:root:root:root:root:root:root body :is(#main, .map-pane) .kk-pick.is-n
 html:root:root:root:root:root:root:root body :is(#main, .map-pane) .kk-pick[aria-expanded="true"] { background: var(--color-brand-weak); }
 html:root:root:root:root:root:root:root body :is(#main, .map-pane) .kk-pick:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 /* 접힌 묶음: 원래 칩은 숨기고(눌림·주소는 원래 칩이 맡는다) 알약 하나만 */
-html:root:root:root:root:root:root:root body :is(#main, .map-pane) [data-pick] > :is(button, a):not(.kk-pick):not(.lc-back):not(.kk-cmore),
+html:root:root:root:root:root:root:root body :is(#main, .map-pane) [data-pick] > :is(button, a):not(.kk-pick):not(.lc-back):not(.kd-gback):not(.kk-cmore),
+html:root:root:root:root:root:root:root body .map-pane .kd-mseg[data-pick] > .kd-gname,
 html:root:root:root:root:root:root:root body #main .v-lchips[data-pick] > .lc-g { display: none; }
 html:root:root:root:root:root:root:root body .map-pane .mv-seg.kd-mseg.ap-seg[data-pick] { overflow: visible; }
 /* 작은 메뉴. 칩 묶음 안에 있어 옛 칩 규칙(#main … button)이 덮지 않게 :is(…, #kk-pm)으로 무게를 올린다 */
