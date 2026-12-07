@@ -46,7 +46,7 @@ const has = (k: string) => cards.some((r) => r.k === k);
   </ul>
   </div>
   {/* 자료 출처는 소개 페이지에 모음(2026-12-03 사용자 '면책 위험 아니면 다 옮겨'). 여기엔 어림·날짜 안내만 */}
-  {(walk || has('fest')) && <p class="kok-note kok-basis mt-2"><b>{walk ? '걸리는 시간은 어림한 값이에요' : '축제 날짜는 바뀔 수 있어요'}</b> {walk && (has('water') ? '동 가운데에서 직선거리로 어림한 걸리는 시간이에요(천은 가장 가까운 물가까지).' : '동 가운데에서 직선거리로 어림한 걸리는 시간이에요.')}{has('fest') && `${walk ? ' ' : ''}축제는 날짜가 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.`}</p>}
+  {(walk || has('fest')) && <details class="kok-basis mt-2"><summary>{walk ? '걸리는 시간은 어림한 값이에요' : '축제 날짜는 바뀔 수 있어요'}</summary><p class="kok-note">{walk && (has('water') ? '동 가운데에서 직선거리로 어림한 걸리는 시간이에요(천은 가장 가까운 물가까지).' : '동 가운데에서 직선거리로 어림한 걸리는 시간이에요.')}{has('fest') && `${walk ? ' ' : ''}축제는 날짜가 바뀔 수 있으니 가기 전에 공식 안내를 확인하세요.`}</p></details>}
   {FEEDBACK.enabled && <button type="button" class="dt-ask" data-fb-ask="wish" data-fb-text={`[${place} 둘러보기] 빠진 공원·산책길: `}>빠진 공원·산책길 알려 주기</button>}
 </section>
 )}
