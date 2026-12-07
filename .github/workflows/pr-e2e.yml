@@ -1,0 +1,79 @@
+# 사람처럼 눌러 보는 자동 검사(2026-12-07 사용자 '토대 주간': "오늘 새로 넣은 점검을 자동 검사로 만들어서, PR마다 저절로 돌게").
+# 화면 파일을 바꾼 PR마다 사이트를 빌드해 띄우고, 실제 브라우저(Playwright)로 전체 점검표의 자동 항목을 돌려요.
+#  - no-flash(A-11 깜빡임·말풍선), rush(A-12 급한 사람: 자료 늦추고 연타·왕복 뒤 남은 것 세기 + 핀 빈 시간 프레임 재기)
+#  - click-audit(A-13 폭 다섯 375·390·1024·1280·1440: 넘침·가림·누름 크기), chip-row(B-9), pick-press(고르는 알약 꾹 누르기)
+#  - pin-std(B-7), mode-match(C-5), bld-back, geo-leak(위치가 기기 밖으로 안 나가나)
+# 바탕 지도(네이버)는 키가 우리 주소에만 열려 있어 여기선 브이월드·OSM 예비로 떠요. 실제 네이버 바탕의 번쩍임은 집 PC 점검(A-11 손)에서 봐요.
+# 하나라도 빨간불이면 이 PR은 병합하지 않아요(red-merge-guard가 빨간 채 병합된 것을 이슈로 알려요). 찍은 화면은 Artifacts 'e2e-shots'에 남아요.
+name: 사람처럼 눌러 보기
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'functions/**'
+      - 'scripts/e2e/**'
+      - 'astro.config.mjs'
+      - 'package*.json'
+      - '.github/workflows/pr-e2e.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr-e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: 브라우저 준비
+        run: |
+          npm i -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+      - name: 빌드
+        run: npm run build
+      - name: 띄우기
+        run: |
+          npx astro preview --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 2; done
+      - name: 사람처럼 눌러 보기
+        env:
+          BASE: http://localhost:4321
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          fail=0
+          {
+            echo "## 사람처럼 눌러 보기"
+            echo ""
+            echo "| 검사 | 결과 | 걸린 시간 |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak click-audit; do
+            t0=$(date +%s)
+            if node "scripts/e2e/$s.mjs" > "e2e-$s.log" 2>&1; then r="✅ 통과"; else r="❌ 어긋남"; fail=1; fi
+            echo "| $s | $r | $(( $(date +%s) - t0 ))초 |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::group::$s ($r)"; tail -n 60 "e2e-$s.log"; echo "::endgroup::"
+          done
+          for s in rush no-flash chip-row pick-press pin-std mode-match bld-back geo-leak click-audit; do
+            if grep -qE "✗|문제|어긋난|못 찾음" "e2e-$s.log"; then
+              { echo ""; echo "<details><summary>$s 자세히</summary>"; echo ""; echo '```'; grep -E "✗|문제|어긋|못 찾|^ - " "e2e-$s.log" | head -40; echo '```'; echo "</details>"; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit $fail
+      - name: 찍은 화면 남기기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: |
+            out/
+            e2e-*.log
+          if-no-files-found: ignore
+          retention-days: 7
