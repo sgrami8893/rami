@@ -35,7 +35,7 @@ const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21
     {kid && (
       <details class="dkid" data-kid>
         <summary>아이가 있다면</summary>
-        {maps.kid && <button type="button" class="dmap kidmap" data-dmap="kid" aria-pressed="false"><span class="o">지도</span><span class="c">보는 중</span><span class="sr-only">: 아이가 있다면 지도에서 보기</span></button>}
+        {maps.kid && <button type="button" class="dmap kidmap" data-dmap="kid" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.1 4.6 9.9 2.5a2 2 0 0 0-1.8 0L3.6 4.7A1 1 0 0 0 3 5.6v13.8a1 1 0 0 0 1.4.9l3.7-1.9a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V3.6a1 1 0 0 0-1.4-.9l-3.7 1.9a2 2 0 0 1-1.8 0Z"/><path d="M15 5.8v15M9 2.8v15"/></svg><span class="o">지도</span><span class="c">보는 중</span><span class="sr-only">: 아이가 있다면 지도에서 보기</span></button>}
         {kid.cv && <p class="v">{kid.cv}</p>}
         {kid.cs && <p class="s">{kid.cs}{dcHref && <> · <a href={dcHref}>어린이집 지도 ›</a></>}</p>}
         {kid.kv && <p class="v kv">{kid.kv}</p>}
@@ -107,16 +107,16 @@ const clockOf: Record<string, string> = { am: '08:00', night: '23:30', sick: '21
   .dday-h { font-size: var(--text-body); font-weight: 800; color: var(--color-ink); margin-bottom: 10px; }
   .dday-n { margin-top: 8px; font-size: 12px; color: var(--color-ink-3); }
   .l { font-size: 13px; color: var(--color-ink-2); font-weight: 600; }
-  .v { font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); }
+  .v { font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); overflow-wrap: anywhere; }
   .s { font-size: 12px; color: var(--color-ink-3); }
-  .s2 { font-size: 13px; color: var(--color-ink); font-weight: 600; margin-top: 2px; }
+  .s2 { font-size: 13px; color: var(--color-ink); font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
   /* A */
   .dA { list-style: none; padding: 0; margin: 0; position: relative; }
-  .dA li { display: grid; grid-template-columns: 52px 14px 1fr auto; gap: 0 10px; padding: 7px 6px 7px 0; position: relative; border-radius: 12px; }
+  .dA li { display: grid; grid-template-columns: 52px 14px minmax(0, 1fr) auto; gap: 0 10px; padding: 7px 6px 7px 0; position: relative; border-radius: 12px; }
   /* 줄마다 '지도'(2026-12-04 시안 1): 누르면 지도에 그 자리, 고른 줄은 테두리 */
   .dmap { align-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid var(--color-brand-line); background: var(--color-card); color: var(--color-brand); font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .dmap .c, .dmap[hidden] { display: none; }
-  .kidmap { float: right; margin: 2px 0 6px 8px; padding: 0 12px; }
+  .kidmap { float: right; margin: 2px 0 6px 8px; }
   .dmap[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-card); }
   .dmap[aria-pressed='true'] .o { display: none; } .dmap[aria-pressed='true'] .c { display: inline; }
   .dmap:focus-visible { outline: 2px solid var(--color-brand-deep); outline-offset: 2px; }
