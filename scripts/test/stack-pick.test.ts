@@ -18,4 +18,7 @@ test('지도 파일에서 같은 자리 묶음은 목록으로 넘기지 않고 
   assert.ok(!/sendBld\(g\.items, false\)/.test(rent), 'rent.ts가 같은 자리 묶음을 다시 목록으로 보냄');
   const pub = readFileSync(new URL('../../src/scripts/map/pubrent.ts', import.meta.url), 'utf8');
   assert.ok(pub.includes('openStack('), 'pubrent.ts 같은 자리 단지 펼치기 없음');
+  const ap = readFileSync(new URL('../../src/scripts/map/apply.ts', import.meta.url), 'utf8');
+  assert.ok(ap.includes('openStack('), 'apply.ts 같은 자리 공고 펼치기 없음');
+  assert.ok(!/0\.0012 \* n/.test(ap), 'apply.ts가 같은 자리 핀을 다시 옆으로 벌림(실제와 다른 자리)');
 });
