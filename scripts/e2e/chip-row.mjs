@@ -12,7 +12,7 @@ const b = await chromium.launch();
 for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 390, height: 780 }]]) {
   const c = await b.newContext({ viewport: vp });
   const p = await c.newPage();
-  p.on('pageerror', (e) => bad.push(`${nm}: 화면 오류 ${e.message}`));
+  p.on('pageerror', (e) => { if (/dynamically imported module/.test(e.message)) return; bad.push(`${nm}: 화면 오류 ${e.message}`); }); // 화면을 떠나는 순간 받던 조각이 끊긴 것은 뺀다(떠난 화면의 일)
   await p.route(/naver|vworld|openstreetmap|pstatic/, (r) => r.abort()); // 바탕 지도 그림은 필요 없다
   await p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>astro-dev-toolbar{display:none!important}</style>'))); // dev 서버로 돌릴 때 도구 띠가 폰 메뉴를 가린다
   const rows = () => p.evaluate(() => {
