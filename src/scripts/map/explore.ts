@@ -19,6 +19,7 @@ import { kstNow } from '../../../scripts/lib/hours.ts';
 type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
+import { MAP_GROUPS, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
@@ -178,12 +179,34 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 설계도 '칩 줄 한 모양'(kd-mseg): 흰 판 하나에 칩, 기준 글자는 같은 판 안 작게(따로 뜬 설명 상자 없음)
   const layBox = document.createElement('div');
   layBox.className = 'leaflet-control mv-seg kd-mseg ex-lay'; layBox.setAttribute('role', 'group'); layBox.setAttribute('aria-label', '지도에 띄울 숫자'); layBox.dataset.l = '보기';
-  layBox.innerHTML = `${LAYS.map(([k, t]) => `<button type="button" data-lay="${k}" aria-pressed="${k === lay}">${t}</button>`).join('')}<span class="kd-mlegend"></span>`;
-  const layNote = layBox.querySelector<HTMLElement>('.kd-mlegend')!;
-  const paintLay = () => { layBox.querySelectorAll<HTMLButtonElement>('[data-lay]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lay === lay))); layNote.textContent = LAYS.find((x) => x[0] === lay)![2]; };
+  // 합친 동네 지도 칩 줄 A(설계도 0-2, 2026-12-07): 처음엔 묶음 한 줄, 묶음을 누르면 같은 줄이 '‹ 묶음 · 층'으로 바뀜(두 줄 안 씀).
+  // 장소 핀 층(약국 등)은 옛 주소로 가는 링크, 이름표 층은 이 자리에서 바뀌고 주소에 ?v= 로 남는다(새로고침·공유·뒤로 가기에서 그대로)
+  const v0 = new URLSearchParams(location.search).get('v');
+  if (v0 && LAYS.some((x) => x[0] === v0)) lay = v0 as Lay;
+  let grp: string = groupOfLay(lay)?.k ?? 'see';
+  const paintLay = () => {
+    const g = MAP_GROUPS.find((x) => x.k === grp)!;
+    const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}">${l.label}</a>`);
+    layBox.innerHTML = grp === 'see'
+      ? MAP_GROUPS.map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${x.label}</button>`; }).join('')
+      : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
+    layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
+    const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);
+    if (u.href !== location.href) history.replaceState(history.state, '', u);
+  };
   paintLay();
   L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
-  layBox.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLButtonElement>('[data-lay]'); if (!b || b.dataset.lay === lay) return; lay = b.dataset.lay as Lay; paintLay(); void draw(); }, { signal });
+  layBox.addEventListener('click', (e) => {
+    const gb = (e.target as Element).closest<HTMLButtonElement>('[data-grp]');
+    if (gb) { // 묶음 고르기: 그 묶음의 첫 이름표 층을 켠다. ‹ 는 '한눈에'로
+      const g = MAP_GROUPS.find((x) => x.k === gb.dataset.grp)!; const was = lay;
+      grp = g.k; lay = (g.layers.find((l) => l.lay)?.lay ?? 'a') as Lay; paintLay(); if (was !== lay) void draw();
+      (layBox.querySelector<HTMLElement>('[aria-pressed="true"]') ?? layBox.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); // 줄이 바뀌어도 초점이 사라지지 않게
+      return;
+    }
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-lay]'); if (!b || b.dataset.lay === lay) return; lay = b.dataset.lay as Lay; paintLay(); void draw();
+    layBox.querySelector<HTMLElement>(`[data-lay="${lay}"]`)?.focus({ preventScroll: true });
+  }, { signal });
   const place = () => {
     const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
     const host = slot ?? wrap;

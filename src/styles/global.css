@@ -1948,7 +1948,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .v-tab { display: none; }
 @media (max-width: 1023px) {
   :root { --tb: calc(58px + env(safe-area-inset-bottom)); }
-  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
+  .v-tab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: var(--tb); padding: 0 4px env(safe-area-inset-bottom);
     background: var(--color-card); box-shadow: 0 -1px 0 rgb(25 31 40 / .06); }
   .v-tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; font-size: calc(12px * min(var(--fs, 1), 1.15)); font-weight: 600; color: var(--color-ink-3); white-space: nowrap; }
   .v-tab a svg { color: var(--color-line-strong); }
@@ -3714,3 +3714,16 @@ html:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a svg { d
    PC는 다른 지도처럼 왼쪽 위, 폰은 갈림길 아래 한 줄(넘치면 옆으로 민다) */
 .ex-on-map .ex-ctl > .ex-lay { order: 9; }
 html:root:root:root body .map-pane .ex-on-map .ex-ctl > .mv-seg.kd-mseg.ex-lay { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+
+/* ===== 합친 동네 지도 칩 줄 A (설계도 0-2, 2026-12-07 사용자 승인) =====
+   처음엔 묶음 한 줄, 묶음을 누르면 같은 줄이 '‹ 묶음 · 층'으로. 첫 화면(.kd-mseg.ex-lay)은 링크 칩도 버튼 칩과 같은 모양,
+   옛 생활 지도(.v-lchips)는 ‹ 와 묶음 이름이 앞에 붙는다. 새 색·크기 없음 */
+html:root:root:root body .map-pane .mv-seg.kd-mseg > a {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; height: 36px; min-height: 36px; padding: 0 12px; border-radius: var(--radius-s);
+  color: var(--color-ink-2); font-size: var(--text-cap); font-weight: 600; line-height: 1; white-space: nowrap; text-decoration: none; }
+@media (hover: hover) { html:root:root:root body .map-pane .mv-seg.kd-mseg > a:hover { background: var(--color-bg); color: var(--color-ink); } }
+html:root:root:root body .map-pane .mv-seg.kd-mseg > a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gback,
+html:root:root:root body #main .v-lchips > a.lc-back { width: 36px; min-width: 36px; padding: 0; font-size: 20px; font-weight: 600; color: var(--color-ink-3); }
+html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gname,
+html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0 2px; margin-right: 4px; border-right: 1px solid var(--color-line); font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); line-height: 36px; white-space: nowrap; }
