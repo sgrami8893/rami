@@ -13,6 +13,8 @@ export const MAP_GROUPS: MapGroup[] = [
   { k: 'kid', label: '아이', layers: [{ k: 'childcare', label: '어린이집', tool: 'childcare' }] },
   { k: 'walk', label: '산책·운동', layers: [{ k: 'gr', label: '공원·천', lay: 'gr' }, { k: 'sports', label: '체육관', tool: 'sports' }] },
   { k: 'park', label: '주차·화장실', layers: [{ k: 'parking', label: '주차장', tool: 'parking' }, { k: 'toilet', label: '화장실', tool: 'toilet' }] },
+  // 소식(6단계): 동 화면에서만(이 동 새 계약 + '○○구 어디서나' 구 단위 소식). 첫 화면엔 아직 층이 없어 칩을 두지 않는다
+  { k: 'news', label: '소식', layers: [] },
 ];
 export const groupOfTool = (tool: string) => MAP_GROUPS.find((g) => g.layers.some((l) => l.tool === tool)) ?? null;
 export const groupOfLay = (lay: string) => MAP_GROUPS.find((g) => g.layers.some((l) => l.lay === lay)) ?? null;

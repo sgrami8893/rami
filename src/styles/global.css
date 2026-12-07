@@ -3762,3 +3762,6 @@ html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gback,
 html:root:root:root body #main .v-lchips > a.lc-back { width: 36px; min-width: 36px; padding: 0; font-size: 20px; font-weight: 600; color: var(--color-ink-3); }
 html:root:root:root body .map-pane .mv-seg.kd-mseg > .kd-gname,
 html:root:root:root body #main .v-lchips > .lc-g { flex: none; padding: 0 10px 0 2px; margin-right: 4px; border-right: 1px solid var(--color-line); font-size: var(--text-cap); font-weight: 800; color: var(--color-ink); line-height: 36px; white-space: nowrap; }
+
+/* 자리 없는 구 단위 소식 이름표('○○구 어디서나', 설계도 0-2 6단계): 같은 핀 틀에 테두리만 점선. 새 색 없음 */
+.tp.tp-any { border: 1.5px dashed var(--color-brand); box-shadow: none; background: var(--color-card); }

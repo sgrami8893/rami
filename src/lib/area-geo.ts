@@ -19,3 +19,11 @@ export async function emdOutlines(file: string) {
   const g = await emdFiles[`../data/geo/emd/${file}.json`]?.();
   return fc((g?.features ?? []).map((f) => ({ ...f, properties: { k: f.properties.k } })));
 }
+
+/** 시·군·구 이름표 자리(경계 자료의 l). 일반구(수원시 장안구 등)는 경계가 시 단위라 null */
+export async function sggCenter(sido: string, slug: string): Promise<[number, number] | null> {
+  const g = await Object.values(sggFile)[0]?.();
+  const f = g?.features.find((x) => x.properties.sido === sido && x.properties.slug === slug);
+  const l = f?.properties.l as [number, number] | undefined;
+  return l && l.length === 2 ? l : null;
+}
