@@ -18,7 +18,7 @@
   "radius:14px": 1
  },
  "src/components/kok/DongNewDeals.astro": {
-  "radius:14px": 2,
+  "radius:14px": 1,
   "radius:6px": 1
  },
  "src/components/kok/DongRenewTop.astro": {
@@ -142,7 +142,7 @@
   "color:#9a5a3e": 1,
   "color:#3f5452": 3,
   "radius:15px": 3,
-  "radius:4px": 17,
+  "radius:4px": 16,
   "radius:28px": 3,
   "radius:34px": 3,
   "color:#c2410c": 1,
