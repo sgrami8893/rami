@@ -64,14 +64,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const restyle = () => { for (const x of pins.values()) { const lf = x.m.getElement()?.querySelector('.kk-lf'); lf?.classList.toggle('is-on', x.p.id === sel); x.m.setZIndexOffset(x.p.id === sel ? 2000 : 0); } tidy(); };
   // 겹침: 목록 순서(마감 빠른 순)대로 자리를 주고, 겹치는 핀은 작은 잎 점으로. 고른 핀은 늘 펼친다
   const tidy = () => {
-    const boxes: DOMRect[] = [];
+    const boxes: DOMRect[] = [], cr = map.getContainer().getBoundingClientRect();
     const hit = (r: DOMRect) => boxes.some((b) => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4);
     const order = shown().sort((a, b) => Number(b.p.id === sel) - Number(a.p.id === sel));
     for (const x of order) x.m.getElement()?.querySelector('.kk-lf')?.classList.remove('is-dot');
     for (const x of order) {
       const lf = x.m.getElement()?.querySelector<HTMLElement>('.kk-lf'); if (!lf) continue;
       const r = lf.getBoundingClientRect(); if (!r.width) continue;
-      if (x.p.id !== sel && hit(r)) lf.classList.add('is-dot'); else boxes.push(r);
+      // 화면 옆으로 잘리는 핀도 점으로(폰에서 수도권 전체를 볼 때: 가장 멀리 본 지도에서도 핀 글자가 다 들어가지 않는다)
+      if (x.p.id !== sel && (hit(r) || r.right > cr.right - 4 || r.left < cr.left + 4)) { lf.classList.add('is-dot'); boxes.push(lf.getBoundingClientRect()); } else boxes.push(r);
     }
   };
   const draw = () => {
@@ -84,8 +85,10 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const pts = shown().map((x) => x.m.getLatLng());
     if (!pts.length) { map.setView([37.53, 126.98], 10, { animate: false }); return; }
     if (pts.length === 1) { map.setView(pts[0], 13, { animate: false }); return; }
-    map.fitBounds(L.latLngBounds(pts), LG.matches ? { paddingTopLeft: [60, 110], paddingBottomRight: [200, 60], maxZoom: 13, animate: false } : { paddingTopLeft: [12, 150], paddingBottomRight: [225, 120], maxZoom: 13, animate: false });
+    map.fitBounds(L.latLngBounds(pts), LG.matches ? { paddingTopLeft: [60, 110], paddingBottomRight: [200, 60], maxZoom: 13, animate: false } : { paddingTopLeft: [24, 150], paddingBottomRight: [60, 120], maxZoom: 13, animate: false });
   };
+  let touched = false;
+  for (const ev of ['pointerdown', 'wheel', 'keydown']) map.getContainer().addEventListener(ev, () => { touched = true; }, { signal, passive: true });
   draw(); fit();
   map.on('zoomend moveend resize', tidy);
 
@@ -103,7 +106,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   return {
     focus(_f: Focus) {},
     hover(key) { for (const x of pins.values()) x.m.getElement()?.querySelector('.kk-lf')?.classList.toggle('is-hov', !!key && x.it.id === key); },
-    resize() { map.invalidateSize(); tidy(); },
+    resize() { map.invalidateSize(); if (!touched) fit(); tidy(); }, // 손대기 전에는 지도 크기가 바뀔 때마다 모두 보이게 다시 맞춘다(폰 목록 → 지도)
     reveal() { fit(); tidy(); },
     // 목록 '지도'(줄 data-map-id = 공고 id) → 그 공고의 첫 핀으로 가서 카드
     select(key) {
