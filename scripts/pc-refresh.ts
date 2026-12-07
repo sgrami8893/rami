@@ -6,6 +6,7 @@
 //        무인민원발급기 CSV 2개(파일 이름에 '설치정보'·'발급제증명') → npm run update-data
 //        공중화장실 CSV(파일 이름에 '화장실', 시·도별 여러 개)        → npm run build-toilet
 //        전국CCTV표준데이터 CSV(파일 이름에 'CCTV', 시·도별 여러 개)   → npm run build-cctv
+//        건축HUB 건축물대장 표제부·총괄표제부 통째 파일(.zip/.txt, 달마다) → npm run build-bld-file (칸 수로 알아봄)
 //      처리한 파일은 .cache/inbox/done/ 으로 옮긴다.
 //   2) .cache/juso/ 에 주소정보 내비게이션용DB가 있으면 좌표 채우기: 무인발급기·주차장(geo-kiosks), 공중화장실(geo-toilets), 공공임대 단지(geo-pubrent)
 //   3) 전세대출 금리표를 주택도시기금 공식 페이지와 맞춰 보기(npm run fetch-loan)
@@ -53,6 +54,14 @@ if (cctv.length) {
   step('밤길 CCTV', ok);
   if (ok) moveDone(cctv);
 } else skipped.push(`밤길 CCTV: ${INBOX} 에 '…CCTV….csv'가 없어요(새로 받을 때만 필요)`);
+
+// 건물 정보(2026-12-07): 건축HUB '대용량 데이터 제공'의 건축물대장 표제부(+총괄표제부) zip/txt. 이름이 제각각이라 zip·txt는 모두 넘기고 칸 수로 가린다
+const bldFiles = readdirSync(INBOX).filter((n) => statSync(join(INBOX, n)).isFile() && /\.(zip|txt)$/i.test(n));
+if (bldFiles.length) {
+  const ok = run('build-bld-file', bldFiles.map((n) => join(INBOX, n)));
+  step('건물 정보(건축물대장 통째 파일)', ok);
+  if (ok) moveDone(bldFiles);
+} else skipped.push(`건물 정보: ${INBOX} 에 건축물대장 표제부 zip이 없어요(달마다 20일 뒤 새로 받기 — docs/data-sources.md '건물 정보')`);
 
 // 2) 좌표
 const hasJuso = existsSync(JUSO) && (readdirSync(JUSO, { recursive: true }) as string[]).some((n) => /\.txt$/i.test(n));

@@ -1,7 +1,7 @@
 // 매주 월요일 숫자(scripts/lib/weekly.ts): 주 경계(한국 날짜)와 한 줄 글
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastWeeks, kstStartIso, sumKok, report, delta, perDay } from '../lib/weekly.ts';
+import { lastWeeks, kstStartIso, sumKok, sumKokSteps, report, delta, perDay } from '../lib/weekly.ts';
 
 test('월요일 아침(한국)에 돌리면 지난주 월~일과 그 전 주를 고른다', () => {
   const t = Date.parse('2026-12-07T00:13:00Z'); // 12/7(월) 09:13 KST
@@ -15,6 +15,8 @@ test('동네 찾기 날짜별 개수를 주마다 더한다', () => {
   const days = [{ day: '2026-12-06', n: { open: 4, list: 2 } }, { day: '2026-11-30', n: { open: 1, list: 0 } }, { day: '2026-11-29', n: { open: 3, list: 1 } }, { day: '2026-12-07', n: { open: 9, list: 9 } }];
   assert.deepEqual(sumKok(days, { from: '2026-11-30', to: '2026-12-06' }), { open: 5, list: 2 });
   assert.deepEqual(sumKok(days, { from: '2026-11-23', to: '2026-11-29' }), { open: 3, list: 1 });
+  const st = sumKokSteps(days, { from: '2026-11-30', to: '2026-12-06' });
+  assert.equal(st.open, 5); assert.equal(st.list, 2); assert.equal(st.cand, 0);
 });
 
 test('한 줄 요약: 있는 숫자는 전주와 비교, 없는 건 연결 전 + 볼 곳 링크', () => {

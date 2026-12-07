@@ -1500,8 +1500,8 @@ svg .kd { fill: var(--kk-act, var(--color-brand)); stroke: none; }
 .kok-ex-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--color-card); font-size: var(--text-xs); font-weight: 700; color: var(--kk-act); }
 .kok-ex b { font-weight: 800; color: var(--color-ink); }
 .kok-ex strong { font-weight: 800; color: var(--kk-act); }
-#kok:not([data-step="pri"]) .kok-intro { display: none; }
-#kok [data-step="pri"] .v-h1 { margin-top: 10px; }
+#kok:not([data-step="to"]) .kok-intro { display: none; }
+#kok [data-step="to"] .v-h1, #kok [data-step="pri"] .v-h1 { margin-top: 10px; }
 /* 중요한 것(2026-12-02 A안): 두 칸 큰 단추, 누른 순서 번호 ①②③ */
 .kok-pri { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kok-pri button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 60px; padding: 8px 34px 8px 12px; border-radius: 14px; background: var(--color-bg); text-align: left; }
@@ -1939,7 +1939,7 @@ html .mv-lbl-wrap .kk-area.kk-tl:not(.is-bg):not(.is-muted):not(.kk-card) { bord
 .home-acts .home-map[hidden]{display:none}
 .home-acts .near-wrap>:not([data-near-btn]){order:2;flex:1 0 100%}
 
-/* ==== 구조 v4(2026-12-01 사용자 폰 A안 선택, 설계 docs/screens/README.md) ====
+/* ==== 구조 v4(2026-12-01 사용자 폰 A안 선택, 옛 설계 문서는 지움, 지금 설계는 docs/blueprint.md) ====
    폰(1023px 이하) 모든 화면:
    ① 맨 아래 메뉴 줄 4칸(.v-tab: 동네 · 전월세 · 생활 지도 · 담은 곳. 2026-12-02 첫 칸 동네 = 첫 화면 지도, /kok/에서도 켜짐). 늘 같은 자리, 시트·길찾기 바는 그 위에 앉는다(sheet.ts bb()).
    ② 위는 검색칸 하나: 지도 화면은 위치 줄 둥근 칸(로고 + 동네 + 찾기), 지도 없는 화면·동네 찾기·홈은 머리말이 '로고 + 찾기 칸'.
@@ -3474,7 +3474,7 @@ html[data-myrent="1"][data-kokd="1"] .mv-lbl-wrap .kk-area.kk-tl > b::before { c
    · 시세 핀·동 이름표·집값 칩(종류·조건·보기·필터)은 숨기고 접수 중 단지 잎 핀(.pr-lf, 건물 잎 핀과 같은 모양)만
    · 왼쪽 판은 공고 목록(.pub-panel)만 남긴다 ── */
 html[data-pub="1"] .leaflet-marker-pane > .mv-bpin-wrap, html[data-pub="1"] .leaflet-marker-pane > .mv-lbl-wrap { display: none !important; }
-html[data-pub="1"] .v-rentmode .v-seg, html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; }
+html[data-pub="1"] .v-rentmode .v-seg:not([data-l="보기"]), html[data-pub="1"] .v-rentmode .v-fbtn { display: none !important; } /* 보기 칸 [시세|재계약|공공임대]는 남겨 되돌아가기 쉽게 */
 html[data-pub="1"] #main > :not(.v-place):not(.v-rentmode):not(.pub-panel):not(script):not(style):not(.v-pill):not(.v-stools) { display: none !important; }
 button.pub-line { width: 100%; text-align: left; margin-top: 0; }
 .pub-panel .pr-back { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); font-weight: 700; color: var(--color-brand); }
@@ -3558,6 +3558,8 @@ button.pub-line { width: 100%; text-align: left; margin-top: 0; }
 .wf-rows dt { color: var(--color-ink-2, var(--color-ink-strong)); }
 .wf-rows dd { margin: 0; font-weight: 800; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .wf-src { margin: 8px 0 0; font-size: var(--text-xs); line-height: 1.55; color: var(--color-ink-3); }
+.wf-src a, .wf-go a { color: var(--kk-act, var(--color-brand)); font-weight: 700; }
+.wf-go { margin: 8px 0 0; font-size: var(--text-sm); }
 
 /* ── 생활 지도 PC(2026-12-04 사용자 '지도에서 바꿔도 되는 것들은 지도에서 바꾸는 게 편하지 않아? 약국 병원 이런 거', '스크롤 내릴 때 상단 영역 남아 있게')
    · 약국·병원·체육관·주차장·화장실 칩은 지도 위 맨 윗줄, 조건 칩(지금 여는 곳 등)은 그 아랫줄
