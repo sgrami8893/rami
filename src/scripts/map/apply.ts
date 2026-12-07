@@ -16,6 +16,7 @@ const WORD = { r: '임대', a: '청약' } as const;
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(ctx.canvas);
+  if (ctx.signal?.aborted) return { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} }; // 지도를 받는 사이 이미 떠났으면 그리지 않는다(shell.ts ctx.signal)
   const ac = new AbortController(), signal = ac.signal;
   const root = document.documentElement;
   const marks = L.layerGroup().addTo(map);
@@ -32,6 +33,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
   const Ctl = L.Control.extend({ onAdd: () => box });
   const ctl = new Ctl({ position: 'topleft' }).addTo(map);
+  // 다 뜨기 전에 떠나면(메뉴 연타) 칩 줄·핀을 바로 치운다: 이 화면 destroy는 다 뜬 뒤에만 불려서 '모두·임대·청약' 줄이 첫 화면에 남았다(2026-12-07 급한 사람 검사)
+  ctx.signal?.addEventListener('abort', () => { if (signal.aborted) return; ac.abort(); ctl.remove(); marks.remove(); }, { once: true });
 
   let items: ApItem[] = [];
   try { const r = await fetch(dv('/geo/apply.json'), { signal }); if (r.ok) items = ((await r.json()) as { items: ApItem[] }).items; } catch { /* 목록은 쪽에 있으니 지도만 빈 채로 */ }

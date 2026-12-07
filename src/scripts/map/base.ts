@@ -84,7 +84,7 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
     const still = reduced();
     pane.style.transition = ''; pane.style.opacity = '0';
     const z0 = map.getZoom(), t0 = performance.now();
-    let muts = 0, lastMut = t0, lastMove = t0, key = '', faded = false, done = false, wait = 1200;
+    let muts = 0, lastMut = t0, lastMove = t0, key = '', faded = false, done = false, wait = 1200, hardAt = 0;
     const mo = new MutationObserver(() => { muts++; lastMut = performance.now(); }); mo.observe(pane, { childList: true });
     const end = () => {
       if (done) return; done = true; clearInterval(iv); mo.disconnect(); holdOf(c).__hold = null;
@@ -113,10 +113,12 @@ export function holdPins(map: Leaflet.Map, later = false): (() => void) | null {
       // 단계가 바뀔 만큼 확대·축소되면 옛 핀 그림은 움직이는 동안 사라진다
       if (!faded && Math.abs(z - z0) > 0.3) { faded = true; if (!still) gp.style.transition = 'opacity .3s ease-out'; gp.style.opacity = '.45'; }
       const calm = now - lastMove > 140 && now - lastMut > 110;
-      if (calm && ((muts > 0 && pane.childElementCount > 0) || now - Math.max(t0, lastMove) > wait)) end();
+      // cut(ms): 다음 화면이 옛 핀을 쓰지 않으면(동네 찾기) 지도가 움직이는 중이어도 ms 뒤 치운다. 안 그러면 축소하는 1.7초 내내 옛 핀이 서울 위에 덩어리로 뭉쳐 있었다(2026-12-07 집 PC 점검, #453 탭)
+      if (hardAt && now > hardAt) end();
+      else if (calm && ((muts > 0 && pane.childElementCount > 0) || now - Math.max(t0, lastMove) > wait)) end();
       else if (now - t0 > 5000) end();
     }, 40);
-    holdOf(c).__hold = { end, more: () => { lastMut = performance.now(); wait = 1200 + (performance.now() - t0); }, cut: (ms) => { wait = Math.min(wait, ms); } };
+    holdOf(c).__hold = { end, more: () => { lastMut = performance.now(); wait = 1200 + (performance.now() - t0); }, cut: (ms) => { wait = Math.min(wait, ms); hardAt = performance.now() + ms; faded = true; } };
   };
   if (later) return put;
   put(); return null;
@@ -131,6 +133,9 @@ export async function createMap(canvas: HTMLElement) {
   const cfg = JSON.parse(canvas.dataset.cfg || '{}') as Cfg;
   const { default: L } = await import('leaflet');
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
+  // 캔버스 층(동 칠·경계선·생활 점)을 떼는 순간 이미 걸어 둔 다시 그리기가 돌면 Leaflet이 '_ctx.save' 오류를 낸다(2026-12-07 급한 사람 검사: 메뉴 연타·뒤로 연타). 뗀 뒤엔 그리지 않는다
+  const CP = L.Canvas.prototype as unknown as { _redraw: () => void; _ctx?: unknown; _map?: unknown; __kkSafe?: 1 };
+  if (!CP.__kkSafe) { CP.__kkSafe = 1; const r0 = CP._redraw; CP._redraw = function (this: typeof CP) { if (!this._ctx || !this._map) return; r0.call(this); }; }
   const area = L.latLngBounds(AREA);
   const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
     minZoom: 8, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 100,

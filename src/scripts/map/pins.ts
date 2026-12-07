@@ -3,6 +3,7 @@
 // 상세 화면(data-focus-id)은 그 핀을 크게 표시하고 그 자리로 맞춘다.
 import { dv } from '../dv.ts';
 import { netFail } from '../ui/toast.ts';
+import { areaAt, toolAreaHref } from './area-href.ts';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
@@ -10,7 +11,7 @@ import { ICONS } from '../../lib/icons.ts';
 import { arm } from './motion.ts';
 import { meHeld } from '../geo-hold.ts';
 import * as pin from './pin-card.ts';
-import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
+import { createMap, releaseMap, esc, LG, meIcon, placeLabels, reduced, inPoly, watchTouch, SYNC_Z, flashArea, flyNext } from './base.ts';
 import type { Ctx, Layer } from './shell.ts';
 import { initParkingChips, onFilters } from '../parking-chips.ts';
 import { isOpenAt, kstNow, type Hours } from '../../../scripts/lib/hours.ts';
@@ -41,6 +42,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const mc = import('leaflet').then(({ default: L0 }) => { (window as unknown as { L: typeof L0 }).L = L0; return import('leaflet.markercluster'); }); // 1.x는 전역 L에 붙는다
   const { L, map } = await createMap(canvas);
   await mc;
+  if (ctx.signal?.aborted) return { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} }; // 지도를 받는 사이 이미 떠났으면 그리지 않는다(shell.ts ctx.signal)
   // 핀 v3: 요금 구분 색(무료 초록 · 유료 잉크 · 혼합 청록 · 확인 필요 회색) + 핵심 글자. 고른 핀은 이름이 위에 붙는다
   // 콕콕 마커 v5(2026-11-30): 요금 구분 색 면 + 흰 'P' 배지 + 줄기 끝 살구 점이 자리를 콕. 고른 곳은 이름(작게)·요금(크게) 두 줄
   initParkingChips();
@@ -306,19 +308,14 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   watchTouch(map, () => { touched = true; });
   type FC2 = { features: { properties: Record<string, string>; geometry: GeoJSON.Geometry }[] };
   const getFc = (u: string) => fetch(dv(u)).then((r) => (r.ok ? (r.json() as Promise<FC2>) : null)).catch(() => { netFail(); return null; });
-  let sggFc: Promise<FC2 | null> | null = null;
   const emdFc = new Map<string, Promise<FC2 | null>>();
   // 이 시·군·구에 따로 화면이 있는 동(주차장이 여럿인 동만 있다): 위쪽 고르기 줄의 동 목록에서 읽는다
   const dongPage = (name: string) => document.querySelector<HTMLAnchorElement>(`#main [data-place] .v-pick[data-level="2"] [data-pop-grid] a[data-nm="${CSS.escape(name)}"]`);
   const sync = async (again = true) => {
     if (!touched || active || !isParking() || freeOnly() || meHeld()) return; // 내 위치로 옮긴 자리면 따라가지 않는다(geo-hold.ts)
-    sggFc ??= getFc('/geo/area/sgg.json');
-    const fc = await sggFc; if (!fc) return;
     const c = map.getCenter(), pt: [number, number] = [c.lng, c.lat];
-    const lv = syncLevel(map.getZoom()); // 전월세와 같은 단계 값(base.ts SYNC_Z)
-    const f = fc.features.find((x) => inPoly(pt, x.geometry))?.properties.f;
-    let href = `/${T}/`;
-    if (f && lv !== 'home') { const [sd, sg] = f.split('__'); href = lv === 'sido' ? `/${T}/${sd}/` : `/${T}/${sd}/${sg}/`; }
+    const { f, lv } = await areaAt(map); // 전월세와 같은 단계 값(base.ts SYNC_Z). 첫 화면 장소 층 링크와 같은 셈(area-href.ts)
+    let href = await toolAreaHref(map, T);
     // 동 단계: 같은 시·군·구 화면에 있으면 가운데 동 화면으로(따로 화면이 없는 동이면 시·군·구에 머문다)
     let wantDong = false;
     if (f && lv === 'dong' && location.pathname.startsWith(href)) {

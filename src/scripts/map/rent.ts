@@ -73,6 +73,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const bsrc = canvas.dataset.bsrc || '';
   let focus = (JSON.parse(canvas.dataset.focus || '{}') ?? {}) as Focus; // 비교 화면처럼 초점 없는 화면에서 오면 null
   const [{ L, map }, sgg] = await Promise.all([createMap(canvas), fetch(dv(`${src}sgg.json`)).then((r) => r.json() as Promise<SggFC | null>)]);
+  if (ctx.signal?.aborted) return { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} }; // 지도를 받는 사이 이미 떠났으면 그리지 않는다(shell.ts ctx.signal)
   if (!sgg) throw new Error('rent geo missing');
   const emd = new Map<string, Promise<{ features: Feat<DongP>[] } | null>>();
   const loadEmd = (file: string) => {

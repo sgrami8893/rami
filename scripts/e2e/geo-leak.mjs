@@ -34,12 +34,14 @@ for (const { path, size } of PAGES) {
   await btn.click().catch((e) => bad.push(`${size} ${path}: 누르기 실패 ${String(e).slice(0, 80)}`));
   await page.waitForTimeout(6000);
   const own = new URL(BASE).host;
+  const MENU = /^\/(rent\/|apply\/|my\/|kok\/)?$/;
   for (const r of seen) {
     const s = decodeURIComponent(r.url) + r.body;
     const hit = NEEDLES.find((n) => s.includes(n));
     if (hit) bad.push(`${size} ${path}: 요청에 좌표(${hit}) → ${r.url.slice(0, 140)}`);
     const u = new URL(r.url);
-    if (u.host === own && !STATIC.test(u.pathname) && r.type !== 'image' && r.type !== 'font' && r.type !== 'stylesheet') bad.push(`${size} ${path}: 우리 서버에 화면·API 요청 ${r.type} ${u.pathname}`);
+    // 메뉴 4칸 첫 화면 미리 받기(#452, soft-nav warm)는 위치와 무관한 고정 주소라 괜찮다. 위치로 고른 동·지역 화면을 받는지만 본다
+    if (u.host === own && !STATIC.test(u.pathname) && !MENU.test(u.pathname) && r.type !== 'image' && r.type !== 'font' && r.type !== 'stylesheet') bad.push(`${size} ${path}: 우리 서버에 화면·API 요청 ${r.type} ${u.pathname}`);
   }
   if (page.url() !== startUrl) bad.push(`${size} ${path}: 주소창이 바뀜 ${startUrl} → ${page.url()}`);
   const store = await page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage }, c: document.cookie }));

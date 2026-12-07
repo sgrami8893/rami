@@ -71,7 +71,7 @@ for (const mob of [false, true]) {
   // 핀 붙들기(PC): 칩 줄로 다른 층(약국)에 갈 때 핀이 하나도 안 보이는 순간이 0.2초를 넘지 않는다(map/base.ts holdPins)
   if (!mob) {
     await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForFunction(() => !!window.kkMap, null, { timeout: 30000 }); await p.waitForTimeout(WAIT);
-    const link = p.locator('#map-pane .kd-mseg a[href="/pharmacy/"]').first();
+    const link = p.locator('#map-pane .kd-mseg a[data-tool="pharmacy"]').first();
     if (!(await link.count())) bad.push('핀 붙들기: 첫 화면 칩 줄에 약국(아플 때) 링크가 없음(검사 못 함)');
     else {
       await p.evaluate(() => { const S = window.__pg = { gap: 0, last: performance.now(), on: true, n0: 0 };

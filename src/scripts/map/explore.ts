@@ -21,6 +21,7 @@ type Dg = [number, number, string, string | null, string | null, string, string 
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
 import { MAP_GROUPS, groupIcon, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
 import { funnel } from '../funnel.ts';
+import { toolAreaHref } from './area-href.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
@@ -78,6 +79,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 이름표 자료는 지도를 만들기 전에 받기 시작(첫 화면은 <link rel=preload>로 이미 받는 중)
   const idxP = loadIdx();
   const { L, map } = await createMap(ctx.canvas);
+  // 지도를 받는 사이 이미 다른 화면으로 옮겼으면 아무것도 그리지 않는다(아래 early는 이 뒤에야 붙어서 그 사이 떠난 것을 몰랐다: 메뉴 연타 → 이름표·판 두 벌)
+  if (ctx.signal?.aborted) return { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} };
   const ac = new AbortController();
   const { signal } = ac;
   const wrap = map.getContainer();
@@ -198,14 +201,22 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   let grp: string = groupOfLay(lay)?.k ?? 'see';
   const paintLay = () => {
     const g = MAP_GROUPS.find((x) => x.k === grp)!;
-    const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}">${l.label}</a>`);
+    const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}" data-tool="${l.tool}">${l.label}</a>`);
     layBox.innerHTML = grp === 'see'
-      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
+      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}" data-tool="${x.layers[0].tool}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
       : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
     layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
     const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);
     if (u.href !== location.href) history.replaceState(history.state, '', u);
+    void toolHrefs();
   };
+  // 장소 층 링크는 지금 지도 가운데 지역 화면으로 바로(수도권 전체를 거쳐 0.9초 뒤 한 번 더 바뀌지 않게, area-href.ts)
+  const toolHrefs = async () => {
+    const as = [...layBox.querySelectorAll<HTMLAnchorElement>('a[data-tool]')]; if (!as.length) return;
+    for (const a of as) { const h = await toolAreaHref(map, a.dataset.tool!); if (a.isConnected && a.getAttribute('href') !== h) a.setAttribute('href', h); }
+  };
+  const onToolMove = () => void toolHrefs();
+  map.on('moveend', onToolMove); signal.addEventListener('abort', () => map.off('moveend', onToolMove));
   paintLay();
   L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
   const evChip = funnel(); // 칩 줄을 써 본 횟수만(무엇을 골랐는지는 보내지 않음)

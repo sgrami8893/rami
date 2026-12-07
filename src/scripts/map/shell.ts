@@ -42,6 +42,8 @@ export type Ctx = {
   hovered(key: string | null): void;
   /** 이 이름으로 시작하는 카드가 열려 있으면 닫는다(전월세 종류를 바꿔 그 건물이 지도에서 빠질 때) */
   unpick?(prefix: string): void;
+  /** 이 화면을 떠나면(dnkk:unmount) 중단된다. 다 뜨기 전에 떠났으면 늦게 끝난 그리기를 하지 않는다(2026-12-07 메뉴 연타 핀 겹침) */
+  signal?: AbortSignal;
 };
 
 let inited = false;
@@ -134,6 +136,7 @@ function setup() {
   card?.querySelector('.mv-card-link')?.addEventListener('click', () => { closeSheet(true); });
 
   const ctx: Ctx = {
+    signal: ac.signal,
     pane, canvas,
     pick(p, kb) {
       // 2026-12-03 사용자: 마우스를 올릴 때는 목록을 움직이지 말고, 눌렀을 때만 그 줄로 스크롤
@@ -155,6 +158,7 @@ function setup() {
     },
   };
 
+  const gone: Layer = { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} };
   const ensure = () => (loading ??= (async () => {
     const kind = canvas.dataset.kind;
     const mod = kind === 'rent' ? await import('./rent.ts') : kind === 'explore' ? await import('./explore.ts') : kind === 'my' ? await import('./my.ts') : kind === 'apply' ? await import('./apply.ts') : await import('./pins.ts');
@@ -170,7 +174,11 @@ function setup() {
       }
     } catch { /* 저장소를 못 쓰면 잠그지 않음 */ }
     let l: Layer;
+    // 다 뜨기 전에 다른 화면으로 옮겼으면(teardown이 이미 돎) 이 화면은 그리지 않는다(ctx.signal).
+    // 안 그러면 늦게 끝난 옛 화면이 새 화면 위에 이름표·칩 줄·판을 한 벌 더 얹었다(2026-12-07 집 PC 점검: 첫 화면 로딩 중 메뉴 연타 → 판 두 벌·핀 3~4겹)
+    if (ac.signal.aborted) { unlock?.(); return gone; }
     try { l = await mod.mount(ctx); } catch (e) { unlock?.(); throw e; }
+    if (ac.signal.aborted) { unlock?.(); return gone; } // 옛 화면이 그린 것을 여기서 치우면(destroy) 같은 지도를 쓰는 새 화면 것까지 지워져 빈 지도가 됐다. 각 화면이 ctx.signal을 보고 스스로 그리지 않는다
     layer = l;
     // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.
     // 담은 곳(담은 것을 한눈에)·동네 찾기(수도권에서 고르는 화면)는 그 화면이 정한 자리를 쓴다

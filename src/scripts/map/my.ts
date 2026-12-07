@@ -14,9 +14,12 @@ import { loadMyIndex, readCand } from '../my-data.ts';
 
 export async function mount(ctx: Ctx): Promise<Layer> {
   const { L, map } = await createMap(ctx.canvas);
+  if (ctx.signal?.aborted) return { focus: () => {}, hover: () => {}, resize: () => {}, destroy: () => {} }; // 지도를 받는 사이 이미 떠났으면 그리지 않는다(shell.ts ctx.signal)
   const ac = new AbortController();
   const area = L.layerGroup().addTo(map);
   const marks = L.layerGroup().addTo(map);
+  // 다 뜨기 전에 떠나면(메뉴 연타) 그린 것을 바로 치운다: 이 화면 destroy는 다 뜬 뒤에만 불려서 늦게 온 핀이 다음 화면에 남았다(2026-12-07)
+  ctx.signal?.addEventListener('abort', () => { ac.abort(); area.remove(); marks.remove(); }, { once: true });
   const byKey = new Map<string, Leaflet.Marker>(); // 요소는 그때그때 getElement()로(층을 다시 붙이면 새 요소가 생긴다)
   const elOf = (k: string) => byKey.get(k)?.getElement() ?? null;
   const pts: [number, number][] = [];
