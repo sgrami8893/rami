@@ -5,11 +5,11 @@
 import { buildingRows, buildingFiles } from './rent-buildings.ts';
 import { dongCode, compareIndex } from './move.ts';
 import { stats, DONG_PAGES, type RentArea } from './rent.ts';
-import { HistAcc, KOK, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
+import { HistAcc, KOK, houseHistOf, type KokHist, type KokType } from '../../scripts/lib/kok-hist.ts';
 import { monthIndex } from '../../scripts/lib/rent-buildings.ts';
 import { SIDO, type SidoSlug } from '../../scripts/lib/regions.ts';
 
-type HouseHistFile = { v: 1; from: string; to: string; d: Record<string, KokHist> }; // 키 '시도|시군구|동'
+type HouseHistFile = { v: number; from: string; to: string; d: Record<string, KokHist> }; // 키 '시도|시군구|동'
 const houseFiles = Object.values(import.meta.glob<HouseHistFile>('../data/rent-house-hist.json', { eager: true, import: 'default' }));
 const T: KokType[] = ['v', 'o', 'a'];
 
@@ -44,7 +44,7 @@ export function kokIndex() {
   for (const h of houseFiles) for (const [k, hist] of Object.entries(h.d)) {
     const [sido, sgg, dong] = k.split('|');
     const c = dong ? dongCode(sido, sgg, dong) : null;
-    if (c) (d[c] ??= {}).h = hist;
+    if (c) (d[c] ??= {}).h = houseHistOf(h.v, hist);
   }
   if (to) { const y = Number(to.slice(0, 4)), m = Number(to.slice(5, 7)) - (KOK.MONTHS - 1); const yy = m <= 0 ? y - 1 : y, mm = m <= 0 ? m + 12 : m; from = `${yy}-${String(mm).padStart(2, '0')}`; }
   cache = { from, to, d };
