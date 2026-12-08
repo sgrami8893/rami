@@ -4129,6 +4129,6 @@ html:root:root:root:root:root:root body #main .v-lchips.kk-swrow { flex: none; d
   .map-pane .sw-leg[hidden] { display: none; }
   .map-pane .sw-leg > b { margin-bottom: 2px; font-size: var(--text-sm); font-weight: 700; color: var(--color-ink-3); }
   .map-pane .sw-leg > div { display: flex; align-items: center; gap: 8px; min-height: 30px; font-weight: 700; color: var(--color-ink-strong); }
-  .map-pane .sw-leg i { position: static; flex: none; width: 12px; height: 12px; transform: none; border-radius: 4px 1px 4px 1px; box-shadow: none; }
+  .map-pane .sw-leg i { position: static; flex: none; width: 12px; height: 12px; transform: none; border-radius: var(--radius-pill); box-shadow: none; }
   .map-pane .sw-leg small { margin-left: auto; padding-left: 12px; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
 }
