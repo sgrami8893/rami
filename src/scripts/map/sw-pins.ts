@@ -14,7 +14,7 @@ import { pinsOn, pinLabel, pinSvg, type PinK } from './switches.ts';
 type Row = [number, number, string, string, string, ...unknown[]];
 type Pt = { lat: number; lng: number; name: string; href: string; tag: string; id?: string; body?: string };
 const MAX = 160; // 한 종류가 한 화면에 그리는 핀 수 상한
-const FAR_OK: PinK[] = ['subway', 'apply']; // 드문 것: 구 단계(줌 12)부터 보인다
+const FAR_OK: PinK[] = ['subway']; // 드문 것: 구 단계(줌 12)부터 보인다
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const data = new Map<PinK, Promise<Pt[]>>();
@@ -53,6 +53,16 @@ type St = { map: Leaflet.Map; L: typeof Leaflet; layer: Leaflet.LayerGroup; cams
 let st: St | null = null;
 let ctxNow: Ctx | null = null;
 let seq = 0, fresh = false, hinted = '', was = '';
+// 왼쪽 판 '지도에 켠 것' 탭(sw-tabs.ts)이 읽는 것: 종류마다 지금 지도 안 곳(n = null 은 '확대하면 보여요')
+export type SwView = { n: number | null; items: { key: string; name: string; tag: string }[] };
+const view = new Map<PinK, SwView>();
+const ptOf = new Map<string, [PinK, Pt]>();
+export const swView = (t: PinK): SwView | null => view.get(t) ?? null;
+const tell = () => document.dispatchEvent(new CustomEvent('kk:sw-view'));
+/** 판 목록에서 고른 곳: 지도 밖이면 그 자리로 옮기고 카드를 연다 */
+export const openSwPin = (key: string, kb: boolean) => { const v = ptOf.get(key); if (!v || !st) return; const [t, p] = v;
+  if (!st.map.getBounds().pad(-0.1).contains([p.lat, p.lng])) st.map.panTo([p.lat, p.lng]);
+  open(t, p, kb); };
 
 const drop = (ks: Iterable<string>) => { if (!st) return; const s = st;
   for (const k of [...ks]) { const m = s.pins.get(k); if (!m) continue; s.pins.delete(k);
@@ -85,9 +95,9 @@ async function draw() {
   c.classList.toggle('kk-cctv', ts.includes('cctv'));
   c.classList.toggle('lo-far', ts.length > 1 && map.getZoom() < 16);
   if (ts.length < 2) legend(s, []);
-  if (!ts.length) { drop(s.pins.keys()); return; }
+  if (!ts.length) { drop(s.pins.keys()); if (view.size) { view.clear(); ptOf.clear(); tell(); } return; }
   const z = map.getZoom();
-  const can = (t: PinK) => z >= (FAR_OK.includes(t) ? SYNC_Z.sgg : SYNC_Z.dong);
+  const can = (t: PinK) => t === 'apply' || z >= (FAR_OK.includes(t) ? SYNC_Z.sgg : SYNC_Z.dong); // 임대·청약은 수가 적어 어느 확대 단계에서나 보인다(2026-12-08 사용자 "레벨 상관없이 보였으면")
   const hid = ts.filter((t) => !can(t));
   if (hid.length && hinted !== sig) { hinted = sig; const w = hid.length > 1 ? '켠 장소들' : pinLabel(hid[0]); toast(`조금 더 크게 확대하면 ${w}${josa(w, '이', '가')} 보여요`, { key: 'lo-zoom' }); }
   const b = map.getBounds().pad(0.1);
@@ -101,21 +111,25 @@ async function draw() {
       else L.circleMarker([p[0], p[1]], { renderer: s.dots, pane: 'lifePane', radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#8A4B5C', fillOpacity: 0.9, interactive: false }).addTo(s.cams); } } // design-ok: 옛 life-overlay.ts의 CCTV 점 색을 그대로 옮김
   const want = new Set<string>();
   const cnt: [PinK, number | null][] = [];
+  view.clear(); ptOf.clear();
   ts.forEach((t, i) => {
     let n = 0;
-    if (t === 'cctv') { cnt.push([t, can(t) ? cctv.filter((p) => b.contains([p[0], p[1]])).length : null]); return; }
+    if (t === 'cctv') { const c = can(t) ? cctv.filter((p) => b.contains([p[0], p[1]])).length : null; cnt.push([t, c]); view.set(t, { n: c, items: [] }); return; }
+    const items: SwView['items'] = [];
     for (const p of lists[i]) {
       if (!b.contains([p.lat, p.lng])) continue;
       if (++n > MAX) break;
       const k = `${t}|${p.id ?? p.href}|${p.lat},${p.lng}`;
-      want.add(k);
+      want.add(k); items.push({ key: k, name: p.name, tag: p.tag }); ptOf.set(k, [t, p]);
       if (s.pins.has(k)) continue;
       const m = L.marker([p.lat, p.lng], { pane: 'lifePane', icon: icon(L, t), keyboard: true, alt: `${pinLabel(t)} ${p.name}`, title: p.name }).addTo(s.layer);
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); open(t, p, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
       s.pins.set(k, m);
     }
     cnt.push([t, can(t) ? Math.min(n, MAX) : null]);
+    view.set(t, { n: can(t) ? Math.min(n, MAX) : null, items });
   });
+  tell();
   if (ts.length >= 2) legend(s, cnt);
   drop([...s.pins.keys()].filter((k) => !want.has(k)));
 }
@@ -148,4 +162,5 @@ export function attachSwPins(ctx: Ctx, L: typeof Leaflet, map: Leaflet.Map) {
     document.addEventListener('kk:sw', () => { hinted = ''; void draw(); });
     document.addEventListener('dnkk:swap', () => { clearTimeout(tm); tm = window.setTimeout(() => void draw(), 60); }); }
   void draw();
+  void import('./sw-tabs.ts').then((m) => m.initSwTabs());
 }

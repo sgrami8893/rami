@@ -61,6 +61,11 @@ for (const [nm, vp] of [['PC', { width: 1280, height: 800 }], ['폰', { width: 3
   await step('동 화면으로', () => p.goto(BASE + DONG, { waitUntil: 'domcontentloaded', timeout: 240000 }));
   await step('동 화면 → 첫 화면', () => menuGo(p, '/'));
   await step('더 보기 → 병원 핀', async () => { await sw('[data-sw-more]'); await p.locator('#kk-swm [data-sw-p="clinic"]').click({ timeout: 15000 }); await p.locator('#kk-swm [data-sw-close]').click({ timeout: 15000 }); });
+  // 왼쪽 판 '지도에 켠 것' 탭(설계도 0-3): 핀을 켜면 탭 줄이 생기고, 핀 칸을 골라도 지도 칩 줄은 그대로, 첫 칸으로 돌아오면 판이 다 돌아온다
+  const tabs = () => p.evaluate(() => ({ n: document.querySelectorAll('#main .sw-tabs button').length, off: document.querySelectorAll('#main .sw-off').length, list: !!document.querySelector('#main .sw-list:not([hidden])') }));
+  await step('판 탭: 병원 칸', async () => { const t = await tabs(); if (t.n < 2) throw new Error(`탭 줄이 없음(${t.n}칸)`); await p.evaluate(() => document.querySelector('#main .sw-tabs [data-sw-tab="clinic"]').click()); await p.waitForTimeout(300); const u = await tabs(); if (!u.list || !u.off) throw new Error('핀 칸을 골라도 목록으로 안 바뀜'); });
+  await step('판 탭: 첫 칸', async () => { await p.evaluate(() => document.querySelector('#main .sw-tabs [data-sw-tab=""]').click()); await p.waitForTimeout(300); const u = await tabs(); if (u.list || u.off) throw new Error(`첫 칸으로 와도 판이 안 돌아옴(숨긴 것 ${u.off})`); });
+  await step('병원 핀 끔 → 탭 줄 없음', async () => { await sw('[data-sw-p="clinic"]'); await p.waitForTimeout(400); const u = await tabs(); if (u.n) throw new Error('핀을 다 꺼도 탭 줄이 남음'); });
   await c.close();
 }
 await b.close();

@@ -39,25 +39,19 @@ for (const [dev, vp] of [['폰', { width: 375, height: 667 }], ['PC', { width: 1
   for (const d of DONGS) {
     await p.goto(BASE + encodeURI(d)); await p.waitForTimeout(3000);
     const name = decodeURI(d).split('/').filter(Boolean).pop();
-    const back = p.locator('.map-pane .kd-mseg .kd-gback').first();
-    if (await back.count()) { await back.click(); await p.waitForTimeout(600); }
-    const groups = await p.$$eval('.map-pane .kd-mseg > :is(button, a)', (es) => es.filter((e) => !e.classList.contains('kd-gback') && !e.classList.contains('kk-cmore') && e.tagName === 'BUTTON').map((e) => (e.textContent ?? '').trim()));
-    for (const g of groups) {
-      const gb = p.locator('.map-pane .kd-mseg > button').filter({ hasText: g }).first();
-      if (!(await gb.count())) { const bk = p.locator('.map-pane .kd-mseg .kd-gback').first(); if (await bk.count()) { await bk.click(); await p.waitForTimeout(500); } }
-      await p.locator('.map-pane .kd-mseg > button').filter({ hasText: g }).first().click({ timeout: 3000 }).catch(() => {});
+    // 동 화면 줄은 스위치 줄(2026-12-08): '이 동네에서 볼 것'은 '더 보기' 판 맨 위 묶음. 하나씩 켜 보며 화면 끝 잘림을 본다
+    const more = p.locator('.map-pane .kd-mseg [data-sw-more]').first();
+    const open = async () => { if (await p.locator('#kk-swm:popover-open').count()) return; await more.evaluate((e) => e.click()).catch(() => {}); await p.waitForTimeout(400); };
+    await open();
+    const groups = await p.$$eval('#kk-swm [data-sw-l]', (es) => es.map((e) => [e.dataset.swL, (e.querySelector('span')?.firstChild?.textContent ?? '').trim()]));
+    for (const [k, g] of groups) {
+      await open();
+      await p.locator(`#kk-swm [data-sw-l="${k}"]`).first().click({ timeout: 3000 }).catch(() => {});
       await p.waitForTimeout(1100);
       for (const o of await look(p, `${dev} ${name} ${g}`)) bad.push(o);
       console.log(`  ${dev} ${name} ${g}`);
-      const lays = await p.$$eval('.map-pane .kd-mseg button[aria-pressed]:not(.kd-gback):not(.kk-pick)', (es) => es.filter((e) => e.getAttribute('aria-pressed') !== 'true').map((e) => (e.textContent ?? '').trim()).filter(Boolean));
-      for (const l of lays.slice(0, 4)) {
-        const lb = p.locator('.map-pane .kd-mseg button[aria-pressed]').filter({ hasText: l }).first();
-        const ok = await lb.evaluate((e) => { e.click(); return true; }).catch(() => false); if (!ok) continue; // 접힌 알약 속 칩도 원래 칩을 누름(chip-pick)
-        await p.waitForTimeout(1100);
-        for (const o of await look(p, `${dev} ${name} ${g} › ${l}`)) bad.push(o);
-      }
-      const bk = p.locator('.map-pane .kd-mseg .kd-gback').first(); if (await bk.count()) { await bk.click().catch(() => {}); await p.waitForTimeout(500); }
     }
+    await open(); await p.locator('#kk-swm [data-sw-l="price"]').first().click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(500);
     // 폰: 넘치는 칩 줄을 손가락으로 밀면 실제로 밀리나(2026-12-07 사용자 "좌우 스크롤 안 됨", "손으로 끌기"). 터치 이벤트로 왼쪽으로 220px
     if (mob) {
       const at = await p.evaluate(() => { const r = [...document.querySelectorAll('.map-pane .kd-mseg')].find((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 4); if (!r) return null; r.scrollLeft = 0; const q = r.getBoundingClientRect(); return { y: Math.round(q.top + q.height / 2), x: Math.round(Math.min(q.right - 30, innerWidth - 40)) }; });
