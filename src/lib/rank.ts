@@ -4,11 +4,11 @@
 import { buildingRows } from './rent-buildings.ts';
 import { saleDeals } from './sale.ts';
 import { BASE_RATE, conversionRate } from '../../scripts/lib/rent-calc.ts';
-import { KOK, type KokHist } from '../../scripts/lib/kok-hist.ts';
+import { KOK, HOUSE_V, HOUSE_V1_DSTEP, type KokHist } from '../../scripts/lib/kok-hist.ts';
 import { bandIdx, monthOf } from './rank-core.ts';
 
 export const RANK_RATE = conversionRate(BASE_RATE);
-type HouseFile = { d: Record<string, KokHist> };
+type HouseFile = { v?: number; d: Record<string, KokHist> };
 const house = Object.values(import.meta.glob<HouseFile>('../data/rent-house-hist.json', { eager: true, import: 'default' }))[0];
 
 /** 띠 하나: [전세 보증금들, 월세 한 달 값들, 매매가들] (모두 오름차순, 만 원) */
@@ -41,11 +41,12 @@ export function rankFile(file: string): RankFile | null {
   for (const [dong, t, a, price] of saleDeals(file)) if (t >= 0 && t <= 2) band(dong, t, a)[2].push(price);
   // 원룸·다가구: 칸 가운데 값으로 어림(전세 1천만 칸, 월세 보증금 500만 × 월세 5만 칸)
   const pre = `${file.replace('__', '|')}|`;
+  const HDS = (house?.v ?? 1) >= HOUSE_V ? KOK.W_DSTEP : HOUSE_V1_DSTEP; // 원룸 파일 판에 맞는 보증금 칸 폭
   for (const [k, h] of Object.entries(house?.d ?? {})) {
     if (!k.startsWith(pre)) continue;
     const j: number[] = [], w: number[] = [];
     for (let i = 0; i < h.j.length; i += 2) for (let c = 0; c < h.j[i + 1]; c++) j.push(Math.max(0, h.j[i] * KOK.J_STEP - KOK.J_STEP / 2));
-    for (let i = 0; i < h.w.length; i += 3) for (let c = 0; c < h.w[i + 2]; c++) w.push(monthOf(Math.max(0, h.w[i] * KOK.W_DSTEP - KOK.W_DSTEP / 2), Math.max(1, h.w[i + 1] * KOK.W_MSTEP - 2), RANK_RATE));
+    for (let i = 0; i < h.w.length; i += 3) for (let c = 0; c < h.w[i + 2]; c++) w.push(monthOf(Math.max(0, h.w[i] * HDS - HDS / 2), Math.max(1, h.w[i + 1] * KOK.W_MSTEP - 2), RANK_RATE));
     (d[k.slice(pre.length)] ??= [0, 0, 0, 0])[3] = [j, w];
   }
   for (const x of Object.values(d)) {

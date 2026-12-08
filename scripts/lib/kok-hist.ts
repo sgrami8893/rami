@@ -2,8 +2,9 @@
 // 동마다·유형마다 최근 12개월 실거래를 금액 칸으로 세어 둔다 → 브라우저가 예산을 받으면 칸을 더해 '예산 안 거래 N건'을 바로 센다.
 // 칸 경계를 예산 단추(1천만 원 단위)와 맞춰서 단추로 고른 예산은 정확히 센다. 개별 거래·층·지번은 남기지 않는다(건수만).
 // 전세: 보증금 1천만 원 칸(b = 올림(보증금/1000), 최대 J_MAX = 20억 이상 한 칸)
-// 월세: 보증금 500만 원 칸 × 월세 5만 원 칸(최대 각각 W_DMAX·W_MMAX)
-export const KOK = { MONTHS: 12, J_STEP: 1000, J_MAX: 200, W_DSTEP: 500, W_DMAX: 60, W_MSTEP: 5, W_MMAX: 60 } as const;
+// 월세: 보증금 100만 원 칸 × 월세 5만 원 칸(최대 각각 W_DMAX·W_MMAX). 2026-12-09 사용자: 새 첫 화면에서 넣은 보증금(700만 등)을 그대로 세게 500만 → 100만 칸.
+// 원룸·다가구 파일(rent-house-hist.json)은 수집 때 세어 둔 것이라 v1은 500만 칸 그대로다 → houseW()가 읽을 때 100만 칸 번호로 바꾼다(다음 수집부터 v2 = 100만 칸)
+export const KOK = { MONTHS: 12, J_STEP: 1000, J_MAX: 200, W_DSTEP: 100, W_DMAX: 300, W_MSTEP: 5, W_MMAX: 60 } as const;
 /** 한 유형: j = [칸, 건수, 칸, 건수, …], w = [보증금 칸, 월세 칸, 건수, …] */
 export type KokHist = { j: number[]; w: number[] };
 export type KokType = 'v' | 'o' | 'a' | 'h';
@@ -29,6 +30,17 @@ export class HistAcc {
       w: [...this.w].sort((a, b) => a[0] - b[0]).flatMap(([k, c]) => [Math.floor(k / 1000), k % 1000, c]),
     };
   }
+}
+
+/** 원룸·다가구 파일 판: 1 = 보증금 500만 칸(옛), 2 = 100만 칸 */
+export const HOUSE_V = 2;
+export const HOUSE_V1_DSTEP = 500;
+/** 옛 판(v1) 파일의 월세 칸 번호를 지금 칸으로. 칸 위쪽 끝이 같아서 500만 단위 예산은 그대로 정확하고, 그 사이 금액은 적게 센다(다음 수집 전까지) */
+export function houseHistOf(v: number | undefined, h: KokHist): KokHist {
+  if ((v ?? 1) >= HOUSE_V) return h;
+  const k = HOUSE_V1_DSTEP / KOK.W_DSTEP, w = h.w.slice();
+  for (let i = 0; i < w.length; i += 3) w[i] *= k;
+  return { j: h.j, w };
 }
 
 /** 예산 안 건수와 전체 건수. 월세는 보증금·월세 둘 다 예산 안 */

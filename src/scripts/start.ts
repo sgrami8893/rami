@@ -7,22 +7,32 @@ import { countIn, KOK, type KokHist, type KokType } from '../../scripts/lib/kok-
 import { loadSubway, fromPlace, km, type Subway } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, type Bus } from './kok-transit.ts';
 import { naverLand, isPhoneUA } from '../lib/naver-land.ts';
+import { easy } from '../lib/money.ts';
+const won = (v: number) => easy(v);
 
 type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], unknown, unknown, [number, number] | null];
 type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Place = { n: string; ll: [number, number] };
-type Hit = { r: Row; min: number; mid: number | null; n: number };
+type Hit = { r: Row; min: number; mid: number | null; dep: number | null; n: number };
 
 const TN: Record<string, string> = { h: '원룸·다가구', v: '빌라', o: '오피스텔' };
-const TI: Record<string, number> = { v: 0, o: 1, h: 3 };
 const LAND_T: Record<string, number> = { v: 0, o: 1, h: 3 };
 const MIN_DEALS = 5, PAGE = 8, MOVE_COST = 100; // 이사비·수수료 어림(만 원)
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const getJSON = <T,>(u: string) => fetch(dv(u)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<T>; });
 const r5 = (v: number) => Math.max(10, Math.round(v / KOK.W_MSTEP) * KOK.W_MSTEP);
-/** 모아 둔 돈에서 이사비를 빼고, 계약 자료의 보증금 칸(500만 원)에 맞춰 내림 */
+/** 모아 둔 돈에서 이사비를 빼고, 계약 자료의 보증금 칸(100만 원)에 맞춰 내림 */
 export const depOf = (save: number) => Math.max(0, Math.floor((save - MOVE_COST) / KOK.W_DSTEP) * KOK.W_DSTEP);
+/** 내 돈 안 계약만 줄 세운 한가운데: [보증금, 월세](만 원, 칸 위쪽 끝 값이라 '쯤'). 계약이 없으면 null */
+export function midIn(h: KokHist | undefined, dep: number, mon: number): [number, number] | null {
+  if (!h) return null;
+  const ds: [number, number][] = [], ms: [number, number][] = []; let n = 0;
+  for (let i = 0; i < h.w.length; i += 3) { const d = h.w[i] * KOK.W_DSTEP, m = h.w[i + 1] * KOK.W_MSTEP, c = h.w[i + 2]; if (d <= dep && m <= mon) { ds.push([d, c]); ms.push([m, c]); n += c; } }
+  if (!n) return null;
+  const mid = (a: [number, number][]) => { a.sort((x, y) => x[0] - y[0]); let k = 0; for (const [v, c] of a) { k += c; if (k * 2 >= n) return v; } return a[a.length - 1][0]; };
+  return [mid(ds), mid(ms)];
+}
 const html = document.documentElement.dataset;
 
 function mount(root: HTMLElement) {
@@ -48,7 +58,7 @@ function mount(root: HTMLElement) {
     $<HTMLInputElement>('#st-mon').value = String(st.mon);
     $('[data-hint-pay]').textContent = st.pay > 0 ? `집에 쓰는 돈은 보통 월급의 4분의 1에서 3분의 1이에요. ${lo}만~${hi}만 원이라 ${hi}만 원으로 채워 뒀어요. 고쳐도 돼요.` : '';
     const dep = depOf(st.save);
-    $('[data-hint-save]').textContent = dep > 0 ? `이사비와 수수료로 ${MOVE_COST}만 원쯤 빼고, 보증금 ${dep.toLocaleString('ko-KR')}만 원까지인 계약을 볼게요. 계약 자료가 500만 원 단위예요.` : '보증금이 거의 없는 계약만 볼게요. 500만 원이 넘으면 볼 수 있는 방이 늘어요.';
+    $('[data-hint-save]').textContent = dep > 0 ? `이사비와 수수료로 ${MOVE_COST}만 원쯤 빼고, 보증금 ${dep.toLocaleString('ko-KR')}만 원까지인 계약을 볼게요.` : '보증금이 거의 없는 계약만 볼게요. 모아 둔 돈이 늘면 볼 수 있는 방이 늘어요.';
     press('[data-t]', (b) => b.dataset.t === st.t); press('[data-min]', (b) => Number(b.dataset.min) === st.min); press('[data-quick]', (b) => b.dataset.quick === (place?.n ?? st.to));
     $<HTMLInputElement>('#st-q').value = place?.n ?? $<HTMLInputElement>('#st-q').value;
   };
@@ -67,7 +77,8 @@ function mount(root: HTMLElement) {
       const [n] = countIn(hist?.d[r[0]]?.[st.t as KokType], 'w', dep, mon);
       if (n < MIN_DEALS) continue;
       const m = c(r[9]); if (m === null || m > min) continue;
-      out.push({ r, min: m, mid: r[5][TI[st.t]]?.[3] ?? null, n });
+      const mi = midIn(hist?.d[r[0]]?.[st.t as KokType], dep, mon);
+      out.push({ r, min: m, mid: mi?.[1] ?? null, dep: mi?.[0] ?? null, n });
     }
     return out.sort((a, b) => (a.mid ?? 1e9) - (b.mid ?? 1e9) || a.min - b.min);
   };
@@ -75,7 +86,7 @@ function mount(root: HTMLElement) {
   let hits: Hit[] = [];
   const toMap = () => {
     const on: Record<string, number> = {}, lab: Record<string, string> = {}, pts: Record<string, [number, number, string]> = {};
-    for (const h of hits) { on[h.r[0]] = h.n; lab[h.r[0]] = `${h.mid ?? '–'}만 · ${h.min}분`; }
+    for (const h of hits) { on[h.r[0]] = h.n; lab[h.r[0]] = `${h.dep === null ? '' : `${easy(h.dep)}/`}${h.mid ?? '–'}만 · ${h.min}분`; }
     for (const h of hits.slice(0, PAGE)) pts[h.r[0]] = [h.r[9]![0], h.r[9]![1], h.r[1]];
     html.kok = '1'; html.kokPick = '';
     const info = { lab, top: st.focus ? [st.focus] : [], dest: place ? { ll: place.ll, n: place.n } : null, pts };
@@ -94,15 +105,15 @@ function mount(root: HTMLElement) {
     $('.st-one-s').textContent = `${place!.n}까지 ${st.min}분 안이고, 지난 1년에 이 돈 안에서 ${TN[st.t]} 월세 계약이 ${MIN_DEALS}건 넘게 있던 동네예요.${hist?.to ? ` ${hist.to.replace('-', '년 ').replace(/^(\d+년 )0?/, '$1')}월까지.` : ''}`;
     const fh = hits.find((h) => h.r[0] === st.focus), land = $<HTMLAnchorElement>('[data-st-land]');
     land.hidden = !fh; if (fh) { land.href = landOf(fh); land.firstChild!.textContent = `${fh.r[1]} 방을 매물 앱에서 찾기`; }
-    $('[data-st-sort]').textContent = hits.length ? `월세 보통 값이 낮은 순서 · ${TN[st.t]}` : '';
-    $('.st-list').innerHTML = hits.slice(0, st.show).map((h) => `<li class="st-it${h.r[0] === st.focus ? ' is-on' : ''}"><button type="button" data-code="${h.r[0]}"><span class="st-it-h"><b>${esc(h.r[1])}</b><small>${esc(h.r[3])}</small><em>월세 ${h.mid ?? '–'}만 · ${h.min}분</em></span><span class="st-it-s">이 돈 안에서 계약 ${h.n}건</span></button></li>`).join('');
+    $('[data-st-sort]').textContent = hits.length ? `월세가 낮은 순서 · ${TN[st.t]} · 내 돈 안에서 된 계약만 봤어요` : '';
+    $('.st-list').innerHTML = hits.slice(0, st.show).map((h) => `<li class="st-it${h.r[0] === st.focus ? ' is-on' : ''}"><button type="button" data-code="${h.r[0]}"><span class="st-it-h"><b>${esc(h.r[1])}</b><small>${esc(h.r[3])}</small><em>${h.min}분</em></span><span class="st-it-s">보증금 ${h.dep === null ? '–' : won(h.dep)} · 월세 ${h.mid ?? '–'}만쯤</span><span class="st-it-s">내 돈 안에서 계약 ${h.n}건의 보통 값</span></button></li>`).join('');
     $<HTMLButtonElement>('[data-st-more]').hidden = hits.length <= st.show;
     // 조금 풀면 되는 곳: 한 가지만 풀었을 때 늘어나는 동네 수(조건은 바꾸지 않음)
     const base = new Set(hits.map((h) => h.r[0])), loose: string[] = [];
     const add = (label: string, list: Hit[]) => { const more = list.filter((h) => !base.has(h.r[0])); if (more.length) loose.push(`<li><b>${esc(label)}</b> ${more.length}곳이 더 있어요 <small>${more.slice(0, 3).map((h) => esc(h.r[1])).join(', ')}${more.length > 3 ? ' 등' : ''}</small></li>`); };
     add(`월세를 ${st.mon + 10}만 원으로 올리면`, find(dep, st.mon + 10, st.min));
     if (st.min < 60) add(`회사까지 ${st.min + 15}분으로 풀면`, find(dep, st.mon, st.min + 15));
-    add(`보증금을 ${(dep + KOK.W_DSTEP).toLocaleString('ko-KR')}만 원으로 올리면`, find(dep + KOK.W_DSTEP, st.mon, st.min));
+    const up = (Math.floor(dep / 500) + 1) * 500; add(`보증금을 ${up.toLocaleString('ko-KR')}만 원으로 올리면`, find(up, st.mon, st.min));
     $('.st-loose').hidden = !loose.length; $('.st-loose-l').innerHTML = loose.join('');
     toMap();
   };

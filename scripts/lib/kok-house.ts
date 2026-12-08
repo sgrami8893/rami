@@ -1,6 +1,6 @@
 import { lastMonths, type Deal } from './rent.ts';
 import { regionOfDeal } from './rent-lawd.ts';
-import { HistAcc, KOK } from './kok-hist.ts';
+import { HistAcc, KOK, HOUSE_V } from './kok-hist.ts';
 
 /** 원룸·다가구(건물 이력이 없음)는 수집 때 동별로 미리 센다 → src/data/rent-house-hist.json. 키 '시도|시군구|동' */
 export function houseHist(all: Deal[], { now = new Date() } = {}) {
@@ -13,5 +13,5 @@ export function houseHist(all: Deal[], { now = new Date() } = {}) {
     let a = acc.get(k); if (!a) { a = new HistAcc(); acc.set(k, a); }
     a.add(d.deposit, d.monthly);
   }
-  return { v: 1 as const, from, to, d: Object.fromEntries([...acc].map(([k, a]) => [k, a.out()])) };
+  return { v: HOUSE_V, from, to, d: Object.fromEntries([...acc].map(([k, a]) => [k, a.out()])) };
 }
