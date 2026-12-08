@@ -1,9 +1,8 @@
 ---
 // 생활 지도 안의 도구 칩(2026-12-01 사용자 '메뉴가 너무 많아질 수 있으니 묶을 수 있는 건 묶으면서').
 // 메뉴에는 '생활 지도' 한 칸, 그 안에서 주차장·발급기·약국·화장실을 칩으로 고른다. 지금 보는 시·도·시·군·구를 그대로 이어 간다.
-import Icon from '../Icon.astro';
 import { LIFE_TOOLS, TOOL_LABEL, toolHref, toolTables, type ToolKey } from '../../lib/map-tools.ts';
-import { groupOfTool, layHref, groupIcon } from '../../lib/map-groups.ts';
+import { groupOfTool, layHref } from '../../lib/map-groups.ts';
 interface Props { tool: string }
 const { tool } = Astro.props;
 const [, , sido, sg] = Astro.url.pathname.split('/');
@@ -17,8 +16,14 @@ const tabs = grp
   ? grp.layers.filter((l) => l.lay || ok(l.tool!)).map((l) => ({ k: l.tool ?? l.k, label: l.label, href: l.lay ? layHref(l.lay) : toolHref(l.tool as ToolKey, sido || null, sg || null)! }))
   : LIFE_TOOLS.filter((k) => k === tool && ok(k)).map((k) => ({ k, label: TOOL_LABEL[k], href: toolHref(k as ToolKey, sido || null, sg || null)! }));
 ---
-<nav class="v-lchips" aria-label={grp ? `${grp.label}에서 볼 것` : '지도에서 볼 것'} data-l="종류">
-  <a class="lc-back" href="/" aria-label="동네 지도에서 묶음 다시 고르기"><span aria-hidden="true">‹</span></a>
-  {grp && <b class="lc-g"><Fragment set:html={groupIcon(grp.k)} />{grp.label}</b>}
-  {tabs.map((t) => <a href={t.href} aria-current={tool === t.k ? 'page' : undefined}>{t.label}</a>)}
+{/* 합친 한 장 지도(설계도 0-3, 2026-12-08 사용자 'B 스위치 줄'): 장소 화면의 줄 맨 앞도 같은 스위치 줄(map/switches.ts가 채움). 이 화면의 장소(약국 등)는 켜진 칩으로 보이고, 끄면 동네 지도로.
+    검색 로봇이 따라갈 옛 링크(같은 묶음의 다른 장소 화면)는 보이지 않게 남긴다 */}
+<nav class="v-lchips kk-swrow" aria-label="지도에서 볼 것">
+  <span class="kk-sw" data-sw-host></span>
+  <span class="sr-only">{tabs.filter((t) => t.k !== tool).map((t) => <a href={t.href} tabindex="-1">{t.label}</a>)}</span>
 </nav>
+<script>
+  import { initSwitches } from '../../scripts/map/switches.ts';
+  import { onPage } from '../../scripts/soft-nav.ts';
+  onPage(() => initSwitches());
+</script>

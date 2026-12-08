@@ -65,10 +65,10 @@ let menuMem: string | null = null; // 내 위치에서 온 자리는 저장소 �
 // 메뉴(PC 왼쪽 세로 메뉴·폰 아래 메뉴)를 누르는 순간의 지도 자리를 적어 둔다. 새 화면 지도가 뜨면 위에서 이어 붙인다
 if (!(window as unknown as { __kkMenuView?: 1 }).__kkMenuView) { (window as unknown as { __kkMenuView?: 1 }).__kkMenuView = 1;
   // 2026-12-04 설계도 3-10 #10: 본문 링크(동 화면 '재계약·사면' 줄, 목록 줄 등)로 지도 화면끼리 옮길 때도 적는다(soft). 이건 새 화면이 같은 지역일 때만 이어 받는다
-  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-tools a[href], .v-tab a[href], #main a[href], .kd-mseg a[href], .v-lchips a[href]'); /* 지도 위 칩 줄(묶음·층 칩)로 옮길 때도 보던 자리를 이어 간다: 칩을 누를 때마다 지도가 수도권 전체로 튀며 번쩍였다(2026-12-07) */ const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
-    if (!a || !m || !m.getContainer().isConnected) return; const c = m.getCenter();
+  document.addEventListener('click', (e) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>('.v-logo[href], .v-tools a[href], .v-tab a[href], #main a[href], .kd-mseg a[href], .v-lchips a[href], .kk-swm a[href]'); /* 지도 위 칩 줄(묶음·층 칩)로 옮길 때도 보던 자리를 이어 간다: 칩을 누를 때마다 지도가 수도권 전체로 튀며 번쩍였다(2026-12-07) */ const m = (window as unknown as { kkMap?: { getCenter: () => { lat: number; lng: number }; getZoom: () => number; getContainer: () => HTMLElement } }).kkMap;
+    if (!a || !m || !m.getContainer().isConnected || !(m as unknown as { _loaded?: boolean })._loaded) return; /* 지도가 자리를 잡기 전에 누르면 적을 자리가 없다(2026-12-08 급한 사람 검사: 'Set map center and zoom first') */ const c = m.getCenter();
     const u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
-    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: u.pathname, soft: !a.closest('.v-tools, .v-tab, .kd-mseg, .v-lchips') });
+    const v = JSON.stringify({ lat: c.lat, lng: c.lng, z: m.getZoom(), t: Date.now(), to: u.pathname, soft: !a.closest('.v-logo, .v-tools, .v-tab, .kd-mseg, .v-lchips, .kk-sw, .kk-swm') });
     // 내 위치로 옮긴 자리면 기기 저장소에 남기지 않고 이 탭 메모리로만 넘긴다(geo-hold.ts)
     if (meHeld()) { menuMem = v; return; }
     try { sessionStorage.setItem(MENU_VIEW, v); } catch { /* 없음 */ } }, true); }
@@ -180,6 +180,8 @@ function setup() {
     try { l = await mod.mount(ctx); } catch (e) { unlock?.(); throw e; }
     if (ac.signal.aborted) { unlock?.(); return gone; } // 옛 화면이 그린 것을 여기서 치우면(destroy) 같은 지도를 쓰는 새 화면 것까지 지워져 빈 지도가 됐다. 각 화면이 ctx.signal을 보고 스스로 그리지 않는다
     layer = l;
+    // 스위치 줄에서 켠 장소 핀(설계도 0-3): 화면이 바뀌어도 같은 지도 위에 다시 얹는다. 담은 곳·동네 찾기엔 줄이 없어 얹지 않는다(pinsOn이 빈 목록)
+    if (kind !== 'my') void Promise.all([import('./sw-pins.ts'), import('./switches.ts'), import('leaflet')]).then(([p, s, lf]) => { const m = (window as unknown as { kkMap?: Leaflet.Map }).kkMap; if (ac.signal.aborted || !m || m.getContainer() !== canvas) return; s.initSwitches(); p.attachSwPins(ctx, lf.default as unknown as typeof Leaflet, m); });
     // 메뉴를 바꿔도 보던 지도 자리를 이어 간다(2026-12-03 사용자 '누를 때마다 지도 위치 맞출 수 있나'). 메뉴 누를 때 적어 둔 자리(30초 안)만.
     // 담은 곳(담은 것을 한눈에)·동네 찾기(수도권에서 고르는 화면)는 그 화면이 정한 자리를 쓴다
     try { const raw = menuMem ?? sessionStorage.getItem(MENU_VIEW); menuMem = null;

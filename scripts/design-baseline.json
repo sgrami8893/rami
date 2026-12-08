@@ -66,9 +66,6 @@
  "src/scripts/home-seen.ts": {
   "color:#dde1e6": 1
  },
- "src/scripts/map/life-overlay.ts": {
-  "color:#8a4b5c": 1
- },
  "src/scripts/map/outlines.ts": {
   "color:#f6b98a": 1
  },

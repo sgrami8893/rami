@@ -19,9 +19,8 @@ import { kstNow } from '../../../scripts/lib/hours.ts';
 type Sg = [number, number, string, string | null];
 type Dg = [number, number, string, string | null, string | null, string, string | null, HomeT | null, (Chip | null)?];
 /** 지도 위 칩 줄(2026-12-04 사용자 '추천으로': 이름표 A + 칩). 한 번에 한 층: 두드러진 점(기본) 또는 모든 동에 같은 숫자 하나 */
-import { MAP_GROUPS, groupIcon, TOOL_ROOT, groupOfLay, type MapLayer } from '../../lib/map-groups.ts';
+import { paintSwitches } from './switches.ts';
 import { funnel } from '../funnel.ts';
-import { toolAreaHref } from './area-href.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
@@ -204,41 +203,20 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 장소 핀 층(약국 등)은 옛 주소로 가는 링크, 이름표 층은 이 자리에서 바뀌고 주소에 ?v= 로 남는다(새로고침·공유·뒤로 가기에서 그대로)
   const v0 = new URLSearchParams(location.search).get('v');
   if (v0 && LAYS.some((x) => x[0] === v0)) lay = v0 as Lay;
-  let grp: string = groupOfLay(lay)?.k ?? 'see';
+  // 합친 한 장 지도(설계도 0-3, 2026-12-08 사용자 'B 스위치 줄'): 이 줄은 모든 지도 화면이 같이 쓰는 스위치 줄 [집값][지하철역][약국][임대·청약][+ 더 보기](switches.ts).
+  // 이름표 숫자(역까지·출근 시간·공원·천)는 '더 보기' 판에서 고르고, 고르면 이 자리에서 바뀐다(kk:lay). 주소엔 ?v= 로 남는다
   const paintLay = () => {
-    const g = MAP_GROUPS.find((x) => x.k === grp)!;
-    const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}" data-tool="${l.tool}">${l.label}</a>`);
-    layBox.innerHTML = grp === 'see'
-      ? MAP_GROUPS.filter((x) => x.layers.length && x.k !== 'see') /* '한눈에'는 칩 없이 기본 모습(2026-12-08 사용자 시안 C) */.map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}" data-tool="${x.layers[0].tool}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
-      : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
-    layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
+    layBox.innerHTML = `<span class="kk-sw" data-sw-host></span>${lay === 'a' ? '' : `<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`}`;
+    layBox.setAttribute('aria-label', '지도에서 볼 것');
     const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);
-    if (u.href !== location.href) history.replaceState(history.state, '', u);
-    void toolHrefs();
+    if (u.href !== location.href) { history.replaceState(history.state, '', u); void import('../soft-nav.ts').then((m) => m.noteUrl()); }
+    paintSwitches();
   };
-  // 장소 층 링크는 지금 지도 가운데 지역 화면으로 바로(수도권 전체를 거쳐 0.9초 뒤 한 번 더 바뀌지 않게, area-href.ts)
-  const toolHrefs = async () => {
-    const as = [...layBox.querySelectorAll<HTMLAnchorElement>('a[data-tool]')]; if (!as.length) return;
-    for (const a of as) { const h = await toolAreaHref(map, a.dataset.tool!); if (a.isConnected && a.getAttribute('href') !== h) a.setAttribute('href', h); }
-  };
-  const onToolMove = () => void toolHrefs();
-  map.on('moveend', onToolMove); signal.addEventListener('abort', () => map.off('moveend', onToolMove));
   paintLay();
   L.DomEvent.disableClickPropagation(layBox); L.DomEvent.disableScrollPropagation(layBox);
   const evChip = funnel(); // 칩 줄을 써 본 횟수만(무엇을 골랐는지는 보내지 않음)
-  layBox.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('button, a')) evChip('chip');
-    const gb = (e.target as Element).closest<HTMLButtonElement>('[data-grp]');
-    if (gb) { // 묶음 고르기: 그 묶음의 첫 이름표 층을 켠다. ‹ 는 '한눈에'로
-      const g = MAP_GROUPS.find((x) => x.k === gb.dataset.grp)!; const was = lay;
-      grp = g.k; lay = (g.layers.find((l) => l.lay)?.lay ?? 'a') as Lay; paintLay(); if (was !== lay) void draw();
-      layBox.scrollLeft = 0; if (layBox.parentElement) layBox.parentElement.scrollLeft = 0; // 폰: 줄이 바뀌면 맨 앞(‹)부터 보이게
-      (layBox.querySelector<HTMLElement>('[aria-pressed="true"]') ?? layBox.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true }); // 줄이 바뀌어도 초점이 사라지지 않게
-      return;
-    }
-    const b = (e.target as Element).closest<HTMLButtonElement>('[data-lay]'); if (!b || b.dataset.lay === lay) return; lay = b.dataset.lay as Lay; paintLay(); void draw();
-    layBox.querySelector<HTMLElement>(`[data-lay="${lay}"]`)?.focus({ preventScroll: true });
-  }, { signal });
+  layBox.addEventListener('click', (e) => { if ((e.target as Element).closest('button, a')) evChip('chip'); }, { signal });
+  document.addEventListener('kk:lay', (e) => { const v = (e as CustomEvent<string>).detail as Lay; if (!LAYS.some((x) => x[0] === v) || v === lay) return; lay = v; paintLay(); void draw(); layBox.scrollLeft = 0; }, { signal });
   const place = () => {
     const slot = pc() ? document.querySelector<HTMLElement>('#main .home-slot') : null;
     const host = slot ?? wrap;
