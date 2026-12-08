@@ -4,6 +4,7 @@
 // 3) 말풍선(ui/icon-tip.ts)은 붙을 요소가 사라졌거나 가려졌으면 뜨지 않고, 떠 있다가 요소가 사라지면 내려간다
 // 쓰는 법: npm run build && npm run preview(다른 창) → NODE_PATH=$(npm root -g) node scripts/e2e/no-flash.mjs  (BASE=주소 로 바꿀 수 있음)
 import { createRequire } from 'node:module';
+import { menuGo, atPath } from './nav.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
@@ -24,16 +25,16 @@ for (const mob of [false, true]) {
   const state = () => p.evaluate(() => ({ path: location.pathname, search: location.search, reload: !window.__nf, mapNew: !window.kkMap?.__nf, cur: document.querySelector('.v-tools a[aria-current], .v-tab a[aria-current]')?.getAttribute('href') ?? '',
     labels: document.querySelectorAll('#map-pane .ex-lbl').length, homeChips: [...document.querySelectorAll('#map-pane .ex-lay')].filter((e) => e.getBoundingClientRect().width > 0).length }));
   await mark();
-  const hrefs = await p.evaluate((nav) => [...document.querySelectorAll(`${nav} a[href]`)].map((a) => a.getAttribute('href')), nav);
+  const hrefs = ['/', '/rent/', '/apply/', '/my/']; // 집값 · 임대·청약은 스위치 줄·본문 링크로(nav.mjs)
   // 메뉴 한 바퀴 + 첫 화면으로 되돌아오기를 섞는다
   const walk = [...hrefs.filter((h) => h !== '/'), '/', ...hrefs.filter((h) => h !== '/').reverse(), '/'];
   for (const h of walk) {
-    await p.locator(`${nav} a[href="${h}"]`).first().click(); await p.waitForTimeout(WAIT);
+    await menuGo(p, h); await p.waitForTimeout(WAIT);
     const s = await state(); const tag = `${dev} 메뉴 → ${h}`;
-    if (s.path !== h) { bad.push(`${tag}: 주소가 ${s.path}`); continue; }
+    if (!atPath(s.path, h)) { bad.push(`${tag}: 주소가 ${s.path}`); continue; }
     if (s.reload) { bad.push(`${tag}: 페이지를 통째로 다시 읽음`); await mark(); continue; }
     if (s.mapNew) { bad.push(`${tag}: 지도를 새로 만듦`); await mark(); }
-    if (s.cur !== h) bad.push(`${tag}: 메뉴 '지금' 표시가 ${s.cur || '없음'}`);
+    if (s.cur !== (h === '/my/' ? '/my/' : '/')) bad.push(`${tag}: 메뉴 '지금' 표시가 ${s.cur || '없음'}`);
     if (h === '/' && !s.labels) bad.push(`${tag}: 첫 화면 지도에 이름표가 없음(빈 지도)`);
     if (h !== '/' && s.homeChips) bad.push(`${tag}: 첫 화면 칩 줄이 남아 있음`);
     if ((h === '/' || h === '/my/') && /[?&]t=/.test(s.search)) bad.push(`${tag}: 주소에 ${s.search} 가 붙음`);
@@ -68,11 +69,11 @@ for (const mob of [false, true]) {
       t = await tipOn(); if (t) bad.push(`말풍선: 버튼이 사라졌는데 (${t.x},${t.y})에 남음 — ${t.text}`);
     }
   }
-  // 핀 붙들기(PC): 칩 줄로 다른 층(약국)에 갈 때 핀이 하나도 안 보이는 순간이 0.2초를 넘지 않는다(map/base.ts holdPins)
+  // 핀 붙들기(PC): 스위치 줄로 집값을 켤 때 핀이 하나도 안 보이는 순간이 0.2초를 넘지 않는다(map/base.ts holdPins)
   if (!mob) {
     await p.goto(`${BASE}/`, { waitUntil: 'load' }); await p.waitForFunction(() => !!window.kkMap, null, { timeout: 30000 }); await p.waitForTimeout(WAIT);
-    const link = p.locator('#map-pane .kd-mseg a[data-tool="pharmacy"]').first();
-    if (!(await link.count())) bad.push('핀 붙들기: 첫 화면 칩 줄에 약국(아플 때) 링크가 없음(검사 못 함)');
+    const link = p.locator('#map-pane [data-sw-host] a[data-sw-n="rent"]').first();
+    if (!(await link.count())) bad.push('핀 붙들기: 첫 화면 스위치 줄에 집값 칩이 없음(검사 못 함)');
     else {
       await p.evaluate(() => { const S = window.__pg = { gap: 0, last: performance.now(), on: true, n0: 0 };
         const seen = () => { let n = 0; for (const q of ['.leaflet-marker-pane', '.kk-ghost']) { const pn = document.querySelector('#map-pane ' + q); if (!pn || +getComputedStyle(pn).opacity < 0.3) continue; for (const el of pn.children) if ((el.firstElementChild ?? el).getBoundingClientRect().width) n++; } return n; };
@@ -80,7 +81,7 @@ for (const mob of [false, true]) {
       await link.click(); await p.waitForTimeout(WAIT);
       const g = await p.evaluate(() => { const S = window.__pg; S.on = false; return S ? { gap: Math.round(S.gap), n0: S.n0 } : null; }).catch(() => null);
       if (!g) bad.push('핀 붙들기: 칩으로 옮기다 페이지를 통째로 다시 읽음');
-      else if (g.n0 && g.gap > 200) bad.push(`핀 붙들기: 첫 화면 → 약국에서 핀이 ${g.gap}ms 동안 하나도 안 보임`);
+      else if (g.n0 && g.gap > 200) bad.push(`핀 붙들기: 첫 화면 → 집값에서 핀이 ${g.gap}ms 동안 하나도 안 보임`);
     }
   }
   await ctx.close();

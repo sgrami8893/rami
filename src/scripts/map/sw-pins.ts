@@ -77,7 +77,7 @@ const open = (t: PinK, p: Pt, kb: boolean) => {
 async function draw() {
   if (!st) return;
   const s = st, { map, L } = s, my = ++seq;
-  if (!map.getContainer().isConnected) return;
+  if (!map.getContainer().isConnected || !(map as unknown as { _loaded?: boolean })._loaded) return; // 자리를 잡기 전(다 뜨기 전에 화면을 옮김)엔 그리지 않는다. 자리를 잡으면 moveend가 다시 부른다
   const ts = pinsOn();
   const sig = ts.join(','); if (sig !== was) { fresh = true; was = sig; }
   s.cams.clearLayers(); // CCTV 점만(캔버스 한 장). 장소 핀은 아래에서 바뀌는 것만 넣고 뺀다

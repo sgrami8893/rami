@@ -7,6 +7,7 @@
 //    바탕 지도 그림은 막아 두고(네이버 키는 우리 주소에서만) 핀·이름표만 봐요. 실제 바탕 번쩍임은 집 PC 점검에서 봐요.
 // 쓰는 법: npm run build && npx astro preview --port 4321(다른 창) → NODE_PATH=$(npm root -g) node scripts/e2e/rush.mjs  (BASE=주소, DELAY=자료 늦추기 ms)
 import { createRequire } from 'node:module';
+import { menuGo } from './nav.mjs';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
@@ -51,13 +52,13 @@ for (const [dev, vp] of [['PC', { width: 1440, height: 900 }], ['폰', { width: 
     if (slow) await p.route(/\/(geo|data)\/.*\.json/, async (r) => { await new Promise((s) => setTimeout(s, DELAY)); await r.continue().catch(() => {}); });
     return { c, p };
   };
-  const tap = (p, h) => p.locator(`${nav} a[href="${h}"]`).first().click({ timeout: 8000 });
+  const tap = (p, h) => menuGo(p, h);
 
   // ① 자료가 늦는 동안 메뉴 연타(첫 화면 → 집값 → 임대·청약 → 담은 곳 → 동네)
   {
     const { c, p } = await open(true);
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector(`${nav} a[href="/rent/"]`);
+    await p.waitForSelector(`${nav} a[href="/my/"]`);
     await p.waitForTimeout(400);
     for (const h of ['/rent/', '/apply/', '/my/', '/']) { await tap(p, h).catch(() => bad.push(`${dev} 연타: ${h} 메뉴를 못 누름`)); await p.waitForTimeout(150); }
     await p.waitForTimeout(DELAY * 2 + 4000);

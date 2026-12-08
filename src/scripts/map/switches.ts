@@ -69,7 +69,7 @@ type MapLike = { getCenter(): unknown; getZoom(): number; on(e: string, f: () =>
 const kkMap = () => (window as unknown as { kkMap?: MapLike }).kkMap ?? null;
 let hrefT = 0;
 const refreshHref = () => { clearTimeout(hrefT); hrefT = window.setTimeout(async () => {
-  const m = kkMap(); if (!m || !m.getContainer().isConnected) return;
+  const m = kkMap(); if (!m || !m.getContainer().isConnected || !(m as unknown as { _loaded?: boolean })._loaded) return;
   const { toolAreaHref } = await import('./area-href.ts');
   const h = await toolAreaHref(m as never, 'rent');
   if (h === rentHref) return; rentHref = h;
