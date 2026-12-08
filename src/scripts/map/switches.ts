@@ -49,7 +49,10 @@ const loc = () => (dongScreen() ? local : null);
 // ---- 상태 ----
 let on: PinK[] = [];
 let read = false;
-const readUrl = () => { if (read) return; read = true; on = [...new Set((new URLSearchParams(location.search).get('p') ?? '').split(',').filter(isPin))].slice(0, MAX_PINS); };
+// 처음 읽을 때 주소에 ?p= 가 없으면 이 쪽을 처음 받은 주소도 본다(집값 첫 화면처럼 화면이 뜨면서 주소를 다듬는 곳은 ?p= 가 먼저 지워진다)
+const firstP = () => { const q = new URLSearchParams(location.search).get('p'); if (q != null) return q;
+  try { const u = new URL((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.name ?? '', location.href); return u.pathname === location.pathname ? (u.searchParams.get('p') ?? '') : ''; } catch { return ''; } };
+const readUrl = () => { if (read) return; read = true; on = [...new Set(firstP().split(',').filter(isPin))].slice(0, MAX_PINS); };
 /** 이 화면이 스스로 보여 주는 장소(약국 화면의 약국, 임대·청약 화면의 공고). 핀 세 개에 같이 센다 */
 export const ownPin = (): PinK | null => { const s = location.pathname.split('/')[1] ?? ''; return isPin(s) && s !== 'subway' && s !== 'cctv' ? s : null; };
 /** 스위치 줄이 있는 화면(첫 화면 · 집값 · 장소 6종 · 임대·청약) */

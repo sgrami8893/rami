@@ -14,7 +14,7 @@ import { pinsOn, pinLabel, pinSvg, type PinK } from './switches.ts';
 type Row = [number, number, string, string, string, ...unknown[]];
 type Pt = { lat: number; lng: number; name: string; href: string; tag: string; id?: string; body?: string };
 const MAX = 160; // 한 종류가 한 화면에 그리는 핀 수 상한
-const FAR_OK: PinK[] = ['subway', 'apply']; // 드문 것: 구 단계(줌 12)부터 보인다
+const FAR_OK: PinK[] = ['subway']; // 드문 것: 구 단계(줌 12)부터 보인다
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const data = new Map<PinK, Promise<Pt[]>>();
@@ -97,7 +97,7 @@ async function draw() {
   if (ts.length < 2) legend(s, []);
   if (!ts.length) { drop(s.pins.keys()); if (view.size) { view.clear(); ptOf.clear(); tell(); } return; }
   const z = map.getZoom();
-  const can = (t: PinK) => z >= (FAR_OK.includes(t) ? SYNC_Z.sgg : SYNC_Z.dong);
+  const can = (t: PinK) => t === 'apply' || z >= (FAR_OK.includes(t) ? SYNC_Z.sgg : SYNC_Z.dong); // 임대·청약은 수가 적어 어느 확대 단계에서나 보인다(2026-12-08 사용자 "레벨 상관없이 보였으면")
   const hid = ts.filter((t) => !can(t));
   if (hid.length && hinted !== sig) { hinted = sig; const w = hid.length > 1 ? '켠 장소들' : pinLabel(hid[0]); toast(`조금 더 크게 확대하면 ${w}${josa(w, '이', '가')} 보여요`, { key: 'lo-zoom' }); }
   const b = map.getBounds().pad(0.1);
