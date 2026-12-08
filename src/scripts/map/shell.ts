@@ -223,14 +223,13 @@ function setup() {
     // 본문이 정한 처음 단(2026-11-30): 이사 준비는 펼침, 동네 비교는 반(지도에서 동네를 누르며 표를 봄)
     const want = document.querySelector<HTMLElement>('#main [data-sheet-start]')?.dataset.sheetStart;
     if (want === 'full' || want === 'half') return want;
-    if (new URLSearchParams(location.search).get('sian') === 'B' && document.documentElement.dataset.dong === '1') return 'full'; // 시안 B: 폰 동 화면은 글 먼저
     // 동네 찾기 '집 구경하기'(?home=1, 2026-12-02)는 목록 먼저(MapView 인라인과 같은 판정)
     if (canvas.dataset.kind === 'rent' && /[?&]home=1(&|$)/.test(location.search)) return 'full';
     if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };
-  // 시안 C(2026-12-08): 폰 동 화면은 지도 먼저 그대로 두고, 지도 아래쪽에 이 동 이름·한 줄·첫 숫자 카드(누르면 자세히)
-  if (new URLSearchParams(location.search).get('sian') === 'C' && document.documentElement.dataset.dong === '1' && !LG.matches) {
+  // 폰 동 화면(2026-12-08 사용자 시안 C): 지도 먼저 그대로 두고, 지도 아래쪽에 이 동 이름·한 줄·첫 숫자 카드(누르면 자세히). 5초 테스트에서 지도·가격만 보여 동네 소개인 줄 몰랐다
+  if (document.documentElement.dataset.dong === '1' && !LG.matches) {
     const pk = document.createElement('button'); pk.type = 'button'; pk.className = 'dk-peek';
     const fill = () => {
       const nm = document.querySelector('#main .kokd-name')?.textContent?.trim() ?? '', intro = document.querySelector('#main .kokd-intro')?.textContent?.trim() ?? '';

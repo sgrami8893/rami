@@ -430,7 +430,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const pad = { paddingTopLeft: L.point(24, 56), paddingBottomRight: L.point(48, 16) };
     // 수도권 첫 화면: 확대 단계는 범례·버튼 여백을 빼고 정하되, 가운데는 수도권 범위의 한가운데(여백 때문에 한쪽으로 밀리지 않게, 2026-11-27 사용자)
     if (level() === 'home') { map.setView(b.getCenter(), map.getBoundsZoom(b, false, pad.paddingTopLeft.add(pad.paddingBottomRight)), { animate }); return; }
-    map.fitBounds(b, level() === 'sido' ? { ...pad, animate } : document.documentElement.classList.contains('dk-peek-on') ? { paddingTopLeft: [24, 120], paddingBottomRight: [24, 190], animate } : { padding: [24, 24], animate }); // 시안 C: 위 칩 줄·아래 동 카드를 비켜 맞춤
+    map.fitBounds(b, level() === 'sido' ? { ...pad, animate } : document.documentElement.classList.contains('dk-peek-on') ? { paddingTopLeft: [24, 120], paddingBottomRight: [24, 190], animate } : { padding: [24, 24], animate }); // 폰 동 화면: 위 칩 줄·아래 동 카드를 비켜 맞춤
   };
 
   const drawSel = () => {
