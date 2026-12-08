@@ -2839,7 +2839,7 @@ html.home-cmp-on .kc-tip { z-index: 1600; }
 .kd-mlegend[hidden] { display: none; }
 .kd-mlegend b { margin-right: 4px; font-weight: 700; color: var(--color-ink); }
 html[data-kokd="1"] .kk-area.kk-tl > b::before { content: '전세 '; font-size: 12px; font-weight: 600; opacity: .85; }
-html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '; }
+/* 2026-12-08: 동 화면 '월세 ' 머리말 뺌(값이 '1억/월 56만'으로 스스로 읽힘) */
 
 /* 2 바닥글 두 줄 + 지도 출처는 지도 왼쪽 아래 작은 '자료 출처' */
 .v-foot .vf-note { font-size: var(--text-xs); color: var(--color-ink-3); }
@@ -4099,3 +4099,6 @@ html[data-sheet="full"] .dk-peek { display: none; }
 html.dk-peek-on:not([data-sheet="full"]) #sh-toggle { display: none; }
 html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172px; }
 @media (min-width: 1024px) { .dk-peek { display: none; } }
+/* 폰 집값 지도 기준 글자 한 줄(2026-12-08 5초 검사): '목록으로 보기' 바로 위(위쪽은 이름표를 가렸다), 누르지 않는 글 */
+.rp-key { position: absolute; z-index: 500; bottom: 66px; left: 50%; transform: translateX(-50%); white-space: nowrap; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-xs); color: var(--color-ink-2); pointer-events: none; }
+@media (min-width: 1024px) { .rp-key { display: none; } }

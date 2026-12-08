@@ -25,9 +25,9 @@ import { toolAreaHref } from './area-href.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
-  ['st', '역까지', '동 가운데서 걸어서'],
+  ['st', '역까지', '동네 한가운데에서 걸어서'],
   ['hub', '출근', '큰 직장 거리까지 대중교통 어림, 45분 안만'],
-  ['gr', '공원·천', '동 가운데서 걸어서'],
+  ['gr', '공원·천', '동네 한가운데에서 걸어서'],
 ];
 /** 칩 층 이름표 한 줄(값이 없으면 null → 이름표를 두지 않음) */
 const layLine = (c: Chip | null | undefined, k: Lay): string | null => {
