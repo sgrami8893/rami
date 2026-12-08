@@ -4166,3 +4166,20 @@ html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172
 /* 폰 집값 지도 기준 글자 한 줄(2026-12-08 5초 검사): '목록으로 보기' 바로 위(위쪽은 이름표를 가렸다), 누르지 않는 글 */
 .rp-key { position: absolute; z-index: 500; bottom: 66px; left: 12px; white-space: nowrap; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-xs); color: var(--color-ink-2); pointer-events: none; }
 @media (min-width: 1024px) { .rp-key { display: none; } }
+
+/* 왼쪽 판 '지도에 켠 것' 탭(sw-tabs.ts, 설계도 0-3): 이름 아래 탭 줄 + 핀 칸을 고르면 지금 지도 안 그곳 목록. 판의 나머지는 그동안 숨긴다(.sw-off) */
+#main .sw-tabs { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 12px 0 4px; }
+#main .sw-tabs .sw-tn { margin-left: 5px; font-size: var(--text-sm); font-weight: 700; color: var(--color-ink-3); }
+#main .sw-tabs [aria-pressed="true"] .sw-tn { color: var(--color-brand); }
+#main .sw-off { display: none !important; }
+#main .sw-list { margin-top: 8px; }
+#main .sw-list[hidden] { display: none; }
+#main .sw-list .sw-cap { margin: 0 2px 6px; font-size: var(--text-cap); font-weight: 700; color: var(--color-ink-2); }
+#main .sw-list .sw-none { margin: 10px 2px; font-size: var(--text-cap); line-height: 1.55; color: var(--color-ink-2); }
+#main .sw-list ul { margin: 0; padding: 0; list-style: none; }
+#main .sw-list li + li { border-top: 1px solid var(--color-line); }
+#main .sw-list .sw-li { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 9px 8px; border: 0; border-radius: var(--radius-m); background: none; text-align: left; cursor: pointer; }
+#main .sw-list .sw-li b { font-size: var(--text-body); font-weight: 700; color: var(--color-ink-strong); }
+#main .sw-list .sw-li small { font-size: var(--text-cap); color: var(--color-ink-2); }
+@media (hover: hover) { #main .sw-list .sw-li:hover { background: var(--color-bg); } }
+#main .sw-list .sw-li:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
