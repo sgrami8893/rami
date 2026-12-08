@@ -886,7 +886,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const show = !kokOn() && !kokd() && !rnOn() && !slOn() && !chgOn() && !matchMedia('(min-width: 1024px)').matches;
     if (!show) { k?.remove(); return; }
     if (!k) { k = document.createElement('p'); k.className = 'rp-key'; document.getElementById('map-pane')?.append(k); }
-    k.textContent = mode().k === 'j' ? '전세 보증금 · 최근 1년 실제 계약의 가운데 값' : '보증금/월세 · 최근 1년 실제 계약의 가운데 값';
+    k.textContent = mode().k === 'j' ? '전세 보증금 · 최근 1년 가운데 값' : '보증금/월세 · 최근 1년 가운데 값';
   };
   pKey();
   document.addEventListener('rent:mode', pKey, sig);

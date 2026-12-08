@@ -4100,5 +4100,5 @@ html.dk-peek-on:not([data-sheet="full"]) #sh-toggle { display: none; }
 html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172px; }
 @media (min-width: 1024px) { .dk-peek { display: none; } }
 /* 폰 집값 지도 기준 글자 한 줄(2026-12-08 5초 검사): '목록으로 보기' 바로 위(위쪽은 이름표를 가렸다), 누르지 않는 글 */
-.rp-key { position: absolute; z-index: 500; bottom: 66px; left: 50%; transform: translateX(-50%); white-space: nowrap; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-xs); color: var(--color-ink-2); pointer-events: none; }
+.rp-key { position: absolute; z-index: 500; bottom: 66px; left: 12px; white-space: nowrap; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-xs); color: var(--color-ink-2); pointer-events: none; }
 @media (min-width: 1024px) { .rp-key { display: none; } }
