@@ -4082,6 +4082,7 @@ html:root:root:root:root:root:root:root body .kk-sw > .kk-swc .kk-swck { display
 html:root:root:root:root:root:root:root body .kk-sw > .kk-swc:is([aria-pressed="true"], [aria-current]) { padding: 0 13px 0 10px; border-color: var(--color-brand); background: var(--color-pin-body); color: var(--color-brand-deep); }
 html:root:root:root:root:root:root:root body .kk-sw > .kk-swc:is([aria-pressed="true"], [aria-current]) .kk-swck { display: block; }
 html:root:root:root:root:root:root:root body .kk-sw > .kk-swmore { color: var(--color-ink-2); }
+html:root:root:root:root:root:root:root body .kk-sw > .kk-swc .kk-swn { font-size: var(--text-sm); font-weight: 700; color: var(--color-brand); } /* 임대·청약 접수 중 건수 */
 html:root:root:root:root:root:root:root body .kk-sw > .kk-swmore[aria-expanded="true"] { background: var(--color-brand-weak); border-color: var(--color-brand-soft); }
 @media (hover: hover) { html:root:root:root:root:root:root:root body .kk-sw > .kk-swc:not([aria-pressed="true"]):not([aria-current]):hover { background: var(--color-brand-weak); color: var(--color-ink); } }
 html:root:root:root:root:root:root:root body .kk-sw > .kk-swc:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }

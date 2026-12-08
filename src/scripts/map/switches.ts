@@ -30,7 +30,16 @@ export const NUMS: { k: NumK; label: string; note: string }[] = [
   { k: 'gr', label: '공원·천', note: '걸어서 닿는 공원과 물길' },
 ];
 /** 줄에 늘 꺼내 두는 핀(나머지는 '더 보기' 안. 켜면 줄에도 보인다) */
-const ROW: PinK[] = ['subway', 'pharmacy', 'apply'];
+const ROW: PinK[] = ['apply', 'subway', 'pharmacy'];
+// 임대·청약 칩은 집값 바로 옆에 접수 중 공고 수와 함께(2026-12-08 사용자 "임대청약은 찾기 힘든데" → 시안 'A 칩을 앞으로 + 건수').
+// 누르면 집값처럼 공고 목록 화면(/apply/)으로 간다. 다른 화면 위에 핀만 얹는 것은 '더 보기' 판에서.
+let applyN = 0;
+try { applyN = Number(sessionStorage.getItem('dnkk:apln') ?? 0) || 0; } catch { /* 없이 */ }
+let applyAsked = false;
+const askApplyN = () => { if (applyAsked) return; applyAsked = true;
+  void import('../dv.ts').then(({ dv }) => fetch(dv('/geo/apply.json'))).then((r) => (r.ok ? r.json() : null)).then((j: { items?: unknown[] } | null) => {
+    const n = j?.items?.length ?? 0; if (n === applyN) return; applyN = n; try { sessionStorage.setItem('dnkk:apln', String(n)); } catch { /* 없이 */ } paintSwitches(); }).catch(() => { applyAsked = false; }); };
+const applyCnt = () => (applyN ? ` <span class="kk-swn">${applyN}<span class="sr-only">건 접수 중</span></span>` : '');
 export const MAX_PINS = 3;
 const isPin = (k: string): k is PinK => PINS.some((p) => p.k === k);
 export const pinLabel = (k: PinK) => PINS.find((p) => p.k === k)!.label;
@@ -90,8 +99,9 @@ const refreshHref = () => { clearTimeout(hrefT); hrefT = window.setTimeout(async
 
 // ---- 줄 그리기 ----
 const chipPin = (k: PinK, own: PinK | null, set: PinK[]) => (k === own
-  ? `<a class="kk-swc" data-sw-p="${k}" href="/" aria-current="true" aria-label="${pinLabel(k)} 끄기">${CHECK}${pinLabel(k)}</a>`
-  : `<button type="button" class="kk-swc" data-sw-p="${k}" aria-pressed="${set.includes(k)}">${CHECK}${pinLabel(k)}</button>`);
+  ? `<a class="kk-swc" data-sw-p="${k}" href="/" aria-current="true" aria-label="${pinLabel(k)} 끄기">${CHECK}${pinLabel(k)}${k === 'apply' ? applyCnt() : ''}</a>`
+  : k === 'apply' && !set.includes(k) ? `<a class="kk-swc" data-sw-p="apply" href="/apply/">${CHECK}${pinLabel(k)}${applyCnt()}</a>`
+  : `<button type="button" class="kk-swc" data-sw-p="${k}" aria-pressed="${set.includes(k)}">${CHECK}${pinLabel(k)}${k === 'apply' ? applyCnt() : ''}</button>`);
 const rowHtml = () => {
   const n = numOn(), own = ownPin(), set = pinsOn();
   const rent = n === 'rent' || n === 'renew';
@@ -107,7 +117,7 @@ const rowHtml = () => {
 };
 /** 화면의 스위치 줄 칸을 지금 상태로 다시 그린다. 글자가 같으면 건드리지 않는다(누르는 도중 칩이 바뀌지 않게) */
 export function paintSwitches() {
-  readUrl();
+  readUrl(); askApplyN();
   const html = rowHtml();
   document.querySelectorAll<HTMLElement>('[data-sw-host]').forEach((h) => {
     if (h.dataset.sig === html) return;
