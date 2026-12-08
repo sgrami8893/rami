@@ -2360,7 +2360,8 @@ html .map-pane .leaflet-control-attribution a { color: inherit; text-decoration:
 .map-pane .mv-t:focus-visible, .map-pane .mv-seg button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 .map-pane .mv-t.is-busy svg { animation: kk-spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .map-pane .mv-t.is-busy svg { animation: none; } }
-.map-pane .mv-t-sky { display: none !important; } /* PC는 위 '지도|항공' */
+/* 2026-12-08 사용자 '우측 빈 곳도 잘 활용': PC도 '항공'을 오른쪽 아래 단추 묶음 안 한 칸으로(위 '지도 | 항공' 판은 숨김). 스위치 줄이 지도 끝까지 쓴다 */
+.map-pane .leaflet-top.leaflet-right .mv-seg:not(.kd-mseg) { display: none; }
 .map-pane .mv-seg { display: flex; gap: 2px; }
 .map-pane .mv-seg button { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
 .map-pane .mv-seg button svg { color: var(--mt-ic); }
@@ -3699,7 +3700,7 @@ html:root:root:root body .kd-mlegend b { display: none; }
   html.app-split:root:root:root body #main .v-rentmode,
   html.app-split:root:root:root body #main .v-filters > .v-mapf,
   html.app-split:root:root:root body #main > .v-lchips {
-    position: fixed; z-index: 900; top: 16px; left: 480px; right: 176px; max-width: none; width: auto; margin: 0; padding: 0 0 10px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
+    position: fixed; z-index: 900; top: 16px; left: 480px; right: 16px; max-width: none; width: auto; margin: 0; padding: 0 0 10px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;
     overflow-x: auto; scrollbar-width: none; background: none; box-shadow: none; border-radius: 0; pointer-events: none; }
   html:root:root:root body #main .v-rentmode > .lo-bar > button { width: 40px; padding: 0; }
   html:root:root:root body #main :is(.v-rentmode > .v-seg, .v-mapf > .kk-cg) > :is(button, a) { padding: 0 8px; }
@@ -3889,9 +3890,9 @@ html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > .lc-
 @media (hover: hover) { html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-lchips > a:not([aria-current]):hover { background: var(--color-brand-weak); } }
 /* 동 화면은 묶음이 많아 PC에서 오른쪽 '지도 | 항공' 판에 닿는다: 그 앞에서 옆으로 밀어 본다(그림자가 잘리지 않게 안쪽 여백) */
 @media (min-width: 1024px) {
-  html.app-split:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg:not(.ex-lay) { max-width: calc(100vw - 480px - 196px); overflow-x: auto; scrollbar-width: none; padding: 4px 6px 12px 4px; margin: 12px 0 -12px 12px; }
+  html.app-split:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg:not(.ex-lay) { max-width: calc(100vw - 480px - 24px); overflow-x: auto; scrollbar-width: none; padding: 4px 6px 12px 4px; margin: 12px 0 -12px 12px; }
   /* 첫 화면 칩 줄도 '지도 | 항공' 판 앞에서 멈추고 옆으로 밀기(2026-12-07 click-audit 1024 폭: '산책·운동'이 판 밑에 가려짐) */
-  html.app-split:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 480px - 167px); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; margin-bottom: -12px; }
+  html.app-split:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 480px - 24px); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; margin-bottom: -12px; }
 }
 /* 폰·좁은 화면 동 화면 칩 줄도 화면 폭에서 멈추고 옆으로 밀기 + 넘치면 '›'(chip-more.ts). 전엔 줄이 화면 밖으로 그냥 나가 끝의 설명('관양동 늦은 밤 · 집 앞 역 막차')이 잘렸다(2026-12-07 사용자 폰 캡처) */
 @media (max-width: 1023.98px) {
@@ -4052,8 +4053,8 @@ html:root:root:root body .ex-wrap:hover .ex-lbl.is-soft.is-pill b { color: var(-
   html.app-split:root:root:root:root body #main .v-rentmode,
   html.app-split:root:root:root:root body #main .v-filters > .v-mapf,
   html.app-split:root:root:root:root body #main > .v-lchips { left: 440px; }
-  html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg:not(.ex-lay) { max-width: calc(100vw - 440px - 196px); }
-  html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 440px - 167px); }
+  html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg:not(.ex-lay) { max-width: calc(100vw - 440px - 24px); }
+  html.app-split:root:root:root:root:root body .map-pane .leaflet-top.leaflet-left .mv-seg.kd-mseg.ex-lay { max-width: calc(100vw - 440px - 24px); }
 }
 
 /* 집값 구 화면: 구 밖 동 이름표는 회색(2026-12-07 사용자 'B 구 밖은 흐리게', 설계도 3-3). 토큰 색만 */
@@ -4120,3 +4121,14 @@ html:root:root:root:root:root:root body #main .v-lchips.kk-swrow { flex: none; d
 /* 찾기 단추 글자: 폰 머리 칸은 긴 안내, PC 왼쪽 줄은 '찾기' 두 글자 */
 .v-hsearch .hs-s { display: none; }
 @media (min-width: 1024px) { .v-hd .v-hsearch .hs-l { display: none; } .v-hd .v-hsearch .hs-s { display: inline; } }
+
+/* 지도에 켠 장소 핀 알림판(sw-pins.ts): 핀을 둘 넘게 켜면 지도 오른쪽 위에 종류 색 · 이름 · 지금 지도 안 개수. PC만(폰은 줄의 켠 칩으로 충분) */
+.sw-leg { display: none; }
+@media (min-width: 1024px) {
+  .map-pane .sw-leg { position: absolute; z-index: 800; top: 64px; right: 12px; display: grid; gap: 2px; min-width: 148px; padding: 10px 12px 8px; border-radius: var(--radius-l); background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-cap); pointer-events: none; }
+  .map-pane .sw-leg[hidden] { display: none; }
+  .map-pane .sw-leg > b { margin-bottom: 2px; font-size: var(--text-sm); font-weight: 700; color: var(--color-ink-3); }
+  .map-pane .sw-leg > div { display: flex; align-items: center; gap: 8px; min-height: 30px; font-weight: 700; color: var(--color-ink-strong); }
+  .map-pane .sw-leg i { position: static; flex: none; width: 12px; height: 12px; transform: none; border-radius: 4px 1px 4px 1px; box-shadow: none; }
+  .map-pane .sw-leg small { margin-left: auto; padding-left: 12px; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
+}

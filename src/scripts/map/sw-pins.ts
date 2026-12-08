@@ -84,6 +84,7 @@ async function draw() {
   const c = map.getContainer();
   c.classList.toggle('kk-cctv', ts.includes('cctv'));
   c.classList.toggle('lo-far', ts.length > 1 && map.getZoom() < 16);
+  if (ts.length < 2) legend(s, []);
   if (!ts.length) { drop(s.pins.keys()); return; }
   const z = map.getZoom();
   const can = (t: PinK) => z >= (FAR_OK.includes(t) ? SYNC_Z.sgg : SYNC_Z.dong);
@@ -99,8 +100,10 @@ async function draw() {
       if (near && k++ < 400) L.marker([p[0], p[1]], { icon: icon(L, 'cctv'), interactive: false, keyboard: false, pane: 'markerPane' }).addTo(s.cams);
       else L.circleMarker([p[0], p[1]], { renderer: s.dots, pane: 'lifePane', radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#8A4B5C', fillOpacity: 0.9, interactive: false }).addTo(s.cams); } } // design-ok: 옛 life-overlay.ts의 CCTV 점 색을 그대로 옮김
   const want = new Set<string>();
+  const cnt: [PinK, number | null][] = [];
   ts.forEach((t, i) => {
     let n = 0;
+    if (t === 'cctv') { cnt.push([t, can(t) ? cctv.filter((p) => b.contains([p[0], p[1]])).length : null]); return; }
     for (const p of lists[i]) {
       if (!b.contains([p.lat, p.lng])) continue;
       if (++n > MAX) break;
@@ -111,9 +114,21 @@ async function draw() {
       m.on('click', (e) => { L.DomEvent.stopPropagation(e); open(t, p, (e as Leaflet.LeafletMouseEvent).originalEvent instanceof KeyboardEvent); });
       s.pins.set(k, m);
     }
+    cnt.push([t, can(t) ? Math.min(n, MAX) : null]);
   });
+  if (ts.length >= 2) legend(s, cnt);
   drop([...s.pins.keys()].filter((k) => !want.has(k)));
 }
+// 여럿을 켜면 지도 오른쪽 위에 종류 색 · 이름 · 지금 지도 안 개수(멀리서는 색 점으로만 보여서 어느 색이 무엇인지 알려 준다). 읽어 주는 말은 줄의 켠 칩이 이미 한다
+const legend = (s: St, cnt: [PinK, number | null][]) => {
+  const c = s.map.getContainer();
+  let el = c.querySelector<HTMLElement>(':scope > .sw-leg');
+  if (!cnt.length) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.className = 'sw-leg'; el.setAttribute('aria-hidden', 'true'); c.append(el); }
+  const html = `<b>지도에 켠 것</b>${cnt.map(([t, n]) => `<div><i class="lo-pin lo-${t}"></i>${pinLabel(t)}<small>${n == null ? '확대하면 보여요' : n === 0 ? '이 근처엔 없어요' : n >= MAX ? `${MAX}곳 넘게` : `${n}곳`}</small></div>`).join('')}`;
+  if (el.dataset.sig !== html) { el.dataset.sig = html; el.innerHTML = html; }
+  el.hidden = false;
+};
 const icon = (L: typeof Leaflet, t: PinK) => L.divIcon({ className: 'lo-wrap', iconSize: [0, 0], html: `<span class="lo-pin lo-${t}">${pinSvg(t, 13)}</span>` });
 
 let tm = 0, wired = false;
