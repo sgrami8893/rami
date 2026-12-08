@@ -135,6 +135,8 @@ export async function createMap(canvas: HTMLElement) {
   (window as unknown as { L: typeof L }).L = L; // markercluster 1.x는 전역 L에 붙는다
   // 캔버스 층(동 칠·경계선·생활 점)을 떼는 순간 이미 걸어 둔 다시 그리기가 돌면 Leaflet이 '_ctx.save' 오류를 낸다(2026-12-07 급한 사람 검사: 메뉴 연타·뒤로 연타). 뗀 뒤엔 그리지 않는다
   const CP = L.Canvas.prototype as unknown as { _redraw: () => void; _ctx?: unknown; _map?: unknown; __kkSafe?: 1 };
+  // 키보드로 화면 밖 핀에 닿으면 Leaflet이 지도를 옮기고(autoPanOnFocus), 옮긴 뒤 이름표를 다시 그려 초점이 body로 빠졌다 → 다시 첫 핀부터 돌아 지도 아래 단추에 못 닿음(2026-12-08 접근성 검사, 동 화면 PC)
+  (L.Marker.prototype.options as { autoPanOnFocus?: boolean }).autoPanOnFocus = false;
   if (!CP.__kkSafe) { CP.__kkSafe = 1; const r0 = CP._redraw; CP._redraw = function (this: typeof CP) { if (!this._ctx || !this._map) return; r0.call(this); }; }
   const area = L.latLngBounds(AREA);
   const map = L.map(canvas, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, maxBounds: area, maxBoundsViscosity: 1,
@@ -150,6 +152,15 @@ export async function createMap(canvas: HTMLElement) {
     if (map.getZoom() < mz) map.setView(map.getCenter(), mz, { animate: false });
     map.setMinZoom(mz); };
   fitMin(); map.on('resize', fitMin);
+  // 핀에 키보드로 닿아 Enter·Space를 누르면 누른 것과 같게(2026-12-08 접근성 검사: 핀 카드가 Enter로 안 열렸다. KWCAG 2.1.1).
+  // keydown에서 막아 Leaflet의 keypress Enter → click이 한 번 더 돌지 않게 한다
+  canvas.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target as HTMLElement | null;
+    if (!t?.classList?.contains('leaflet-marker-icon') && !t?.classList?.contains('leaflet-interactive')) return;
+    if (t.matches('input, button, a, select, textarea')) return;
+    e.preventDefault(); t.click();
+  });
   // 출처(2026-12-02 사용자): 오른쪽 아래 맨 끝에 작은 회색 글씨 '© 브이월드(국토교통부)' 한 줄(저작권정책 공공누리 1유형 '출처를 구체적으로'). 브이월드 답변 '표기 방식은 정해진 규정이 없어 지도 화면 우측 하단에
   // 브이월드라는 글씨가 있어도 됨'(약관 13조 9항). 확대 버튼보다 먼저 붙여 그 아래(맨 끝)에 놓인다. 'Leaflet' 글자는 /about/#licenses에 적어 두어 지도 위에선 뺀다(BSD-2)
   // 바탕 지도(네이버)가 다는 이벤트는 지도 종류가 바뀔 때 떼면 안 된다: 아래에서 map.on을 '기록해서 떼는' 것으로 바꾸기 전 원래 on을 잡아 둔다

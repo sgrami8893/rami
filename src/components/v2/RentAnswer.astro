@@ -33,7 +33,7 @@ import { eok } from '../../lib/money.ts';
             <div><div class="k">전세 재계약하면 보통</div><p class="v num">{c(r?.jeonse)}</p></div>
             <div><div class="k">월세 재계약하면 보통</div><p class="v num">{c(r?.wolse)}</p></div>
           </div>
-          <p class="note">최근 12개월 같은 집 앞뒤 금액 · 전세 {(r?.jeonse?.n ?? 0).toLocaleString('ko-KR')}건 · 월세 {(r?.wolse?.n ?? 0).toLocaleString('ko-KR')}건</p>
+          <p class="note">최근 1년 같은 집 재계약 금액 · 전세 {(r?.jeonse?.n ?? 0).toLocaleString('ko-KR')}건 · 월세 {(r?.wolse?.n ?? 0).toLocaleString('ko-KR')}건</p>
         </div>
       ); })()}
       {k !== 'h' && sale && (() => { const x = sale[SI[k]]; const d = ds?.[SI[k]]; const rent = d?.med != null && d.ratio != null ? Math.round((d.med * d.ratio) / 100) : null; return (

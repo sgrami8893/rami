@@ -193,7 +193,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // 원룸·다가구 월세는 보증금이 함께 있어야 뜻이 있다(2026-12-01): '1,000/48만'
   // 보증금은 100만 단위로(2026-12-03 버그 찾기 107번: 짝수 건 가운데 두 값의 평균이 '2,905'처럼 떴다)
-  const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0 / 100) * 100; return `${dep === null || dep === undefined ? '' : dep >= 10000 ? `${short(dep)}/` : `${dep.toLocaleString('ko-KR')}/`}${mon}만`; };
+  const dw = (dep0: number | null | undefined, mon: number) => { const dep = dep0 == null ? dep0 : Math.round(dep0); return `${dep === null || dep === undefined ? '' : `${short(dep)}/`}월 ${mon}만`; }; // 2026-12-08 검사: '월세 1억/56만'이 월세 1억으로 읽혔다 → 뒤 숫자에 '월'을 붙여 보증금/월세가 갈리게 // 판 목록과 같은 값·같은 모양(보증금에도 '만', 2026-12-08 검사: 지도 4,900/32만 · 목록 4,942만/32만이 달랐다)
   // 월세는 보증금 없이 볼 수 없다(2026-12-03 사용자): 모든 유형 '보증금/월세'
   const valTxt = (p: { m: M }, v: number, k: 'j' | 'w') => (!chgOn() && !rnOn() && !slOn() && k === 'w' ? dw(p.m[idx() + 1], v) : fmt(v, k));
   // 원룸 크기별 카드(건물 단계 거리부터): 동 이름 + 크기별 한 줄씩. 사실 숫자(중위·건수)만
@@ -316,7 +316,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       key, title: name, href: upHref ?? p.h,
       linkLabel: upHref ? `${up!.nm} 전체 시세 보기` : undefined,
       value: v === null ? undefined : slOn() ? `${plainK()} ${short(v)}` : rnOn() ? `${kindLabel()} 재계약하면 보통 ${fmt(v, m.k)}` : chgOn() ? `${plainK()} 1년 전보다 ${pct(v)}` : m.k === 'j' ? `${plainK()} ${short(v)}` : `${plainK()} ${dep !== null ? `${short(dep)} / ` : ''}월 ${v}만`,
-      sub: (slOn() ? '최근 12개월 매매, 가운데 값' : rnOn() ? '최근 12개월 같은 집 앞뒤 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
+      sub: (slOn() ? '최근 12개월 매매, 가운데 값' : rnOn() ? '최근 1년 같은 집 재계약 금액, 가운데 값' : chgOn() ? '최근 12개월과 그 전 12개월 시세 비교' : `최근 12개월 ${m.t === 'v' || m.t === 'o' ? '' : `${T_NAME[m.t]} `}거래 ${nOf(p).toLocaleString('ko-KR')}건`) + outN + (isDong && W_ML.kkMyNew?.[(p as DongP).c] ? ` · ${W_ML.kkMyNew[(p as DongP).c]}` : ''),
       note: v === null && slOn() ? (mode().t === 'h' ? '원룸·다가구는 매매 자료가 없어요.' : '최근 12개월 매매가 3건 안 돼 숫자를 보여 드리지 않아요.') : v === null && rnOn() ? '재계약이 10건 안 돼 숫자를 보여 드리지 않아요.' : v === null && chgOn() && m.t === 'h' ? '원룸·다가구는 건물별 자료가 없어 1년 변화를 계산하지 않아요.' : v === null && chgOn() ? '두 해 중 거래가 30건 안 되는 해가 있어 변화를 계산하지 않아요.' : v === null ? `${nOf(p) ? '거래가 적어 숫자를 비교하지 않아요.' : '최근 12개월 거래가 없어요.'}${upHref ? ' 시·군·구 전체 시세는 볼 수 있어요.' : ''}` : undefined,
     };
   };
@@ -407,6 +407,15 @@ export async function mount(ctx: Ctx): Promise<Layer> {
             if (bb.contains(pb.getCenter())) bb = pb;
           }
         }
+        // 동 화면: 이 동 경계 전체를 지도 칸(위 칩 줄·폰 아래 동 카드·PC 오른쪽 아래 단추를 뺀 자리) 가운데에(2026-12-08 디자인 검사: 신림동이 오른쪽 아래로 잘리고 이 동 이름표가 단추 옆 구석에 붙었다)
+        if (kokd()) {
+          const pk = document.documentElement.classList.contains('dk-peek-on'), wide = innerWidth >= 1024;
+          const tl = L.point(24, pk ? 120 : 76), br = L.point(wide ? 88 : 24, pk ? 190 : 40);
+          const pb0 = (d as unknown as Leaflet.Polygon).getBounds();
+          const z = Math.max(Z_DONG, Math.min(Z_BLD - 1, map.getBoundsZoom(pb0, false, tl.add(br)), map.getBoundsZoom(bb, false, L.point(64, 64)) - 1.5)); // 옆 동 값이 같이 보이는 거리(시안 C)는 그대로
+          const c = map.project(pb0.getCenter(), z).add(br.subtract(tl).divideBy(2));
+          map.setView(map.unproject(c, z), z, { animate }); return;
+        }
         const fz = map.getBoundsZoom(bb, false, L.point(64, 64));
         // 원룸·다가구는 건물 알약이 없으니 동 전체와 옆 동 가격이 함께 보이는 거리(건물 단계 바로 앞, H_DONG~)에서 멈춘다
         // 동 화면(시안 C)은 옆 동 값이 같이 보이는 거리로 열고, 손으로 확대하면(Z_BLD~) 건물 값 핀
@@ -429,7 +438,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const pad = { paddingTopLeft: L.point(24, 56), paddingBottomRight: L.point(48, 16) };
     // 수도권 첫 화면: 확대 단계는 범례·버튼 여백을 빼고 정하되, 가운데는 수도권 범위의 한가운데(여백 때문에 한쪽으로 밀리지 않게, 2026-11-27 사용자)
     if (level() === 'home') { map.setView(b.getCenter(), map.getBoundsZoom(b, false, pad.paddingTopLeft.add(pad.paddingBottomRight)), { animate }); return; }
-    map.fitBounds(b, level() === 'sido' ? { ...pad, animate } : { padding: [24, 24], animate });
+    map.fitBounds(b, level() === 'sido' ? { ...pad, animate } : document.documentElement.classList.contains('dk-peek-on') ? { paddingTopLeft: [24, 120], paddingBottomRight: [24, 190], animate } : { padding: [24, 24], animate }); // 폰 동 화면: 위 칩 줄·아래 동 카드를 비켜 맞춤
   };
 
   const drawSel = () => {
@@ -594,12 +603,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl.say}, 최근 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳, ${rng ?? pl.label}`;
       const ll = L.latLng(b.lat!, b.lng!);
       const key = `${b.id}|${label}|${more.length}|${on ? 1 : 0}|${g.items.length}`;
+      // 누름(고름) 표시만 바뀐 같은 핀은 새로 만들지 않고 그 자리에서 모양만 바꾼다: 새로 만들면 옛 핀이 사라지는 동안 새 핀이 '처음 나타남'으로 한 번 더 떠 깜빡였다(2026-12-08 사용자 "건물 핀 눌렀을 때 한 번 깜박")
+      const flip = `${b.id}|${label}|${more.length}|${on ? 0 : 1}|${g.items.length}`;
+      const was = prev.get(key) ? null : prev.get(flip);
+      if (was) { prev.delete(flip); const html = leafHtml(g, one, b, pl, label, more.length, on); (was.options.icon as Leaflet.DivIcon).options.html = html; const el = was.getElement(); if (el) el.innerHTML = html; prev.set(key, was); }
       const old = prev.get(key);
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
         icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: leafHtml(g, one, b, pl, label, more.length, on) }) });
       m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
-      m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
+      m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.addEventListener('animationend', () => el.classList.remove('kk-new'), { once: true }); /* 처음 나타남은 한 번만: 클래스가 남아 있으면 다시 그릴 때 움직임이 처음부터 다시 돌아 깜빡였다(2026-12-08) */ el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         // '+N' 배지를 누르면 근처 건물이 보이게 확대(최대로 확대했으면 목록). 알약을 누르면 그 건물(같은 자리 여러 곳이면 목록)
@@ -863,6 +876,17 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   };
   rnLegend();
   document.addEventListener('rent:mode', rnLegend, sig);
+  // 폰 집값: 지도에 숫자만 있고 무엇의 값인지 없었다(2026-12-08 처음 온 손님 5초 검사에서 유일하게 막힘) → 칩 줄 밑 작은 기준 글자 한 줄
+  const pKey = () => {
+    let k = document.querySelector<HTMLElement>('.rp-key');
+    const show = !kokOn() && !kokd() && !rnOn() && !slOn() && !chgOn() && !matchMedia('(min-width: 1024px)').matches;
+    if (!show) { k?.remove(); return; }
+    if (!k) { k = document.createElement('p'); k.className = 'rp-key'; document.getElementById('map-pane')?.append(k); }
+    k.textContent = mode().k === 'j' ? '전세 보증금 · 최근 1년 가운데 값' : '보증금/월세 · 최근 1년 가운데 값';
+  };
+  pKey();
+  document.addEventListener('rent:mode', pKey, sig);
+  ac.signal.addEventListener('abort', () => document.querySelector('.rp-key')?.remove());
   document.addEventListener('rent:mode', () => { keep(); lastVl = vl(); document.documentElement.dataset.vl = lastVl; restyle(); activeBld = null; if (mode().t !== modeT) { modeT = mode().t; ctx.unpick?.('bld:'); } void drawBld(); }, sig);
   document.addEventListener('rent:cmp', () => {
     // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게

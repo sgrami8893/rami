@@ -12,7 +12,7 @@ const Z_DONG = 12;
 const grName = (g: [string, number]) => (g[0].length > 7 ? (/(천|강)$/.test(g[0]) ? '천변' : '공원') : g[0]);
 /** 중요한 것 → 그 동의 사실 한 토막(두드러지지 않으면 null) */
 const TAG: Partial<Record<string, (t: Trait) => string | null>> = {
-  f: (t) => (t.st?.[2] ? `역 평지 ${t.st[1]}분` : null),
+  f: (t) => (t.st?.[2] ? `${t.st[0]}역 ${t.st[1]}분, 오르막 없음` : null),
   t: (t) => (t.st && t.st[1] <= 10 ? `역 ${t.st[1]}분` : null),
   s: (t) => { const x = ([['빨래방', t.la], ['마트', t.ma], ['헬스장', t.gy]] as [string, number | undefined][]).filter((v) => v[1]).sort((a, b) => a[1]! - b[1]!)[0]; return x ? `${x[0]} ${x[1]}분` : null; },
   g: (t) => (t.gr ? `${grName(t.gr)} ${t.gr[1]}분` : null),
