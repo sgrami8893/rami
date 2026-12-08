@@ -25,9 +25,9 @@ import { toolAreaHref } from './area-href.ts';
 type Lay = 'a' | 'st' | 'hub' | 'gr';
 const LAYS: [Lay, string, string][] = [
   ['a', '두드러진 점', '수도권에서 드문 것'],
-  ['st', '역까지', '동 가운데서 걸어서'],
+  ['st', '역까지', '동네 한가운데에서 걸어서'],
   ['hub', '출근', '큰 직장 거리까지 대중교통 어림, 45분 안만'],
-  ['gr', '공원·천', '동 가운데서 걸어서'],
+  ['gr', '공원·천', '동네 한가운데에서 걸어서'],
 ];
 /** 칩 층 이름표 한 줄(값이 없으면 null → 이름표를 두지 않음) */
 const layLine = (c: Chip | null | undefined, k: Lay): string | null => {
@@ -59,7 +59,7 @@ export function sentence(name: string, t: Trait, mode: Mode, labels: string[] = 
     yo: t.yo && `주민 가운데 20~30대가 ${b(`${Math.round(t.yo)}%`)}예요(수도권 ${AGE.young}%).`,
     ki: t.ki && `주민 가운데 10살 아래 아이가 ${b(`${t.ki}%`)}예요(수도권 ${AGE.kids}%).`,
   };
-  const KIND: [RegExp, keyof Trait][] = [[/^역 /, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/역 막차 /, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
+  const KIND: [RegExp, keyof Trait][] = [[/역 \d+분/, 'st'], [/ 출근 /, 'hb'], [/^소아과/, 'pe'], [/^도서관/, 'lb'], [/^빨래방/, 'la'], [/역 막차 /, 'ls'], [/^20·30대/, 'yo'], [/^아이 /, 'ki']];
   const first = labels.map((l) => KIND.find(([re]) => re.test(l))?.[1] ?? 'gr');
   const rest: (keyof Trait)[] = mode === 'solo' ? ['st', 'hb', 'lb', 'la', 'ls', 'yo', 'gr', 'pe', 'ki'] : ['pe', 'gr', 'st', 'hb', 'lb', 'ki', 'yo', 'la', 'ls'];
   const out = [...new Set([...first, ...rest])].map((k) => part[k]).filter((x): x is string => !!x).slice(0, 3);
@@ -106,7 +106,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 이름표는 혼자·둘이 구분 없이 두드러진 점 두 개(2026-12-03 사용자 '혼자/둘이는 동네 찾기로' → 메인 '지도 하나 + 갈림길 하나').
   // 카드 문장은 동네 찾기에서 고른 보기(MODE_KEY, 처음은 혼자)를 따른다
   // 이름표도 고른 보기(혼자/둘이) 것 먼저: 섞어 쓰면 이름표엔 '소아과 3분'인데 혼자 카드엔 없었다(2026-12-03 버그 찾기 3번). 모자라면 다른 보기 것으로 채움(카드 문장과 같은 순서)
-  const tags = (d: Dg) => { if (!d[7]) return []; const [, a, b] = d[7]; const [p, q] = mode === 'solo' ? [a, b] : [b, a]; return [...new Set([...p, ...q].filter(Boolean))].slice(0, 2); };
+  const tags = (d: Dg) => { if (!d[7]) return []; const [, a, b] = d[7]; const [p, q] = mode === 'solo' ? [a, b] : [b, a]; return [...new Set([...p, ...q].filter(Boolean))].slice(0, 1); }; // 이름표엔 사실 하나만(2026-12-08 사용자 시안 C: 사실 둘씩 30개 가까이라 지도가 글자 판 같았다)
   const shown = tags;
 
   // ── 조작판: 갈림길 + 생활 칩 ──
@@ -119,7 +119,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const apl = (document.querySelector<HTMLElement>('#main .home-slot')?.dataset.apl ?? '').split(',').map(Number);
   const aplLine = apl.length === 2 && apl[0] + apl[1] > 0 ? `<a class="ex-apl" href="/apply/"><b>임대·청약 접수 중</b>${apl[0] ? `<span><i class="apl-dot r" aria-hidden="true"></i>임대 ${apl[0]}건</span>` : ''}${apl[1] ? `<span><i class="apl-dot a" aria-hidden="true"></i>청약 ${apl[1]}건</span>` : ''}<em aria-hidden="true">›</em></a>` : '';
   ctl.innerHTML = `<div class="ex-row"><a class="ex-mine-p" hidden></a>
-    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>사는 동네의 오늘</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>${aplLine}
+    <div class="ex-fork" role="group" aria-label="어떤 걸 보러 왔어요"><button type="button" class="ex-fk is-p" data-ask-mine aria-expanded="false">${ico('home', 18)}<span><b>우리 동네 보기</b><small>내 동네 숫자와 소식</small></span></button><a class="ex-fk" href="/kok/">${ico('navigation', 18)}<span><b>이사 갈 동네 찾기</b><small>출퇴근·예산·중요한 것으로</small></span></a><a class="ex-fk" href="/my/" data-cand-go hidden>${ico('star', 18)}<span><b>담은 동네 <i data-cand-n></i>곳</b><small>나란히 비교해요</small></span></a></div></div>${aplLine}
     <div class="ex-mine" hidden></div>
     <div class="ex-ask" hidden><div class="ex-ask-h"><p id="ex-ask-t">사는 동네가 어디예요?</p><button type="button" class="ex-x" data-ask-x aria-label="닫기">✕</button></div>
       <form class="ex-ask-r" data-ask-f><input type="search" autocomplete="off" enterkeyhint="go" aria-labelledby="ex-ask-t" placeholder="동네 이름 · 예: 망원동" /><button type="button" class="ex-ask-loc" data-ask-loc>${ico('locate')}내 위치로</button></form>
@@ -130,6 +130,8 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   // 폰 아래 판(2026-12-07 디자인 시안 2): 지도 위에 떠 있던 줄 넷(검색·갈림길·임대·청약·칩)을 둘로. 갈림길과 임대·청약 줄은 아래 메뉴 바로 위 판 하나로 내림
   const dock = document.createElement('div');
   dock.className = 'ex-dock';
+  // 폰 아래 판 맨 위 한 줄(2026-12-08 사용자 시안 C: 5초 테스트에서 폰은 뭐 하는 곳인지 알려 주는 말이 없었다)
+  { const lead = document.createElement('p'); lead.className = 'ex-dock-lead'; lead.innerHTML = '<b>여기 살면 내 하루는 어떨까요</b><span>출근·막차·재계약 월세를 실제 숫자로 보여 줘요</span>'; dock.append(lead); }
   const row0 = ctl.querySelector<HTMLElement>('.ex-row')!, apl0 = ctl.querySelector<HTMLElement>('.ex-apl');
   for (const el of [ctl, card, dock]) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
   // '내 위치'를 누른 사람에게만 우리 동네 바로 가기 한 줄(2026-12-03 사용자 추천안: 이미 사는 사람이 다시 올 이유). 묻지 않고, 누르기 전엔 안 보임.
@@ -207,7 +209,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     const g = MAP_GROUPS.find((x) => x.k === grp)!;
     const chip = (l: MapLayer) => (l.lay ? `<button type="button" data-lay="${l.lay}" aria-pressed="${l.lay === lay}">${l.label}</button>` : `<a href="${TOOL_ROOT[l.tool!]}" data-tool="${l.tool}">${l.label}</a>`);
     layBox.innerHTML = grp === 'see'
-      ? MAP_GROUPS.filter((x) => x.layers.length).map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}" data-tool="${x.layers[0].tool}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
+      ? MAP_GROUPS.filter((x) => x.layers.length && x.k !== 'see') /* '한눈에'는 칩 없이 기본 모습(2026-12-08 사용자 시안 C) */.map((x) => { const one = x.layers.every((l) => l.tool); return one ? `<a href="${TOOL_ROOT[x.layers[0].tool!]}" data-tool="${x.layers[0].tool}">${groupIcon(x.k)}${x.label}</a>` : `<button type="button" data-grp="${x.k}" aria-pressed="${x.k === 'see'}">${groupIcon(x.k)}${x.label}</button>`; }).join('')
       : `<button type="button" class="kd-gback" data-grp="see" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>${g.layers.map(chip).join('')}<span class="kd-mlegend">${LAYS.find((x) => x[0] === lay)![2]}</span>`;
     layBox.setAttribute('aria-label', grp === 'see' ? '지도에서 볼 것' : `${g.label}에서 볼 것`);
     const u = new URL(location.href); if (lay === 'a') u.searchParams.delete('v'); else u.searchParams.set('v', lay);

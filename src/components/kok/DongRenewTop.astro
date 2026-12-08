@@ -32,7 +32,7 @@ import { eok } from '../../lib/money.ts';
   <a class="rrt-b" href={`${href}?t=${x.t}`}>
     <span class="k">재계약하면 보통</span>
     <b>{x.nm} {x.k} {signPct(x.d.median)}</b>
-    <span class="s">최근 12개월 {nf(x.d.n)}건 · 같은 집 앞뒤 금액</span>
+    <span class="s">최근 1년, 같은 집이 다시 계약한 {nf(x.d.n)}건의 가운데 값</span>
     <Icon name="chevron-right" size={18} />
   </a>
 ) : (

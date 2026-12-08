@@ -228,6 +228,18 @@ function setup() {
     if (canvas.dataset.kind === 'rent') return 'peek';
     return canvas.dataset.focusId ? 'half' : 'peek';
   };
+  // 폰 동 화면(2026-12-08 사용자 시안 C): 지도 먼저 그대로 두고, 지도 아래쪽에 이 동 이름·한 줄·첫 숫자 카드(누르면 자세히). 5초 테스트에서 지도·가격만 보여 동네 소개인 줄 몰랐다
+  if (document.documentElement.dataset.dong === '1' && !LG.matches) {
+    const pk = document.createElement('button'); pk.type = 'button'; pk.className = 'dk-peek';
+    const fill = () => {
+      const nm = document.querySelector('#main .kokd-name')?.textContent?.trim() ?? '', intro = document.querySelector('#main .kokd-intro')?.textContent?.trim() ?? '';
+      const h = document.documentElement.dataset, r = document.querySelector(`#main .rm-${h.rt ?? 'v'}${h.rk === 'w' ? 'w' : 'j'} .rrt-b:not(.rrt-none)`), rk = r?.querySelector('.k')?.textContent?.trim(), rb = r?.querySelector('b')?.textContent?.trim();
+      pk.innerHTML = `<b>${nm}</b>${intro ? `<span>${intro}</span>` : ''}${rb ? `<em>${rk} <strong>${rb}</strong></em>` : ''}<i>자세히 보기 ›</i>`;
+    };
+    fill(); const mo = new MutationObserver(fill); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-rt', 'data-rk'] }); ac.signal.addEventListener('abort', () => mo.disconnect());
+    pk.addEventListener('click', () => document.getElementById('sh-toggle')?.click());
+    pane!.append(pk); document.documentElement.classList.add("dk-peek-on"); ac.signal.addEventListener("abort", () => { pk.remove(); document.documentElement.classList.remove("dk-peek-on"); });
+  }
   sheet = mountSheet({ signal: ac.signal, initial, settle: (s) => { if (s === 'full' || s === 'card') return; ensure().then((l) => Promise.resolve(l.resize()).then(() => l.reveal?.())).catch(() => {}); } });
   if (sheetOn()) ensure().catch(() => {});
   LG.addEventListener('change', () => { if (sheetOn()) ensure().catch(() => {}); }, sig);

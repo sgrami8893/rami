@@ -36,7 +36,7 @@ export function initLease() {
         rn.innerHTML = '';
         const a = document.createElement('span'); a.textContent = `${mine.name} ${nm} ${k}는 재계약 때 보통 `;
         const b = document.createElement('b'); b.textContent = sg;
-        const c = document.createElement('small'); c.textContent = `최근 12개월 ${n.toLocaleString('ko-KR')}건 · 같은 집 앞뒤 금액`;
+        const c = document.createElement('small'); c.textContent = `최근 1년 같은 집 재계약 ${n.toLocaleString('ko-KR')}건`;
         rn.append(a, b, document.createTextNode(' 바뀌었어요'), c);
       });
     }

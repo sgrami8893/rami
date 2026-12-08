@@ -40,7 +40,7 @@ type Raw = { pop: number; st: [string, number, 0 | 1]; la: number | null; gy: nu
 /** 이름표 후보 한 가지: 값 꺼내기 · 작을수록 나음 · 가운데보다 이만큼 나아야 · 무게(같은 드묾이면 앞에) · 글자 · 흔함 검사 대상 */
 type Item = { k: keyof Trait; v: (r: Raw) => number | null; small: boolean; gap: number | null; w: number; text: (r: Raw) => string | null; walk?: boolean };
 const ITEMS: Item[] = [
-  { k: 'st', v: (r) => r.st[1], small: true, gap: 5, w: 0.15, text: (r) => `역 ${r.st[2] ? '평지 ' : ''}${r.st[1]}분` },
+  { k: 'st', v: (r) => r.st[1], small: true, gap: 5, w: 0.15, text: (r) => `${r.st[0]}역 ${r.st[1]}분${r.st[2] ? ', 오르막 없음' : ''}` }, // 어느 역인지 적고 '평지'(우리끼리 말) 대신 쉬운 말(2026-12-08 문구 검사)
   { k: 'hb', v: (r) => r.hb?.[1] ?? null, small: true, gap: 8, w: 0.05, text: (r) => (r.hb ? `${hubShort(r.hb[0])} 출근 ${r.hb[1]}분` : null) },
   { k: 'gr', v: (r) => (r.gr && greenShort(r.gr[0]) ? r.gr[1] : null), small: true, gap: 5, w: 0, text: (r) => (r.gr ? `${greenShort(r.gr[0])} ${r.gr[1]}분` : null) },
   { k: 'lb', v: (r) => r.lb, small: true, gap: 5, w: 0, text: (r) => `도서관 ${r.lb}분`, walk: true },
@@ -49,8 +49,8 @@ const ITEMS: Item[] = [
   { k: 'la', v: (r) => r.la, small: true, gap: 5, w: -0.25, text: (r) => `빨래방 ${r.la}분`, walk: true },
   { k: 'gy', v: (r) => r.gy, small: true, gap: 5, w: -0.35, text: (r) => `헬스장 ${r.gy}분`, walk: true },
   { k: 'ma', v: (r) => r.ma, small: true, gap: 5, w: -0.1, text: (r) => `마트 ${r.ma}분`, walk: true },
-  { k: 'yo', v: (r) => r.yo, small: false, gap: null, w: -0.2, text: (r) => `20·30대 ${Math.round(r.yo!)}%` },
-  { k: 'ki', v: (r) => r.ki, small: false, gap: null, w: -0.2, text: (r) => `아이 ${Math.round(r.ki!)}%` },
+  { k: 'yo', v: (r) => r.yo, small: false, gap: null, w: -0.2, text: (r) => `20·30대 주민 ${Math.round(r.yo!)}%` }, // 무엇의 %인지(2026-12-08 처음 온 손님 검사)
+  { k: 'ki', v: (r) => r.ki, small: false, gap: null, w: -0.2, text: (r) => `아이 주민 ${Math.round(r.ki!)}%` },
 ];
 
 let cache: { t: Map<string, HomeT>; c: Map<string, Chip> } | null = null;

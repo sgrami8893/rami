@@ -2839,7 +2839,7 @@ html.home-cmp-on .kc-tip { z-index: 1600; }
 .kd-mlegend[hidden] { display: none; }
 .kd-mlegend b { margin-right: 4px; font-weight: 700; color: var(--color-ink); }
 html[data-kokd="1"] .kk-area.kk-tl > b::before { content: '전세 '; font-size: 12px; font-weight: 600; opacity: .85; }
-html[data-kokd="1"][data-rk="w"] .kk-area.kk-tl > b::before { content: '월세 '; }
+/* 2026-12-08: 동 화면 '월세 ' 머리말 뺌(값이 '1억/월 56만'으로 스스로 읽힘) */
 
 /* 2 바닥글 두 줄 + 지도 출처는 지도 왼쪽 아래 작은 '자료 출처' */
 .v-foot .vf-note { font-size: var(--text-xs); color: var(--color-ink-3); }
@@ -4068,3 +4068,37 @@ html:root:root:root body #main .v-stay[data-pick], html:root:root:root body #mai
 html:root:root:root:root:root body #main .v-filters > .v-mapf > .v-stay { pointer-events: auto; }
 /* 칩 줄로 옮긴 뒤 판에 남는 빈 거르기 줄 여백 줄이기 */
 html.app-split #main .v-filters:has(> .v-mapf) { margin-top: 0; }
+
+/* 1024~1279 판 360px(2026-12-08 디자인 검사: 동 화면 지역 줄 '찾기'가 둘째 줄로, 이름 줄 '카드'가 다음 줄로 떨어지고, 칩 줄 ‹ 와 묶음 알약이 붙었다) */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html.app-split #main .v-place .pl-find { flex: none; width: 44px; padding: 0; justify-content: center; }
+  html.app-split #main .v-place .pl-find > span { display: none; }
+  html.app-split #main .kokd-title { gap: 6px; }
+  html.app-split #main .kokd-title :is(.kokd-add, .kokd-mine) { padding: 0 11px; }
+  html.app-split #main .kokd-title .kokd-card { width: 36px; padding: 0; justify-content: center; }
+  html.app-split #main .kokd-title .kokd-card > span { display: none; }
+}
+html:root:root:root:root:root body .map-pane .mv-seg.kd-mseg > :is(.kd-gback, .kd-gname) { flex: none; }
+
+/* 핀이 '톡'으로 이미 나타났으면 옅게 나타나기를 다시 돌리지 않는다(motion.ts kk-shown, 2026-12-08 건물 핀 깜빡임) */
+html:root body .leaflet-marker-pane .kk-shown:not(.kk-pop):not(.kk-tap) { animation: none; }
+
+/* 폰 첫 화면 아래 판 맨 위 한 줄(2026-12-08 사용자 시안 C) */
+.ex-dock .ex-dock-lead { margin: 0 0 10px; display: flex; flex-direction: column; gap: 2px; }
+.ex-dock .ex-dock-lead b { font-size: var(--text-body); font-weight: 800; color: var(--color-ink-strong); }
+.ex-dock .ex-dock-lead span { font-size: var(--text-cap); color: var(--color-ink-2); }
+
+/* 폰 동 화면 지도 아래 이 동 카드(2026-12-08 사용자 시안 C) */
+.dk-peek { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 900; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border-radius: var(--radius-l); background: var(--color-card); box-shadow: var(--shadow-float); text-align: left; }
+.dk-peek b { font-size: var(--text-h2); font-weight: 800; color: var(--color-ink-strong); }
+.dk-peek span { font-size: var(--text-cap); color: var(--color-ink-2); }
+.dk-peek em { font-style: normal; font-size: var(--text-cap); color: var(--color-ink-2); }
+.dk-peek em strong { font-size: var(--text-body); font-weight: 800; color: var(--color-brand); }
+.dk-peek i { font-style: normal; font-size: var(--text-cap); font-weight: 700; color: var(--color-brand-press); }
+html[data-sheet="full"] .dk-peek { display: none; }
+html.dk-peek-on:not([data-sheet="full"]) #sh-toggle { display: none; }
+html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172px; }
+@media (min-width: 1024px) { .dk-peek { display: none; } }
+/* 폰 집값 지도 기준 글자 한 줄(2026-12-08 5초 검사): '목록으로 보기' 바로 위(위쪽은 이름표를 가렸다), 누르지 않는 글 */
+.rp-key { position: absolute; z-index: 500; bottom: 66px; left: 12px; white-space: nowrap; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--color-card); box-shadow: var(--shadow-float); font-size: var(--text-xs); color: var(--color-ink-2); pointer-events: none; }
+@media (min-width: 1024px) { .rp-key { display: none; } }

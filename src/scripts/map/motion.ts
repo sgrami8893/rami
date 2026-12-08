@@ -31,7 +31,7 @@ const prep = (el: HTMLElement, tap = false) => {
 };
 const play = (pin: HTMLElement, cls: string, t: string, o: string, delay = 0) => {
   pin.style.setProperty('--kk-t', t); pin.style.setProperty('--kk-o', o); pin.style.setProperty('--kk-d', `${delay}ms`);
-  pin.classList.remove('kk-pop', 'kk-tap'); void pin.offsetWidth; pin.classList.add(cls);
+  pin.classList.remove('kk-pop', 'kk-tap'); void pin.offsetWidth; pin.classList.add(cls, 'kk-shown'); // kk-shown: 톡이 끝난 뒤 옅게 나타나기(kk-new·vl-anim)가 처음부터 다시 돌아 한 번 깜빡이지 않게(2026-12-08 사용자 '건물 처음 나타날 때 한 번 깜박')
   const done = () => { pin.classList.remove(cls); pin.style.removeProperty('--kk-t'); pin.style.removeProperty('--kk-o'); pin.style.removeProperty('--kk-d'); };
   pin.addEventListener('animationend', done, { once: true });
   setTimeout(done, delay + 600); // 탭이 숨겨져 animationend가 안 올 때
