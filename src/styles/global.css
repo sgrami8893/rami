@@ -4184,3 +4184,9 @@ html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172
 #main .sw-list .sw-li small { font-size: var(--text-cap); color: var(--color-ink-2); }
 @media (hover: hover) { #main .sw-list .sw-li:hover { background: var(--color-bg); } }
 #main .sw-list .sw-li:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+
+/* 동 화면 칩 줄, PC 좁은 폭(1024~1279): 줄에 종류 알약(아파트 ▾ · 월세 ▾)이 같이 있어 넘친다(click-audit: 월세 알약이 줄 밖으로 밀려 안 눌림).
+   꺼져 있는 지하철역 · 약국 칩은 줄에서 빼고 '더 보기' 판에서 켠다(켠 것은 줄에 그대로 보인다) */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  html:root:root:root:root:root:root:root:root body .map-pane .kd-mseg:has(> .kd-pk) > .kk-sw > button.kk-swc[data-sw-p][aria-pressed="false"] { display: none; }
+}
