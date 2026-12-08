@@ -1752,7 +1752,7 @@ svg .kd { fill: var(--kk-act, var(--color-brand)); stroke: none; }
   .v-hd .v-logo .wm { display: none; }
   .v-hd .v-logo .v-logo-tile { display: inline-grid; --s: 38px !important; }
   .v-tools { flex: none; flex-direction: column; gap: 6px; margin: 0; }
-  .v-tools a, .v-hd .v-hsearch { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 52px; height: auto; min-height: 56px; margin: 0; padding: 0; border-radius: 14px; background: none; font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); cursor: pointer; }
+  .v-tools a, .v-hd .v-hsearch { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 52px; height: auto; min-height: 56px; margin: 0; padding: 0; border-radius: var(--radius-m); background: none; font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-2); cursor: pointer; }
   .v-hd .v-hsearch svg { width: 22px; height: 22px; }
   .v-tools a > svg { display: block; }
   .v-tools a:hover, .v-hd .v-hsearch:hover { background: var(--color-pin-body); color: var(--color-ink); }

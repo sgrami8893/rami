@@ -97,7 +97,7 @@ async function draw() {
   { const near = z >= 17; let k = 0;
     for (const p of cctv) { if (!b.contains([p[0], p[1]])) continue;
       if (near && k++ < 400) L.marker([p[0], p[1]], { icon: icon(L, 'cctv'), interactive: false, keyboard: false, pane: 'markerPane' }).addTo(s.cams);
-      else L.circleMarker([p[0], p[1]], { renderer: s.dots, pane: 'lifePane', radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#8A4B5C', fillOpacity: 0.9, interactive: false }).addTo(s.cams); } }
+      else L.circleMarker([p[0], p[1]], { renderer: s.dots, pane: 'lifePane', radius: 3.5, weight: 1.5, color: '#fff', fillColor: '#8A4B5C', fillOpacity: 0.9, interactive: false }).addTo(s.cams); } } // design-ok: 옛 life-overlay.ts의 CCTV 점 색을 그대로 옮김
   const want = new Set<string>();
   ts.forEach((t, i) => {
     let n = 0;
