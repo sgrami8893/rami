@@ -4115,7 +4115,7 @@ html:root:root:root:root:root:root body #main .v-lchips.kk-swrow { flex: none; d
   .kk-swm { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(72dvh, 600px); border-radius: var(--radius-card); }
 }
 /* 스위치 줄에서 켠 장소 핀(sw-pins.ts)의 종류 색: 멀리서 여럿을 켜면 이 색 점으로 구분한다 */
-.lo-pin.lo-subway { background: var(--color-ink-strong); } .lo-pin.lo-clinic { background: var(--color-brand-deep); } .lo-pin.lo-childcare { background: var(--color-caution); }
+.lo-pin.lo-subway { background: var(--color-ink-strong); } .lo-pin.lo-clinic { background: var(--color-danger); } .lo-pin.lo-childcare { background: var(--color-caution); }
 .lo-pin.lo-sports { background: var(--color-info); } .lo-pin.lo-apply { background: var(--color-warn); }
 /* 찾기 단추 글자: 폰 머리 칸은 긴 안내, PC 왼쪽 줄은 '찾기' 두 글자 */
 .v-hsearch .hs-s { display: none; }

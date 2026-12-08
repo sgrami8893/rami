@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const { chromium } = await import('playwright').catch(() => createRequire(import.meta.url)(createRequire(import.meta.url).resolve('playwright', { paths: (process.env.NODE_PATH ?? '').split(':') })));
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pickClick } from './pick.mjs';
+import { menuGo } from './nav.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4321';
 // 메뉴: 이름, 메뉴 링크 주소, 처음 열 화면, 도착했는지 볼 주소 규칙
@@ -39,7 +40,6 @@ async function tapPin(page, only = '') {
     return true;
   }, only);
 }
-const menuSel = (size, href) => `${size.mobile ? '.v-tab' : '.v-tools'} a[href="${href}"]:not([data-mine-nav])`;
 const path = (page) => decodeURIComponent(new URL(page.url()).pathname);
 
 async function one(browser, size, from, to, wait) {
@@ -58,14 +58,13 @@ async function one(browser, size, from, to, wait) {
     await page.waitForTimeout(1600);
     const tapped = await tapPin(page);
     if (wait) await page.waitForTimeout(900);
-    const link = page.locator(menuSel(size, to.href)).first();
-    if (!(await link.isVisible().catch(() => false))) { add(size.name, seq, '메뉴 안 보임', to.name); return; }
-    await link.click({ timeout: 4000 });
+    // 합친 한 장 지도(2026-12-08): 집값·장소 화면은 메뉴 칸이 아니라 스위치 줄·본문 링크로 간다(nav.mjs)
+    await menuGo(page, to.href, { timeout: 4000 });
     await page.waitForTimeout(3200);
     const p1 = path(page);
     if (!to.ok(p1)) add(size.name, seq, '다른 화면에 남음', `${to.name} 눌렀는데 ${p1}${tapped ? '' : ' (핀 못 누름)'}`);
-    const cur = await page.locator(`${size.mobile ? '.v-tab' : '.v-tools'} a[aria-current="page"]`).first().getAttribute('href').catch(() => null);
-    if (to.href !== '/' && cur !== to.href && !(to.href === '/pharmacy/' && cur)) add(size.name, seq, '메뉴 켜짐 표시 어긋남', `켜진 칸 ${cur}`);
+    // '지금' 표시: 폰 아래 메뉴는 지도 화면이면 '동네', 담은 곳이면 '담은 곳'
+    if (size.mobile) { const cur = await page.locator('.v-tab a[aria-current="page"]').first().getAttribute('href').catch(() => null); const want = to.href === '/my/' ? '/my/' : '/'; if (cur !== want) add(size.name, seq, '메뉴 켜짐 표시 어긋남', `켜진 칸 ${cur}`); }
     // 뒤로 가기: 메뉴 화면을 벗어나야 한다(같은 화면에 갇히지 않게)
     await page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {});
     await page.waitForTimeout(2200);
@@ -77,8 +76,7 @@ async function one(browser, size, from, to, wait) {
     const alive = await page.evaluate(() => !!document.querySelector('.leaflet-container') || location.pathname.startsWith('/my/') || !!document.querySelector('#main h1'));
     if (!alive) add(size.name, seq, '새로고침 뒤 빈 화면', path(page));
     // 다시 그 메뉴로
-    const back = page.locator(menuSel(size, to.href)).first();
-    if (await back.isVisible().catch(() => false)) { await back.click({ timeout: 4000 }).catch(() => {}); await page.waitForTimeout(2500); if (!to.ok(path(page))) add(size.name, seq, '다시 누른 메뉴로 안 감', path(page)); }
+    await menuGo(page, to.href, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(2500); if (!to.ok(path(page))) add(size.name, seq, '다시 간 화면이 아님', path(page));
     if (errs.length) add(size.name, seq, '스크립트 오류', errs.slice(0, 2).join(' | '));
   } catch (e) { add(size.name, seq, '점검 실패', String(e).slice(0, 160)); }
   finally { await ctx.close(); }
