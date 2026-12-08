@@ -27,9 +27,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
 
   // ---- 칩 줄 ----
   const box = document.createElement('div');
-  box.className = 'leaflet-control mv-seg kd-mseg ap-seg'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도와 목록에서 볼 것');
-  const paintChips = () => { box.innerHTML = ([['', '모두'], ['r', '임대'], ['a', '청약']] as const).map(([v, t]) => `<button type="button" data-apk="${v}" aria-pressed="${v === k}">${t}</button>`).join(''); };
-  paintChips();
+  // 합친 한 장 지도(설계도 0-3): 줄 맨 앞은 스위치 줄(임대·청약이 켜진 칩), 뒤에 고르는 알약 [모두·임대·청약]
+  box.className = 'leaflet-control mv-seg kd-mseg ap-row'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '지도에서 볼 것');
+  box.innerHTML = '<span class="kk-sw" data-sw-host></span><span class="kd-pk ap-seg" role="group" aria-label="임대·청약 가운데 볼 것"></span>';
+  const seg = box.querySelector<HTMLElement>('.ap-seg')!;
+  const paintChips = () => { seg.innerHTML = (([['', '모두'], ['r', '임대'], ['a', '청약']] as const).map(([v, t]) => `<button type="button" data-apk="${v}" aria-pressed="${v === k}">${t}</button>`).join('')); };
+  paintChips(); void import('./switches.ts').then((m) => m.paintSwitches());
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
   const Ctl = L.Control.extend({ onAdd: () => box });
   const ctl = new Ctl({ position: 'topleft' }).addTo(map);

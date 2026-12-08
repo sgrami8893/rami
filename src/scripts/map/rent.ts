@@ -14,7 +14,6 @@ import { dv } from '../dv.ts';
 import type * as Leaflet from 'leaflet';
 import { kk } from './log.ts';
 import { mountTour } from './tour.ts';
-import { mountLifeOverlay } from './life-overlay.ts';
 import { mountPubRent } from './pubrent.ts';
 import { createMap, releaseMap, holdPins, holdRecent, placeLabels, esc, LG, meIcon, reduced, inPoly, syncLevel, watchTouch, SYNC_Z, DONG_CARD_Z, edgeStyle, lineStyle, flashArea, selTint, flyNext, repPin } from './base.ts';
 import { arm, growLine } from './motion.ts';
@@ -719,10 +718,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
   const ac = new AbortController();
   // 전월세 화면 오른쪽 생활 툴바(2026-12-02 사용자): 동네 찾기(첫 화면) 지도에는 두지 않는다
   // 동네 찾기에서 같은 지도로 넘어와도 집값 화면이면 붙인다(2026-12-04)
-  let lifeOv: ReturnType<typeof mountLifeOverlay> | null = null;
-  const lifeMount = () => { if (!lifeOv && location.pathname.startsWith('/rent/')) lifeOv = mountLifeOverlay(ctx, L, map, ac.signal); };
-  lifeMount();
-  document.addEventListener('dnkk:swap', lifeMount, { signal: ac.signal });
+  // 생활 편의 핀(약국·주차장…)은 이제 모든 지도 화면이 같이 쓰는 스위치 줄에서 켠다(설계도 0-3, sw-pins.ts)
   // 공공임대 접수 중(2026-12-05): 판 한 줄 [data-rm-p]을 누르면 공고 목록·접수 중 단지 핀(map/pubrent.ts). 켤 때만 자료를 받는다
   const pubOv = mountPubRent(ctx, L, map, ac.signal);
   const sig = { signal: ac.signal };
@@ -982,6 +978,6 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const shift = L.point(box.width / 2 - pt.x, (top + bot) / 2 - pt.y);
       map.panBy(shift.multiplyBy(-1), { animate: !reduced() });
     },
-    destroy() { closeStack(); ac.abort(); clearTimeout(tmr); lifeOv?.destroy(); pubOv?.destroy(); releaseMap(map); },
+    destroy() { closeStack(); ac.abort(); clearTimeout(tmr); pubOv?.destroy(); releaseMap(map); },
   };
 }

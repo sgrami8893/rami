@@ -13,6 +13,8 @@ const { kind = true, area = true, cmp = true, class: cls = '' } = Astro.props;
 const PUB_NOW = pubOpen().length > 0;
 ---
 <div class={`v-rentmode flex flex-wrap gap-2 ${cls}`} hidden>
+  {/* 합친 한 장 지도(설계도 0-3, 2026-12-08): 줄 맨 앞은 모든 지도 화면이 같이 쓰는 스위치 줄(map/switches.ts가 채움). 집값이 켜진 화면이라 뒤에 [종류][조건][필터]가 붙는다 */}
+  {kind && <div class="kk-sw" data-sw-host></div>}
   <div class="v-seg" role="group" aria-label="집 종류" data-l="종류">
     <button type="button" data-rm-t="a" aria-pressed="true">아파트</button>
     <button type="button" data-rm-t="v" aria-pressed="false">빌라</button>
@@ -27,7 +29,8 @@ const PUB_NOW = pubOpen().length > 0;
     </div>
   )}
   {kind && (
-    <div class="v-seg rm-kind rm-view" data-l="보기">
+    <div class="v-seg rm-kind rm-view" data-l="보기" hidden>
+      {/* 2026-12-08 합친 한 장 지도: 이 [보기] 칸은 스위치 줄 '더 보기'로 옮겼다(재계약 오른 폭 = 동마다 숫자, 생활 편의 = 장소 핀). 안의 단추는 상태를 바꾸는 손잡이로만 남긴다(화면엔 안 보임) */}
       {/* [보기] 한 칸(2026-12-07 사용자 전체 점검 결정 6번, 설계도 0장·3-4): 지도 숫자(시세·재계약)와 '생활 편의'(map/life-overlay.ts가 메뉴 안에 앉힘)를 작은 메뉴 하나로. 칩 줄은 PC·폰 한 줄 */}
       <button type="button" class="rm-vbtn" popovertarget="rm-vmenu" aria-haspopup="true"><span class="rm-vl">보기</span><Icon name="chevron-down" size={14} /></button>
       <div class="rm-vmenu" id="rm-vmenu" popover>
