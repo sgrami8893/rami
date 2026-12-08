@@ -595,12 +595,16 @@ export async function mount(ctx: Ctx): Promise<Layer> {
       const name = one ? `${b.name || '이름 없는 건물'}, ${pl.say}, 최근 3년 ${b.n}건` : `같은 자리 건물 ${g.items.length}곳, ${rng ?? pl.label}`;
       const ll = L.latLng(b.lat!, b.lng!);
       const key = `${b.id}|${label}|${more.length}|${on ? 1 : 0}|${g.items.length}`;
+      // 누름(고름) 표시만 바뀐 같은 핀은 새로 만들지 않고 그 자리에서 모양만 바꾼다: 새로 만들면 옛 핀이 사라지는 동안 새 핀이 '처음 나타남'으로 한 번 더 떠 깜빡였다(2026-12-08 사용자 "건물 핀 눌렀을 때 한 번 깜박")
+      const flip = `${b.id}|${label}|${more.length}|${on ? 0 : 1}|${g.items.length}`;
+      const was = prev.get(key) ? null : prev.get(flip);
+      if (was) { prev.delete(flip); const html = leafHtml(g, one, b, pl, label, more.length, on); (was.options.icon as Leaflet.DivIcon).options.html = html; const el = was.getElement(); if (el) el.innerHTML = html; prev.set(key, was); }
       const old = prev.get(key);
       if (old) { prev.delete(key); old.setZIndexOffset(on ? 3000 : 1000 - i); bldByKey.set(key, old); for (const x of g.items) bldMarkers.set(x.id, old); return; }
       const m = L.marker(ll, { keyboard: true, title: '', zIndexOffset: on ? 3000 : 1000 - i,
         icon: L.divIcon({ className: 'mv-bpin-wrap', iconSize: [0, 0], html: leafHtml(g, one, b, pl, label, more.length, on) }) });
       m.on('mouseover', () => { map.closeTooltip(areaTip); if (tipOn && tipOn !== m) tipOn.closeTooltip(); tipOn = m; });
-      m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
+      m.on('add', () => { const el = m.getElement(); el?.classList.add('kk-new'); el?.addEventListener('animationend', () => el.classList.remove('kk-new'), { once: true }); /* 처음 나타남은 한 번만: 클래스가 남아 있으면 다시 그릴 때 움직임이 처음부터 다시 돌아 깜빡였다(2026-12-08) */ el?.setAttribute('role', 'button'); el?.setAttribute('aria-label', `${name}${more.length ? `, 근처 ${more.length}곳 더` : ''}`); });
       m.on('click', (e) => {
         L.DomEvent.stopPropagation(e);
         // '+N' 배지를 누르면 근처 건물이 보이게 확대(최대로 확대했으면 목록). 알약을 누르면 그 건물(같은 자리 여러 곳이면 목록)
