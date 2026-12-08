@@ -1,0 +1,80 @@
+---
+// 새 첫 화면(2026-12-08 새 기획, 설계도 '새-1·새-2'): 지금 어떤 상황이에요? → 내 사정 두세 칸 → 결과(맨 위 한 줄 + 단추 + 조건에 맞는 동네).
+// 아직 숨겨 둔 화면이에요: 메뉴·사이트맵에 없고 색인도 막아요. 일곱 단계가 다 되면 첫 화면(/)과 바꿔요.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MapView from '../../components/v2/MapView.astro';
+import MapPill from '../../components/v2/MapPill.astro';
+import Icon from '../../components/Icon.astro';
+import { RENT_MAP, RENT_SOURCES, HAS_PAGES, HAS_HOUSE_UI } from '../../lib/rent.ts';
+const SITS = [
+  { k: 'first', t: '처음 혼자 살 방을 찾아요' },
+  { k: 'seen', t: '본 집이 괜찮은지 알고 싶어요' },
+  { k: 'renew', t: '집주인이 올려 달래요 / 계약이 끝나 가요' },
+  { k: 'two', t: '둘이 살 동네를 찾아요' },
+  { k: 'apply', t: '청약·공공임대를 넣어 보고 싶어요' },
+  { k: 'buy', t: '집을 사 볼까 해요' },
+];
+const QUICK = ['강남역', '여의도역', '시청역', '합정역', '판교역', '가산디지털단지역'];
+---
+<BaseLayout title="지금 어떤 상황이에요? | 동네콕콕" description="집 고민을 고르고 내 사정을 넣으면 조건에 맞는 동네를 실제 계약 숫자로 보여 줘요." noindex tool="rent" sources={RENT_SOURCES}>
+  {HAS_PAGES ? (
+  <div id="st" data-sheet-start="half" data-src="/geo/rent/compare.json" data-hsrc="/geo/kok.json">
+    <section data-st="pick">
+      <h1 class="v-h1">지금 어떤 상황이에요?</h1>
+      <div class="st-sits mt-3" role="group" aria-label="내 상황 고르기">
+        {SITS.map((s) => <button type="button" class="st-sit" data-sit={s.k} aria-pressed="false">{s.t}</button>)}
+      </div>
+    </section>
+
+    <section data-st="form" hidden>
+      <button type="button" class="st-sel" data-st-back><b class="st-sel-t"></b><span>바꾸기</span></button>
+      <div data-form="first" hidden>
+        <p class="kok-lab mt-4">회사나 학교</p>
+        <label class="kok-q mt-1"><Icon name="search" size={20} /><span class="sr-only">회사나 학교와 가까운 역 이름</span><input id="st-q" type="search" autocomplete="off" placeholder="가까운 역 이름 (예: 합정역)" aria-controls="st-hits" /></label>
+        <div id="st-hits" class="kok-chips mt-2" role="group" aria-label="찾은 역" hidden></div>
+        <div class="kok-chips mt-2" role="group" aria-label="바로 고르기">{QUICK.map((n) => <button type="button" data-quick={n} aria-pressed="false">{n}</button>)}</div>
+        <div class="st-f mt-4"><label for="st-pay">월급 <small>(통장에 들어오는 돈)</small></label><span><input id="st-pay" type="number" inputmode="numeric" min="0" step="10" value="230" /> 만 원</span></div>
+        <p class="st-hint" data-hint-pay></p>
+        <div class="st-f mt-2"><label for="st-mon">월세는 얼마까지</label><span><input id="st-mon" type="number" inputmode="numeric" min="10" max="300" step="5" /> 만 원</span></div>
+        <div class="st-f mt-2"><label for="st-save">모아 둔 돈</label><span><input id="st-save" type="number" inputmode="numeric" min="0" step="100" value="800" /> 만 원</span></div>
+        <p class="st-hint" data-hint-save></p>
+        <p class="kok-lab mt-4">집 종류</p>
+        <div class="kok-seg mt-1" role="group" aria-label="집 종류">
+          {HAS_HOUSE_UI && <button type="button" data-t="h" aria-pressed="true">원룸·다가구</button>}
+          <button type="button" data-t="v" aria-pressed={HAS_HOUSE_UI ? 'false' : 'true'}>빌라</button>
+          <button type="button" data-t="o" aria-pressed="false">오피스텔</button>
+        </div>
+        <p class="kok-lab mt-4">회사까지</p>
+        <div class="kok-seg mt-1" role="group" aria-label="회사까지 걸리는 시간">
+          <button type="button" data-min="30" aria-pressed="true">30분 안</button>
+          <button type="button" data-min="45" aria-pressed="false">45분 안</button>
+          <button type="button" data-min="60" aria-pressed="false">60분 안</button>
+        </div>
+        <button type="button" class="v-btn pri mt-4 w-full" data-st-go>결과 보기</button>
+        <p class="kok-note mt-2">넣은 값은 이 화면 주소에만 남고, 어디에도 저장하거나 보내지 않아요.</p>
+      </div>
+      <div data-form="soon" hidden>
+        <p class="st-one mt-4">이 상황의 화면은 만들고 있어요. 곧 이어져요.</p>
+      </div>
+    </section>
+
+    <section data-st="res" aria-label="결과" hidden>
+      <button type="button" class="kok-back" data-st-edit><Icon name="chevron-left" size={18} /><span>답 고치기</span></button>
+      <div class="st-one mt-2" role="status"><p class="st-one-t"></p><p class="st-one-s"></p></div>
+      <div class="st-acts mt-3"><a class="v-btn pri" data-st-land target="_blank" rel="noopener noreferrer">매물 앱에서 방 찾기<span class="sr-only">(새 창)</span></a><button type="button" class="v-btn sec" data-st-share>같이 볼 사람에게 보내기</button></div>
+      <p class="kok-note mt-4" data-st-sort></p>
+      <ol class="st-list mt-1"></ol>
+      <button type="button" class="v-btn sec mt-2 w-full" data-st-more hidden>더 보기</button>
+      <div class="st-loose mt-4" hidden><p class="kok-lab">조금 풀면 되는 곳</p><ul class="st-loose-l mt-1"></ul><p class="kok-note mt-1">알려 드리기만 해요. 내 조건은 바뀌지 않아요.</p></div>
+      <p class="kok-note mt-4">"보통 값"은 계약을 값 순서로 줄 세웠을 때 한가운데 있는 계약의 값이에요. 걸리는 시간은 지하철과 버스로 어림한 값이에요. 동네 순서는 조건에 맞는 순서이고, 권하는 순서가 아니에요.</p>
+    </section>
+    <p class="st-loading v-cap" role="status">동네 숫자를 모으고 있어요</p>
+  </div>
+  ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}
+  <MapPill />
+  {RENT_MAP && <MapView slot="map" kind="rent" keepView title="조건에 맞는 동네 지도" />}
+</BaseLayout>
+<script>
+  import { initStart } from '../../scripts/start.ts';
+  initStart();
+</script>
