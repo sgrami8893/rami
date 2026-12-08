@@ -37,6 +37,15 @@ export const pinLabel = (k: PinK) => PINS.find((p) => p.k === k)!.label;
 export const pinSvg = (k: PinK, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PINS.find((p) => p.k === k)!.ic}</svg>`;
 const CHECK = '<svg class="kk-swck" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
+// ---- 동 화면: 이 동네에서만 볼 수 있는 것(집값 · 생활 가게 · 출근 · 막차 …)은 동 화면이 알려 준다(kok-dong.ts). 하나만 ----
+export type LocalItem = { k: string; label: string; note?: string };
+export type Local = { title: string; base: string; items: () => LocalItem[]; on: () => string; pick: (k: string) => void };
+let local: Local | null = null;
+export const setLocal = (l: Local | null) => { local = l; paintSwitches(); };
+export const clearLocal = (l: Local) => { if (local === l) { local = null; paintSwitches(); } };
+const dongScreen = () => /^\/kok\/(?!to\/|uni\/)[^/]+\/[^/]+\/[^/]+\/$/.test(location.pathname);
+const loc = () => (dongScreen() ? local : null);
+
 // ---- 상태 ----
 let on: PinK[] = [];
 let read = false;
@@ -44,7 +53,7 @@ const readUrl = () => { if (read) return; read = true; on = [...new Set((new URL
 /** 이 화면이 스스로 보여 주는 장소(약국 화면의 약국, 임대·청약 화면의 공고). 핀 세 개에 같이 센다 */
 export const ownPin = (): PinK | null => { const s = location.pathname.split('/')[1] ?? ''; return isPin(s) && s !== 'subway' && s !== 'cctv' ? s : null; };
 /** 스위치 줄이 있는 화면(첫 화면 · 집값 · 장소 6종 · 임대·청약) */
-export const swScreen = () => location.pathname === '/' || location.pathname.startsWith('/rent/') || !!ownPin();
+export const swScreen = () => location.pathname === '/' || location.pathname.startsWith('/rent/') || !!ownPin() || dongScreen();
 /** 얹어 그릴 핀(이 화면이 스스로 그리는 것은 뺀다) */
 export const pinsOn = (): PinK[] => { readUrl(); const own = ownPin(); return swScreen() ? on.filter((k) => k !== own).slice(0, own ? MAX_PINS - 1 : MAX_PINS) : []; };
 const shown = (): PinK[] => { const own = ownPin(); return own ? [own, ...pinsOn()] : pinsOn(); };
@@ -85,7 +94,10 @@ const rowHtml = () => {
   const rent = n === 'rent' || n === 'renew';
   const extraN = n && n !== 'a' && n !== 'rent' ? NUMS.find((x) => x.k === n)! : null;
   const extraP = shown().filter((k) => !ROW.includes(k));
-  return `<a class="kk-swc" data-sw-n="rent" href="${rent ? '/' : rentHref}"${rent ? ' aria-current="true" aria-label="집값 끄기"' : ''}>${CHECK}집값</a>`
+  const l = loc(), lo = l?.on(), lx = l && lo !== l.base ? l.items().find((x) => x.k === lo) : null;
+  return (l ? `<button type="button" class="kk-swc" data-sw-l="${l.base}" aria-pressed="${lo === l.base}">${CHECK}${l.items().find((x) => x.k === l.base)?.label ?? '집값'}</button>`
+    + (lx ? `<button type="button" class="kk-swc" data-sw-l="${lx.k}" aria-pressed="true" aria-label="${lx.label} 끄기">${CHECK}${lx.label}</button>` : '')
+    : `<a class="kk-swc" data-sw-n="rent" href="${rent ? '/' : rentHref}"${rent ? ' aria-current="true" aria-label="집값 끄기"' : ''}>${CHECK}집값</a>`)
     + (extraN ? `<a class="kk-swc" data-sw-n="${extraN.k}" data-sw-off href="${n === 'renew' ? location.pathname : '/'}" aria-current="true" aria-label="${extraN.label} 끄기">${CHECK}${extraN.label}</a>` : '')
     + ROW.map((k) => chipPin(k, own, set)).join('') + extraP.map((k) => chipPin(k, own, set)).join('')
     + `<button type="button" class="kk-swc kk-swmore" data-sw-more aria-haspopup="dialog" aria-expanded="${!!panel?.matches(':popover-open')}"><span aria-hidden="true">+</span> 더 보기</button>`;
@@ -97,7 +109,7 @@ export function paintSwitches() {
   document.querySelectorAll<HTMLElement>('[data-sw-host]').forEach((h) => {
     if (h.dataset.sig === html) return;
     const f = document.activeElement instanceof HTMLElement && h.contains(document.activeElement) ? document.activeElement : null;
-    const key = f?.dataset.swP ? `[data-sw-p="${f.dataset.swP}"]` : f?.dataset.swN ? `[data-sw-n="${f.dataset.swN}"]` : f?.hasAttribute('data-sw-more') ? '[data-sw-more]' : null;
+    const key = f?.dataset.swP ? `[data-sw-p="${f.dataset.swP}"]` : f?.dataset.swN ? `[data-sw-n="${f.dataset.swN}"]` : f?.dataset.swL ? `[data-sw-l="${f.dataset.swL}"]` : f?.hasAttribute('data-sw-more') ? '[data-sw-more]' : null;
     h.dataset.sig = html; h.innerHTML = html;
     h.setAttribute('role', 'group'); h.setAttribute('aria-label', '지도에 켤 것');
     if (key) (h.querySelector<HTMLElement>(key) ?? h.querySelector<HTMLElement>('.kk-swc'))?.focus({ preventScroll: true });
@@ -108,10 +120,14 @@ export function paintSwitches() {
 // ---- 더 보기 판 ----
 let panel: HTMLElement | null = null;
 const panelHtml = () => {
-  const n = numOn(), own = ownPin(), set = shown();
+  const n = numOn(), own = ownPin(), set = shown(), l = loc(), lo = l?.on();
+  const nums = l
+    ? `<div class="kk-swm-g" role="group" aria-labelledby="kk-swm-n"><p id="kk-swm-n">${l.title} <small>하나만</small></p>
+      ${l.items().map((x) => `<button type="button" class="kk-swm-i" data-sw-l="${x.k}" aria-pressed="${x.k === lo}">${CHECK}<span>${x.label}${x.note ? `<small>${x.note}</small>` : ''}</span></button>`).join('')}</div>`
+    : `<div class="kk-swm-g" role="group" aria-labelledby="kk-swm-n"><p id="kk-swm-n">동마다 숫자 <small>하나만</small></p>
+      ${NUMS.map((x) => `<a class="kk-swm-i" data-sw-n="${x.k}" href="${numHref(x.k)}"${x.k === n ? ' aria-current="true"' : ''}>${CHECK}<span>${x.label}<small>${x.note}</small></span></a>`).join('')}</div>`;
   return `<div class="kk-swm-h"><b id="kk-swm-t">지도에 켤 것</b><button type="button" class="kk-swm-x" data-sw-close aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="kk-swm-g" role="group" aria-labelledby="kk-swm-n"><p id="kk-swm-n">동마다 숫자 <small>하나만</small></p>
-      ${NUMS.map((x) => `<a class="kk-swm-i" data-sw-n="${x.k}" href="${numHref(x.k)}"${x.k === n ? ' aria-current="true"' : ''}>${CHECK}<span>${x.label}<small>${x.note}</small></span></a>`).join('')}</div>
+    ${nums}
     <div class="kk-swm-g" role="group" aria-labelledby="kk-swm-p"><p id="kk-swm-p">장소 핀 <small>세 개까지 같이</small></p>
       <div class="kk-swm-pins">${PINS.map((x) => (x.k === own
     ? `<a class="kk-swm-c" data-sw-p="${x.k}" href="/" aria-current="true">${pinSvg(x.k)}${x.label}</a>`
@@ -119,7 +135,7 @@ const panelHtml = () => {
 };
 const paintPanel = () => { if (!panel) return; const html = panelHtml(); if (panel.dataset.sig === html) return; panel.dataset.sig = html;
   const f = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement) ? document.activeElement : null;
-  const key = f?.dataset.swP ? `[data-sw-p="${f.dataset.swP}"]` : f?.dataset.swN ? `[data-sw-n="${f.dataset.swN}"]` : null;
+  const key = f?.dataset.swP ? `[data-sw-p="${f.dataset.swP}"]` : f?.dataset.swN ? `[data-sw-n="${f.dataset.swN}"]` : f?.dataset.swL ? `[data-sw-l="${f.dataset.swL}"]` : null;
   panel.innerHTML = html; if (key) panel.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); };
 const placePanel = (btn: HTMLElement) => {
   if (!panel) return;
@@ -166,6 +182,11 @@ export function initSwitches() {
       if (t.closest?.('[data-sw-close]')) { closePanel(); return; }
       const more = t.closest?.<HTMLElement>('[data-sw-more]'); if (more) { openPanel(more); return; }
       const pb = t.closest?.<HTMLElement>('button[data-sw-p]'); if (pb) { togglePin(pb.dataset.swP as PinK); return; }
+      const lb = t.closest?.<HTMLElement>('button[data-sw-l]');
+      if (lb) { const l = loc(); if (!l) return; const inP = !!lb.closest('#kk-swm'), now = l.on(); let k = lb.dataset.swL!;
+        if (inP) closePanel();
+        if (k === now) { if (k === l.base || inP) return; k = l.base; } // 줄에서 켜진 칩을 누르면 끈다(집값으로 돌아간다)
+        l.pick(k); paintSwitches(); return; }
       const na = t.closest?.<HTMLAnchorElement>('a[data-sw-n]');
       if (!na || (e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey) return;
       const k = na.dataset.swN as NumK, now = numOn(), off = na.closest('[data-sw-host]') && na.hasAttribute('aria-current'); // 줄에서 켜진 칩을 누르면 끈다

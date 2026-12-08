@@ -4104,13 +4104,14 @@ html:root:root:root:root:root:root body #main .v-lchips.kk-swrow { flex: none; d
 .kk-swm-i .kk-swck { flex: none; width: 16px; height: 16px; color: var(--color-brand); visibility: hidden; }
 .kk-swm-i > span { display: grid; gap: 2px; font-size: var(--text-cap); font-weight: 700; line-height: 1.25; }
 .kk-swm-i small { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-3); }
-.kk-swm-i[aria-current] { background: var(--color-pin-body); color: var(--color-brand-deep); }
-.kk-swm-i[aria-current] .kk-swck { visibility: visible; }
+.kk-swm-i:is([aria-current], [aria-pressed="true"]) { background: var(--color-pin-body); color: var(--color-brand-deep); }
+.kk-swm-i:is([aria-current], [aria-pressed="true"]) .kk-swck { visibility: visible; }
+button.kk-swm-i { width: 100%; border: 0; background: none; font: inherit; text-align: left; } /* 동 화면 '이 동네에서 볼 것'은 주소가 안 바뀌어 단추 */
 .kk-swm-pins { display: flex; flex-wrap: wrap; gap: 8px; }
 .kk-swm-c { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 11px; border: 1px solid var(--color-line-mid); border-radius: 9999px; background: var(--color-card); color: var(--color-ink-strong); font-size: var(--text-cap); font-weight: 700; text-decoration: none; cursor: pointer; }
 .kk-swm-c svg { flex: none; color: var(--color-brand); }
 .kk-swm-c:is([aria-pressed="true"], [aria-current]) { border-color: var(--color-brand); background: var(--color-pin-body); color: var(--color-brand-deep); }
-@media (hover: hover) { .kk-swm-i:not([aria-current]):hover { background: var(--color-bg); } .kk-swm-c:not([aria-pressed="true"]):not([aria-current]):hover { background: var(--color-brand-weak); } }
+@media (hover: hover) { .kk-swm-i:not([aria-current]):not([aria-pressed="true"]):hover { background: var(--color-bg); } .kk-swm-c:not([aria-pressed="true"]):not([aria-current]):hover { background: var(--color-brand-weak); } }
 .kk-swm :is(.kk-swm-i, .kk-swm-c, .kk-swm-x):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 @media (max-width: 1023.98px) {
   .kk-swm { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: min(72dvh, 600px); border-radius: var(--radius-card); }

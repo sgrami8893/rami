@@ -1,6 +1,6 @@
 // 동네 콕보기 동 페이지: 주소의 조건(?by=&to=&k=&dep=&mon=&ht=, /kok/ 목록에서 넘어옴)으로 출퇴근·예산 안 거래를 이 브라우저에서 계산해 맨 위에 보여 준다.
 // 조건이 없으면 '출퇴근 시간과 내 예산으로 보기' 한 줄만. 출퇴근 곳은 어디로도 보내지 않는다.
-import { MAP_GROUPS, groupIcon } from '../lib/map-groups.ts';
+import { paintSwitches, initSwitches, setLocal, clearLocal, type Local } from './map/switches.ts';
 import { dv } from './dv.ts';
 import { onPage } from './soft-nav.ts';
 import { announce } from './copy.ts';
@@ -323,62 +323,57 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
   };
   // 기준 글자가 집값 것일 때만 종류 알약을 보인다(하루 카드 '지도'·내 월세와 견주기가 글자를 바꾸면 지도 숫자가 시세가 아니라 잠시 숨김)
   const kindOk = () => legend.textContent === '최근 1년';
-  let topOpen = false, lastOk = true; // topOpen: 집값 층에서 ‹ 를 눌러 묶음 줄을 펼친 상태
+  let lastOk = true;
   const onMode = () => { if (box.querySelector('.kd-pk')) paint(); };
   document.addEventListener('rent:mode', onMode);
   new MutationObserver(() => { const ok = kindOk(); if (ok !== lastOk) { lastOk = ok; paint(); } }).observe(legend, { childList: true, characterData: true, subtree: true });
-  let tools: Record<string, string> = {};
-  try { tools = JSON.parse(seg.dataset.tools || '{}'); } catch { /* 링크 없이 */ }
-  const DLAY: Record<string, [string, string][]> = { go: [['am', '출근'], ['night', '막차']], sick: [['sick', '밤에 여는 곳']], kid: [['kid', '가까운 곳']], walk: [['wkd', '산책길']], news: [['news', '이 동네 소식']] };
+  // 합친 한 장 지도(설계도 0-3, 2026-12-08): 동 화면도 맨 앞은 스위치 줄 [집값][지하철역][약국][임대·청약][+ 더 보기].
+  // 이 동네에서만 볼 수 있는 것(생활 가게 · 출근 · 막차 · 밤에 여는 곳 · 아이 · 산책길 · 소식)은 '더 보기' 판 맨 위 묶음에서 하나만 고르고, 켠 동안 줄에도 보인다.
+  // 켜고 끄는 일은 예전처럼 목록 쪽 원래 버튼(탭 · 하루 카드 '지도')을 대신 눌러 한 곳에서만 상태를 바꾼다
+  const DLAY: [string, string, string][] = [['am', '출근', '아침에 닿는 곳'], ['night', '막차', '막차가 늦은 역'], ['sick', '밤에 여는 곳', '밤 9시 넘어 여는 병원·약국'], ['kid', '아이', '가까운 어린이집·학교'], ['wkd', '산책길', '걸어서 닿는 공원·천'], ['news', '이 동네 소식', '']];
   const dbtn = (k: string) => document.querySelector<HTMLButtonElement>(`[data-dday] [data-dmap="${k}"]:not([hidden])`);
   const dOn = () => document.querySelector<HTMLElement>('[data-dday] [data-dmap][aria-pressed="true"]')?.dataset.dmap ?? null;
-  const lays = (g: string) => (DLAY[g] ?? []).filter(([k]) => dbtn(k));
-  const links = (g: string) => MAP_GROUPS.find((x) => x.k === g)!.layers.filter((l) => l.tool && tools[l.tool]);
-  let grp = 'top';
-  const paint = () => {
-    const segOn = btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg ?? 'price', on = dOn();
-    if (grp === 'top' && !on && segOn === 'price' && !topOpen && kinds.length) {
-      box.innerHTML = `<button type="button" class="kd-gback" data-kopen aria-label="다른 묶음 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon('rent')}${esc(btns.find((b) => b.dataset.seg === 'price')?.textContent ?? '집값')}</b>` + (kindOk() ? kindHtml() : '');
-      box.setAttribute('aria-label', '집값에서 볼 것');
-    } else if (grp === 'top') {
-      box.innerHTML = btns.map((b) => `<button type="button" data-kseg="${b.dataset.seg}" aria-pressed="${!on && b.dataset.seg === segOn}">${groupIcon(b.dataset.seg === 'life' ? 'shop' : 'rent')}${esc(b.textContent ?? '')}</button>`).join('')
-        + MAP_GROUPS.filter((g) => g.k !== 'see').map((g) => (lays(g.k).length ? `<button type="button" data-kgrp="${g.k}" aria-pressed="false">${groupIcon(g.k)}${g.label}</button>` : links(g.k).length ? `<a href="${esc(tools[links(g.k)[0].tool!])}">${groupIcon(g.k)}${g.label}</a>` : '')).join('');
-      box.setAttribute('aria-label', '지도에 보일 것');
-    } else {
-      const g = MAP_GROUPS.find((x) => x.k === grp)!;
-      box.innerHTML = `<button type="button" class="kd-gback" data-kgrp="top" aria-label="묶음 다시 고르기"><span aria-hidden="true">‹</span></button><b class="kd-gname">${groupIcon(g.k)}${g.label}</b>`
-        + lays(grp).map(([k, t]) => `<button type="button" data-kday="${k}" aria-pressed="${on === k}">${t}</button>`).join('')
-        + links(grp).map((l) => `<a href="${esc(tools[l.tool!])}">${l.label}</a>`).join('');
-      box.setAttribute('aria-label', `${g.label}에서 볼 것`);
-    }
-    box.append(legend);
-    legend.classList.toggle('sr-only', kindOk()); // 집값 기준 '최근 1년'은 지도 동 이름표 머리가 말한다(알약 틈으로 바탕 글자가 비쳐 보이던 것). 화면 읽기 프로그램엔 그대로
-    legend.hidden = grp === 'top' ? !!on || segOn !== 'price' : !on || legend.dataset.dayOrig === undefined; // 층 설명이 없는 층(산책길)에 집값 기준 글자가 남지 않게
-    syncPicks(); // 방금 그린 종류 칩을 바로 알약으로 접는다(한 번 깜빡이지 않게)
+  const segOn = () => btns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.seg ?? 'price';
+  const local: Local = {
+    title: `${document.querySelector('.kokd-name')?.textContent?.trim() || '이 동네'}에서 볼 것`, base: 'price',
+    items: () => [...btns.map((b) => ({ k: b.dataset.seg ?? 'price', label: (b.textContent ?? '').trim(), note: b.dataset.seg === 'price' ? '최근 1년 실제 계약' : '' })), ...DLAY.filter(([k]) => dbtn(k)).map(([k, label, note]) => ({ k, label, note }))],
+    on: () => dOn() ?? segOn(),
+    pick: (k) => {
+      const on = dOn(), seg = btns.find((b) => b.dataset.seg === k);
+      if (seg) { if (on) dbtn(on)?.click(); if (segOn() !== k) seg.click(); }
+      else if (on !== k) dbtn(k)?.click();
+      paint();
+    },
   };
+  const host = document.createElement('span'); host.className = 'kk-sw'; host.dataset.swHost = '';
+  box.append(host, legend);
+  let kindSig = '';
+  const paint = () => {
+    const on = dOn(), price = !on && segOn() === 'price';
+    const html = price && kinds.length && kindOk() ? kindHtml() : '';
+    if (html !== kindSig) { // 종류 알약은 바뀔 때만 다시 그린다(누르는 도중 칩이 바뀌지 않게)
+      const f = document.activeElement instanceof HTMLElement && document.activeElement.closest('.kd-pk') && box.contains(document.activeElement) ? (document.activeElement.closest<HTMLElement>('.kd-pk')?.dataset.pk ?? null) : null;
+      kindSig = html; box.querySelectorAll('.kd-pk').forEach((e) => e.remove()); host.insertAdjacentHTML('afterend', html);
+      syncPicks(); // 방금 그린 종류 칩을 바로 알약으로 접는다(한 번 깜빡이지 않게)
+      if (f) box.querySelector<HTMLElement>(`.kd-pk[data-pk="${f}"] > .kk-pick`)?.focus({ preventScroll: true });
+    }
+    box.setAttribute('aria-label', '지도에 켤 것');
+    legend.classList.toggle('sr-only', kindOk()); // 집값 기준 '최근 1년'은 지도 동 이름표 머리가 말한다. 화면 읽기 프로그램엔 그대로
+    legend.hidden = on ? legend.dataset.dayOrig === undefined : !price; // 층 설명이 없는 층(산책길)에 집값 기준 글자가 남지 않게
+    paintSwitches();
+  };
+  setLocal(local); initSwitches();
   paint();
   const evChip = funnel(); // 칩 줄을 써 본 횟수만
   box.addEventListener('click', (e) => {
     if ((e.target as Element).closest('button, a')) evChip('chip');
-    const t = e.target as Element, focus = (sel: string) => (box.querySelector<HTMLElement>(sel) ?? box.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
-    const ks = t.closest<HTMLElement>('[data-kseg]'), kg = t.closest<HTMLElement>('[data-kgrp]'), kd = t.closest<HTMLElement>('[data-kday]');
-    const ko = t.closest<HTMLElement>('[data-kopen]'), kk = t.closest<HTMLElement>('.kd-pk > [data-kt], .kd-pk > [data-kk]');
-    if (ko) { e.stopPropagation(); topOpen = true; paint(); focus('[aria-pressed="true"]'); return; }
-    if (kk) { e.stopPropagation(); const pk = kk.parentElement!.dataset.pk; setKind(kk.dataset.kt, kk.dataset.kk); paint(); focus(`.kd-pk[data-pk="${pk}"] > .kk-pick`); return; }
-    if (!ks && !kg && !kd) return;
-    e.stopPropagation();
-    if (ks) { topOpen = ks.dataset.kseg !== 'price'; const on = dOn(); if (on) dbtn(on)?.click(); btns.find((b) => b.dataset.seg === ks.dataset.kseg)?.click(); paint(); focus('[aria-pressed="true"]'); return; }
-    if (kg) {
-      const on = dOn();
-      if (kg.dataset.kgrp === 'top') { if (on) dbtn(on)?.click(); btns.find((b) => b.dataset.seg === 'price')?.click(); grp = 'top'; topOpen = true; }
-      else { grp = kg.dataset.kgrp!; const first = lays(grp)[0]?.[0]; if (first && on !== first) dbtn(first)?.click(); } // 묶음의 첫 층을 바로 켠다
-      paint(); focus('[aria-pressed="true"]'); return;
-    }
-    if (kd && dOn() !== kd.dataset.kday) { dbtn(kd.dataset.kday!)?.click(); paint(); focus('[aria-pressed="true"]'); }
+    const kk = (e.target as Element).closest<HTMLElement>('.kd-pk > [data-kt], .kd-pk > [data-kk]');
+    if (kk) { e.stopPropagation(); setKind(kk.dataset.kt, kk.dataset.kk); paint(); }
   });
-  // 하루 카드 '지도' 버튼이나 다른 층에서 바뀌면 칩 줄도 따라간다(한 곳의 상태)
-  const sync = () => setTimeout(() => { if (!box.isConnected) return; const on = dOn(); const g = on ? Object.keys(DLAY).find((k) => DLAY[k].some(([d]) => d === on)) : null; if (g) grp = g; else if (grp !== 'top' && !on) grp = 'top'; paint(); }, 0);
+  // 하루 카드 '지도' 버튼이나 목록 탭에서 바뀌면 칩 줄도 따라간다(한 곳의 상태)
+  const sync = () => setTimeout(() => { if (box.isConnected) paint(); }, 0);
   document.addEventListener('map:tour', sync);
+  btns.forEach((b) => b.addEventListener('click', sync));
   ['mousedown', 'dblclick', 'touchstart', 'wheel'].forEach((t) => box.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
   const put = (tries = 0) => {
     const at = document.querySelector('.map-canvas .leaflet-top.leaflet-left');
@@ -386,7 +381,7 @@ function mapSeg(seg: HTMLElement, btns: HTMLButtonElement[], root: HTMLElement) 
     if (tries < 40) setTimeout(() => put(tries + 1), 150);
   };
   put();
-  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); legend.remove(); document.removeEventListener('rent:mode', onMode); document.removeEventListener('dnkk:swap', off); document.removeEventListener('map:tour', sync); };
+  const off = () => { if (document.documentElement.dataset.kokd === '1' && document.body.contains(seg)) return; box.remove(); legend.remove(); clearLocal(local); document.removeEventListener('rent:mode', onMode); document.removeEventListener('dnkk:swap', off); document.removeEventListener('map:tour', sync); };
   document.addEventListener('dnkk:swap', off);
 }
 
