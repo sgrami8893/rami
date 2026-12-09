@@ -69,6 +69,15 @@ const QUICK = ['강남역', '여의도역', '시청역', '합정역', '판교역
       <div class="st-loose mt-4" hidden><p class="kok-lab">조금 풀면 되는 곳</p><ul class="st-loose-l mt-1"></ul><p class="kok-note mt-1">알려 드리기만 해요. 내 조건은 바뀌지 않아요.</p></div>
       <p class="kok-note mt-4">"보통 값"은 내 돈 안에서 된 계약을 값 순서로 줄 세웠을 때 한가운데 있는 계약의 값이에요. 보증금은 100만 원, 월세는 5만 원 단위로 어림해요. 걸리는 시간은 지하철과 버스로 어림한 값이에요. 동네 순서는 조건에 맞는 순서이고, 권하는 순서가 아니에요.</p>
     </section>
+    <section data-st="dong" aria-label="이 동네에 살면" hidden>
+      <button type="button" class="kok-back" data-st-list><Icon name="chevron-left" size={18} /><span class="st-dong-back">갈 수 있는 동네</span></button>
+      <h2 class="v-h1 st-dong-h" tabindex="-1"></h2>
+      <div class="st-one mt-2"><p class="st-one-t st-dong-t"></p><p class="st-one-s st-dong-s"></p></div>
+      <div class="st-acts mt-3"><a class="v-btn pri" data-st-dland target="_blank" rel="noopener noreferrer">매물 앱에서 방 찾기<span class="sr-only">(새 창)</span></a><button type="button" class="v-btn sec" data-st-share>같이 볼 사람에게 보내기</button></div>
+      <dl class="st-rows mt-3"></dl>
+      <a class="kok-open mt-3" data-st-full>이 동네 숫자 더 보기</a>
+      <p class="kok-note mt-3">역까지 걷는 시간과 막차는 동네 한가운데에서 잰 값이에요. 집마다 다를 수 있어요. 재계약 오른 폭은 같은 집을 다시 계약한 것만 모은 보통 값이에요.</p>
+    </section>
     <p class="st-loading v-cap" role="status">동네 숫자를 모으고 있어요</p>
   </div>
   ) : <p class="mt-4 text-body text-ink-2">전월세 자료를 준비 중이에요.</p>}
