@@ -75,8 +75,27 @@ const QUICK = ['강남역', '여의도역', '시청역', '합정역', '판교역
       <div class="st-one mt-2"><p class="st-one-t st-dong-t"></p><p class="st-one-s st-dong-s"></p></div>
       <div class="st-acts mt-3"><a class="v-btn pri" data-st-dland target="_blank" rel="noopener noreferrer">매물 앱에서 방 찾기<span class="sr-only">(새 창)</span></a><button type="button" class="v-btn sec" data-st-share>같이 볼 사람에게 보내기</button></div>
       <dl class="st-rows mt-3"></dl>
+      <button type="button" class="st-home-go mt-3" data-st-home><b>이 동네에서 본 집이 있나요?</b><small>보증금과 월세를 넣으면 이 동네 계약들 사이 어디쯤인지 알려 드려요</small></button>
       <a class="kok-open mt-3" data-st-full>이 동네 숫자 더 보기</a>
-      <p class="kok-note mt-3">역까지 걷는 시간과 막차는 동네 한가운데에서 잰 값이에요. 집마다 다를 수 있어요. 재계약 오른 폭은 같은 집을 다시 계약한 것만 모은 보통 값이에요.</p>
+      <p class="kok-note mt-3">역까지 걷는 시간은 동네 한가운데에서 잰 값이에요. 막차는 지하철만 셌어요. 집마다 다를 수 있어요. 재계약 오른 폭은 같은 집을 다시 계약한 것만 모은 보통 값이에요.</p>
+    </section>
+    <section data-st="home" aria-label="이 동네에서 이 집은?" hidden>
+      <button type="button" class="kok-back" data-st-dback><Icon name="chevron-left" size={18} /><span class="st-home-back">동네</span></button>
+      <h2 class="v-h1 st-home-h" tabindex="-1">이 동네에서 이 집은?</h2>
+      <div class="st-one mt-2" data-home-res hidden><p class="st-one-t st-home-t"></p><p class="st-one-s st-home-s"></p></div>
+      <div data-home-bar hidden></div>
+      <p class="kok-lab mt-4">내가 본 집</p>
+      <div class="kok-seg mt-1" role="group" aria-label="본 집 종류">
+        <button type="button" data-ht="h" aria-pressed="false">원룸·다가구</button><button type="button" data-ht="v" aria-pressed="false">빌라</button><button type="button" data-ht="o" aria-pressed="false">오피스텔</button><button type="button" data-ht="a" aria-pressed="false">아파트</button>
+      </div>
+      <div class="st-f mt-2"><label for="st-hd">보증금</label><span><input id="st-hd" type="number" inputmode="numeric" min="0" step="100" /> 만 원</span></div>
+      <div class="st-f mt-2"><label for="st-hm">월세</label><span><input id="st-hm" type="number" inputmode="numeric" min="1" step="1" /> 만 원</span></div>
+      <div class="st-f mt-2" data-home-py><label for="st-hp">넓이 <small>(전용, 방 안쪽 넓이)</small></label><span><input id="st-hp" type="number" inputmode="numeric" min="1" max="80" step="1" /> 평</span></div>
+      <button type="button" class="v-btn pri st-go mt-3" data-home-go>이 동네 계약과 견주기</button>
+      <p class="st-hint" data-home-hint></p>
+      <details class="st-more mt-3"><summary>중개사에게 물어볼 말</summary><ul><li>관리비는 한 달에 얼마이고, 무엇이 들어 있나요?</li><li>이 집에 은행 빚(근저당)이 있나요? 있다면 얼마인가요?</li><li>집주인이 직접 계약하러 나오나요?</li><li>앞에 살던 사람은 얼마에 살았고, 왜 나갔나요?</li><li>들어가는 날 전입신고와 확정일자를 받아도 되나요?</li></ul></details>
+      <details class="st-more"><summary>가서 확인할 것</summary><ul><li>낮에 해가 드는지, 창을 열면 무엇이 보이는지</li><li>물이 세게 나오는지, 뜨거운 물이 바로 나오는지</li><li>벽·천장 구석에 곰팡이나 물 자국이 있는지</li><li>밤에 역에서 집까지 걸어 보기</li><li>휴대폰이 잘 터지는지, 옆집·윗집 소리가 들리는지</li></ul></details>
+      <p class="kok-note mt-3">"보통 값"은 계약을 값 순서로 줄 세웠을 때 한가운데 있는 계약의 값이에요. 보증금이 서로 달라도 견줄 수 있게 보증금을 월세로 바꿔 한 달 값으로 맞췄어요. 넣은 값은 이 기기 밖으로 나가지 않아요.</p>
     </section>
     <p class="st-loading v-cap" role="status">동네 숫자를 모으고 있어요</p>
   </div>
