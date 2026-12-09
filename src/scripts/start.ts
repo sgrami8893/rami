@@ -6,6 +6,8 @@ import { toast, josa as josaOf } from './ui/toast.ts';
 const josa = (w: string) => josaOf(w, '을', '를');
 import { countIn, KOK, MORE_WD, MORE_WM, pyIn, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { clock } from '../lib/clock.ts';
+import { rankOf, histOf, monthOf, bandIdx, RANK_MIN } from '../lib/rank-core.ts';
+import type { RankFile, RankBand } from '../lib/rank.ts';
 import { loadSubway, loadLate, lastFrom, fromPlace, km, WALK_KMH, DETOUR, type Subway, type Late } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, type Bus } from './kok-transit.ts';
 import { naverLand, isPhoneUA } from '../lib/naver-land.ts';
@@ -46,14 +48,14 @@ const html = document.documentElement.dataset;
 function mount(root: HTMLElement) {
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
-  const st = { sit: '', to: '', pay: 230, mon: 0, save: 800, t: root.querySelector('[data-t="h"]') ? 'h' : 'v', min: 30, res: false, show: PAGE, focus: '', dong: '' };
+  const st = { sit: '', to: '', pay: 230, mon: 0, save: 800, t: root.querySelector('[data-t="h"]') ? 'h' : 'v', min: 30, res: false, show: PAGE, focus: '', dong: '', home: '' };
   let rows: Row[] = [], hist: Hist | null = null, sub: Subway | null = null, bus: Bus | null = null, places: Place[] = [], place: Place | null = null, monTouched = false;
 
-  const step = (k: 'pick' | 'form' | 'res' | 'dong') => { for (const s of $$('[data-st]')) s.hidden = s.dataset.st !== k; };
+  const step = (k: 'pick' | 'form' | 'res' | 'dong' | 'home') => { for (const s of $$('[data-st]')) s.hidden = s.dataset.st !== k; };
   const save = () => {
     const q = new URLSearchParams();
     if (st.sit) q.set('s', st.sit);
-    if (st.sit === 'first') { if (place) q.set('to', place.id); q.set('pay', String(st.pay)); q.set('mon', String(st.mon)); q.set('save', String(st.save)); q.set('t', st.t); q.set('min', String(st.min)); if (st.res) q.set('r', '1'); if (st.res && st.dong) q.set('d', st.dong); }
+    if (st.sit === 'first') { if (place) q.set('to', place.id); q.set('pay', String(st.pay)); q.set('mon', String(st.mon)); q.set('save', String(st.save)); q.set('t', st.t); q.set('min', String(st.min)); if (st.res) q.set('r', '1'); if (st.res && st.dong) q.set('d', st.dong); if (st.res && st.dong && st.home) q.set('h', st.home); }
     history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
   };
   const press = (sel: string, on: (b: HTMLButtonElement) => boolean) => { for (const b of $$<HTMLButtonElement>(sel)) b.setAttribute('aria-pressed', String(on(b))); };
@@ -165,10 +167,53 @@ function mount(root: HTMLElement) {
     st.focus = code; toMap(ns && ns.d <= 2 && h.r[9] ? [{ from: h.r[9], to: ns.ll, n: ns.n, t: `걸어서 ${Math.max(1, Math.round((ns.d * DETOUR / WALK_KMH) * 60))}분`, i: 0 }] : []);
   };
   const openDong = (code: string, fly = true) => {
+    if (code !== st.dong) st.home = '';
     st.dong = code; step('dong'); paintDong(); save();
     const h = hits.find((x) => x.r[0] === code); if (fly && h?.r[9]) document.dispatchEvent(new CustomEvent('kok:go', { detail: h.r[9] }));
     root.scrollIntoView({ block: 'start' }); (document.scrollingElement ?? document.documentElement).scrollTop = 0; document.getElementById('main')?.scrollTo?.(0, 0); $('.st-dong-h').focus({ preventScroll: true });
     void loadExtra().then(() => { if (document.getElementById('st') === root && st.dong === code) paintDong(); });
+  };
+  // ── ③ 이 동네에서 이 집은? ── 같은 동·같은 종류·같은 넓이 띠의 지난 1년 월세 계약을 한 달 값으로 줄 세운 자리(/geo/rank, '어디쯤'과 같은 자료·같은 셈). 판정 말 없음
+  const rankP = new Map<string, Promise<RankFile | null>>();
+  const loadRank = (f: string) => { let p = rankP.get(f); if (!p) { p = getJSON<RankFile | null>(`/geo/rank/${f}.json`).catch(() => { rankP.delete(f); return null; }); rankP.set(f, p); } return p; };
+  const TI = { v: 0, o: 1, a: 2, h: 3 } as const;
+  const hm = { t: 'v' as keyof typeof TI, dep: 0, mon: 0, py: 0 };
+  const homeForm = () => {
+    root.querySelectorAll<HTMLElement>('[data-ht]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ht === hm.t)));
+    $<HTMLInputElement>('#st-hd').value = hm.dep ? String(hm.dep) : ''; $<HTMLInputElement>('#st-hm').value = hm.mon ? String(hm.mon) : ''; $<HTMLInputElement>('#st-hp').value = hm.py ? String(hm.py) : '';
+    $('[data-home-py]').hidden = hm.t === 'h';
+  };
+  const paintHome = async () => {
+    const h = hits.find((x) => x.r[0] === st.dong); if (!h) return;
+    const res = $('[data-home-res]'), bar = $('[data-home-bar]'), hint = $('[data-home-hint]');
+    $('.st-home-back').textContent = h.r[1]; $('.st-home-h').textContent = `${h.r[1]}에서 이 집은?`;
+    if (!st.home) { res.hidden = bar.hidden = true; hint.textContent = ''; return; }
+    const p = h.r[4].split('/').filter(Boolean), f = p.length >= 3 ? await loadRank(`${p[1]}__${p[2]}`) : null;
+    if (document.getElementById('st') !== root || st.dong !== h.r[0]) return;
+    if (!f) { res.hidden = bar.hidden = true; hint.textContent = '이 동네 계약 자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
+    const x = f.d[h.r[1]]?.[TI[hm.t]], b = bandIdx(hm.py * 3.3058);
+    const arr = !x ? [] : hm.t === 'h' ? ((x as number[][])[1] ?? []) : ((x as RankBand[])[b]?.[1] ?? []);
+    const what = `${hm.t === 'h' ? '' : '넓이가 비슷한 '}${{ h: '원룸·다가구', v: '빌라', o: '오피스텔', a: '아파트' }[hm.t]}`, v = monthOf(hm.dep, hm.mon, f.rate), r = rankOf(arr, v);
+    res.hidden = false; hint.textContent = '';
+    if (!r) { bar.hidden = true; $('.st-home-t').textContent = `${h.r[1]}의 ${what} 월세 계약이 지난 1년에 ${arr.length}건뿐이라 견주기엔 적어요.`; $('.st-home-s').textContent = `${RANK_MIN}건부터 자리를 말해요. 집 종류나 넓이를 바꿔서 다시 견줘 볼 수 있어요.`; return; }
+    const hi = histOf(arr, v), d = v - hi.mid;
+    $('.st-home-t').textContent = `이 집은 ${h.r[1]} 보통 값${d === 0 ? '과 같아요' : `보다 한 달 ${Math.abs(d)}만 원 ${d > 0 ? '높아요' : '낮아요'}`}.`;
+    $('.st-home-s').textContent = `${what}의 지난 1년 월세 계약 ${r.n}건과 견줬어요. ${r.above}건은 이 집보다 높았고 ${r.below}건은 낮았어요${r.same ? `. ${r.same}건은 같았어요` : ''}. 이 집의 한 달 값은 ${v}만, 보통 값은 ${hi.mid}만이에요.`;
+    const top = Math.max(...hi.bins, 1);
+    bar.hidden = false; bar.innerHTML = `<div class="kr-h" role="img" aria-label="계약 ${r.n}건을 낮은 값부터 늘어놓은 막대. 이 집은 낮은 쪽에서 ${r.at}번째쯤">${hi.bins.map((n, i) => `<i${i === hi.me ? ' class="me"' : ''} style="height:${Math.max(5, Math.round((n / top) * 100))}%">${i === hi.me ? '<em>이 집</em>' : ''}</i>`).join('')}</div><p class="kr-ax"><span>${hi.lo}만 아래</span><span>보통 값 ${hi.mid}만</span><span>${hi.hi}만 위</span></p>`;
+  };
+  const openHome = () => {
+    if (!st.home) { hm.t = st.t as keyof typeof TI; hm.dep = 0; hm.mon = 0; hm.py = 0; }
+    step('home'); homeForm(); void paintHome(); save();
+    root.scrollIntoView({ block: 'start' }); (document.scrollingElement ?? document.documentElement).scrollTop = 0; document.getElementById('main')?.scrollTo?.(0, 0); $('.st-home-h').focus({ preventScroll: true });
+  };
+  const homeGo = () => {
+    const n = (id: string) => Math.max(0, Math.round(Number($<HTMLInputElement>(id).value) || 0));
+    hm.dep = n('#st-hd'); hm.mon = n('#st-hm'); hm.py = n('#st-hp');
+    const hint = $('[data-home-hint]');
+    if (!hm.mon) { hint.textContent = '월세를 넣어 주세요. 전세는 아직 만들고 있어요.'; $<HTMLInputElement>('#st-hm').focus(); return; }
+    if (hm.t !== 'h' && !hm.py) { hint.textContent = '넓이를 넣어 주세요. 매물 글의 "전용 ○○㎡"를 3.3으로 나누면 평이에요.'; $<HTMLInputElement>('#st-hp').focus(); return; }
+    st.home = [hm.t, hm.dep, hm.mon, hm.py].join(','); save(); void paintHome().then(() => $('.st-home-h').focus({ preventScroll: true }));
   };
   const go = () => {
     if (!sub) { toast('동네 숫자를 불러오고 있어요. 잠시 뒤 다시 눌러 주세요.'); return; }
@@ -227,7 +272,11 @@ function mount(root: HTMLElement) {
     const t = e.target as Element;
     const s = t.closest<HTMLElement>('[data-sit]'); if (s) { st.sit = s.dataset.sit!; step('form'); paintForm(); save(); return; }
     if (t.closest('[data-st-back]')) { st.sit = ''; st.res = false; step('pick'); save(); return; }
-    if (t.closest('[data-st-list]')) { st.dong = ''; step('res'); paintRes(); save(); return; }
+    if (t.closest('[data-st-home]')) { openHome(); return; }
+    if (t.closest('[data-st-dback]')) { step('dong'); paintDong(); save(); return; }
+    const ht = t.closest<HTMLElement>('[data-ht]'); if (ht) { hm.t = ht.dataset.ht as keyof typeof TI; root.querySelectorAll<HTMLElement>('[data-ht]').forEach((b) => b.setAttribute('aria-pressed', String(b === ht))); $('[data-home-py]').hidden = hm.t === 'h'; return; }
+    if (t.closest('[data-home-go]')) { homeGo(); return; }
+    if (t.closest('[data-st-list]')) { st.dong = ''; st.home = ''; step('res'); paintRes(); save(); return; }
     if (t.closest('[data-st-edit]')) { st.res = false; st.dong = ''; step('form'); paintForm(); save(); return; }
     const qk = t.closest<HTMLElement>('[data-quick]'); if (qk) { const p = places.find((x) => x.n === qk.dataset.quick); if (p) choose(p); else toast('역 자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
     const hi = t.closest<HTMLButtonElement>('#st-hits button[data-id]'); if (hi) { const p = places.find((x) => x.id === hi.dataset.id); if (p) choose(p); return; }
@@ -275,7 +324,7 @@ function mount(root: HTMLElement) {
     $('.st-loading').hidden = true;
     const to = place ? '' : q.get('to'); if (to) { place = placeOf(to); st.to = place?.id ?? ''; }
     if (st.sit) paintForm();
-    if (st.sit === 'first' && place && q.get('r') === '1') { const d = q.get('d'); go(); if (d && hits.some((h) => h.r[0] === d)) openDong(d); }
+    if (st.sit === 'first' && place && q.get('r') === '1') { const d = q.get('d'); go(); if (d && hits.some((h) => h.r[0] === d)) { openDong(d); const hh = (q.get('h') ?? '').split(','); if (hh.length === 4 && hh[0] in TI && Number(hh[2]) > 0) { hm.t = hh[0] as keyof typeof TI; hm.dep = Number(hh[1]) || 0; hm.mon = Number(hh[2]); hm.py = Number(hh[3]) || 0; st.home = hh.join(','); openHome(); } } }
     void loadBus().then((b) => { bus = b; if (document.getElementById('st') === root && st.res) { paintRes(); if (st.dong) paintDong(); } }).catch(() => { /* 버스 자료가 없으면 지하철만 */ });
   }).catch(() => { $('.st-loading').textContent = '동네 숫자를 불러오지 못했어요. 새로 고쳐 주세요.'; });
 }
