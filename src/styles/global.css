@@ -4221,3 +4221,11 @@ html.dk-peek-on:not([data-sheet="full"]) #map-pane .leaflet-bottom { bottom: 172
 .st-loose-l li { padding: 8px 0; font-size: var(--text-cap); color: var(--color-ink-2); box-shadow: inset 0 -1px 0 var(--color-line); }
 .st-loose-l b { font-weight: 700; color: var(--color-ink); } .st-loose-l small { display: block; font-size: var(--text-sm); color: var(--color-ink-3); }
 .st-loading[hidden] { display: none; }
+.st-cur { font-size: var(--text-sm); color: var(--color-ink-2); } .st-cur b { font-weight: 800; color: var(--color-ink); } .st-cur span { color: var(--color-ink-3); }
+/* ② 이 동네에 살면(/start/ 안, 설계도 새-2) */
+.st-dong-h small { font-size: var(--text-cap); font-weight: 500; color: var(--color-ink-3); }
+.st-dong-h:focus { outline: none; }
+.st-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; padding: 12px 0; box-shadow: inset 0 -1px 0 var(--color-line); }
+.st-row dt { font-size: var(--text-sm); font-weight: 700; color: var(--kk-act); padding-top: 2px; }
+.st-row dd b { display: block; font-size: var(--text-body); font-weight: 700; color: var(--color-ink); line-height: 1.45; }
+.st-row dd small { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--color-ink-3); }

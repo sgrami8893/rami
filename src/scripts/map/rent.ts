@@ -146,6 +146,12 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     return edge();
   };
   const dongStyle = (p: DongP): Leaflet.PathOptions => {
+    // 새 첫 화면(/start/, html[data-kok-line]): 조건에 맞는 동은 경계선을 그린다(2026-12-09 사용자 "레이어가 너무 안 보여, 경계"). 고른 동은 더 굵게. 칠은 옅게만
+    if (kokOn() && kokHit && document.documentElement.dataset.kokLine === '1') {
+      if (!((kokHit[p.c] ?? 0) > 0)) return edge();
+      const on = kokInfo?.top.includes(p.c);
+      return { ...edge(), stroke: true, opacity: on ? 1 : 0.8, weight: on ? 3 : 1.6, fillOpacity: on ? 0.16 : 0.08 };
+    }
     if (kokOn() && kokHit) return kokPick().includes(p.c) ? picked() : (kokHit[p.c] ?? 0) > 0 ? tint(0.08) : edge();
     if (cmpOn()) return cmpPick().includes(p.c) ? picked() : edge();
     // 고른 동도 평소엔 칠·선 없음: 고를 때 한 번 보여 주고 사라진다(2026-12-01 사용자, drawSel)
