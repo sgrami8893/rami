@@ -30,8 +30,9 @@ const QUICK = ['강남역', '여의도역', '시청역', '합정역', '판교역
       <button type="button" class="st-sel" data-st-back><b class="st-sel-t"></b><span>바꾸기</span></button>
       <div data-form="first" hidden>
         <p class="kok-lab mt-4">회사나 학교</p>
-        <label class="kok-q mt-1"><Icon name="search" size={20} /><span class="sr-only">회사나 학교와 가까운 역 이름</span><input id="st-q" type="search" autocomplete="off" placeholder="가까운 역 이름 (예: 합정역)" aria-controls="st-hits" /></label>
-        <div id="st-hits" class="kok-chips mt-2" role="group" aria-label="찾은 역" hidden></div>
+        <label class="kok-q mt-1"><Icon name="search" size={20} /><span class="sr-only">회사나 학교의 건물 이름, 주소, 역이나 동 이름</span><input id="st-q" type="search" autocomplete="off" placeholder="건물 이름·주소·역·동 (예: 합정역, 영통동)" aria-controls="st-hits" /></label>
+        <div id="st-hits" class="kok-hits" role="group" aria-label="찾은 곳" hidden></div>
+        <p class="st-cur mt-2" data-st-cur hidden></p>
         <div class="kok-chips mt-2" role="group" aria-label="바로 고르기">{QUICK.map((n) => <button type="button" data-quick={n} aria-pressed="false">{n}</button>)}</div>
         <div class="st-f mt-4"><label for="st-pay">월급 <small>(통장에 들어오는 돈)</small></label><span><input id="st-pay" type="number" inputmode="numeric" min="0" step="10" value="230" /> 만 원</span></div>
         <p class="st-hint" data-hint-pay></p>
