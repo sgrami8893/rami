@@ -6,7 +6,7 @@ import { toast, josa as josaOf } from './ui/toast.ts';
 const josa = (w: string) => josaOf(w, '을', '를');
 import { countIn, KOK, MORE_WD, MORE_WM, pyIn, type KokHist, type KokType, type KokMore } from '../../scripts/lib/kok-hist.ts';
 import { clock } from '../lib/clock.ts';
-import { loadSubway, fromPlace, km, WALK_KMH, DETOUR, type Subway } from './kok-commute.ts';
+import { loadSubway, loadLate, lastFrom, fromPlace, km, WALK_KMH, DETOUR, type Subway, type Late } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, type Bus } from './kok-transit.ts';
 import { naverLand, isPhoneUA } from '../lib/naver-land.ts';
 import { easy } from '../lib/money.ts';
@@ -20,7 +20,7 @@ type Med = [number | null, number, number | null, number | null, number];
 type Row = [string, string, string, string, string, [Med, Med, Med, Med?], (number | null)[], unknown, unknown, [number, number] | null];
 type Hist = { from: string; to: string; d: Record<string, Partial<Record<KokType, KokHist>>> };
 type Place = { n: string; sub: string; ll: [number, number]; id: string; k?: string };
-type CmpD = { y: number | null; lt: [number, string, string, string, (number | null)?, (string | null)?] | null; g: [string, number, number, number] | null };
+type CmpD = { y: number | null; g: [string, number, number, number] | null };
 type Renew = Record<string, [string, string, number, number]>;
 type Hit = { r: Row; min: number; mid: number | null; dep: number | null; n: number };
 
@@ -128,9 +128,17 @@ function mount(root: HTMLElement) {
   // ── ② 이 동네에 살면 ── 맨 위 한 줄 + 단추 + 줄(집 · 하루 · 2년 뒤 · 가까운 곳 · 사는 사람들). 숫자는 이미 있는 색인만 쓴다
   let more: KokMore | null = null, cmp: Record<string, CmpD> | null = null, renew: Renew | null = null, extraP: Promise<void> | null = null;
   const loadExtra = () => (extraP ??= Promise.all([
-    getJSON<KokMore | null>('/geo/kok-more.json').catch(() => null), getJSON<{ d: Record<string, CmpD> } | null>('/geo/kok-cmp.json').catch(() => null), getJSON<Renew | null>('/geo/renew.json').catch(() => null),
-  ]).then(([m, c, r]) => { more = m; cmp = c?.d ?? null; renew = r; }));
+    getJSON<KokMore | null>('/geo/kok-more.json').catch(() => null), getJSON<{ d: Record<string, CmpD> } | null>('/geo/kok-cmp.json').catch(() => null), getJSON<Renew | null>('/geo/renew.json').catch(() => null), loadLate().catch(() => null),
+  ]).then(([m, c, r, l]) => { more = m; cmp = c?.d ?? null; renew = r; late = l; }));
   const nearSt = (ll: [number, number]) => { let best: { n: string; ll: [number, number]; d: number } | null = null; for (const s of sub?.s ?? []) { const d = km(ll, [s[2], s[3]]); if (!best || d < best.d) best = { n: `${s[0]}역`, ll: [s[2], s[3]], d }; } return best; };
+  // 막차 = 갈 곳(회사·학교) 쪽 역에서 이 동네 역까지 오는 가장 늦은 평일 열차를 타는 시각(동네 찾기 '막차 늦게'와 같은 계산, 2026-12-09 사용자 "회사에서 우리 집 기준")
+  let late: Late | null = null, lateKey = '', lateMap: ReturnType<typeof lastFrom> | null = null, lateRoute: ReturnType<typeof fromPlace> | null = null;
+  const lateOf = (ll: [number, number]) => {
+    if (!sub || !late || !place) return null;
+    const key = place.ll.join(','); if (key !== lateKey) { lateKey = key; lateMap = lastFrom(sub, late, place.ll); lateRoute = fromPlace(sub, place.ll); }
+    const x = lateRoute!(ll); if (x.min === null || x.walk || x.si === undefined) return null;
+    return lateMap!.get(x.si) ?? null;
+  };
   const floorIn = (a: readonly number[], v: number) => { let o = -1; for (const x of a) if (x <= v) o = x; return o; };
   const paintDong = () => {
     const i = hits.findIndex((h) => h.r[0] === st.dong), h = hits[i];
@@ -146,8 +154,8 @@ function mount(root: HTMLElement) {
     // 집: 넓이 칸은 단추 금액(보증금 500만~·월세 40만~)으로만 세어 둔 것이라 내 돈보다 낮은 가장 가까운 칸으로 어림
     const wd = floorIn(MORE_WD, dep), wm = floorIn(MORE_WM, st.mon), py = wd > 0 && wm > 0 ? pyIn(more, code, t, 'w', wd, wm) : null, yr = more?.d[code]?.y[t];
     if (py || yr) row('집', `${py ? `이 돈이면 ${py.py}평쯤` : ''}${py && yr ? ', ' : ''}${yr ? `${yr}년쯤 지은 집` : ''}`, py ? `보증금 ${won(wd)} · 월세 ${wm}만 까지로 된 계약의 보통 넓이` : `${TN[st.t]} 보통 값`);
-    const ns = h.r[9] ? nearSt(h.r[9]) : null, lt = cmp?.[code]?.lt ?? null;
-    if (ns && ns.d <= 2) { const wk = Math.max(1, Math.round((ns.d * DETOUR / WALK_KMH) * 60)); row('하루', `${esc(ns.n)}까지 걸어서 ${wk}분${lt ? `, 막차 ${clock(lt[0])}` : ''}`, lt ? `${esc(lt[1])}역 ${esc(lt[3])} 가는 쪽 평일 막차가 닿는 시각` : ''); }
+    const ns = h.r[9] ? nearSt(h.r[9]) : null, lt = h.r[9] ? lateOf(h.r[9]) : null;
+    if (ns && ns.d <= 2) { const wk = Math.max(1, Math.round((ns.d * DETOUR / WALK_KMH) * 60)); row('하루', `${esc(ns.n)}까지 걸어서 ${wk}분`, lt ? `돌아오는 막차는 ${esc(lt.st)}역에서 ${clock(lt.min)}까지 타면 돼요(평일)` : ''); }
     else if (ns) row('하루', `가까운 역이 ${ns.d.toFixed(1)}km 떨어져 있어요`, `${esc(ns.n)} · 버스로 다니는 동네예요`);
     const rn = renew?.[code]; if (rn) row('2년 뒤', `다시 계약할 때 보통 ${rn[2] > 0 ? `${rn[2]}% 올랐어요` : rn[2] < 0 ? `${Math.abs(rn[2])}% 내렸어요` : '그대로였어요'}`, `${esc(rn[0])} ${esc(rn[1])} 재계약 ${rn[3]}건`);
     const l = more?.d[code]?.l; if (l) { const near = [['편의점', l[1]], ['마트', l[2]], ['빨래방', l[3]]].filter((x) => (x[1] as number) > 0).map((x) => `${x[0]} ${x[1]}분`); if (near.length || l[6] > 0) row('가까운 곳', near.join(' · ') || `${esc(l[5])} ${l[6]}분`, near.length && l[6] > 0 ? `${esc(l[5])} 걸어서 ${l[6]}분` : '걸어서 걸리는 시간'); }

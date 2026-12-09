@@ -866,7 +866,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     drawSel(); drawLabels();
     void drawBld();
   };
-  const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h' || kokd()); // 동네 찾기 동 화면: 건물 단계 거리여도 동 카드를 보인다
+  const keep = () => map.getContainer().classList.toggle('kk-keep', mode().t === 'h' || kokd() || kokOn()); // 동네 찾기 동 화면: 건물 단계 거리여도 동 카드를 보인다
   keep();
   let modeT = mode().t;
   // 폰: 건물 카드를 연 채 아파트→빌라로 바꾸면 핀은 사라지는데 카드만 남았다(2026-12-03 버그 찾기 40번). 종류가 바뀌면 건물 카드를 닫는다(전세↔월세는 그대로)
@@ -898,7 +898,7 @@ export async function mount(ctx: Ctx): Promise<Layer> {
     // 건물 단계에선 동 칸이 안 보인다 → 비교를 시작하면 동 단계로 한 칸 물러나 옆 동네 가격이 보이게
     if (cmpOn() && vl() === 'bld') map.setZoom(Z_DONG + 1, { animate: !reduced() });
     restyle(); for (const lyr of dongLayers.values()) lyr.setStyle((f) => dongStyle((f as Feat<DongP>).properties)); }, sig);
-  document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; restyle(); }, sig);
+  document.addEventListener('kok:counts', (e) => { kokHit = (e as CustomEvent<Record<string, number> | null>).detail; keep(); restyle(); }, sig);
   document.addEventListener('kok:redraw', () => restyle(), sig);
   let destM: Leaflet.Marker | null = null;
   const candL = L.layerGroup().addTo(map);
