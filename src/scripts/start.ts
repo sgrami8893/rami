@@ -8,6 +8,7 @@ import { countIn, KOK, MORE_WD, MORE_WM, pyIn, type KokHist, type KokType, type 
 import { clock } from '../lib/clock.ts';
 import { rankOf, histOf, monthOf, bandIdx, RANK_MIN } from '../lib/rank-core.ts';
 import type { RankFile, RankBand } from '../lib/rank.ts';
+import { m2Of } from '../lib/pyeong.ts';
 import { loadSubway, loadLate, lastFrom, fromPlace, km, WALK_KMH, DETOUR, type Subway, type Late } from './kok-commute.ts';
 import { loadBus, fromPlaceTransit, type Bus } from './kok-transit.ts';
 import { naverLand, isPhoneUA } from '../lib/naver-land.ts';
@@ -191,7 +192,7 @@ function mount(root: HTMLElement) {
     const p = h.r[4].split('/').filter(Boolean), f = p.length >= 3 ? await loadRank(`${p[1]}__${p[2]}`) : null;
     if (document.getElementById('st') !== root || st.dong !== h.r[0]) return;
     if (!f) { res.hidden = bar.hidden = true; hint.textContent = '이 동네 계약 자료를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
-    const x = f.d[h.r[1]]?.[TI[hm.t]], b = bandIdx(hm.py * 3.3058);
+    const x = f.d[h.r[1]]?.[TI[hm.t]], b = bandIdx(m2Of(hm.py));
     const arr = !x ? [] : hm.t === 'h' ? ((x as number[][])[1] ?? []) : ((x as RankBand[])[b]?.[1] ?? []);
     const what = `${hm.t === 'h' ? '' : '넓이가 비슷한 '}${{ h: '원룸·다가구', v: '빌라', o: '오피스텔', a: '아파트' }[hm.t]}`, v = monthOf(hm.dep, hm.mon, f.rate), r = rankOf(arr, v);
     res.hidden = false; hint.textContent = '';
